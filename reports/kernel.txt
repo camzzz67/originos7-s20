@@ -1,0 +1,6 @@
+- pin: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 (stock/boot.img (bpf111 @ 0fc53c9a5, run 49376770166, 2026-12-14))
+- kernel run: 49376770166 (last successful run of kernel.yml)
+- received: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
+- fits: 16871424 bytes free in the boot partition
+- copied: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652, unchanged)
+KERNEL_BOOT /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652

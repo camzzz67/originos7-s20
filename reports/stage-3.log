@@ -1,2 +1,3 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
-error: jar not found: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/framework/services.jar
+error: baksmali not found. Install it, set BAKSMALI, or pass --baksmali <jar|command>.
+  baksmali/smali: https://github.com/baksmali/smali/releases

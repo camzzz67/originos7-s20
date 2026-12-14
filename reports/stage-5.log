@@ -1,12 +1,17 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
-tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system
 mode: apply
 
 [1] Samsung radio files in vendor/
-warning: no vendor/ in this tree: radio file checks skipped.
+  MISSING vendor/bin/hw/rild
+  MISSING vendor/lib64/libsec-ril.so
+  MISSING vendor/lib64/libril_sem.so
+  MISSING vendor/lib64/libsecril-client.so
+  MISSING vendor/etc/init/init.baseband.rc
+warning: 5 radio file(s) missing. The vendor is not the ArtisanROM x1s vendor, or the check list is wrong.
 
 [2] framework compatibility matrix
-warning: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/etc/vintf/compatibility_matrix.xml not found: VINTF step skipped.
+warning: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/etc/vintf/compatibility_matrix.xml not found: VINTF step skipped.
 
 [3] IMS APK
   no --ims-apk: skipped.

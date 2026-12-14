@@ -1,12 +1,8 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
-tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system
 list: /home/runner/work/originos7-s20/originos7-s20/hw/boot/targets/vivo-services.tsv
 mode: apply
 
 [Vivo3rdAlgoService]
-  present: system/system/app/Vivo3rdAlgoService
-  reason:  Calls vivo ISP algorithm libraries that do not exist on the S20. Loops on start and blocks the gallery.
-  source:  https://andgeek.jizhiku.net/archives/338
-  moved to .boot-kit/backup/system/system/app/Vivo3rdAlgoService
-
-done.
+  not present
+error: Vivo3rdAlgoService is not in this tree at system/system/app/Vivo3rdAlgoService or system/app/Vivo3rdAlgoService, and this kit did not remove it. Check the tree.

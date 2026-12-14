@@ -1,4 +1,39 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
-systeme non reconnu: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
-il faut system/build.prop avec ro.build.version.sdk=37 et
-ro.system.build.fingerprint=vivo/, puis system/etc/init/hw/init.rc.
+neutralise: aisealhostservice.rc (aisealhostservice)
+neutralise: anywherecontrol.rc (anywherecontrol)
+neutralise: bbk_atrace.rc (bbk_atrace)
+neutralise: blank_screen.rc (blank_screen)
+neutralise: catselog.rc (catselog)
+neutralise: customcenter.rc (customcenter)
+neutralise: dcdiming.rc (dcdiming)
+neutralise: hidservice.rc (hidservice)
+neutralise: mediavivocodec.rc (media.vivocodec)
+neutralise: misctrl.rc (misctrl)
+neutralise: netboosterd.rc (netboosterd)
+neutralise: roundphone.rc (roundphone)
+neutralise: vendor.factory.hardware.vivoatcmd-service.rc (vivoatcmd-hal-1)
+neutralise: vendor.vivo.hardware.camera.cameralog@1.0-service.rc (hal_cameralog_default)
+neutralise: vendor.vivo.hardware.nativecamera.provider@1.0-service.rc (hal_nativecamera_default)
+neutralise: virtual_camera.hal.rc (virtual_camera)
+neutralise: vivocameraserver.rc (vivocameraserver)
+neutralise: vivonrtservice.rc (vivo_nrt_service)
+neutralise: vivoperfservice.rc (vendor.vivoperfservice)
+neutralise: vivosymphonyservice.rc (vendor.vivosymphonyservice)
+neutralise: vspflinger.rc (vspflinger)
+neutralise: vspr.rc (vsp_service)
+retire: system/priv-app/VivoBrowser (VivoBrowser, 367323618 octets)
+retire: system/app/Vivo3rdAlgoService (Vivo3rdAlgoService, 53591477 octets)
+retire: system/app/VivoUnionApk (VivoUnionApk, 149431198 octets)
+retire: system/app/VivoGptAgent (VivoGptAgent, 206901606 octets)
+retire: system/app/vivogamespace (vivogamespace, 48620685 octets)
+retire: system/app/vivoPay (vivoPay, 22432326 octets)
+retire: system/app/com.vivo.quickpay (com.vivo.quickpay, 669656 octets)
+retire: system/app/IqooPowerSaving (IqooPowerSaving, 8906951 octets)
+retire: system/app/vivoDemoVideo (vivoDemoVideo, 7077632 octets)
+retire: system/app/Goodix9916_thp_RawCheck (Goodix9916_thp_RawCheck, 2647817 octets)
+retire: system/app/Goodix9916_thp_SensorCheck (Goodix9916_thp_SensorCheck, 2159922 octets)
+
+services actifs de la liste: 0, neutralises: 22
+fichiers .rc actifs: 69 (dont 22 en .rc.off)
+paquets retires, octets en sauvegarde: 869762888 soit 829.5 MiB
+applique: 33 changement(s). Sauvegarde: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/vivo-off-system
