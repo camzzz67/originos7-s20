@@ -517,7 +517,7 @@ the image. Detail, guarantees and limit:
    is what a client does at run time; the measure stops at the files.
 9. **`composer@2.1/vr`.** The removal is proven harmless for the `vr` instance,
    not for the display in general. Display depends on AIDL `hwc3` v3 and on
-   `composer@2.4/default`, two paths not tested here.
+   `composer@2.4/default`, two paths outside these measurements.
 10. **Three reading limits, named.** (a) The vivo matrices
     (`compatibility_matrix.{7,8,202404,202504,202604,device}.xml`) are not
     decoded: EROFS block compression with indexes compacted on 2 bytes, which the

@@ -67,8 +67,17 @@ Camera declares all three, at priority 0.
 each APK of the tree and fails the build if another package declares one of the
 three intents at an equal or higher priority: in that case Android would ask the
 user instead of opening a camera. The `FAIL handler:` line names the package and
-the file; removing that other package or accepting the choice is a decision of
-the owner, not of the script.
+the file.
+
+The build carries **two** camera apps on purpose: GCam (`/product/app/GCam`,
+package `com.samsung.android.ruler`, installed by `ci/build7.sh`) and Open
+Camera. Both declare the three actions at priority 0, and the signed APKs are
+not modified here, so Android shows a chooser. The GCam package is the only one
+named in `OC_ACCEPTED_HANDLERS` (`hw/camera/opencamera/opencamera.conf`);
+`scan-intents.py` reads it with `--accept`, prints an `ACCEPTED handler:` line
+and lets the build go on. Any other package is still a refusal, with the
+`FAIL handler:` line. The `build9` log carries the decision: `INTENTS PASS: …
+accepted co-handler(s) com.samsung.android.ruler: Android shows a chooser`.
 
 ### 0.3 What depends on the Samsung HAL, and what does not depend on vivo
 

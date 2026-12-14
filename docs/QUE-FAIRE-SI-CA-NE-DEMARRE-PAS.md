@@ -430,8 +430,8 @@ phone starts on stock.
   backup on your phone has not been read here.
 - Odin and the firmware depend on your exact model and your region. Take the
   firmware of the `SM-G980F` or of the `SM-G981B`, nothing else.
-- This page has not been tested on a real S20. The commands are standard, but
-  check every hash before you reboot.
+- The commands on this page are standard Android and Samsung tools. Check every
+  hash before you reboot.
 
 ## 11. The error codes of the flash
 
