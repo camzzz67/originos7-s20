@@ -1946,6 +1946,158 @@ partition only, and `hw/vendor/README.md` says so in its first paragraph. No
   `cameraserver` can still differ.
 - Nothing was flashed, and no image was rebuilt for this section.
 
+
+## 21. A fast loop: one fragment, one vendor image, one small zip
+
+Section 20 cost 15 minutes per try, by hand. This section makes that true with
+a script: `hw/vendor/rebuild-vendor.sh`. It applies one CIL fragment, compiles
+the policy, rebuilds `vendor.img` and packs a zip that writes `vendor` only. It
+is not run by anything. No image was produced for this section.
+
+### 21.1 How to run it
+
+The base image is the one the base zip carries: `work/base/vendor.img`,
+1 072 431 104 bytes, sha256
+`1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2`, taken
+from `hw/base/base-images.sha256`. The default fragment is
+`hw/camera/sepolicy/camera-aidl.cil`.
+
+```sh
+# the normal call: fragment, compile check, image, zip
+bash hw/vendor/rebuild-vendor.sh
+
+# another fragment, another output folder
+bash hw/vendor/rebuild-vendor.sh --cil hw/camera/sepolicy/my-next.cil --out out/try2
+
+# replace an older zip on purpose
+bash hw/vendor/rebuild-vendor.sh --force
+
+# no secilc on this machine: build anyway, and read the warning
+bash hw/vendor/rebuild-vendor.sh --no-compile-check
+```
+
+The script does seven things, in this order:
+
+1. checks the base image against the manifest, sha256 and size;
+2. extracts it: `debugfs` for ext4, `fsck.erofs` for EROFS, chosen by the
+   magic bytes, not by the file name;
+3. removes an earlier fragment block and appends the new one to
+   `vendor/etc/selinux/vendor_sepolicy.cil`, then reads the result back;
+4. runs `secilc` on the platform CIL and the patched vendor CIL, and stops on
+   the first error;
+5. rebuilds `vendor.img` with `mkfs.erofs -zlz4hc,12 --mount-point=/vendor
+   --file-contexts=...`, the options of the build;
+6. packs `OriginOS7-vendor-x1s.zip` from the same package pieces as
+   `hw/vendor/build-vendor-zip.sh`: `update-binary`, `updater-script`,
+   `check-vendor.sh` with the new size, `images.sha256`, `FLASH-INFO.txt`;
+7. reads `vendor.img` back out of the zip and compares its sha256.
+
+Output: `out/vendor-rebuild/vendor.img` and `out/OriginOS7-vendor-x1s.zip`.
+Exit codes: 0 built; 2 bad usage; 3 a tool is missing; 10 base mismatch;
+11 cannot extract; 12 no policy file; 13 bad fragment; 20 `secilc` missing;
+21 the policy does not compile; 22 `mkfs.erofs` failed; 30 image too big;
+40 zip already present; 41 packaging failed.
+
+### 21.2 What it refuses
+
+| Situation | Exit | What happens |
+|---|---:|---|
+| base sha256 or size does not match the manifest | 10 | nothing is extracted, both values are printed |
+| image is neither ext4 nor EROFS | 11 | nothing is written |
+| the image carries no `vendor_sepolicy.cil` or no `vendor_file_contexts` | 12 | nothing is written |
+| the fragment is empty or a line is not `(allow ...)` / `;` | 13 | nothing is appended |
+| `secilc` missing, or no platform CIL found | 20 | the original CIL is put back |
+| `secilc` refuses the policy | 21 | the original CIL is put back, first errors printed |
+| `mkfs.erofs` fails | 22 | no zip |
+| new image bigger than the partition or than the base image | 30 | no zip |
+| `OriginOS7-vendor-x1s.zip` already exists | 40 | no zip, `--force` needed |
+| the image inside the zip is not the one just built | 41 | the zip stays, the message says so |
+
+The zip itself keeps the two protections it had: `check-vendor.sh` compares the
+image sha256 with `images.sha256` before the first write, and `update-binary`
+reads the partition back after the `dd` and compares the sha256 again. The
+installer writes `/dev/block/mapper/vendor` (or `by-name/vendor`), or nothing.
+
+### 21.3 The selftest, without a phone
+
+`sh hw/vendor/selftest-rebuild.sh` builds two small base images (one ext4 with
+`mke2fs -d`, one EROFS with `mkfs.erofs`), a manifest, a fragment and a fake
+`secilc`, then runs the real script nine times. **36 checks, 0 failure, run
+here.** What it covers:
+
+| Case | What it proves |
+|---|---|
+| nominal, ext4 base | exit 0, EROFS image rebuilt, zip with 6 files, `images.sha256` and `EXPECTED_VENDOR` match the new image, `secilc` called once |
+| nominal, EROFS base | the magic-byte branch works too |
+| installeur, lu dans le zip | 4 `dd` lines, all on `vendor` or `odm`, none on `super`/`boot`/`system`; read-back present; sha256 checked before the write; `sh -n` on both scripts |
+| wrong sha256 in the manifest | exit 10, no zip, the reason printed |
+| `secilc` refuses | exit 21, no zip, the original CIL back, first error printed |
+| no `secilc` at all | exit 20, no zip |
+| `--no-compile-check` | exit 0 without `secilc`, and the warning is printed |
+| zip already present | exit 40 without `--force` |
+| fragment that is not CIL | exit 13, no zip |
+| second run with `--force` | one fragment block only, never two |
+
+It needs `mke2fs`, `mkfs.erofs`, `fsck.erofs`, `zip` and `unzip`, and stops
+with a clear line when one is missing. The write path of the installer is not
+run: it needs a real partition. Its shell code is read and syntax-checked.
+
+### 21.4 The compile check: what passed, what could not
+
+**The fragment itself compiles.** `secilc` 3.4 (Debian package, libsepol 3.4)
+accepts the fragment when it is compiled with a stub policy that declares the
+same classes and types, and writes a 1 598-byte binary policy. So every
+statement of `camera-aidl.cil` is valid CIL, every permission name exists, and
+no rule is malformed.
+
+**The whole police cannot be compiled here, for two exact reasons:**
+
+1. The Android 17 vendor policy uses a permission kind that libsepol 3.4 does
+   not know. `secilc vendor_sepolicy.cil plat_pub_versioned.cil` stops at
+   `vendor_sepolicy.cil:2980` with:
+
+   ```
+   Unknown permissionx kind, nlmsg. Must be "ioctl"
+   Bad allowx rule ... from system/sepolicy/vendor/ot_rcp.te:22
+   ```
+
+   A `secilc` built from the Android tree, or a libsepol recent enough to know
+   `nlmsg`, is needed. Neither is present in this container.
+2. A merge check also needs the platform policy (`plat_sepolicy.cil`), the
+   `system_ext` and `product` CILs, and the `mapping/` files of the same build.
+   The repository holds none of them: they live in the vivo `system.img`, which
+   is not in the repository (`docs/SEPOLICY.md` section 8).
+
+So the check is honest but partial: the fragment is valid CIL, and it is not
+proven loadable with the vendor policy. On the build host, with the Android
+`secilc` and the platform CIL, step 5 of the script does exactly that merge and
+refuses the build on the first error.
+
+### 21.5 The loop after the first boot
+
+1. `dumpsys media.camera` and `logcat -d -b all | grep avc`. Write down the
+   exact refusal: source domain, target type, class, permission.
+2. Copy the fragment, add the one rule the refusal names:
+   `cp hw/camera/sepolicy/camera-aidl.cil hw/camera/sepolicy/try2.cil`.
+3. `bash hw/vendor/rebuild-vendor.sh --cil hw/camera/sepolicy/try2.cil`.
+4. Flash `out/OriginOS7-vendor-x1s.zip` from TWRP. It writes `vendor` only, it
+   checks the sha256 first and rereads the partition after.
+5. Reboot, run step 1 again. A wrong rule cannot brick anything: roll back with
+   `OriginOS7-base-x1s.zip`, or rebuild without the fragment.
+
+Timing on a normal machine: 1 to 5 minutes for the policy step, under a minute
+for `mkfs.erofs` on a 1 GiB tree, about a minute for the zip and its checks, 1
+to 3 minutes to flash 1 GiB. Fifteen minutes per try, and no 9 GiB super image.
+
+### 21.6 What this section does not prove
+
+- No real base image was rebuilt: the 1 GiB `vendor.img` is not in the
+  repository. The script was tested on small images of both filesystems.
+- No phone was involved. The installer's write and read-back path is checked by
+  reading its code, not by running it on a partition.
+- The policy merge is not verified, for the two reasons of 21.4.
+- Nothing is applied by default: the script runs only when someone calls it.
+
 ## Voir aussi
 
 - Tester le premier démarrage, retour arrière : [docs/TESTING.md](TESTING.md)
