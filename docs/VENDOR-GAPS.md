@@ -652,8 +652,6 @@ Vendor source: `VENDOR-LEVEL.md` §2 and §3. System source: `HAL-HIDL-ET-AIDL.m
 | `health` 2.0/2.1 | HIDL 2.0 and 2.1 | **no**, matrix `:315-321` AIDL only | **lost: battery gauge** |
 | `radio` `IRadio` 1.5 | HIDL 1.5 + 1.2 | **no**, matrix `:506-560` AIDL, only `ISap` stays HIDL | **lost: mobile data and calls** |
 
-(Illustration: two entries of that table, the display and the radio.)
-
 ### 10.2 What is proven, what is assumed
 
 - **Proven by the files**: 13 of the 18 HAL have a HIDL path accepted by matrix 7,
