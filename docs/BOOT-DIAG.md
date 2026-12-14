@@ -1077,13 +1077,13 @@ sh tools/device/read-images.sh OriginOS7-S20.zip     # or a super.img
 | Step | What happens |
 |---|---|
 | 1 | checks `python3`, `sha256sum`, `fsck.erofs`, `unzip`, and names the package of each missing one |
-| 2 | takes `super.img` out of the zip, or uses the file given |
+| 2 | takes `super.img` out of the zip, or uses the file given; takes `vendor.img` and `odm.img` too when the zip holds them |
 | 3 | reads the liblp geometry at byte 4096, then the metadata header, and prints the byte range of every partition |
-| 4 | copies the `system` (7 258 865 664 bytes) and `system_ext` (357 175 296 bytes) ranges out of `super.img` |
+| 4 | copies the `system` (7 258 865 664 bytes), `system_ext` (357 175 296 bytes) and `vendor` (1 072 431 104 bytes) ranges out of `super.img`, or takes the vendor from a standalone `vendor.img` |
 | 5 | refuses the copy if `fsck.erofs` rejects it, so a wrong offset cannot pass |
 | 6 | extracts each tree with `fsck.erofs --extract`, or mounts it read-only with `mount -o loop,ro,offset=` when `erofs-utils` is absent |
-| 7 | prints path, size and sha256 for the five libraries in `/system/lib64` and the two in `/system_ext/lib64`, then every `.cil` of `/system_ext/etc/selinux/mapping/` |
-| 8 | prints a verdict: how many of the five are present, and whether `30.0.cil` is there |
+| 7 | prints path, size and sha256 for the five libraries in `/system/lib64`, the two in `/system_ext/lib64`, every `.cil` of `/system_ext/etc/selinux/mapping/`, the health jar of `/system/framework`, the vendor health service and its `.rc`, `rild` and `libsec-ril.so` |
+| 8 | prints a verdict per question: how many of the five are present, whether `30.0.cil` is there, both sides of health, and the radio |
 
 Exit codes: 0 answered, 1 the input could not be read, 2 a required tool is
 missing. It never writes to a phone and never changes the input file.
@@ -1091,7 +1091,7 @@ missing. It never writes to a phone and never changes the input file.
 Disk: about 8 GB free for the copy of `system`; the copy is deleted afterwards
 unless `--keep` is given. When the input is a zip, `super.img` stays in the
 work directory (9.38 GB), so a 20 GB machine is comfortable and a 12 GB one is
-not.
+not. `--no-vendor` skips the vendor; 16.7 lists the rows it adds.
 
 ### 16.2 The parsing it reuses
 
@@ -1139,7 +1139,8 @@ images made by `mkfs.erofs`, inside a real zip with the entry name `super.img`.
 | no tools | the same zip, `PATH=/nonexistent` | exit 2, the missing tool is named |
 
 **17 checks, all pass** on 14 December 2026, with `erofs-utils` 1.7.1 and
-python 3.12.3.
+python 3.12.3. The extension of 16.7 takes the same selftest to thirty checks,
+all passing.
 
 Not tested, and this is the honest limit:
 
