@@ -42,7 +42,7 @@ The shape is fixed by the phone, not by the build:
 | `system_ext` | vivo X500, taken from the OTA payload |
 | `vendor` | factory Samsung image of `x1s` |
 | `odm` | factory Samsung image of `x1s` |
-| `super` budget | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`, see `docs/BASE.md` |
+| `super` budget | `BOARD_SUPER_PARTITION_SIZE` for the partition, `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE` for the logical group; the values are in `docs/PARTITIONS.md` |
 
 The stock `system` is larger than the whole budget, so the build trims it in
 `ci/build6.sh` and `ci/build9.sh` and compresses it with `mkfs.erofs -zlz4hc`.
@@ -65,7 +65,7 @@ fit in `super` with its margin.
   product image, else from `plat_file_contexts` with `/system` rewritten to
   `/product`.
 - `super.img` is built at the full partition size and cut to leave the margin,
-  inside the S20 budget. It stays out of the zip: it proves the sizes fit.
+  inside the S20 budget. It is the file the zip installs.
 - Before the zip is written, the build checks the size and SHA256 of every
   image, refuses a missing image or a changed copy, and puts `images.sha256`
   in the zip.

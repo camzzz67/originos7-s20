@@ -93,7 +93,7 @@ Les deux artefacts sont attachés au run. Leur SHA-256 est dans le résumé, et
 dans une annotation `Artifact sha256` (lisible sans jeton).
 
 Premier run vert : `#6`, commit `deae2b4`,
-<https://github.com/florojidfj/originos7-s20/actions/runs/49035741614>.
+run 49035741614, sur le dépôt précédent (retiré).
 
 Deux défauts trouvés par ce workflow, et écrits ici pour ne pas les rechercher :
 

@@ -336,12 +336,15 @@ expect_written() { # label
 }
 
 # ---------------------------------------------------------- static reading
+# The installer writes raw targets it is allowed to name: /dev/block/by-name/super,
+# boot and dtbo. A by-name node of a logical partition never appears, because it
+# lives inside super; vbmeta, metadata and userdata are out of its reach.
 begin 'static: the installer never names a forbidden target'
 src=$(sed 's/#.*//' "$SCRIPT")
-if printf '%s\n' "$src" | grep -qE 'lpmake|by-name/(super|vbmeta|metadata|userdata)'; then
+if printf '%s\n' "$src" | grep -qE 'lpmake|by-name/(system|system_ext|product|vendor|odm|vbmeta|metadata|userdata)'; then
   bad "static: the installer names lpmake or a forbidden by-name node"
 else
-  ok "static: no lpmake, no by-name/super, vbmeta, metadata or userdata"
+  ok "static: no lpmake, no by-name node of a logical partition, no vbmeta, metadata or userdata"
 fi
 
 # ------------------------------------------------------------------- cases

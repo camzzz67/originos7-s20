@@ -69,9 +69,9 @@ dev_size() {
     [ -n "$nm" ] && [ -r "/sys/class/block/$nm/size" ] \
       && dsz=$(( $(cat "/sys/class/block/$nm/size") * 512 ))
   fi
-  if [ -z "${dsz:-}" ] || [ "$dsz" -le 0 ]; then
-    dsz=$(stat -c%s "$1" 2>/dev/null)
-  fi
+  # No fallback on a regular file: the caller has already required a block
+  # device, and stat reports 0 for one. When the two probes above give
+  # nothing, the size stays unknown and the caller refuses with code 33.
   [ -n "${dsz:-}" ] && [ "$dsz" -gt 0 ] && echo "$dsz"
 }
 

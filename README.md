@@ -6,6 +6,9 @@ Unofficial port of OriginOS 7 (Android 17, vivo X500 base `PD2609`) to the
 Samsung Galaxy S20, Exynos 990, device code `x1s`. Author: Matt, branding
 camzzz. Posted on TikTok: flobrg59.
 
+State of the repository, checks and their result, inputs the build does not
+hold: [`docs/STATE.md`](docs/STATE.md).
+
 ## What the build checks
 
 The build states what it does, and refuses the zip when a check fails:

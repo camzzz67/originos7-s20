@@ -170,8 +170,8 @@ Si le message parle de `metadata`, reflasher le zip.
 ### Partition manquante, vide ou de mauvaise taille
 
 **Ce que ça veut dire.** La table de partitions ne contient pas `boot`, `dtbo`,
-`vbmeta` ou `super`, ou une taille est nulle. `boot` doit faire 64 Mio, `dtbo`
-8 Mio, `super` 9 437 184 000 octets (9 000 Mio). Une taille plus petite que le
+`vbmeta` ou `super`, ou une taille est nulle. `boot` doit faire 61 865 984
+(59 Mio), `dtbo` 8 Mio, `super` 9 437 184 000 octets (9 000 Mio). Une taille plus petite que le
 budget du port empêche d'écrire toutes les partitions.
 
 **Prochaine action.** Reflasher le zip TWRP complet. S'il manque encore une

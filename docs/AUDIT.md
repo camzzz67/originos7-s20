@@ -7,8 +7,10 @@ Il se termine par le verdict et les risques restants.
 
 Tout est vérifiable sans téléphone. Les tailles des partitions viennent du
 dépôt : `ci/build12.sh` (`BUDGET=9437184000`), `reports/last-run.md` et
-`docs/BOOT-DIAG.md` (boot 64 Mio, dtbo 8 Mio). Aucune mesure n'a été faite sur
-un appareil.
+`docs/BOOT-DIAG.md` (boot 61 865 984 octets, dtbo 8 Mio). Aucune mesure n'a été
+faite sur un appareil. Les chiffres de `boot.img` (67 108 864 octets) décrivent
+le zip de la release v2 ; la v3 porte le `boot.img` épinglé de 44 994 560 octets
+(`docs/STATE.md`, `docs/RELEASE-V3.md`).
 
 Fichiers concernés : `assets/updater-script`, `assets/check-super.sh`,
 `ci/build12.sh`. Outils : `tools/audit/`.

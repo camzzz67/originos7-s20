@@ -13,6 +13,12 @@ Notes:
 - **French**: text still in French, translation pending (section 7).
 - **release**: numbers and links managed by the release work.
 
+## 0. Start here
+
+| Page | Subject | Note |
+|---|---|---|
+| [`STATE.md`](STATE.md) | state of the repository: proven sizes, measured values, what is unknown, checks and their result, inputs the build does not hold | **English**, **reference** |
+
 ## 1. Installation, flash and rollback
 
 | Page | Subject | Note |
