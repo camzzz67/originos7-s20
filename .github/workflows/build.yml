@@ -84,9 +84,13 @@ jobs:
           lpmake --help >/dev/null 2>&1 && echo "lpmake ok" || echo "ECHEC: no lpmake"
           # smali 3.0.10 writes DEX 040 with --api 30. A download that fails is
           # not fatal: stage 14 then reports ECHEC and the build goes on.
+          # The release tag is 3.0.10, with no leading v, and only the fat jars
+          # carry a main class: the plain jars are library modules. The old URL
+          # (v3.0.10, non-fat) answered 404, so stage 14 always failed.
+          # Provenance and hashes: THIRD-PARTY.md section 4.
           V=3.0.10
           for n in baksmali smali; do
-            sudo curl -fsSL -o "/tmp/$n.jar" "https://github.com/baksmali/smali/releases/download/v$V/$n-$V.jar" || true
+            sudo curl -fsSL -o "/tmp/$n.jar" "https://github.com/baksmali/smali/releases/download/$V/$n-$V-fat.jar" || true
             if sudo test -s "/tmp/$n.jar"; then
               sudo mv "/tmp/$n.jar" "/usr/local/bin/$n.jar"
               printf '#!/bin/sh\nexec java -jar /usr/local/bin/%s.jar "$@"\n' "$n" | sudo tee "/usr/local/bin/$n" >/dev/null
