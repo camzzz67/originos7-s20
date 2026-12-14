@@ -1762,6 +1762,190 @@ an `unknown`, and no page may say the camera works.
 - The AIDL device interface version served is V1. Whether the V4 client of the
   vivo system accepts it is not measurable here.
 
+
+## 20. The two camera fixes, prepared and not applied
+
+Section 19 left four unknowns. Two of them can be prepared from files, and this
+section does exactly that: one CIL fragment for the SELinux path, one answer on
+the AIDL version question. **Nothing here is active.** No script reads the
+fragment, no image was rebuilt, nothing was flashed.
+
+### 20.1 SELinux: what is measured, what is missing
+
+Three sources were read, and they are not the same kind of evidence:
+
+| Source | State | What it gives |
+|---|---|---|
+| `vendor/etc/selinux/vendor_sepolicy.cil` | read in full (423 637 B) | the rules the vendor policy already carries, per domain |
+| `vendor/etc/selinux/vendor_file_contexts` | read | the label of the provider binary and of the devices |
+| the vivo platform policy | **not read** | it lives in the vivo `system.img`, which this repository does not hold (docs/SEPOLICY.md section 8) |
+
+So the fragment is built on the vendor inventory, on the labels, and on the AOSP
+baseline that a vivo policy is derived from. It does **not** claim to know what
+the vivo policy already grants. That is the first thing to learn on the phone.
+
+What the vendor policy already grants to `hal_camera_default`, measured:
+
+| Target | Permission |
+|---|---|
+| `gpu_device_202604` (gralloc device) | chr_file read, write, ioctl, map |
+| `hal_graphics_allocator` | memfd read, write, map |
+| `hal_graphics_mapper_hwservice_202604` | hwservice_manager find |
+| `servicemanager_202604`, `vndservicemanager_202604` | binder call, transfer |
+| `sysfs_camera`, `sysfs_camera_writable` | dir search, file read and write |
+| `vendor_camera_prop` | file read, property set |
+
+What is **absent** from the same file, and therefore in the fragment:
+
+1. `service_manager add` on `hal_camera_service_202604`. Without it the provider
+   cannot publish `internal/0`. The binary even says so in its own string:
+   "Error while registering camera provider service".
+2. every `cameraserver` to camera rule: no `binder call`, no `service_manager
+   find`, no `process signal` from `cameraserver_202604` to the camera domain.
+3. every `/dev/video*` rule: `video_device_202604` is granted to
+   `hal_evs_default`, `mediacodec` and the composer, never to the camera domain.
+
+### 20.2 The fragment, rule by rule
+
+The file is `hw/camera/sepolicy/camera-aidl.cil`. Nothing reads it; it is a text
+file with CIL rules, written in the form of `hw/sepolicy/mapping/30.0.compat.cil`.
+The path `docs/selinux/port-minimal.cil` named in the request does not exist in
+this repository.
+
+| # | Rule | Why it is needed | Evidence |
+|---|---|---|---|
+| 1 | `(allow hal_camera_default hal_camera_service_202604 (service_manager (add find)))` | lets the provider publish `internal/0` with servicemanager | absent from vendor CIL; `add_service()` expands to this |
+| 2 | `(allow cameraserver_202604 hal_camera_service_202604 (service_manager (find)))` | lets `cameraserver` find the provider by name | AOSP `hal_client_domain(cameraserver, hal_camera)` |
+| 3 | `(allow cameraserver_202604 hal_camera_default (binder (call transfer)))` | the actual AIDL calls | same macro |
+| 4 | `(allow cameraserver_202604 hal_camera_default (fd (use)))` | shared memory and fence handles between the two | same macro, `hal_camera_server` |
+| 5 | `(allow cameraserver_202604 hal_camera_default (process (signal)))` | the framework can signal a stuck HAL | `hal_camera_server(cameraserver)` |
+| 6 | `(allow hal_camera_default video_device_202604 (dir (search)))` | walk `/dev` for the sensor nodes | `/dev/video*` is `video_device` |
+| 7 | `(allow hal_camera_default video_device_202604 (chr_file (ioctl read write getattr lock append map open watch watch_reads)))` | V4L2 ioctls on the sensor nodes | same |
+
+Four more rules are written but **commented out**, because the vendor policy
+already grants the neighbouring permissions and these four depend on what the
+binary really opens: `ion_device_202604` (Samsung ION),
+`dmabuf_system_heap_device_202604`, `hal_graphics_allocator_service_202604`
+(AIDL allocator lookup), `camera_device_202604` (`/dev/caminfo`).
+
+Three checks before trusting it:
+
+```sh
+# 1. the label of the sensor nodes on the vivo system
+adb shell 'ls -Z /dev/video*'
+# 2. the label of the provider binary, from the vendor image
+fsck.erofs --extract=root vendor.img && \
+  grep camera root/etc/selinux/vendor_file_contexts | grep -i exec
+# 3. compile the whole policy with the fragment, never with the fragment alone
+#    (secilc needs the platform policy as well as the vendor one)
+secilc -o /dev/null plat_sepolicy.cil vendor_sepolicy.cil camera-aidl.cil
+```
+
+Check 3 cannot run here: the repository holds no vivo platform policy and no
+`secilc`. The fragment is therefore **not compiled**, and a CIL syntax error
+stops the boot. Run it on the build host before it goes into an image.
+
+### 20.3 AIDL device V1 against a V4 client: clean fallback
+
+**Answer: the framework falls back to V1, and it does so by design.** Read in
+AOSP `frameworks/av` of the Android 17 train:
+
+1. `CameraProviderManager::ProviderInfo::DeviceInfo3::DeviceInfo3` builds the
+   version of an AIDL device as **major 1, minor = the AIDL interface version**
+   (`CameraProviderManager.cpp`, around line 3071):
+
+   ```cpp
+   hardware::hidl_version{
+       static_cast<uint16_t>(
+           parentProvider->getIPCTransport() == IPCTransport::HIDL ? 3 : 1),
+       minorVersion}
+   ```
+
+2. `AidlProviderInfo::getDeviceInfo` reads that number from the device itself,
+   one call, no guessing (`AidlProviderInfo.cpp`, around line 421):
+
+   ```cpp
+   int32_t interfaceVersion = 0;
+   status = cameraInterface->getInterfaceVersion(&interfaceVersion);
+   ```
+
+3. `CameraProviderManager::findDeviceInfoLocked` accepts any AIDL device whose
+   version is between **1.1 and 1000.0** (`CameraProviderManager.cpp`, around
+   line 1040):
+
+   ```cpp
+   hidl_version minVersion =
+           (transport == IPCTransport::HIDL) ? hidl_version{3, 2} : hidl_version{1, 1};
+   ```
+
+   A V1 device becomes 1.1, which is exactly the minimum. **It is accepted, not
+   refused.**
+
+4. The rest of the framework compares that minor number before it uses a newer
+   feature, so a V1 server takes the older path instead of failing. Example in
+   the same file: `deviceVersion < CAMERA_DEVICE_API_VERSION_1_3` sends the
+   legacy default request (`AidlProviderInfo.cpp`, around lines 874 and 903).
+
+On the provider side, no minimum version check was found: `AidlProviderInfo`
+never reads a provider interface version, and every method of `ICameraProvider`
+that the framework calls on this path belongs to V1.
+
+AIDL itself does not negotiate downward at call time: the client asks the server
+for its version once, then avoids the methods the server does not have. A call to
+a method added after V1 returns `UNKNOWN_TRANSACTION`, which is why the guards in
+point 4 exist.
+
+**What this does not settle.** The vivo `cameraserver` is not AOSP's binary: it
+is vivo's build of the same tree, patched (section 19.1). If vivo raised the
+minimum, or added an unguarded call, the result is an error at device creation,
+not a silent downgrade. The line to look for in `logcat` is the AIDL version in
+the provider dump: `dumpsys media.camera` prints it next to each device. Until
+that line is read, the verdict is "AOSP falls back cleanly", not "this phone
+falls back cleanly".
+
+### 20.4 What to rebuild for each fix
+
+| Fix | Partition | Route | Time per try |
+|---|---|---|---|
+| the CIL fragment | `vendor` only | add the lines to `vendor_sepolicy.cil` with `secilc` at hand, rebuild `vendor.img`, build `OriginOS7-vendor-x1s.zip`, flash that zip | about 15 minutes end to end |
+| a higher AIDL device version | `vendor` only | build the Samsung AIDL provider with a newer `ICameraDevice` version, same image route | hours for the build, then 15 minutes per try |
+| nothing on the system | none | the system side needs no change either way | - |
+
+The 15 minutes break down like this: policy edit and `secilc` check, 1 to 5
+minutes; `mkfs.erofs` of the vendor tree, under a minute; vendor zip and
+`tools/audit/audit-zip.sh --deep`, about 1 minute; flash of the vendor partition
+in TWRP, 1 to 3 minutes for 1 GiB; reboot and `dumpsys media.camera`, 2 to 3
+minutes.
+
+`super` is not involved: `hw/vendor/build-vendor-zip.sh` writes the vendor
+partition only, and `hw/vendor/README.md` says so in its first paragraph. No
+`system`, no `product`, no `boot`, no `vbmeta`.
+
+### 20.5 The order to follow after the first boot
+
+1. `dumpsys media.camera` first. If it lists a camera, no fix is needed and this
+   section stays a document.
+2. If the log shows `Error while registering camera provider service`, the
+   registration rule (number 1) is the one to try: it is the only rule that can
+   stop the service before any camera exists.
+3. If the service registers but `avc: denied` names `video_device`, apply rules
+   6 and 7.
+4. If the denial comes from `cameraserver` against the camera domain, apply 2 to
+   5.
+5. Add one block at a time, and keep the previous image. A policy that does not
+   compile stops the boot, so the check with `secilc` is not optional.
+
+### 20.6 Limits of this section
+
+- The vivo platform policy was not read, so no line here claims that vivo
+  already grants or denies these permissions. The fragment is the full set the
+  AIDL path needs, measured missing on the vendor side.
+- The fragment was not compiled. `secilc` is not present and the platform policy
+  is not in the repository.
+- The AIDL answer is read in AOSP source, not in the vivo binary. The patched
+  `cameraserver` can still differ.
+- Nothing was flashed, and no image was rebuilt for this section.
+
 ## Voir aussi
 
 - Tester le premier démarrage, retour arrière : [docs/TESTING.md](TESTING.md)
