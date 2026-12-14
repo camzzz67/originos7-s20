@@ -1,0 +1,102 @@
+name: Boot packages (Odin tar + TWRP zip)
+
+# Takes the boot.img of a green kernel run, checks it against the pin, packs an
+# Odin AP tar from it, re-verifies the TWRP zip of the same run, and uploads the
+# three files with their sha256. Nothing is flashed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "kernel.yml run that holds the artifact"
+        required: true
+        default: "49376770166"
+      artifact:
+        description: "Artifact name of that run"
+        required: true
+        default: "kernel-x1s-none-uv0"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the kernel artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+          ARTIFACT: ${{ inputs.artifact }}
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n "$ARTIFACT" -D art
+          find art -maxdepth 2 -type f -printf '%s %p\n' | sort -k2
+
+      - name: Check boot.img against the pin
+        run: |
+          set -euo pipefail
+          read -r BYTES SHA _ < <(awk '!/^[[:space:]]*#/ && NF >= 2 { print; exit }' kernel/boot-pinned.txt)
+          BOOT=$(find art -type f -name boot.img -print -quit)
+          [ -n "$BOOT" ] || { echo "no boot.img in the artifact"; exit 1; }
+          GOT_B=$(stat -c %s "$BOOT")
+          GOT_S=$(sha256sum "$BOOT" | cut -d' ' -f1)
+          echo "pin:  $BYTES $SHA"
+          echo "file: $GOT_B $GOT_S"
+          [ "$GOT_B" = "$BYTES" ] && [ "$GOT_S" = "$SHA" ] || {
+            echo "boot.img does not match kernel/boot-pinned.txt"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/stage" out
+          cp "$BOOT" "$RUNNER_TEMP/stage/boot.img"
+          echo "STAGE=$RUNNER_TEMP/stage" >> "$GITHUB_ENV"
+          echo "boot.img fits: $(( 61865984 - GOT_B )) bytes free in the boot partition"
+
+      - name: Odin AP tar
+        run: |
+          set -euo pipefail
+          bash kernel/odin-tar.sh "$STAGE/boot.img" out/boot-x1s-fit.tar | tee out/odin-tar.txt
+
+      - name: Re-verify the TWRP zip
+        run: |
+          set -euo pipefail
+          ZIP=$(find art -type f -name 'ArtisanKRNL-*.zip' -print -quit)
+          [ -n "$ZIP" ] || { echo "no ArtisanKRNL zip in the artifact"; exit 1; }
+          {
+            echo "---- unzip -l $(basename "$ZIP")"
+            unzip -l "$ZIP"
+            echo "---- boot.img inside the zip"
+            unzip -p "$ZIP" files/boot.img > "$RUNNER_TEMP/zip-boot.img"
+            sha256sum "$RUNNER_TEMP/zip-boot.img"
+            echo "---- updater-script inside the zip"
+            unzip -p "$ZIP" META-INF/com/google/android/updater-script
+          } | tee out/zip-check.txt
+          A=$(sha256sum "$RUNNER_TEMP/zip-boot.img" | cut -d' ' -f1)
+          B=$(sha256sum "$STAGE/boot.img" | cut -d' ' -f1)
+          [ "$A" = "$B" ] || { echo "boot.img in the zip differs from the pinned one"; exit 1; }
+          case "$(unzip -p "$ZIP" META-INF/com/google/android/updater-script)" in
+            *by-name/boot*) echo "updater-script writes boot" ;;
+            *) echo "updater-script does not name by-name/boot"; exit 1 ;;
+          esac
+          cp "$ZIP" out/
+          cp "$STAGE/boot.img" out/boot.img
+
+      - name: sha256 of the three files
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum boot-x1s-fit.tar boot.img ArtisanKRNL-*.zip > sha256sums.txt
+          cat sha256sums.txt | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boot-x1s-fit
+          path: |
+            out/boot-x1s-fit.tar
+            out/boot.img
+            out/sha256sums.txt
+            out/odin-tar.txt
+            out/zip-check.txt
+            out/ArtisanKRNL-*.zip
+          retention-days: 30
