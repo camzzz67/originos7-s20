@@ -22,7 +22,26 @@
 # table, system.img and product.img are too big: that is why the build stopped
 # using it.
 #
+# --- Physical partitions, written directly, outside super -------------------
+#
+# These three are not in any liblp table: they are fixed by the partition table
+# of the firmware (PIT), and an image one byte bigger is not written at all.
+# boot was read on the phone of this project (SM-G981B, G981BXXSNHYB1):
+#   blockdev --getsize64 /dev/block/by-name/boot = 61865984   (59 MiB)
+# A dd of a 67 108 864 byte image (the 64 MiB ArtisanROM boot.img) stopped at
+# 59+0 records out with No space left on device, which is this number.
+# The same boot size is BOARD_BOOTIMAGE_PARTITION_SIZE in the LineageOS device
+# tree of x1s (android_device_samsung_universal9830-common,
+# BoardConfigCommon.mk, branch lineage-23.2), and recovery and dtbo match it
+# byte for byte. boot is smaller than recovery on this firmware.
+#
 # name<TAB>bytes<TAB>source
+boot	61865984	blockdev --getsize64 on SM-G981B G981BXXSNHYB1; LineageOS BoardConfigCommon.mk
+recovery	69009408	LineageOS BoardConfigCommon.mk (BOARD_RECOVERYIMAGE_PARTITION_SIZE)
+dtbo	8388608	LineageOS BoardConfigCommon.mk (BOARD_DTBOIMG_PARTITION_SIZE)
+
+# --- Logical partitions of the old super table (information only) ------------
+#
 system	7258865664	super.img of rom-v1 (liblp metadata)
 system_ext	357175296	super.img of rom-v1 (liblp metadata)
 product	391098368	super.img of rom-v1 (liblp metadata)

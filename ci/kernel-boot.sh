@@ -27,6 +27,10 @@
 # Re-pin after a new kernel build:
 #   bash ci/kernel-boot.sh --pin kernel/out/<tag>/boot.img
 set -uo pipefail
+# Size of the boot partition of x1s on the firmware of SW REV 23, in bytes: 59
+# MiB. Measured with blockdev --getsize64 on the phone, and the same number is
+# in the LineageOS device tree (BOARD_BOOTIMAGE_PARTITION_SIZE).
+BOOT_MAX="${BOOT_MAX:-61865984}"
 W="${WORK:-$PWD/work}"
 R="$PWD/reports/kernel.txt"
 PIN="${KERNEL_PIN_FILE:-$PWD/kernel/boot-pinned.txt}"
@@ -116,6 +120,11 @@ fi
 # ----------------------------------------------------------------- check
 B=$(stat -c%s "$SRC"); S=$(sha256sum "$SRC" | cut -d' ' -f1)
 say "- received: $B bytes, sha256 $S"
+if [ "$B" -gt "$BOOT_MAX" ]; then
+  say "- ECHEC: $B bytes, the boot partition holds $BOOT_MAX bytes"
+  die "this boot.img does not fit the boot partition: $B > $BOOT_MAX bytes" 3
+fi
+say "- fits: $(( BOOT_MAX - B )) bytes free in the boot partition"
 if [ "$B" != "$PBYTES" ] || [ "$S" != "$PSHA" ]; then
   say "- ECHEC: the boot.img does not match the pin"
   die "boot.img is $B bytes / $S, the pin says $PBYTES bytes / $PSHA" 2

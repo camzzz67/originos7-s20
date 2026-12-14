@@ -41,7 +41,20 @@ done
 # system image cannot be packed with a kernel that cannot mount it.
 BOOT="${KERNEL_BOOT:-$A/boot.img}"
 [ -s "$BOOT" ] || { echo "ECHEC: no boot.img" >> "$R"; echo "ERROR: boot.img missing: $BOOT"; exit 1; }
-echo "- boot.img of the pack: $BOOT ($(stat -c%s "$BOOT") bytes)" >> "$R"
+# Size of the boot partition of x1s on the firmware of SW REV 23: 61 865 984
+# bytes (59 MiB), measured with blockdev --getsize64 on the phone and the same
+# value as BOARD_BOOTIMAGE_PARTITION_SIZE in the LineageOS device tree. The
+# installer writes boot with one dd; one byte over and dd writes nothing, the
+# phone keeps its old kernel, and the ROM never starts. Refuse it here.
+BOOT_MAX="${BOOT_MAX:-61865984}"
+BOOTSZ=$(stat -c%s "$BOOT")
+if [ "$BOOTSZ" -gt "$BOOT_MAX" ]; then
+  echo "- ECHEC: boot.img $BOOTSZ bytes > partition boot $BOOT_MAX bytes" >> "$R"
+  echo "ERROR: boot.img is $BOOTSZ bytes, the boot partition holds $BOOT_MAX: zip not written"
+  exit 1
+fi
+echo "- boot.img of the pack: $BOOT ($BOOTSZ bytes, $(( BOOT_MAX - BOOTSZ )) bytes free in the boot partition)" >> "$R"
+echo "BOOT $BOOTSZ $BOOT_MAX"
 
 # name:source of every file in the zip. The five partition images go inside
 # super.img, so they are checked here but not copied to the zip.

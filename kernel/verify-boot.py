@@ -135,6 +135,9 @@ def main():
     ap.add_argument("--expect-freq", type=int, help="expected big cluster cap, kHz")
     ap.add_argument("--expect-uv", type=int, default=0)
     ap.add_argument("--kernel-sha", default="")
+    ap.add_argument("--max-boot-bytes", type=int, default=61865984,
+                    help="size of the boot partition in bytes: 61 865 984 on "
+                         "x1s with the current firmware (59 MiB)")
     args = ap.parse_args()
 
     rep = Report()
@@ -142,6 +145,16 @@ def main():
     rep.info("boot.img", f"{img['size']} bytes, header v{img['header_version']}, "
                          f"{img['page_size']} byte pages, board {img['name']!r}")
     rep.info("cmdline in header", img["cmdline"] or "(empty)")
+
+    # The boot partition of x1s holds 61 865 984 bytes on the firmware of SW REV
+    # 23. An image one byte over is not written at all: dd stops with "No space
+    # left on device" and the old kernel stays in place. Measured on the phone
+    # (blockdev --getsize64) and in the LineageOS device tree.
+    if args.max_boot_bytes:
+        free = args.max_boot_bytes - img["size"]
+        rep.check(free >= 0, "boot.img fits the boot partition",
+                  f"{img['size']} <= {args.max_boot_bytes} bytes, "
+                  f"{free} bytes free")
 
     rep.check(img["header_version"] == 2, "header version 2", str(img["header_version"]))
     rep.check(img["page_size"] == 2048, "page size 2048", str(img["page_size"]))

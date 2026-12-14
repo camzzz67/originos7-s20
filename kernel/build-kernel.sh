@@ -18,6 +18,9 @@
 #                a root that lives in the kernel. none keeps the kernel as it
 #                is: a boot image rooted later by hw/root/root-image.sh.
 #   JOBS         parallel make jobs, default nproc
+#   BOOT_MAX     size of the boot partition in bytes, default 61865984 (x1s,
+#                59 MiB on the firmware of SW REV 23). The build stops when the
+#                image is bigger: such an image is never written by dd.
 #   SRC          kernel checkout, default <repo>/kernel/src
 #   OUT          output directory, default <repo>/kernel/out
 #
@@ -31,6 +34,7 @@ KERNEL_REF="${KERNEL_REF:-bpf111}"
 OC="${OC:-none}"
 UV="${UV:-0}"
 JOBS="${JOBS:-$(nproc)}"
+BOOT_MAX="${BOOT_MAX:-61865984}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="${SRC:-$HERE/src}"
 OUT="${OUT:-$HERE/out}"
@@ -283,7 +287,16 @@ python3 "$HERE/verify-boot.py" --boot "$WORK/boot.img" --kernel "$WORK/Image" \
     --dtb-img "$WORK/dtb.img" --dtbo-img "$WORK/dtbo.img" \
     --dtc "$SRC/out/scripts/dtc/dtc" --source-dtb "$DTB" \
     --expect-freq "$OC_FREQ" --expect-uv "$UV" --kernel-sha "$KERNEL_SHA" \
+    --max-boot-bytes "$BOOT_MAX" \
     | tee "$WORK/verify.txt"
+
+# The zip below writes /dev/block/by-name/boot with one dd. Over the partition
+# size, that dd writes nothing and the phone keeps its old kernel.
+BOOT_SIZE=$(stat -c %s "$WORK/boot.img")
+[ "$BOOT_SIZE" -le "$BOOT_MAX" ] || {
+    echo "error: boot.img is $BOOT_SIZE bytes, the boot partition holds $BOOT_MAX" >&2
+    exit 8
+}
 
 mkdir -p "$WORK/zip/files" "$WORK/zip/META-INF/com/google/android"
 cp "$WORK/boot.img" "$WORK/zip/files/boot.img"
@@ -319,6 +332,8 @@ cp "$WORK/dtbo.img" "$OUT/dtbo-$MODEL-$TAG-$STAMP.img"
   echo "erofs:      $(grep -E '^CONFIG_EROFS_FS(_ZIP)?=' "$WORK/ikconfig.txt" | tr '\n' ' ')"
   echo "Image:      $(stat -c %s "$WORK/Image") bytes"
   echo "boot.img:   $(stat -c %s "$WORK/boot.img") bytes"
+  echo "boot limit: $BOOT_MAX bytes (partition boot, x1s)"
+  echo "boot free:  $(( BOOT_MAX - BOOT_SIZE )) bytes"
   echo "dtb.img:    $(stat -c %s "$WORK/dtb.img") bytes"
   echo "dtbo.img:   $(stat -c %s "$WORK/dtbo.img") bytes"
   echo "zip:        $(basename "$ZIP") $(stat -c %s "$ZIP") bytes"
