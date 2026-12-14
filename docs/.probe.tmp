@@ -1,1 +1,0 @@
-probe: dd if=/dev/block/by-name/boot bs=1M count=64 | sha256sum, mount /data, su -c dmesg, >>> ALERTE PRIORITAIRE : MONTAGE EROFS / SYSTEM, format /data, rm -rf, /proc/last_kmsg

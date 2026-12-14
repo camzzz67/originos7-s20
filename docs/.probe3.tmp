@@ -1,3 +1,0 @@
-probe3
-
-python -c "import sys,zlib; d=open(sys.argv[1],'rb').read(); s=d.find(b'IKCFG_ST'); e=d.find(b'IKCFG_ED',s); t=zlib.decompressobj(31).decompress(d[s+8:e]).decode(); print('\n'.join(l for l in t.splitlines() if l.startswith(('CONFIG_EROFS','CONFIG_LZ4','CONFIG_PSTORE','CONFIG_DEBUG_SNAPSHOT','CONFIG_IKCONFIG','CONFIG_SEC_DEBUG_LAST_KMSG'))))" boot.img
