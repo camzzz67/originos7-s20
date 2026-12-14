@@ -1,7 +1,7 @@
-# Branding : propriétés modifiables
+# Branding: properties you can change
 
-Les propriétés viennent du `build.prop` de `system` ou `product`. Le build pose
-déjà l'identité S20 dans `ci/brand.sh` :
+The properties come from the `build.prop` of `system` or `product`. The build
+already sets the S20 identity in `ci/brand.sh`:
 
 - `ro.product.model`, `ro.product.system.model`, `ro.product.vendor.model`,
   `ro.product.odm.model` = `S20`
@@ -10,51 +10,50 @@ déjà l'identité S20 dans `ci/brand.sh` :
 - `ro.build.flavor` = `camzzz_x1s-user`
 - `ro.camzzz.rom`, `ro.camzzz.author`, `ro.camzzz.tiktok`
 
-`ro.build.display.id` porte la ligne de build. Ce n'est pas le nom du modèle.
+`ro.build.display.id` carries the build line. It is not the model name.
 
-Une propriété fausse peut bloquer le démarrage. Change une propriété à la fois,
-flashe, démarre, lis `getprop`, puis passe à la suivante. Garde une sauvegarde
-de `boot` et `dtbo` et le zip d'origine pour revenir.
+A wrong property can block the boot. Change one property at a time, flash, boot,
+read `getprop`, then go to the next one. Keep a backup of `boot` and `dtbo` and
+the original zip to go back.
 
-## Ce qu'on peut changer
+## What can be changed
 
-| Propriété | Effet | Risque |
+| Property | Effect | Risk |
 |---|---|---|
-| `ro.product.model` | Nom du modèle affiché. Déjà `S20` | Faible. Certaines applis lisent ce nom |
-| `ro.product.brand` | Marque affichée | Faible |
-| `ro.product.manufacturer` | Fabricant affiché | Faible |
-| `ro.product.marketname` | Nom commercial dans `À propos` | Faible si l'app de réglages lit cette clé |
-| `ro.soc.manufacturer` | Fabricant du processeur dans `À propos` | Faible |
-| `ro.soc.model` | Processeur affiché, par exemple `Exynos 990` | Faible |
-| `ro.build.display.id` | Ligne de build affichée | Faible. Déjà posée par le build |
+| `ro.product.model` | Model name shown. Already `S20` | Low. Some apps read that name |
+| `ro.product.brand` | Brand shown | Low |
+| `ro.product.manufacturer` | Manufacturer shown | Low |
+| `ro.product.marketname` | Market name in "About" | Low if the settings app reads that key |
+| `ro.soc.manufacturer` | Processor maker in "About" | Low |
+| `ro.soc.model` | Processor shown, for example `Exynos 990` | Low |
+| `ro.build.display.id` | Build line shown | Low. Already set by the build |
 
-`ro.soc.manufacturer` et `ro.soc.model` ne pilotent que l'affichage. Le nom du
-SoC dans le noyau ne change pas.
+`ro.soc.manufacturer` and `ro.soc.model` drive the display only. The SoC name in
+the kernel does not change.
 
-Pour afficher « Origin OS 7 », il faut savoir quelle clé lit l'écran `À propos`.
-Si c'est `ro.vivo.os.version` (voir la liste à ne pas toucher), un changement de
-propriété ne suffit pas : il faut modifier l'app ou le framework. Ne pas inventer
-une clé au hasard.
+To show "Origin OS 7", you must know which key the "About" screen reads. If it is
+`ro.vivo.os.version` (see the list not to touch), a property change is not enough:
+the app or the framework has to be modified. Do not invent a key at random.
 
-## Ce qu'il ne faut pas toucher
+## What must not be touched
 
-| Propriété | Pourquoi |
+| Property | Why |
 |---|---|
-| `ro.build.fingerprint` | Sert au matching `vendor`/`system`, à dexopt, au Play Store et à l'attestation. Une valeur incohérente casse le boot ou les services |
-| `ro.build.version.sdk` | Version d'API attendue par le framework et les applis. La changer ne change pas le système |
-| `ro.product.cpu.abilist`, `abilist32`, `abilist64` | Doit refléter les bibliothèques réellement présentes. Une valeur fausse provoque des erreurs natives |
-| `ro.hardware` | Choisit les HAL chargés par `hwservicemanager`. Une valeur fausse laisse des services absents |
-| `ro.board.platform` | Lu par l'init du `vendor` et par les modules noyau |
-| `ro.product.device`, `ro.product.name` | Lus par VINTF, l'installateur et le `vendor`. Le build les met à `x1s` : garder `x1s`, ne pas mettre un autre nom de code |
-| `persist.*` | Écrit une fois, survit au flash. Une mauvaise valeur est difficile à récupérer |
-| `ro.vivo.*` | Lus par le framework vivo, l'IMS, le compte et la caméra. Les changer casse ces services. Pour un autre libellé, patcher l'app concernée |
+| `ro.build.fingerprint` | Used for the `vendor`/`system` matching, for dexopt, for the Play Store and for attestation. An inconsistent value breaks the boot or the services |
+| `ro.build.version.sdk` | API version expected by the framework and the apps. Changing it does not change the system |
+| `ro.product.cpu.abilist`, `abilist32`, `abilist64` | Must reflect the libraries really present. A wrong value causes native errors |
+| `ro.hardware` | Chooses the HALs loaded by `hwservicemanager`. A wrong value leaves services missing |
+| `ro.board.platform` | Read by the init of the `vendor` and by the kernel modules |
+| `ro.product.device`, `ro.product.name` | Read by VINTF, by the installer and by the `vendor`. The build sets them to `x1s`: keep `x1s`, do not put another codename |
+| `persist.*` | Written once, survives the flash. A bad value is hard to recover |
+| `ro.vivo.*` | Read by the vivo framework, the IMS, the account and the camera. Changing them breaks those services. For another label, patch the app concerned |
 
-## Méthode de test
+## Test method
 
-1. Une propriété par build.
-2. Noter la valeur avant et après : `adb shell getprop <clé>`.
-3. Vérifier le démarrage complet, pas seulement le logo.
-4. Si le téléphone ne démarre plus : restaurer `boot` et `dtbo`, ou flasher le
-   firmware stock.
-5. Écrire le résultat dans `docs/STATUS.md` et, si le correctif est testé, dans
-   `docs/FEASIBILITY.md` section « Ce qui a changé depuis ».
+1. One property per build.
+2. Note the value before and after: `adb shell getprop <key>`.
+3. Check the complete boot, not only the logo.
+4. If the phone no longer boots: restore `boot` and `dtbo`, or flash the stock
+   firmware.
+5. Write the result into `docs/STATUS.md` and, if the fix is tested, into
+   `docs/FEASIBILITY.md` section "What has changed since".

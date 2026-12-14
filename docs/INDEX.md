@@ -13,12 +13,6 @@ Notes:
 - **French**: text still in French, translation pending (section 7).
 - **release**: numbers and links managed by the release work.
 
-## 0. Start here
-
-| Page | Subject | Note |
-|---|---|---|
-| [`STATE.md`](STATE.md) | state of the repository: proven sizes, measured values, what is unknown, checks and their result, inputs the build does not hold | **English**, **reference** |
-
 ## 1. Installation, flash and rollback
 
 | Page | Subject | Note |
@@ -33,7 +27,7 @@ Notes:
 | [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **French**, **reference**. |
 | [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **French**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
 | [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **French**, **reference**. |
-| [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: the numbers are rewritten by `tools/release/update-docs.sh`. Do not edit by hand. |
+| [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: the numbers are rewritten by `tools/release/update-docs.sh`. Do not edit by hand, and do not translate it: the script writes it again. |
 | [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **French**, **reference**. |
 | [`AUDIT.md`](AUDIT.md) | installer audit: what the zip writes | **French**, **reference**. |
 
@@ -41,7 +35,7 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. |
+| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. It now carries section 12, the SELinux policy of the first boot. |
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **French**, **reference**. |
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
 | [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. |
@@ -54,7 +48,7 @@ Notes:
 |---|---|---|
 | [`ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) | state of each feature, with the evidence | **English**, **reference**. |
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
-| [`FEATURES.md`](FEATURES.md) | old four-state table (likely, hard, impossible) | **outdated**: replaced by `ETAT-DES-FONCTIONS.md`, and its overclock forecasts contradict the measurements of `KERNEL.md`. |
+| [`FEATURES.md`](FEATURES.md) | the same table, feature by feature, with what is missing for each | **English**. Older list, kept: `ETAT-DES-FONCTIONS.md` stays the reference. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. |
 | [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **French**, **reference**. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
@@ -97,7 +91,7 @@ Notes:
 | [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
 | [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. Held by another task. |
 | [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **French**, **reference**. |
-| [`BRANDING.md`](BRANDING.md) | branding properties that can be changed | **French**, **reference**. |
+| [`BRANDING.md`](BRANDING.md) | branding properties that can be changed | **English**, **reference**. |
 
 ## 5. History
 
@@ -116,36 +110,40 @@ exception: [`../tools/install-test/README.md`](../tools/install-test/README.md)
 describes the test bench of the logical installer, its 49 checks and what it
 does not prove.
 
-Second exception, at the root: [`../THIRD-PARTY.md`](../THIRD-PARTY.md) gives
-every third-party component, its version, its licence, its provenance and its
-hash. It is checked by `tools/docs/check-third-party.sh`.
+At the root:
+
+| Page | Subject | Note |
+|---|---|---|
+| [`../THIRD-PARTY.md`](../THIRD-PARTY.md) | every third-party component: version, licence, provenance, hash | **English**, checked by `tools/docs/check-third-party.sh` |
+| [`../RECOVERY.md`](../RECOVERY.md) | restore the phone without a PC, TWRP commands and error codes | **English** and **Spanish**. The French steps are in `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` |
+| [`../RELEASE.md`](../RELEASE.md) | the published zip: links, sizes, hashes, provenance of each image, checks | **English**, **reference** for the release |
 
 ## 7. Pages still in French
 
-Lots 1, 2 and 3 are done. The translation went page by page, technical values
-kept as they are. In English now: `SOURCES.md`, `ETAT-DES-FONCTIONS.md`,
-`ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`, `DEBLOAT.md`,
-`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`, `SEPOLICY.md`,
-`SEPOLICY-PROBE.md` and `HANDOFF.md`.
+Lots 1 to 4 are done, plus two root pages. In English now: `SOURCES.md`,
+`ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
+`DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
+`SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
+`RECOVERY.md` and `RELEASE.md`.
 
-The queue for the next lots, in the order asked: `RECOVERY.md` and `RELEASE.md`
-(the parts still in French), then the pages below.
+The queue for the next lots, shortest first: `PROMPTS.md`, `DIAG.md`,
+`PRODUCT.md`, `SYSTEM-EXT.md`, `VERIFY.md`, `AUDIT.md`, then the pages below.
 
-The install guides stay multilingual on purpose: `INSTALL-FR.md` and
+`DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
+release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
 docs/AFFICHAGE-HIDL.md, docs/AUDIT.md, docs/BASE.md, docs/BOOT-DIAG.md,
-docs/BOOT-PATCHES.md, docs/BRANCHES.md, docs/BRANDING.md, docs/CAMERA.md,
-docs/CORE.md, docs/DIAG.md, docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md,
-docs/DOWNLOAD.md, docs/FEASIBILITY.md, docs/FEATURES.md,
-docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md, docs/FRAMEWORK-PATCH.md,
-docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/IMAGES.md, docs/KERNEL.md,
-docs/LOOK.md, docs/NETWORK.md, docs/PARTITIONS.md, docs/PC-TEST.md,
-docs/POLISH.md, docs/PREFLIGHT.md, docs/PRODUCT.md, docs/PROMPTS.md,
-docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
-docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md,
-docs/ROOT-MAGISK.md, docs/ROOT.md, docs/STOCK-VENDOR-X1S.md,
-docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
+docs/BOOT-PATCHES.md, docs/BRANCHES.md, docs/CAMERA.md, docs/CORE.md,
+docs/DIAG.md, docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md,
+docs/DOWNLOAD.md, docs/FEASIBILITY.md, docs/FLASH-MODE-PROCEDURE.md,
+docs/FLASH-MODE.md, docs/FRAMEWORK-PATCH.md, docs/GAPPS-MAGISK.md,
+docs/HAL-HIDL-ET-AIDL.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
+docs/NETWORK.md, docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md,
+docs/PREFLIGHT.md, docs/PRODUCT.md, docs/PROMPTS.md, docs/REFERENCE-IMAGE.md,
+docs/REFERENCE-PORT-S20PLUS.md, docs/REFERENCE-VENDOR-VINTF.md,
+docs/RESTORE-PARTITIONS.md, docs/ROOT-MAGISK.md, docs/ROOT.md,
+docs/STOCK-VENDOR-X1S.md, docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
 docs/VENDOR-BOOT-SERVICES.md, docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md,
 docs/VERIFY.md, docs/VIVO-BOOT-MIN.md, docs/VIVO-IMAGE.md,
 docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
