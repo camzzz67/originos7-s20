@@ -1,184 +1,182 @@
-# Interface : « À propos », flou, animations et fluidité
+# Interface: "About", blur, animations and smoothness
 
-État au 2026-12-12. Tout ce qui suit sur
-l'appareil est un plan, pas un résultat. Chaque affirmation porte une marque :
+State at 2026-12-12. Everything below about the device is a plan, not a result.
+Each claim carries a mark:
 
-- **certain** : lu dans une source, un fichier ou un dump.
-- **probable** : découle d'un fait certain, pas vu sur cet appareil.
-- **à tester** : demande le téléphone.
+- **certain**: read in a source, a file or a dump.
+- **probable**: follows from a certain fact, not seen on this device.
+- **to test**: needs the phone.
 
-Fichiers de travail : [`hw/ui/`](../hw/ui/README.md). Modèle SM-G980F /
-SM-G981B, `x1s`, Exynos 990, Mali-G77 MP11, écran 1440x3200.
+Working files: [`hw/ui/`](../hw/ui/README.md). Model SM-G980F / SM-G981B,
+`x1s`, Exynos 990, Mali-G77 MP11, screen 1440x3200.
 
-Ce document ne touche pas à `ci/`. Il dit ce qui doit y être ajouté, et par qui.
+This document does not touch `ci/`. It says what must be added there, and by
+whom.
 
 ---
 
-## 1. Ce qui est appliqué
+## 1. What is applied
 
-Trois fichiers portent des lignes actives. Le reste est une procédure.
+Three files carry active lines. The rest is a procedure.
 
-| Fichier | Lignes actives | Destination | Effet attendu |
+| File | Active lines | Destination | Expected effect |
 |---|---|---|---|
-| [`props/10-branding.prop`](../hw/ui/props/10-branding.prop) | 3 | `system/build.prop`, par le motif `patch_prop` de `ci/brand.sh` | nom commercial, processeur |
-| [`props/10-anim.prop`](../hw/ui/props/10-anim.prop) | 2 | idem | flou autorisé, algorithme de flou |
-| [`rro/settings/`](../hw/ui/rro/settings/README.md) | APK à compiler | `product/overlay/` | libellé « Ported by » |
-| [`firstboot.sh`](../hw/ui/firstboot.sh) | réglages à chaud | aucun fichier | nom d'appareil, échelles d'animation |
+| [`props/10-branding.prop`](../hw/ui/props/10-branding.prop) | 3 | `system/build.prop`, through the `patch_prop` pattern of `ci/brand.sh` | marketing name, processor |
+| [`props/10-anim.prop`](../hw/ui/props/10-anim.prop) | 2 | same | blur allowed, blur algorithm |
+| [`rro/settings/`](../hw/ui/rro/settings/README.md) | APK to compile | `product/overlay/` | "Ported by" label |
+| [`firstboot.sh`](../hw/ui/firstboot.sh) | hot settings | no file | device name, animation scales |
 
-Deux règles ont commandé ce choix.
+Two rules drove that choice.
 
-1. **Ne pas doubler `ci/brand.sh`.** Il écrit déjà `ro.product.model=S20`,
-   `ro.product.device=x1s`, `ro.build.display.id`, `ro.build.flavor` et les clés
-   `ro.camzzz.*`. Deux writers pour une clé, et le gagnant dépend de l'ordre du
-   build. `10-branding.prop` ne réécrit aucune de ces clés.
-2. **Une ligne active seulement si un lecteur est nommé.** Une propriété que
-   personne ne lit est une ligne morte qui fait croire que le travail est fait.
+1. **Do not duplicate `ci/brand.sh`.** It already writes `ro.product.model=S20`,
+   `ro.product.device=x1s`, `ro.build.display.id`, `ro.build.flavor` and the
+   `ro.camzzz.*` keys. Two writers for one key, and the winner depends on the
+   build order. `10-branding.prop` rewrites none of those keys.
+2. **An active line only if a reader is named.** A property nobody reads is a
+   dead line that makes people think the work is done.
 
-Aucune propriété interdite n'est touchée : ni `ro.build.fingerprint`, ni
-`ro.build.version.sdk`, ni `ro.product.cpu.abilist*`, ni `ro.hardware`, ni
-`ro.board.platform`, ni `ro.product.device`, ni `ro.product.name`, ni
-`persist.*`, ni `ro.vivo.*`.
+No forbidden property is touched: neither `ro.build.fingerprint`, nor
+`ro.build.version.sdk`, nor `ro.product.cpu.abilist*`, nor `ro.hardware`, nor
+`ro.board.platform`, nor `ro.product.device`, nor `ro.product.name`, nor
+`persist.*`, nor `ro.vivo.*`.
 
 ---
 
-## 2. L'écran « À propos », ligne par ligne
+## 2. The "About" screen, line by line
 
-L'ordre et la présence des lignes sont dans le code de l'app Paramètres. Un RRO
-change le texte d'une ressource, **pas** l'ordre, **pas** l'existence d'une
-ligne. C'est la contrainte qui décide de tout ce tableau.
+The order and the presence of the lines are in the code of the Settings app. A
+RRO changes the text of a resource, **not** the order, **not** the existence of a
+line. That constraint decides this whole table.
 
-| Ligne cible | Valeur | Source réelle sur ce port | Réglé par | État |
+| Target line | Value | Real source on this port | Set by | State |
 |---|---|---|---|---|
-| Model | Galaxy S20 5G | `ro.product.marketname` ; `Build.MODEL` reste `S20` | prop active | à tester |
-| Device name | Origin OS 7 | `Settings.Global.DEVICE_NAME`, pas une propriété | `firstboot.sh` | à tester |
-| Processor | 2.73 GHz Exynos 990 Octa-core | `Build.SOC_MODEL` + `Build.SOC_MANUFACTURER` | prop active | à tester |
-| RAM | 8 Go | `ActivityManager.MemoryInfo`, mesuré | rien | correct d'office |
-| Phone storage | taille réelle | `StorageStatsManager`, mesuré | rien | correct d'office |
-| Battery capacity | 4000 mAh | jauge à carburant, `BATTERY_PROP_CHARGE_FULL_DESIGN` | rien, ou RRO si c'est une chaîne | à tester |
-| Ported by | camzzz - TikTok: flobrg59 | aucune propriété ; le crédit est la valeur de « Build number » | RRO qui renomme la ligne | à compiler |
-| Version | Android 17 / OriginOS 7 | `ro.vivo.os.version` (interdit à l'écriture) | déjà posé par vivo | correct d'office |
+| Model | Galaxy S20 5G | `ro.product.marketname`; `Build.MODEL` stays `S20` | active prop | to test |
+| Device name | Origin OS 7 | `Settings.Global.DEVICE_NAME`, not a property | `firstboot.sh` | to test |
+| Processor | 2.73 GHz Exynos 990 Octa-core | `Build.SOC_MODEL` + `Build.SOC_MANUFACTURER` | active prop | to test |
+| RAM | 8 GB | `ActivityManager.MemoryInfo`, measured | nothing | correct as is |
+| Phone storage | real size | `StorageStatsManager`, measured | nothing | correct as is |
+| Battery capacity | 4000 mAh | fuel gauge, `BATTERY_PROP_CHARGE_FULL_DESIGN` | nothing, or RRO if it is a string | to test |
+| Ported by | camzzz - TikTok: flobrg59 | no property; the credit is the value of "Build number" | RRO that renames the line | to compile |
+| Version | Android 17 / OriginOS 7 | `ro.vivo.os.version` (not writable) | already set by vivo | correct as is |
 
-### 2.1 Pourquoi pas une propriété pour tout
+### 2.1 Why not a property for everything
 
-**Certain** côté AOSP : `Build.MODEL`, `Build.SOC_MODEL`, `Build.DISPLAY` et
-`Build.SOC_MANUFACTURER` lisent des propriétés. `Settings.Global.DEVICE_NAME`
-n'en est pas une : c'est une valeur de la base des réglages, écrite une fois.
-La RAM, le stockage et la capacité de batterie sont **mesurés** au démarrage ;
-aucune propriété ne les remplace.
+**Certain** on the AOSP side: `Build.MODEL`, `Build.SOC_MODEL`, `Build.DISPLAY`
+and `Build.SOC_MANUFACTURER` read properties. `Settings.Global.DEVICE_NAME` is
+not one: it is a value of the settings database, written once. RAM, storage and
+battery capacity are **measured** at boot; no property replaces them.
 
-**Probable** : l'app Paramètres de vivo lit en plus `ro.product.marketname` pour
-la ligne du modèle, comme l'indique
-[`docs/BRANDING.md`](BRANDING.md). C'est la seule clé qui donne le nom
-commercial sans casser `ro.product.model=S20`, que l'installateur et
-`docs/STATUS.md` utilisent.
+**Probable**: the vivo Settings app also reads `ro.product.marketname` for the
+model line, as [`docs/BRANDING.md`](BRANDING.md) says. It is the only key that
+gives the marketing name without breaking `ro.product.model=S20`, which the
+installer and `docs/STATUS.md` use.
 
-### 2.2 Le processeur
+### 2.2 The processor
 
-`ro.soc.manufacturer=Samsung` et
-`ro.soc.model=2.73 GHz Exynos 990 Octa-core`. AOSP joint les deux valeurs, donc
-la ligne peut afficher `Samsung 2.73 GHz Exynos 990 Octa-core`. Le préfixe est
-un défaut d'affichage, pas un défaut de valeur. Si la ligne exacte compte plus
-que tout, retirer la ligne `manufacturer` et regarder : beaucoup de builds vivo
-affichent `ro.soc.model` seul.
+`ro.soc.manufacturer=Samsung` and
+`ro.soc.model=2.73 GHz Exynos 990 Octa-core`. AOSP joins both values, so the
+line can show `Samsung 2.73 GHz Exynos 990 Octa-core`. The prefix is a display
+defect, not a value defect. If the exact line matters more than anything, remove
+the `manufacturer` line and look: many vivo builds show `ro.soc.model` alone.
 
-2.73 GHz est le clock réel du cœur Cortex-A76 principal de l'Exynos 990. Ce
-n'est pas un chiffre inventé, et ce n'est pas lié à l'overclock du dossier
-`kernel/`, qui est un autre sujet.
+2.73 GHz is the real clock of the main Cortex-A76 core of the Exynos 990. It is
+not an invented figure, and it is not tied to the overclock of the `kernel/`
+folder, which is another subject.
 
-### 2.3 La capacité de batterie
+### 2.3 Battery capacity
 
-La jauge du S20 rapporte déjà 4000 mAh. Il n'y a donc rien à falsifier : la
-ligne est juste sans propriété. Une propriété inventée pour cette valeur
-n'aurait aucun lecteur. Si l'interface vivo affiche un nombre figé écrit dans
-une ressource, le RRO peut le remplacer : c'est le seul cas où ce dossier y
-touche, et le nom de la ressource se lit avec `probe.sh`.
+The S20 gauge already reports 4000 mAh. So there is nothing to falsify: the
+line is right without a property. A property invented for that value would have
+no reader. If the vivo interface shows a fixed number written in a resource, the
+RRO can replace it: that is the only case where this folder touches it, and the
+name of the resource is read with `probe.sh`.
 
-Vérifier le chiffre réel :
+Check the real figure:
 
 ```sh
 adb shell dumpsys batterystats | grep -iE "capacity|charge full"
 adb shell dumpsys battery
 ```
 
-### 2.4 Le crédit
+### 2.4 The credit
 
-« Ported by camzzz - TikTok: flobrg59 » n'a pas de support en propriété. La
-ligne existe déjà, sous un autre nom : `ro.build.display.id` vaut
-`Origin OS 7 for S20 by camzzz | TikTok: flobrg59` et s'affiche dans la ligne
-« Numéro de build ». Le RRO renomme cette ligne en « Ported by ». Le crédit
-devient sa propre ligne, à la même place, et rien n'est falsifié.
+"Ported by camzzz - TikTok: flobrg59" has no property support. The line exists
+already, under another name: `ro.build.display.id` is
+`Origin OS 7 for S20 by camzzz | TikTok: flobrg59` and shows in the "Build
+number" line. The RRO renames that line to "Ported by". The credit becomes its
+own line, at the same place, and nothing is falsified.
 
-Si vivo n'autorise pas le remplacement de la ressource (`not overlayable`), le
-crédit reste visible dans « Numéro de build ». C'est acceptable, et c'est
-mieux qu'un libellé ajouté par une app tierce.
+If vivo does not allow replacing the resource (`not overlayable`), the credit
+stays visible in "Build number". That is acceptable, and it is better than a
+label added by a third-party app.
 
 ---
 
-## 3. Le flou
+## 3. Blur
 
-### 3.1 La chaîne, en trois étages
+### 3.1 The chain, in three stages
 
-| Étage | Rôle | Origine |
+| Stage | Role | Origin |
 |---|---|---|
-| 1 | `RenderEngine` de SurfaceFlinger dessine le flou | `system` vivo, chemins AOSP |
-| 2 | l'UI demande une zone de flou (`SurfaceControl` et fenêtre) | SystemUI, launcher, recents vivo |
-| 3 | le composer Samsung compose l'image finale | `vendor` ArtisanROM |
+| 1 | SurfaceFlinger `RenderEngine` draws the blur | vivo `system`, AOSP paths |
+| 2 | the UI asks for a blur area (`SurfaceControl` and window) | SystemUI, launcher, vivo recents |
+| 3 | the Samsung composer composites the final image | ArtisanROM `vendor` |
 
-**Certain** (source AOSP, Android 12 à 17) : SurfaceFlinger lit
-`ro.surface_flinger.supports_background_blur` au démarrage et stocke
-`mSupportsBlur`. À 0, une demande de flou est ignorée. La valeur par défaut est
-0. C'est pour cela que la ligne est active dans `10-anim.prop`.
+**Certain** (AOSP source, Android 12 to 17): SurfaceFlinger reads
+`ro.surface_flinger.supports_background_blur` at boot and stores
+`mSupportsBlur`. At 0, a blur request is ignored. The default value is 0. That
+is why the line is active in `10-anim.prop`.
 
-**Certain** aussi : le flou est calculé par le GPU, dans le `RenderEngine`, pas
-par le composer Samsung. Le défaut par défaut est l'algorithme de Kawase, une
-version à deux passes, moins chère qu'un gaussien complet. La propriété
-`debug.renderengine.blur_algorithm=kawase2` fixe ce choix si le défaut du vendor
-est `gaussian`.
+**Certain** too: the blur is computed by the GPU, in the `RenderEngine`, not by
+the Samsung composer. The default is the Kawase algorithm, a two-pass version,
+cheaper than a full gaussian. The property
+`debug.renderengine.blur_algorithm=kawase2` pins that choice if the vendor
+default is `gaussian`.
 
-### 3.2 Ce qui dépend du vendor Samsung
+### 3.2 What depends on the Samsung vendor
 
-| Élément | Dépendance | Conséquence si absent |
+| Element | Dependency | Consequence if absent |
 |---|---|---|
-| panneau et modes | table du DDIC, publiée par `hwcomposer.exynos990` | pas de 120 Hz hors FHD |
-| composition GPU | le composer doit accepter une couche composée par le GPU | une couche floutée reste en composition client : plus de GPU, plus de courant |
-| luminosité, couleurs | `setDisplayBrightness`, `persist.sys.sf.native_mode` | indépendant du flou |
+| panel and modes | DDIC table, published by `hwcomposer.exynos990` | no 120 Hz outside FHD |
+| GPU composition | the composer must accept a layer composited by the GPU | a blurred layer stays in client composition: more GPU, more power |
+| brightness, colours | `setDisplayBrightness`, `persist.sys.sf.native_mode` | independent of the blur |
 
-Le flou **ne demande pas** une fonction du composer : il demande un chemin GPU.
-Le `vendor` Samsung le fournit. Le prix est une composition client à chaque
-image, donc un coût qui ne disparaît pas quand l'écran est statique.
+The blur **does not ask** for a composer feature: it asks for a GPU path. The
+Samsung `vendor` provides it. The price is client composition on every frame,
+so a cost that does not go away when the screen is static.
 
-### 3.3 Ce qui dépend du framework vivo
+### 3.3 What depends on the vivo framework
 
-| Élément | Pourquoi c'est vivo | Notre levier |
+| Element | Why it is vivo | Our lever |
 |---|---|---|
-| SurfaceFlinger compilé avec le flou | c'est le binaire vivo | la propriété, rien de plus |
-| SystemUI qui demande le flou du panneau | code vivo | aucun, sauf patch smali |
-| centre de contrôle et recents | code vivo | aucun |
-| réglage « effet de flou » dans Paramètres | service vivo | aucun |
+| SurfaceFlinger compiled with blur | it is the vivo binary | the property, nothing more |
+| SystemUI that asks for the panel blur | vivo code | none, short of a smali patch |
+| control centre and recents | vivo code | none |
+| "blur effect" setting in Settings | vivo service | none |
 
-Conséquence honnête : **notre propriété autorise le flou, elle ne le crée pas.**
-Si l'UI vivo ne demande aucune zone floue, l'écran ne change pas d'un pixel. Et
-la clé vivo qui piloterait son propre effet de flou n'est pas connue : elle
-n'est ni dans les dumps publics ni dans ce dépôt. Ne pas en inventer une.
+Honest consequence: **our property allows the blur, it does not create it.** If
+the vivo UI asks for no blurred area, the screen does not change by one pixel.
+And the vivo key that would drive its own blur effect is not known: it is in
+neither the public dumps nor this repository. Do not invent one.
 
-### 3.4 Ce qui ne peut pas marcher
+### 3.4 What cannot work
 
-1. **Le flou par les nœuds vivo** (`/sys/lcm/*`, moteur de couleur et de flou
-   vivo) : les nœuds du noyau vivo n'existent pas dans le noyau Samsung.
-2. **Le flou de One UI** : il est dans le framework Samsung, absent ici.
-3. **Un flou ajouté par une app tierce** : c'est une capture d'écran floue, pas
-   une composition. Le résultat est figé et coûte plus cher.
-4. **Le flou derrière les recents si vivo dessine une image fixe** : aucune
-   propriété ne transforme une image fixe en flou vivant.
-5. **Le flou dans les apps qui ne le demandent pas** : il n'y a pas de flou
-   global, par conception dans Android.
+1. **Blur through the vivo nodes** (`/sys/lcm/*`, vivo colour and blur engine):
+   the vivo kernel nodes do not exist in the Samsung kernel.
+2. **One UI blur**: it is in the Samsung framework, absent here.
+3. **A blur added by a third-party app**: it is a blurred screenshot, not a
+   composition. The result is static and costs more.
+4. **Blur behind the recents if vivo draws a fixed image**: no property turns a
+   fixed image into a live blur.
+5. **Blur in the apps that do not ask for it**: there is no global blur, by
+   design in Android.
 
-### 3.5 Vérifier que le flou ne détruit pas les performances
+### 3.5 Check that the blur does not destroy performance
 
-Le flou est une passe GPU plein écran par image. À 120 Hz, le budget d'une
-image est de 8,3 ms, pas 16,7 ms. Sur un Mali-G77 MP11 de 2020, c'est
-exactement le cas où la marge disparaît. Aucun chiffre n'est annoncé ici : il
-faut le mesurer, dans cet ordre.
+The blur is a full-screen GPU pass per frame. At 120 Hz the budget of a frame is
+8.3 ms, not 16.7 ms. On a 2020 Mali-G77 MP11, that is exactly the case where
+the margin disappears. No figure is announced here: it must be measured, in that
+order.
 
 ```sh
 # A. référence : sans flou
@@ -198,17 +196,17 @@ adb shell settings put system min_refresh_rate 120.0
 bash hw/ui/perf/gfxinfo.sh com.android.systemui C-blur-120s 30
 ```
 
-Règle de décision, à appliquer telle quelle :
+Decision rule, to apply as it is:
 
-| Mesure | Verdict | Action |
+| Measure | Verdict | Action |
 |---|---|---|
-| p99 < 33 ms, images lentes < 5 % | le flou tient | garder |
-| p99 < 33 ms en 60 Hz, p99 > 50 ms en 120 Hz | le 120 Hz ne tient pas avec le flou | choisir : flou à 60, ou 120 sans flou |
-| images lentes > 10 %, ou une image > 100 ms | le flou casse l'UI | désactiver le flou |
-| chute de batterie visible et téléphone chaud | le GPU travaille trop | désactiver, ou essayer `ro.sf.blurs_are_expensive=1` |
+| p99 < 33 ms, slow frames < 5 % | the blur holds | keep |
+| p99 < 33 ms at 60 Hz, p99 > 50 ms at 120 Hz | 120 Hz does not hold with the blur | choose: blur at 60, or 120 without blur |
+| slow frames > 10 %, or one frame > 100 ms | the blur breaks the UI | disable the blur |
+| visible battery drop and warm phone | the GPU works too hard | disable, or try `ro.sf.blurs_are_expensive=1` |
 
-Mesurer aussi la température et le courant, sinon le résultat n'est pas
-comparable :
+Also measure the temperature and the current, otherwise the result is not
+comparable:
 
 ```sh
 adb shell dumpsys thermalservice | grep -iE "temperature|status" | head
@@ -217,23 +215,22 @@ adb shell dumpsys battery | grep -iE "level|temperature"
 
 ---
 
-## 4. Les animations
+## 4. Animations
 
-Le cahier des charges parle de `animation_duration_scale`. **Cette clé n'existe
-pas.** Les trois clés réelles sont, et elles sont des réglages, pas des
-propriétés :
+The brief talks about `animation_duration_scale`. **That key does not exist.**
+The three real keys are these, and they are settings, not properties:
 
-| Clé (`Settings.Global`) | Ce qu'elle change |
+| Key (`Settings.Global`) | What it changes |
 |---|---|
-| `window_animation_scale` | ouverture et fermeture des fenêtres |
-| `transition_animation_scale` | passage d'une activité à une autre |
-| `animator_duration_scale` | animations de vues et d'objets |
+| `window_animation_scale` | opening and closing of windows |
+| `transition_animation_scale` | going from one activity to another |
+| `animator_duration_scale` | animations of views and objects |
 
-Méthode : laisser 1.0 pour le premier démarrage, mesurer, puis passer à 0.75 et
-mesurer les mêmes gestes. Une échelle plus basse ne change pas le nombre
-d'images par seconde : elle raccourcit l'animation, donc elle réduit la fenêtre
-où une saccade peut se voir. C'est de la fluidité perçue, pas mesurée. En
-dessous de 0.5, l'interface paraît cassée.
+Method: leave 1.0 for the first boot, measure, then go to 0.75 and measure the
+same gestures. A lower scale does not change the number of frames per second: it
+shortens the animation, so it reduces the window where a stutter can be seen.
+That is perceived smoothness, not measured. Below 0.5, the interface looks
+broken.
 
 ```sh
 bash hw/ui/firstboot.sh --scale 0.75 --dry-run   # voir d'abord
@@ -243,23 +240,22 @@ bash hw/ui/firstboot.sh --scale 1.0              # revenir au stock
 
 ---
 
-## 5. La fluidité
+## 5. Smoothness
 
-### 5.1 Ce qui est certain, et déjà en place
+### 5.1 What is certain, and already in place
 
-- `debug.sf.enable_gl_backpressure` vaut `true` par défaut depuis Android 14 :
-  inutile de l'écrire, l'ajouter ne change rien.
-- `debug.sf.luma_sampling` et `debug.sf.predict_hwc_composition_strategy` sont
-  déjà à leur valeur utile.
-- Le dégraissage de `system` retire déjà les apps vivo lourdes
-  ([`ci/debloat.txt`](../ci/debloat.txt)). Les services restants sont peu
-  nombreux.
+- `debug.sf.enable_gl_backpressure` is `true` by default since Android 14:
+  useless to write it, adding it changes nothing.
+- `debug.sf.luma_sampling` and `debug.sf.predict_hwc_composition_strategy` are
+  already at their useful value.
+- The debloat of `system` already removes the heavy vivo apps
+  ([`ci/debloat.txt`](../ci/debloat.txt)). The remaining services are few.
 
 ### 5.2 zram
 
-zram est un périphérique bloc du **noyau**. Il faut `CONFIG_ZRAM` et un
-compresseur dans le noyau d'ArtisanROM, et rien dans l'image système ne
-l'active au démarrage. Le script ne promet donc rien : il lit, puis il teste.
+zram is a block device of the **kernel**. It needs `CONFIG_ZRAM` and a
+compressor in the ArtisanROM kernel, and nothing in the system image enables it
+at boot. So the script promises nothing: it reads, then it tests.
 
 ```sh
 bash hw/ui/perf/zram.sh status     # zram présent ? swap déjà actif ?
@@ -267,94 +263,93 @@ bash hw/ui/perf/zram.sh enable     # taille = moitié de la RAM, lz4, jusqu'au r
 bash hw/ui/perf/zram.sh disable
 ```
 
-Ce que zram fait vraiment : il échange de la mémoire compressée au lieu de tuer
-une app. Il ne rend rien plus rapide ; il déplace le coût vers le CPU. Sur
-8 Go, l'intérêt est faible, et le réveil d'une app compressée est visible.
-**Ne pas rendre permanent avant une mesure qui montre un gain.** Rendre
-permanent demande un service `init` ou un script `post-fs-data`, donc une
-décision du chat qui possède `ci/` et `vendor`.
+What zram really does: it swaps compressed memory instead of killing an app. It
+makes nothing faster; it moves the cost to the CPU. On 8 GB the interest is
+small, and waking a compressed app is visible. **Do not make it permanent before
+a measure that shows a gain.** Making it permanent needs an `init` service or a
+`post-fs-data` script, so a decision of the chat that owns `ci/` and `vendor`.
 
-### 5.3 Gestionnaire de mémoire
+### 5.3 Memory manager
 
-Ne pas toucher aux propriétés `ro.lmk.*`. Avec 8 Go, le réglage par défaut
-d'Android est correct, et un mauvais réglage donne des morts d'app en rafale ou
-des réveils lents. Le seul travail utile est de retirer les services qui
-consomment, pas de déplacer le seuil.
+Do not touch the `ro.lmk.*` properties. With 8 GB, the Android default setting
+is correct, and a bad setting gives bursts of app deaths or slow wakes. The only
+useful work is to remove the services that consume, not to move the threshold.
 
-### 5.4 Services vivo
+### 5.4 vivo services
 
-Ordre de prudence, tiré de [`docs/DEBLOAT.md`](DEBLOAT.md) :
+Order of caution, from [`docs/DEBLOAT.md`](DEBLOAT.md):
 
-| Élément | Action | Pourquoi |
+| Element | Action | Why |
 |---|---|---|
-| apps déjà retirées par `ci/debloat.txt` | rien | elles ne sont plus là |
-| `com.vivo.pushservice`, `com.vivo.vms` | **bloquer le réseau**, ne pas désactiver | des apps tierces comptent dessus pour le push |
-| `com.vivo.easyshare` | garder | transfert de fichiers utilisé par le port |
-| compte BBK, gestion d'alimentation, Bluetooth, installateur | garder | démarrage et fonctions de base |
-| un service vivo repéré dans `dumpsys cpuinfo` | désactiver **par son nom**, tester, redémarrer | un service désactivé qui logue une erreur coûte plus qu'il n'économise |
+| apps already removed by `ci/debloat.txt` | nothing | they are no longer there |
+| `com.vivo.pushservice`, `com.vivo.vms` | **block the network**, do not disable | third-party apps count on them for push |
+| `com.vivo.easyshare` | keep | file transfer used by the port |
+| BBK account, power management, Bluetooth, installer | keep | boot and basic functions |
+| a vivo service seen in `dumpsys cpuinfo` | disable **by its name**, test, reboot | a disabled service that logs an error costs more than it saves |
 
 ```sh
 bash hw/ui/perf/vivo-trim.sh audit
 bash hw/ui/perf/vivo-trim.sh disable com.vivo.exemple
 ```
 
-Le script refuse les paquets de la liste « à garder » et ne désactive rien sans
-un nom explicite.
+The script refuses the packages of the "keep" list and disables nothing without
+an explicit name.
 
-### 5.5 Ce qu'on ne peut pas promettre
+### 5.5 What we cannot promise
 
-- **Ce port ne sera pas plus fluide qu'une ROM légère.** Une ROM AOSP allégée
-  comme Evolution X n'embarque ni le `system_server` vivo, ni ses services, ni
-  ses animations. Ici, le framework est celui d'un téléphone vivo récent posé
-  sur un `vendor` Samsung de 2020. Le démarrage à froid sera probablement plus
-  lent, et certaines animations vivo seront plus lourdes qu'une animation AOSP.
-- **Le flou et le 120 Hz se disputent le GPU.** Activer les deux ensemble est
-  le cas le plus cher pour un Mali-G77 MP11, et l'Exynos 990 chauffe : la
-  fréquence baisse, et la fluidité baisse avec elle.
-- **Rien n'est mesuré ici.** Les seuls chiffres valables seront ceux de
-  `perf/gfxinfo.sh` sur ce téléphone.
+- **This port will not be smoother than a light ROM.** A slimmed AOSP ROM such as
+  Evolution X ships neither the vivo `system_server`, nor its services, nor its
+  animations. Here the framework is that of a recent vivo phone put on a 2020
+  Samsung `vendor`. The cold boot will probably be slower, and some vivo
+  animations will be heavier than an AOSP animation.
+- **The blur and 120 Hz compete for the GPU.** Enabling both together is the
+  most expensive case for a Mali-G77 MP11, and the Exynos 990 heats up: the
+  frequency drops, and the smoothness drops with it.
+- **Nothing is measured here.** The only valid figures will be those of
+  `perf/gfxinfo.sh` on this phone.
 
-Ce qui peut être promis : moins de sources de saccade, un flou réglable,
-mesures avant/après comparables, et aucune propriété qui casse le démarrage.
+What can be promised: fewer sources of stutter, an adjustable blur, comparable
+before/after measures, and no property that breaks the boot.
 
 ---
 
-## 6. Ce qui restera impossible
+## 6. What will stay impossible
 
-1. **Ajouter une ligne** dans « À propos » : un RRO ne crée pas de préférence.
-   Une ligne peut être renommée, pas ajoutée.
-2. **Changer l'ordre** des lignes : il est dans le code de l'app.
-3. **Falsifier la RAM ou le stockage** : mesurés, pas déclarés.
-4. **Imposer un flou** que l'UI vivo ne demande pas.
-5. **Réparer le flou vivo par les nœuds `/sys/lcm/*`** : nœuds du noyau vivo.
-6. **Retrouver le flou de One UI** : il est dans le framework Samsung.
-7. **Avoir 1440x3200 en 120 Hz** : le mode n'existe pas (voir
+1. **Adding a line** in "About": a RRO does not create a preference. A line can
+   be renamed, not added.
+2. **Changing the order** of the lines: it is in the app code.
+3. **Falsifying RAM or storage**: measured, not declared.
+4. **Imposing a blur** that the vivo UI does not ask for.
+5. **Repairing the vivo blur through the `/sys/lcm/*` nodes**: vivo kernel
+   nodes.
+6. **Getting the One UI blur back**: it is in the Samsung framework.
+7. **Having 1440x3200 at 120 Hz**: the mode does not exist (see
    [`docs/DISPLAY.md`](DISPLAY.md) section 6).
-8. **Garantir une fluidité supérieure à une ROM AOSP légère.**
+8. **Guaranteeing smoother than a light AOSP ROM.**
 
 ---
 
-## 7. Comment mesurer la fluidité sur l'appareil
+## 7. How to measure smoothness on the device
 
-### 7.1 Préparation
+### 7.1 Preparation
 
-Même téléphone, même build, même luminosité, même taux, **pas en charge**,
-10 minutes après le démarrage, aucune app en arrière-plan sauf celle du test.
-Noter : build, taux réel, luminosité, température de batterie.
+Same phone, same build, same brightness, same rate, **not charging**, 10 minutes
+after boot, no app in the background except the one under test. Note: build,
+real rate, brightness, battery temperature.
 
-### 7.2 Gestes fixes
+### 7.2 Fixed gestures
 
-Pour que deux runs se comparent, le geste doit être identique. Trois gestes,
-chacun 3 fois :
+For two runs to compare, the gesture must be identical. Three gestures, each 3
+times:
 
-1. tirer le panneau de notifications et le refermer ;
-2. ouvrir le centre de contrôle et le fermer ;
-3. ouvrir les apps récentes, glisser entre deux apps, revenir.
+1. pull the notification panel and close it;
+2. open the control centre and close it;
+3. open the recent apps, swipe between two apps, come back.
 
-Utiliser `gfxinfo.sh` sans durée : le script attend la fin du geste, donc le
-run s'arrête quand le geste s'arrête.
+Use `gfxinfo.sh` without a duration: the script waits for the end of the
+gesture, so the run stops when the gesture stops.
 
-### 7.3 Commandes
+### 7.3 Commands
 
 ```sh
 # latence d'image, résumé et centiles
@@ -378,69 +373,70 @@ adb shell cat /proc/pressure/memory
 adb shell cat /proc/swaps
 ```
 
-`dumpsys gfxinfo` mesure le **thread d'UI** d'une app HWUI. Il ne voit pas le
-travail du composer, ni une app qui dessine en natif, ni le flou que
-SurfaceFlinger calcule pour une autre couche. Pour le flou, la mesure qui
-compte est l'écart entre le run A et le run B, à gestes égaux, plus la
-température et le courant.
+`dumpsys gfxinfo` measures the **UI thread** of a HWUI app. It does not see the
+work of the composer, nor an app that draws natively, nor the blur that
+SurfaceFlinger computes for another layer. For the blur, the measure that counts
+is the gap between run A and run B, at equal gestures, plus the temperature and
+the current.
 
-Images par seconde à la main : `adb shell dumpsys SurfaceFlinger --latency`
-donne 128 horodatages ; 128 images sur la durée totale donnent le taux moyen.
-Un taux moyen de 58 à 60 en 60 Hz est normal ; un taux de 45 sur un geste
-court signale des images sautées.
+Frames per second by hand: `adb shell dumpsys SurfaceFlinger --latency` gives 128
+timestamps; 128 frames over the total duration give the average rate. An average
+rate of 58 to 60 at 60 Hz is normal; a rate of 45 on a short gesture signals
+dropped frames.
 
-### 7.4 Seuils
+### 7.4 Thresholds
 
-| Indicateur | Correct | À corriger |
+| Indicator | Correct | To fix |
 |---|---|---|
-| images lentes (`Janky frames`) | < 5 % | > 10 % |
+| slow frames (`Janky frames`) | < 5 % | > 10 % |
 | p99 | < 33 ms | > 50 ms |
-| image la plus lente | < 100 ms | > 150 ms |
-| chute de taux pendant un geste | < 5 images | > 15 images |
+| slowest frame | < 100 ms | > 150 ms |
+| rate drop during a gesture | < 5 frames | > 15 frames |
 
-### 7.5 Tableau à remplir
+### 7.5 Table to fill
 
-| Run | Taux | Luminosité | Gestes | p50 | p99 | images lentes | Temp. | Verdict |
+| Run | Rate | Brightness | Gestures | p50 | p99 | slow frames | Temp. | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| A, sans flou, 60 Hz | | | 3x3 | | | | | |
-| B, flou, 60 Hz | | | 3x3 | | | | | |
-| C, flou, 120 Hz | | | 3x3 | | | | | |
-| D, flou + échelles 0.75 | | | 3x3 | | | | | |
+| A, no blur, 60 Hz | | | 3x3 | | | | | |
+| B, blur, 60 Hz | | | 3x3 | | | | | |
+| C, blur, 120 Hz | | | 3x3 | | | | | |
+| D, blur + scales 0.75 | | | 3x3 | | | | | |
 
-Un tableau vide vaut mieux qu'un chiffre inventé.
+An empty table is better than an invented figure.
 
 ---
 
-## 8. Ce qu'il faut appliquer dans le build
+## 8. What to apply in the build
 
-Section à copier dans le chat qui possède `ci/`. Ce dépôt ne modifie pas `ci/`.
+Section to copy into the chat that owns `ci/`. This repository does not change
+`ci/`.
 
-| # | Fichier | Contenu | Destination |
+| # | File | Content | Destination |
 |---|---|---|---|
-| 1 | `hw/ui/props/10-branding.prop` | 3 lignes actives | `system/build.prop`, motif `patch_prop` |
-| 2 | `hw/ui/props/10-anim.prop` | 2 lignes actives | idem |
-| 3 | `hw/ui/rro/settings/` | APK compilé, signé | `product/overlay/`, 0644, root:root |
-| 4 | `hw/ui/firstboot.sh` | réglages à chaud | après le premier démarrage |
+| 1 | `hw/ui/props/10-branding.prop` | 3 active lines | `system/build.prop`, `patch_prop` pattern |
+| 2 | `hw/ui/props/10-anim.prop` | 2 active lines | same |
+| 3 | `hw/ui/rro/settings/` | compiled, signed APK | `product/overlay/`, 0644, root:root |
+| 4 | `hw/ui/firstboot.sh` | hot settings | after the first boot |
 
-Ordre conseillé : un run sans rien, le probe, puis une ligne à la fois. Un nom
-d'appareil et une propriété dans le même build, et on ne sait plus lequel a
-cassé quoi.
+Recommended order: one run with nothing, the probe, then one line at a time. A
+device name and a property in the same build, and nobody knows any more which
+one broke what.
 
 ---
 
-## 9. Prochaine action concrète
+## 9. Next concrete action
 
-1. Flasher le zip actuel, atteindre le premier démarrage.
-2. `bash hw/ui/rro/settings/probe.sh` : lire `01b-package-name.txt`,
+1. Flash the current zip, reach the first boot.
+2. `bash hw/ui/rro/settings/probe.sh`: read `01b-package-name.txt`,
    `02b-candidates.txt`, `03-overlayable.txt`, `05-blur.txt`.
-   - la ressource « build_number » existe et est *overlayable* : compiler le RRO ;
-   - elle n'existe pas : corriger le nom avant de compiler, sinon l'overlay
-     s'installe et ne change rien ;
-   - `blur` absent de `dumpsys SurfaceFlinger` : le flou n'est pas compilé dans
-     le SurfaceFlinger vivo, et aucune propriété n'y changera rien.
-3. `bash hw/ui/perf/gfxinfo.sh com.android.systemui A-no-blur 0`, puis activer
-   le flou et refaire. C'est la seule réponse valable à « le flou tient-il sur
-   un Exynos 990 ».
-4. `bash hw/ui/firstboot.sh` pour le nom d'appareil, puis relire « À propos ».
-5. Écrire les résultats dans [`docs/STATUS.md`](STATUS.md) et
-   [`docs/FEATURES.md`](FEATURES.md). Ce document ne les remplace pas.
+   - the "build_number" resource exists and is *overlayable*: compile the RRO;
+   - it does not exist: fix the name before compiling, otherwise the overlay
+     installs and changes nothing;
+   - `blur` absent from `dumpsys SurfaceFlinger`: the blur is not compiled into
+     the vivo SurfaceFlinger, and no property will change that.
+3. `bash hw/ui/perf/gfxinfo.sh com.android.systemui A-no-blur 0`, then enable
+   the blur and do it again. It is the only valid answer to "does the blur hold
+   on an Exynos 990".
+4. `bash hw/ui/firstboot.sh` for the device name, then read "About" again.
+5. Write the results in [`docs/STATUS.md`](STATUS.md) and
+   [`docs/FEATURES.md`](FEATURES.md). This document does not replace them.
