@@ -19,7 +19,6 @@ jobs:
           done
       - name: unpack
         run: |
-          d=$(pwd)
           base64 -d .rebuild/super-01.b64 | gunzip > tools/verify/lp-super.py
           base64 -d .rebuild/super-02.b64 | gunzip > tools/verify/check-super.sh
           base64 -d .rebuild/super-03.b64 | gunzip > tools/verify/fixtures/make-super.py
@@ -31,11 +30,14 @@ jobs:
           git apply --index /tmp/small.patch
           git status --porcelain
       - name: run the cases
+        env:
+          VERIFY_ROOT: ${{ github.workspace }}
         run: |
-          VERIFY_TMP=/tmp/s1 bash tools/verify/cases/tools_verify_check-super.sh
-          VERIFY_TMP=/tmp/s2 bash tools/verify/cases/tools_verify_check-zip.sh
+          VERIFY_TMP=/tmp/s1 sh tools/verify/cases/tools_verify_check-super.sh
+          VERIFY_TMP=/tmp/s2 sh tools/verify/cases/tools_verify_check-zip.sh
       - name: commit and push
         run: |
+          find . -name __pycache__ -prune -exec rm -rf {} +
           git -c user.name=originos -c user.email=ci@localhost add -A
           git -c user.name=originos -c user.email=ci@localhost commit -q -m "verify: read super.img without a phone" -m "tools/verify/check-super.sh and lp-super.py read the liblp metadata and the sparse chunk map of a super.img, print every logical partition and refuse a table that cannot be mounted. check-zip.sh reads the super.img of a zip and needs the six partitions; a zip without system_ext in super exits 9. make-super.py writes the test tables by hand (no liblp tools on a runner); real lpmake/lpunpack output was used to prove the format."
           for i in 1 2 3 4 5; do
