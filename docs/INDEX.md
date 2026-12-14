@@ -10,7 +10,7 @@ Notes:
 - **duplicate**: covers another page. The page named there stays the reference.
 - **outdated**: contradicts a file of the repository. Read it for history.
 - **English**: text in English.
-- **French**: text still in French, translation pending (section 7).
+- **French**: text still in French (section 7).
 - **release**: numbers and links managed by the release work.
 
 ## 1. Installation, flash and rollback
@@ -37,7 +37,7 @@ Notes:
 |---|---|---|
 | [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. It now carries section 12, the SELinux policy of the first boot. |
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report it shows keeps the French labels the script prints |
-| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
+| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/boot-diag/`. Kept for the measurement history. Section 7 names the three scripts with their size, line count and sha256; the full listings are in `tools/boot-diag/`. |
 | [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. Its menu names stay in French, as the interface shows them. |
 | [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
 | [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **English**, **reference**. Its summary block stays in French, as `tools/verify/all.sh` prints it. |
@@ -50,7 +50,7 @@ Notes:
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
 | [`FEATURES.md`](FEATURES.md) | the same table, feature by feature, with what is missing for each | **English**. Older list, kept: `ETAT-DES-FONCTIONS.md` stays the reference. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. Read it for the history of the estimates. |
-| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **English**, **reference**. Its §92 is contradicted by `REFERENCE-IMAGE.md` §3: no camera app in the reference system. Section 4 is contradicted by `BOOT-DIAG.md` §19 on the provider: see there. |
+| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, AIDL provider of the vendor, GCam | **English**, **reference**. Its §92 is contradicted by `REFERENCE-IMAGE.md` §3: no camera app in the reference system. Sections 0.3, 2 and 4 follow the measurement of `BOOT-DIAG.md` §19.2: the vendor serves AIDL `ICameraProvider/internal/0` at version 1 and ships no HIDL camera provider. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. It corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
 | [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. The HIDL path is in AOSP `main`, and the vivo system still carries the four composer clients. |
@@ -122,25 +122,23 @@ At the root:
 
 ## 7. Pages still in French
 
-Lot 16 translated nine pages: `CAMERA.md`, `DISPLAY.md`, `LOOK.md`, `UI.md`,
-`NETWORK.md`, `CORE.md`, `GAPPS-MAGISK.md`, `REFERENCE-PORT-S20PLUS.md`, and
-`VENDOR-GAPS.md` at the end of lot 15.
+**The queue is empty.** Lot 16 translated nine pages: `CAMERA.md`, `DISPLAY.md`,
+`LOOK.md`, `UI.md`, `NETWORK.md`, `CORE.md`, `GAPPS-MAGISK.md`,
+`REFERENCE-PORT-S20PLUS.md` and `VENDOR-GAPS.md`. Lot 17 translated
+`DIAGNOSTIC-PREMIER-BOOT.md`, the last page of the queue.
 
-**One page of the queue is left: `DIAGNOSTIC-PREMIER-BOOT.md` (59.7 kB, 1 747
-lines).** It is the longest of the ten and the last one waiting for a
-translation.
+No page of the documentation waits for a translation any more. Outside the
+queue, these pages keep their language on purpose:
 
-What stays in French is what must: the labels and outputs of the tools, quoted
-as the scripts print them in the pages that use them.
+- `KERNEL.md` and `BOOT-DIAG.md`: **French**, held by another task.
+- `INSTALL-FR.md` and `INSTALL-ES.md`: the French and Spanish install guides;
+  `INSTALL.md` is the English reference.
+- `DOWNLOAD.md`: rewritten at each release by `tools/release/update-docs.sh`;
+  its text is not edited by hand.
 
-`DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
-release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
-`INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
-
-These pages are still in French, and are not in this queue (`KERNEL.md` and
-`BOOT-DIAG.md` are held for another task):
-
-docs/BOOT-DIAG.md, docs/DOWNLOAD.md, docs/IMAGES.md, docs/KERNEL.md.
+What stays in French inside the English pages is what must: the labels and the
+outputs of the tools, quoted as the scripts print them, and the comments of the
+shell scripts listed in `tools/boot-diag/`.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `BOOT-CERTAINTY.md`,
