@@ -6,7 +6,9 @@
 #   - every other *.sh whose name contains "test";
 #   - every *.sh that parses a --dry-run option (run with --dry-run);
 #   - every *.sh that parses a --check option (run with --check),
-#     when it has no --dry-run.
+#     when it has no --dry-run;
+#   - every *.sh that has an adapter in tools/verify/cases (a gate too, such
+#     as tools/verify/check-zip.sh, whose own name says nothing).
 #
 # A test with an adapter in tools/verify/cases/<path, / written as _> runs
 # through that adapter: it builds a fake input in the test's temporary
@@ -128,13 +130,19 @@ kind_of() {
   esac
   if parses_flag "$p" '\-\-dry-run'; then echo "dry-run|--dry-run"; return; fi
   if parses_flag "$p" '\-\-check'; then echo "check|--check"; return; fi
+  # A script with an adapter in tools/verify/cases is a test, even when its own
+  # name says nothing: the adapter knows the arguments it needs.
+  [ -f "$ROOT/$SELF/cases/$(printf '%s' "$p" | tr '/' '_')" ] && echo "case|"
 }
 
 declare_tests() {
   list_scripts | LC_ALL=C sort | while IFS= read -r p; do
     [ -n "$p" ] || continue
     case "$p" in
-      "$SELF"/*) continue ;;
+      # The harness and its fixtures are not tests. A gate that lives beside
+      # them (tools/verify/check-zip.sh) is a test when it has an adapter.
+      "$SELF"/*)
+        [ -f "$ROOT/$SELF/cases/$(printf '%s' "$p" | tr '/' '_')" ] || continue ;;
     esac
     [ -f "$ROOT/$p" ] || continue
     k=$(kind_of "$p")

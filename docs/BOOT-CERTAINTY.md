@@ -325,3 +325,58 @@ Decision:
   failure without a VNDK is inferred from the VNDK contract, not from a boot.
 - No phone was used. No `boot.img`, `super.img`, zip or partition was written
   or rebuilt. The ranking is an order of measured causes, not a promise.
+## 10. The gate for a finished zip
+
+Sections 2 and 4 measured two defects in the `v3` package that no check of that
+time looked for: the `30.0.cil` mapping and the VNDK 30 APEX were absent, and
+the fstab had no `system_ext` row. `tools/verify/check-zip.sh` is the gate that
+reads a finished zip for them.
+
+```
+bash tools/verify/check-zip.sh ROM.zip [WORKDIR] [--system-img FILE]
+```
+
+It never flashes and never writes outside `WORKDIR`, a temporary directory by
+default.
+
+What it reads, and how:
+
+| Check | Source in the zip | How it reads it |
+|---|---|---|
+| the three images are there | `unzip -l` | member list only |
+| each image fits its partition | `unzip -l` | size from the listing, nothing decompressed |
+| `super.img` fits the logical group | `unzip -l` | same |
+| the SELinux mapping is in the system | `system.img`, or `--system-img` | `dump.erofs --ls`, or a name search in the bytes |
+| the fstab mounts every partition | `boot.img` | ramdisk gzip cpio walked by `tools/verify/boot-fstab.py` |
+| the VNDK APEX is in the system | same system image | same as the mapping |
+| `boot.img` is ours | `boot.img` | bytes and sha256 against the pin |
+| `FLASH-INFO.txt` tells the truth | `FLASH-INFO.txt`, `check-vendor.sh` | announced size against the real size |
+
+Every value comes from one place of the repository, none is written in the
+script:
+
+- `tools/audit/devices.conf`: `super`, `group`, `boot`, `dtbo`, `vendor`, `odm`;
+- `kernel/boot-pinned.txt`: the bytes and the sha256 of our `boot.img`;
+- `hw/sepolicy/mapping/`: the mapping files the system must carry, and from
+  their version the VNDK APEX name (`com.android.vndk.v30.apex`).
+
+Exit codes: 0 good, 1 bad usage or a missing input, 2 a partition is missing,
+3 a size is over its limit, 4 the SELinux mapping is absent, 5 the fstab is
+incomplete, 6 the VNDK APEX is absent, 7 `boot.img` is not the pinned one,
+8 `FLASH-INFO.txt` or `check-vendor.sh` disagrees with the images.
+
+### 10.1 What the gate does not prove
+
+- No real zip was read: the release `v3` is 9 436 060 681 bytes and is not in
+  this repository. The proof is `tools/verify/cases/tools_verify_check-zip.sh`,
+  which builds small fake zips with the same paths and checks: a good one, one
+  without the mapping, one with another `boot.img`, one with a wrong
+  `FLASH-INFO.txt`, one without `dtbo.img`. A zip that carries `super.img` only
+  keeps the system image inside super, so the mapping and the APEX need
+  `--system-img` with the system image that went into super.
+- With `dump.erofs` (erofs-utils) the two directory listings are exact. Without
+  it, the gate searches the image bytes for the names and says so; a real EROFS
+  image needs the tool for a firm answer.
+- The fstab is the one in the boot ramdisk, which is what `fs_mgr` reads
+  (`vendor` and `system` use the same file through first stage mount). No phone
+  was used, and the gate says nothing about a boot.
