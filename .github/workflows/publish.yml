@@ -1,0 +1,224 @@
+name: Publish a verified zip
+
+# One job: take a zip that is already built, audit it, and publish it only when
+# every check passes. Nothing here builds or modifies an image.
+on:
+  workflow_dispatch:
+    inputs:
+      zip_url:
+        description: "Direct download URL of one zip (empty when you give artifact_name)"
+        required: false
+        default: ""
+      artifact_name:
+        description: "Build artifact that holds exactly one zip (empty when you give zip_url)"
+        required: false
+        default: ""
+      run_id:
+        description: "Run that holds the artifact (empty = this run)"
+        required: false
+        default: ""
+      tag:
+        description: "Release tag to create or update"
+        required: true
+        default: "v0.1.0-pre"
+      prerelease:
+        description: "true marks the release as a pre-release"
+        required: true
+        default: "true"
+      announced_size:
+        description: "Announced size in bytes (empty = the size in docs/INSTALL.md)"
+        required: false
+        default: ""
+      announced_sha256:
+        description: "Announced SHA256 (empty = the SHA256 in docs/INSTALL.md)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip python3 coreutils
+          unzip -v | head -1
+
+      - name: Exactly one input
+        env:
+          ZIP_URL: ${{ inputs.zip_url }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+        run: |
+          if [ -z "$ZIP_URL" ] && [ -z "$ARTIFACT_NAME" ]; then
+            echo "::error::Give zip_url or artifact_name."; exit 1
+          fi
+          if [ -n "$ZIP_URL" ] && [ -n "$ARTIFACT_NAME" ]; then
+            echo "::error::Give only one of zip_url and artifact_name."; exit 1
+          fi
+
+      - name: Get the zip from a build artifact
+        if: inputs.artifact_name != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: out
+          run-id: ${{ inputs.run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Name the file
+        env:
+          ZIP_URL: ${{ inputs.zip_url }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p out reports
+          if [ -n "$ZIP_URL" ]; then
+            echo "Download $ZIP_URL"
+            curl -fL --retry 3 --retry-delay 5 -o out/OriginOS7-S20.zip "$ZIP_URL"
+          else
+            n=$(find out -type f -name '*.zip' | wc -l)
+            [ "$n" = 1 ] || { echo "::error::Artifact $ARTIFACT_NAME holds $n zip files, 1 is needed."; exit 1; }
+            mv "$(find out -type f -name '*.zip')" out/OriginOS7-S20.zip
+          fi
+          [ -s out/OriginOS7-S20.zip ] || { echo "::error::The zip is empty."; exit 1; }
+          unzip -l out/OriginOS7-S20.zip > /dev/null || { echo "::error::The file is not a zip."; exit 1; }
+          ls -l out/OriginOS7-S20.zip
+
+      - name: Audit the zip (deep)
+        run: |
+          set -o pipefail
+          bash tools/audit/audit-zip.sh --deep out/OriginOS7-S20.zip | tee out/audit.log
+          grep -q '^VERDICT: PASS' out/audit.log || {
+            echo "::error::The audit did not print VERDICT: PASS. Nothing is published."; exit 1; }
+
+      - name: Metadata, size, SHA256 and the announcement
+        env:
+          ANNOUNCED_SIZE: ${{ inputs.announced_size }}
+          ANNOUNCED_SHA: ${{ inputs.announced_sha256 }}
+        run: |
+          args=()
+          if [ -n "$ANNOUNCED_SIZE" ]; then args+=(--announced-size "$ANNOUNCED_SIZE"); fi
+          if [ -n "$ANNOUNCED_SHA" ]; then args+=(--announced-sha256 "$ANNOUNCED_SHA"); fi
+          bash tools/release/verify-zip.sh out/OriginOS7-S20.zip --env-out out/verify.env "${args[@]}"
+
+      - name: Read the measured values
+        run: |
+          set -a; . out/verify.env; set +a
+          echo "SIZE=$SIZE" >> "$GITHUB_ENV"
+          echo "SHA256=$SHA256" >> "$GITHUB_ENV"
+          echo "Measured: $SIZE bytes, sha256 $SHA256"
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+          ZIP_URL: ${{ inputs.zip_url }}
+        run: |
+          set -euo pipefail
+          NAME=OriginOS7-S20.zip
+          ASSET_LINK="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${NAME}"
+          if [ "$SIZE" -le 2147483648 ]; then
+            LINK=$ASSET_LINK
+          else
+            if [ -z "$ZIP_URL" ]; then
+              echo "::error::The zip is $SIZE bytes. One GitHub release asset stops at 2 GiB (2147483648 bytes)."
+              echo "::error::Set zip_url to one direct link, then run again."
+              exit 1
+            fi
+            LINK=$ZIP_URL
+          fi
+          echo "LINK=$LINK" >> "$GITHUB_ENV"
+          {
+            echo "**Origin OS 7 for S20**"
+            echo
+            echo "- File: \`$NAME\`"
+            echo "- Size: $SIZE bytes"
+            echo "- SHA256: \`$SHA256\`"
+            echo "- Single direct link: <$LINK>"
+            echo
+            echo "This zip passed \`tools/audit/audit-zip.sh --deep\`: \`VERDICT: PASS\`."
+            echo
+            cat releases/RELEASE_NOTES.md
+          } > out/notes.md
+          pre=()
+          if [ "$PRERELEASE" = "true" ]; then pre=(--prerelease); fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file out/notes.md "${pre[@]}"
+            if [ "$SIZE" -le 2147483648 ]; then gh release upload "$TAG" "out/$NAME" --clobber; fi
+          else
+            if [ "$SIZE" -le 2147483648 ]; then
+              gh release create "$TAG" "out/$NAME" --title "Origin OS 7 for S20 $TAG" \
+                --notes-file out/notes.md "${pre[@]}"
+            else
+              gh release create "$TAG" --title "Origin OS 7 for S20 $TAG" \
+                --notes-file out/notes.md "${pre[@]}"
+            fi
+          fi
+          others=$(gh release view "$TAG" --json assets -q \
+            ".assets[] | select(.name != \"$NAME\") | .name" 2>/dev/null || true)
+          if [ -n "$others" ]; then
+            echo "::warning::The release keeps other assets: $(echo $others | tr '\n' ' ')"
+            echo "::warning::Remove them by hand if they are old parts. One direct link is $LINK"
+          fi
+
+      - name: Write the numbers into the docs and the report
+        run: |
+          set -euo pipefail
+          bash tools/release/update-docs.sh --size "$SIZE" --sha256 "$SHA256" --url "$LINK"
+          {
+            echo "url: $LINK"
+            echo "size: $SIZE bytes"
+            echo "sha256: $SHA256"
+          } > reports/release.txt
+          cat reports/release.txt
+
+      - name: Commit the numbers and the report
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add docs/INSTALL.md docs/TESTING.md reports/release.txt
+          if git diff --cached --quiet; then
+            echo "The docs already hold these numbers."
+            exit 0
+          fi
+          git commit -m "release: verified size and SHA256 for $TAG [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+
+      - name: Run summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          {
+            echo "## Publish $TAG: $STATUS"
+            echo
+            if [ -n "${SIZE:-}" ]; then
+              echo "- zip: \`${SIZE} bytes\`, sha256 \`${SHA256:-?}\`"
+            else
+              echo "- no measured size: the run stopped before the checks passed"
+            fi
+            if [ -n "${LINK:-}" ]; then
+              echo "- single link: <${LINK}>"
+            else
+              echo "- no link: nothing was published"
+            fi
+            echo "- report: \`reports/release.txt\`"
+          } >> "$GITHUB_STEP_SUMMARY"
