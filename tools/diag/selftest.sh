@@ -107,7 +107,7 @@ GETPROP='[ro.product.model]: [SM-G980F]
 PARTS='part|boot|/dev/block/sda11|131072
 part|dtbo|/dev/block/sda12|16384
 part|vbmeta|/dev/block/sda13|16384
-part|super|/dev/block/sda14|18423808
+part|super|/dev/block/sda14|18432000
 part|system|absent|0
 part|vendor|absent|0
 part|product|absent|0

@@ -89,7 +89,7 @@ mv "$T/pkg/super.keep" "$T/pkg/super.img"
 echo "4. good install"
 CODE=$(run)
 [ "$CODE" = "0" ] && pass 'install : exit 0' || fail 'install : exit 0'
-has "$T/run.txt" 'done: the super table is empty' 'install : done printed'
+has "$T/run.txt" 'done: the super table has its five stock partitions' 'install : done printed'
 if cmp -s "$D/super" "$T/pkg/super.img"; then pass 'install : super written'; else fail 'install : super written'; fi
 if cmp -s "$D/boot" "$D/boot.keep" 2>/dev/null; then pass 'install : boot untouched'; else fail 'install : boot untouched'; fi
 if cmp -s "$D/dtbo" "$D/dtbo.keep" 2>/dev/null; then pass 'install : dtbo untouched'; else fail 'install : dtbo untouched'; fi
