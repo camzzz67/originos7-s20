@@ -1,35 +1,35 @@
-# Les APEX du VNDK : le fichier, sa place, sa liaison
+# The VNDK APEX: the file, its place, its link
 
-Le `vendor` d'usine du `x1s` déclare `<vendor-ndk><version>30</version></vendor-ndk>`
-dans `vendor/etc/vintf/manifest.xml`, et son `/default.prop` porte
-`ro.vndk.version=30`. Ses 48 HAL sont bâties contre le VNDK 30. Sans
-`com.android.vndk.v30`, aucune ne se lie, et l'écran même dépend du
-compositeur du `vendor`.
+The factory `vendor` of the `x1s` declares `<vendor-ndk><version>30</version></vendor-ndk>`
+in `vendor/etc/vintf/manifest.xml`, and its `/default.prop` carries
+`ro.vndk.version=30`. Its 48 HAL are built against VNDK 30. Without
+`com.android.vndk.v30`, none of them links, and the screen itself depends on the
+composer of the `vendor`.
 
-## 0. La conclusion, en trois lignes
+## 0. The conclusion, in three lines
 
-1. **Il faut** `com.android.vndk.v30.apex` dans `/system/apex`, nom exact, et
-   un manifeste **sans** champ `vndkVersion` : mesuré, le fichier de la
-   référence ne l'a pas (§7), et `ro.vndk.version=30` est déjà en place.
-2. **On a** le fichier, identifié : 114 761 728 o, sha256
+1. **`com.android.vndk.v30.apex` is needed** in `/system/apex`, exact name, and a
+   manifest **without** a `vndkVersion` field: measured, the file of the reference
+   does not have it (§7), and `ro.vndk.version=30` is in place already.
+2. **We have** the file, identified: 114 761 728 B, sha256
    `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b`,
-   manifeste `com.android.vndk.v30` version 1, signé par un certificat
-   « Android » auto-signé.
-3. **Donc oui, c'est faisable**, à une condition : le build le télécharge
-   lui-même avec l'empreinte épinglée et s'arrête si elle ne correspond pas
-   (§9). Aucun binaire n'entre dans le dépôt.
+   manifest `com.android.vndk.v30` version 1, signed by a self-signed "Android"
+   certificate.
+3. **So yes, it is feasible**, on one condition: the build downloads it itself
+   with the pinned hash and stops if it does not match (§9). No binary enters the
+   repository.
 
-**Conclusion ferme (§12.4) : l'APEX posé dans `/system/apex` avant l'emballage
-suffit, parce que `apexd` monte toujours avant que `linkerconfig` ne génère son
-fichier, et parce que rien d'autre — ni le `linker.config.pb` de vivo, ni un
-`ld.config` absent — ne peut éteindre le namespace `vndk`.**
+**Firm conclusion (§12.4): the APEX placed in `/system/apex` before packing is
+enough, because `apexd` always mounts before `linkerconfig` generates its file,
+and because nothing else — neither the `linker.config.pb` of vivo nor an absent
+`ld.config` — can turn the `vndk` namespace off.**
 
-## 1. `base-v1.0.0` : mesuré, pas de VNDK
+## 1. `base-v1.0.0`: measured, no VNDK
 
-Asset `OriginOS7-base-x1s.zip` de la release `base-v1.0.0`, 938 658 219 o.
-Répertoire central lu : 9 entrées, pas une de plus.
+Asset `OriginOS7-base-x1s.zip` of release `base-v1.0.0`, 938 658 219 B. Central
+directory read: 9 entries, not one more.
 
-| Entrée | Octets |
+| Entry | Bytes |
 |---|---|
 | `boot.img` | 67 108 864 |
 | `dtbo.img` | 8 388 608 |
@@ -38,85 +38,85 @@ Répertoire central lu : 9 entrées, pas une de plus.
 | `check-base.sh` / `images.sha256` / `FLASH-INFO.txt` | 2 138 / 340 / 998 |
 | `META-INF/com/google/android/update-binary` / `updater-script` | 7 523 / 412 |
 
-Pas de `system.img`, pas de `super.img`, pas un `*.apex`. `FLASH-INFO.txt` :
-« This zip writes FOUR partitions and nothing else ». `images.sha256` redonne
-`vendor.img` `1c08aef3b437…48c321a2` et `odm.img` `3036ebe2d526…3c8fdad`.
+No `system.img`, no `super.img`, not one `*.apex`. `FLASH-INFO.txt`: "This zip
+writes FOUR partitions and nothing else". `images.sha256` gives again `vendor.img`
+`1c08aef3b437…48c321a2` and `odm.img` `3036ebe2d526…3c8fdad`.
 
-## 2. `vendor.img` et `odm.img` du `x1s` d'origine
+## 2. `vendor.img` and `odm.img` of the original `x1s`
 
-- `odm.img` : contenu entier listé, `etc/` seulement (`NOTICE.xml.gz`,
-  `build.prop`, `fs_config_dirs`, `fs_config_files`, `group`, `passwd`,
-  `selinux/`). Aucun APEX, aucun `apex/`.
-- `vendor.img` : lus seulement `/etc/vintf`, `/etc/selinux`, `/build.prop`,
-  `/default.prop`. L'image n'a pas été conservée, donc l'absence de
-  `vendor/apex/` n'est pas prouvée.
+- `odm.img`: whole content listed, `etc/` only (`NOTICE.xml.gz`, `build.prop`,
+  `fs_config_dirs`, `fs_config_files`, `group`, `passwd`, `selinux/`). No APEX,
+  no `apex/`.
+- `vendor.img`: only `/etc/vintf`, `/etc/selinux`, `/build.prop`, `/default.prop`
+  were read. The image was not kept, so the absence of `vendor/apex/` is not
+  proven.
 
-## 3. Le système vivo n'en a aucun
+## 3. The vivo system has none
 
-Ses 36 APEX de `/system/apex` sont `adbd`, `adservices`, `apex.cts.shim`,
+Its 36 APEX of `/system/apex` are `adbd`, `adservices`, `apex.cts.shim`,
 `appsearch`, `art`, `bt`, `configinfrastructure`, `conscrypt`, `crashrecovery`,
 `devicelock`, `extservices`, `healthfitness`, `i18n`, `ipsec`, `media`,
 `media.swcodec`, `mediaprovider`, `neuralnetworks`, `npumanager`,
 `ondevicepersonalization`, `os.statsd`, `permission`, `profiling`, `resolv`,
 `rkpd`, `runtime`, `scheduling`, `sdkext`, `telephonycore`, `tethering`,
-`tzdata`, `uprobestats`, `uwb`, `virt`, `webapp`, `wifi`. Aucun `vndk`.
+`tzdata`, `uprobestats`, `uwb`, `virt`, `webapp`, `wifi`. No `vndk`.
 
-## 4. Un APEX préinstallé est-il acceptable ? Oui
+## 4. Is a preinstalled APEX acceptable? Yes
 
-Oui, et sans magasin de clés. La clé de confiance d'un APEX préinstallé est
-celle qu'il porte lui-même :
+Yes, and without a key store. The trust key of a preinstalled APEX is the one it
+carries itself:
 
-- `apex_file_repository.cpp:456-474` (`GetPublicKey`) : si le nom est connu, il
-  rend `return it->second.GetBundledPublicKey();` ; sinon
+- `apex_file_repository.cpp:456-474` (`GetPublicKey`): if the name is known, it
+  returns `return it->second.GetBundledPublicKey();`; otherwise
   `No preinstalled apex found for package`.
-- `apex_file_repository.cpp:144-156` : le magasin est construit en scannant les
-  partitions ; seul un même nom avec deux clés différentes est fatal —
+- `apex_file_repository.cpp:144-156`: the store is built by scanning the
+  partitions; only the same name with two different keys is fatal —
   `LOG(FATAL) << "Public key of apex package " … "has unexpectedly changed"`.
-- `apexd.cpp:443-445` : « for APEXes in immutable partitions, we don't need to
+- `apexd.cpp:443-445`: "for APEXes in immutable partitions, we don't need to
   mount them on dm-verity … However, note that we don't skip verification to
-  ensure that APEXes are correctly signed. » Seul le montage dm-verity est
-  sauté.
+  ensure that APEXes are correctly signed." Only the dm-verity mount is skipped.
 
-Les deux conditions restantes sont dans le fichier : le nom, que
-`apexd.cpp:178-181` construit en `"com.android.vndk.v" + ro.vndk.version`, et
-l'absence de `vndkVersion` sur une partition qui n'est ni `Vendor`, ni `Odm`,
-ni `Product` (`VerifyVndkVersion`, `apexd.cpp:635-663`).
+The two remaining conditions are in the file: the name, which `apexd.cpp:178-181`
+builds as `"com.android.vndk.v" + ro.vndk.version`, and the absence of
+`vndkVersion` on a partition that is neither `Vendor`, nor `Odm`, nor `Product`
+(`VerifyVndkVersion`, `apexd.cpp:635-663`).
 
-Le système vivo ne range pas ces clés ailleurs : `/system/etc/security` =
-`cacerts`, `cotacerts.zip`, `fsverity`, `otacerts.zip` ; `/system/etc/apexd` =
-`empty_erofs.img` seul. Rien ne manque, le mécanisme n'en a pas besoin.
+The vivo system does not keep those keys elsewhere: `/system/etc/security` =
+`cacerts`, `cotacerts.zip`, `fsverity`, `otacerts.zip`; `/system/etc/apexd` =
+`empty_erofs.img` alone. Nothing is missing, the mechanism does not need it.
 
-## 5. Ce que ça coûte sans le VNDK
+## 5. What it costs without the VNDK
 
-Sans `com.android.vndk.v30`, les 48 HAL du `vendor` ne se lient pas. Ce qui
-suit vient du manifeste du `vendor` et de la règle du VNDK, pas d'un appareil.
+Without `com.android.vndk.v30`, the 48 HAL of the `vendor` do not link. What
+follows comes from the manifest of the `vendor` and from the VNDK rule, not from
+a device.
 
-**Ne fonctionnera pas :**
+**Will not work:**
 
-| Pièce du `vendor` | Ce qui tombe |
+| Piece of the `vendor` | What falls |
 |---|---|
-| `android.hardware.graphics.composer@2.3` | pas de compositeur → SurfaceFlinger n'a pas d'écran à piloter, rien ne s'affiche |
-| `android.hardware.audio@6.0` (+ effets) | pas de son, pas de micro |
-| `camera.provider@2.6`, `camera.device@*` | pas de caméra |
-| capteurs (`sensors@*`, `vendor.samsung.hardware.sensors`) | pas de rotation, pas de luminosité auto, pas de podomètre |
-| `wifi`, `bluetooth`, `gnss` | pas de réseau sans fil, pas de position |
-| radio, `telephony` (`vendor.samsung.hardware.radio*`) | pas de réseau mobile, pas d'IMEI |
-| `keymaster@4.0`, `gatekeeper` | pas de trousseau de clés, pas de verrouillage d'écran |
-| `vibrator`, `lights`, `thermal`, `memtrack`, `power` | pas de retour haptique, pas de rétroéclairage, pas de gestion thermique |
-| `gralloc` / `allocator` | pas d'allocation graphique, même en logiciel |
+| `android.hardware.graphics.composer@2.3` | no composer → SurfaceFlinger has no screen to drive, nothing shows |
+| `android.hardware.audio@6.0` (+ effects) | no sound, no microphone |
+| `camera.provider@2.6`, `camera.device@*` | no camera |
+| sensors (`sensors@*`, `vendor.samsung.hardware.sensors`) | no rotation, no auto brightness, no pedometer |
+| `wifi`, `bluetooth`, `gnss` | no wireless network, no location |
+| radio, `telephony` (`vendor.samsung.hardware.radio*`) | no mobile network, no IMEI |
+| `keymaster@4.0`, `gatekeeper` | no key store, no screen lock |
+| `vibrator`, `lights`, `thermal`, `memtrack`, `power` | no haptic feedback, no backlight, no thermal management |
+| `gralloc` / `allocator` | no graphics allocation, even in software |
 
-**Peut fonctionner quand même :** le noyau, `init` premier et second étage, le
-montage des partitions, SELinux (la politique compile avec
-`mapping/30.0.cil`, 1 534 334 o), `apexd`, les APEX côté système, `adbd` par
-USB, `logcat`, un shell, `fastboot` et le recovery. `zygote` et
-`system_server` démarrent, mais leurs services tombent un par un.
+**Can work anyway:** the kernel, first and second stage `init`, partition
+mounting, SELinux (the policy compiles with `mapping/30.0.cil`, 1 534 334 B),
+`apexd`, the APEX on the system side, `adbd` over USB, `logcat`, a shell,
+`fastboot` and the recovery. `zygote` and `system_server` start, but their
+services fall one by one.
 
-## 6. Les cinq APEX de la référence
+## 6. The five APEX of the reference
 
-Mesurés dans `system.img` de la référence `y2s` (7 585 669 120 o, ext4),
-extraits par `debugfs`, puis effacés.
+Measured in `system.img` of the `y2s` reference (7 585 669 120 B, ext4),
+extracted by `debugfs`, then erased.
 
-| Fichier | Octets | SHA256 |
+| File | Bytes | SHA256 |
 |---|---|---|
 | `com.android.vndk.v30.apex` | 114 761 728 | `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b` |
 | `com.android.vndk.v31.apex` | 41 906 176 | `ce99aef450485c9a4e92594a0d69790654879e06388857cb67e78cc286794635` |
@@ -124,56 +124,55 @@ extraits par `debugfs`, puis effacés.
 | `com.android.vndk.v33.apex` | 47 661 056 | `31ff4ae851793037f5f81bb253b3e6caf450fa68bd2395c95b4b41278ab7e455` |
 | `com.android.vndk.v34.apex` | 42 319 872 | `dcfbe3a942dd63d6d98855936dcee4dbe4e89e8bb6801ea951526071aea94df6` |
 
-**Seul `v30` sert à ce `vendor`.** `apexd.cpp:178-181` ne demande que
-`"com.android.vndk.v" + ro.vndk.version`, et le vendor déclare 30.
+**`v30` only serves that `vendor`.** `apexd.cpp:178-181` asks only for
+`"com.android.vndk.v" + ro.vndk.version`, and the vendor declares 30.
 
-## 7. Le manifeste du v30 : pas de `vndkVersion`
+## 7. The manifest of v30: no `vndkVersion`
 
-`apex_manifest.pb` fait 24 octets, tout compris :
+`apex_manifest.pb` is 24 bytes, all included:
 
 ```
 0a 14 63 6f 6d 2e 61 6e 64 72 6f 69 64 2e 76 6e 64 6b 2e 76 33 30 10 01
 ```
 
-Décodé : champ 1 (string, 20 o) = `com.android.vndk.v30`, champ 2 (varint) = `1`.
-**Aucun autre champ : `vndkVersion` est absent.**
+Decoded: field 1 (string, 20 B) = `com.android.vndk.v30`, field 2 (varint) = `1`.
+**No other field: `vndkVersion` is absent.**
 
-## 8. Signature : ce qu'on sait, ce qu'on ne sait pas
+## 8. Signature: what we know, what we do not know
 
-- Signature v1 : `META-INF/CERT.RSA` (2 373 o), `CERT.SF` (779 o),
-  `MANIFEST.MF` (644 o).
-- Certificat auto-signé, sujet et émetteur :
+- v1 signature: `META-INF/CERT.RSA` (2 373 B), `CERT.SF` (779 B), `MANIFEST.MF`
+  (644 B).
+- Self-signed certificate, subject and issuer:
   `C=US, ST=California, L=Mountain View, O=Android, OU=Android, CN=com.android.vndk, emailAddress=android@android.com`.
-- Clé embarquée `apex_pubkey` : 1 032 o, sha256
+- Embedded key `apex_pubkey`: 1 032 B, sha256
   `19d2131d80d4238098af9969233ab821199f0cfd059d817bc01c028ddf03e2f1`.
 
-Un préinstallé est vérifié contre sa propre clé (§4) : rien à faire. **Je ne
-peux pas conclure** que c'est exactement la clé AOSP : aucune comparaison à
-une clé publiée, et la signature v2/v3 de l'archive n'a pas été vérifiée.
+A preinstalled one is checked against its own key (§4): nothing to do. **I cannot
+conclude** that it is exactly the AOSP key: no comparison with a published key,
+and the v2/v3 signature of the archive was not checked.
 
-## 9. Import : le fichier, sa place, la commande
+## 9. Import: the file, its place, the command
 
-### 9.1 Où le build le pose
+### 9.1 Where the build puts it
 
-`system/apex/com.android.vndk.v30.apex` dans l'arbre système, ou
-`/system/apex/com.android.vndk.v30.apex` dans `system.img`. Rien d'autre : pas
-de `.sha256` à côté, pas de configuration VINTF. Place dans `super` :
-114 761 728 o.
+`system/apex/com.android.vndk.v30.apex` in the system tree, or
+`/system/apex/com.android.vndk.v30.apex` in `system.img`. Nothing else: no
+`.sha256` next to it, no VINTF configuration. Room in `super`: 114 761 728 B.
 
-### 9.2 Contrôles avant de le poser
+### 9.2 Checks before placing it
 
-1. taille exactement 114 761 728 o ;
-2. sha256 exactement `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b` ;
-3. manifeste : `com.android.vndk.v30`, version 1, **aucun** `vndkVersion` ;
-4. marge libre de `super` supérieure à 114 761 728 o (`lpdump`).
+1. size exactly 114 761 728 B;
+2. sha256 exactly `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b`;
+3. manifest: `com.android.vndk.v30`, version 1, **no** `vndkVersion`;
+4. free margin of `super` above 114 761 728 B (`lpdump`).
 
-### 9.3 Récupération au moment du build, sans binaire dans le dépôt
+### 9.3 Fetch at build time, without a binary in the repository
 
 ```
 sh hw/vndk/fetch.sh out/
 ```
 
-Le script enchaîne, et rien d'autre :
+The script chains, and nothing else:
 
 ```sh
 set -eu
@@ -191,36 +190,36 @@ echo "$SHA  $OUT/com.android.vndk.v30.apex" | sha256sum -c - || {
     echo "REFUSED: vndk v30 does not match the pinned sha256" >&2; exit 1; }
 ```
 
-`pdl.py` télécharge par tranches de 4 Mio, 8 connexions, fichier sparse, état
-des tranches finies pour reprendre. `fetch.sh` efface les deux images à la
-sortie et rend 1 si l'empreinte ne correspond pas.
+`pdl.py` downloads in chunks of 4 MiB, 8 connections, sparse file, state of the
+finished chunks to resume. `fetch.sh` erases the two images on exit and returns
+1 if the hash does not match.
 
-### 9.4 Ce que ça coûte, mesuré
+### 9.4 What it costs, measured
 
-| Étape | Durée |
+| Step | Duration |
 |---|---|
-| 632 Mio à 33 Mio/s, puis HTTP 403 (trop de connexions) | 20 s |
-| le reste, 8 à 32 connexions, ~2,5 Mio/s | 1 640 s |
-| total, 4 486 410 610 o, 0 tranche manquante | **1 660 s** |
-| `gzip -dc` vers 7 585 669 120 o | 63 s |
-| `debugfs` sur les cinq APEX | < 1 s |
+| 632 MiB at 33 MiB/s, then HTTP 403 (too many connections) | 20 s |
+| the rest, 8 to 32 connections, ~2.5 MiB/s | 1 640 s |
+| total, 4 486 410 610 B, 0 chunk missing | **1 660 s** |
+| `gzip -dc` to 7 585 669 120 B | 63 s |
+| `debugfs` on the five APEX | < 1 s |
 
-Les quatre minutes annoncées ne sont pas atteintes : le serveur limite après
-un pic. Compter une demi-heure.
+The four minutes announced are not reached: the server limits after a peak.
+Count half an hour.
 
-## 10. Liaison après montage : ce que le v30 fournit, et qui le cherche où
+## 10. Linking after mount: what v30 provides, and who looks for it where
 
-### 10.1 Ce que le `v30` contient, mesuré
+### 10.1 What `v30` holds, measured
 
-Payload `apex_payload.img` : 114 651 136 o, ext4. Monté par `apexd` sur
-`/apex/com.android.vndk.v30/`. Contenu :
+Payload `apex_payload.img`: 114 651 136 B, ext4. Mounted by `apexd` on
+`/apex/com.android.vndk.v30/`. Content:
 
-- `/lib64` : **286** bibliothèques `.so` ; `/lib` : **286** aussi (32 bits).
-  Elles apparaissent à `/apex/com.android.vndk.v30/lib64/<nom>.so` et
-  `/apex/com.android.vndk.v30/lib/<nom>.so`.
-- `/etc/` : cinq listes.
+- `/lib64`: **286** `.so` libraries; `/lib`: **286** too (32-bit). They appear at
+  `/apex/com.android.vndk.v30/lib64/<name>.so` and
+  `/apex/com.android.vndk.v30/lib/<name>.so`.
+- `/etc/`: five lists.
 
-| Liste | Octets | Entrées |
+| List | Bytes | Entries |
 |---|---|---|
 | `llndk.libraries.30.txt` | 335 | **22** |
 | `vndkcore.libraries.30.txt` | 8 124 | **254** |
@@ -228,7 +227,7 @@ Payload `apex_payload.img` : 114 651 136 o, ext4. Monté par `apexd` sur
 | `vndksp.libraries.30.txt` | 854 | **36** |
 | `vndkproduct.libraries.30.txt` | 0 | 0 |
 
-Les 36 de `vndk-sp` : `android.hardware.common-V1-ndk_platform.so`,
+The 36 of `vndk-sp`: `android.hardware.common-V1-ndk_platform.so`,
 `android.hardware.graphics.common-V1-ndk_platform.so`,
 `android.hardware.graphics.common@1.0`, `@1.1`, `@1.2`,
 `android.hardware.graphics.mapper@2.0`, `@2.1`, `@3.0`, `@4.0`,
@@ -238,31 +237,31 @@ Les 36 de `vndk-sp` : `android.hardware.common-V1-ndk_platform.so`,
 `libbacktrace`, `libbase`, `libbcinfo`, `libblas`, `libc++`, `libcompiler_rt`,
 `libcutils`, `libgralloctypes`, `libhardware`, `libhidlbase`, `libhidlmemory`,
 `libion`, `libjsoncpp`, `liblzma`, `libprocessgroup`, `libunwindstack`,
-`libutils`, `libutilscallstack`, `libz` (tous en `.so`).
+`libutils`, `libutilscallstack`, `libz` (all as `.so`).
 
-Les 22 de `llndk` : `libEGL`, `libGLESv1_CM`, `libGLESv2`, `libGLESv3`,
-`libRS`, `libandroid_net`, `libbinder_ndk`, `libc`, `libcgrouprc`,
+The 22 of `llndk`: `libEGL`, `libGLESv1_CM`, `libGLESv2`, `libGLESv3`, `libRS`,
+`libandroid_net`, `libbinder_ndk`, `libc`, `libcgrouprc`,
 `libclang_rt.asan-aarch64-android`, `libclang_rt.asan-arm-android`, `libdl`,
 `libft2`, `liblog`, `libm`, `libmediandk`, `libnativewindow`,
 `libneuralnetworks`, `libselinux`, `libsync`, `libvndksupport`, `libvulkan`.
 
-Tailles des bibliothèques que tu cites, lues dans `/lib64` :
-`libui.so` 289 200 o, `libcutils.so` 70 344 o, `libbase.so` 254 048 o,
-`libutils.so` 122 920 o, `libbinder.so` 551 736 o.
+Sizes of the libraries you cite, read in `/lib64`: `libui.so` 289 200 B,
+`libcutils.so` 70 344 B, `libbase.so` 254 048 B, `libutils.so` 122 920 B,
+`libbinder.so` 551 736 B.
 
-`libui.so` **n'est pas** dans le VNDK : il est dans `vndkcore` (254 noms) et
-apparaît donc à `/apex/com.android.vndk.v30/lib64/libui.so`, cherché via le
-namespace `vndk`. `libcutils.so` est à la fois dans `vndk-sp` et dans `lib64`.
-`libc.so`, `liblog.so`, `libbinder_ndk.so` sont LLNDK : ce sont des liens vers
-le système, pas des fichiers du payload.
+`libui.so` **is not** in the VNDK: it is in `vndkcore` (254 names) and therefore
+appears at `/apex/com.android.vndk.v30/lib64/libui.so`, looked up through the
+`vndk` namespace. `libcutils.so` is in `vndk-sp` and in `lib64` both. `libc.so`,
+`liblog.so`, `libbinder_ndk.so` are LLNDK: they are links to the system, not
+files of the payload.
 
-### 10.2 La condition de liaison, et les lignes
+### 10.2 The linking condition, and the lines
 
-Le seul endroit qui décide est le fichier de configuration du linker, produit
-au démarrage par `linkerconfig`. Trois faits, trois lignes :
+The only place that decides is the linker configuration file, produced at boot
+by `linkerconfig`. Three facts, three lines:
 
-1. **Un VNDK existe-t-il sur l'appareil ?** `system/linkerconfig/contents/context/context.cc:87`,
-   `IsVndkAvailable()` :
+1. **Does a VNDK exist on the device?**
+   `system/linkerconfig/contents/context/context.cc:87`, `IsVndkAvailable()`:
 
    ```cpp
    for (auto& apex : GetApexModules()) {
@@ -273,72 +272,72 @@ au démarrage par `linkerconfig`. Trois faits, trois lignes :
    return false;
    ```
 
-   Il suffit qu'un APEX nommé `com.android.vndk.*` soit dans la liste des APEX
-   montés. C'est notre cas dès que le fichier est dans `/system/apex`.
+   One APEX named `com.android.vndk.*` in the list of mounted APEX is enough. That
+   is our case as soon as the file is in `/system/apex`.
 
-2. **La partition a-t-elle une version VNDK ?** `context.cc:113`,
-   `IsSectionVndkEnabled()` : `IsVndkAvailable()`, puis
-   `IsVendorVndkVersionDefined()` pour la section `vendor`. Ce dernier lit
-   `ro.vndk.version`, que le `vendor` du `x1s` pose à `30` dans
+2. **Does the partition have a VNDK version?** `context.cc:113`,
+   `IsSectionVndkEnabled()`: `IsVndkAvailable()`, then
+   `IsVendorVndkVersionDefined()` for the `vendor` section. The latter reads
+   `ro.vndk.version`, which the `vendor` of the `x1s` sets to `30` in
    `/default.prop`.
 
-3. **Le chemin est alors ajouté** — `system/linkerconfig/contents/namespace/vndk.cc:82` :
+3. **The path is then added** —
+   `system/linkerconfig/contents/namespace/vndk.cc:82`:
 
    ```cpp
    // 2. VNDK APEX
    ns.AddSearchPath("/apex/com.android.vndk.v" + vndk_version + "/${LIB}");
    ```
 
-   C'est exactement `/apex/com.android.vndk.v30/lib64` pour un processus 64 bits.
-   LLNDK est branché juste après, `contents/common/system_links.cc:64-74`,
-   `AddLlndkLibraries` → `AddRequires(LLNDK_LIBRARIES_VENDOR)`, liste lue dans
+   That is exactly `/apex/com.android.vndk.v30/lib64` for a 64-bit process. LLNDK
+   is wired just after, `contents/common/system_links.cc:64-74`,
+   `AddLlndkLibraries` → `AddRequires(LLNDK_LIBRARIES_VENDOR)`, list read in
    `/apex/com.android.vndk.v30/etc/llndk.libraries.30.txt`.
 
-Côté binaire, le linker choisit son fichier de configuration dans cet ordre
-(`bionic/linker/linker.cpp:3589-3620`) : config propre à l'APEX, puis
-`/system/etc/ld.config.<arch>.txt`, puis **`/linkerconfig/ld.config.txt`**
-(`kLdGeneratedConfigFilePath`), puis `get_ld_config_file_vndk_path()`
-(`:3546-3557`), qui insère la version VNDK dans le nom —
-`/system/etc/ld.config.30.txt` —, et enfin `/system/etc/ld.config.txt`.
+On the binary side, the linker chooses its configuration file in that order
+(`bionic/linker/linker.cpp:3589-3620`): config specific to the APEX, then
+`/system/etc/ld.config.<arch>.txt`, then **`/linkerconfig/ld.config.txt`**
+(`kLdGeneratedConfigFilePath`), then `get_ld_config_file_vndk_path()`
+(`:3546-3557`), which inserts the VNDK version in the name —
+`/system/etc/ld.config.30.txt` —, and finally `/system/etc/ld.config.txt`.
 
-### 10.3 Ce que le système vivo a, mesuré
+### 10.3 What the vivo system has, measured
 
-- `/system/etc` ne contient **aucun** fichier `ld.config*` : ni `ld.config.txt`,
-  ni `ld.config.30.txt`, ni `ld.config.arm64.txt`.
-- `/linkerconfig` existe mais est **vide** dans l'image : c'est le point de
-  montage rempli au démarrage par `linkerconfig`.
-- `/system/etc/linker.config.pb` existe : 1 610 o. C'est l'entrée de
-  `linkerconfig` pour la plateforme (décodé au §11).
-- `/system/lib64` ne contient **aucun** dossier `vndk-30`, `vndk-sp-30` ni
-  `vndk`, et aucun `lib64/vndk*`.
-- `ro.vndk.version` dans `system/build.prop` : **non lu**. Le fichier est en
-  disposition EROFS compressée que notre lecteur ne décompresse pas. La
-  propriété est de toute façon fournie par le `vendor`
-  (`vendor/default.prop`, `ro.vndk.version=30`).
+- `/system/etc` holds **no** `ld.config*` file: neither `ld.config.txt`, nor
+  `ld.config.30.txt`, nor `ld.config.arm64.txt`.
+- `/linkerconfig` exists but is **empty** in the image: it is the mount point
+  filled at boot by `linkerconfig`.
+- `/system/etc/linker.config.pb` exists: 1 610 B. It is the input of
+  `linkerconfig` for the platform (decoded in §11).
+- `/system/lib64` holds **no** folder `vndk-30`, `vndk-sp-30` or `vndk`, and no
+  `lib64/vndk*`.
+- `ro.vndk.version` in `system/build.prop`: **not read**. The file is in an EROFS
+  compressed layout that our reader does not decompress. The property is
+  provided by the `vendor` in any case (`vendor/default.prop`,
+  `ro.vndk.version=30`).
 
-Conclusion pour la liaison : le linker de ce système n'utilisera pas
-`/system/etc/ld.config.30.txt`, qui n'existe pas ; il utilisera le fichier
-généré `/linkerconfig/ld.config.txt`, et ce fichier n'aura le chemin
-`/apex/com.android.vndk.v30/lib64` que si `IsVndkAvailable()` est vrai au
-moment où `linkerconfig` tourne, c'est-à-dire si l'APEX est déjà monté.
+Conclusion for the link: the linker of this system will not use
+`/system/etc/ld.config.30.txt`, which does not exist; it will use the generated
+file `/linkerconfig/ld.config.txt`, and that file will have the path
+`/apex/com.android.vndk.v30/lib64` only if `IsVndkAvailable()` is true when
+`linkerconfig` runs, that is, if the APEX is mounted already.
 
-### 10.4 Conclusion en une phrase
+### 10.4 Conclusion in one sentence
 
-Avec `com.android.vndk.v30.apex` posé dans `/system/apex`, **oui, les HAL du
-vendor se lient** : le VNDK est trouvé par la seule présence de l'APEX, le
-chemin est ajouté par `linkerconfig` (`vndk.cc:82`), et le `ro.vndk.version=30`
-du vendor suffit. Ce qui pourrait encore manquer n'est ni une autre version, ni
-un `ld.config` absent, ni une matrice : c'est que `linkerconfig` du système
-vivo sache encore traiter un VNDK (le code AOSP `main` le fait, la branche
-exacte de vivo n'a pas été lue), et que l'APEX soit présent **avant** que
-`linkerconfig` ne génère son fichier, c'est-à-dire dans l'image, pas ajouté
-après le démarrage.
+With `com.android.vndk.v30.apex` placed in `/system/apex`, **yes, the HAL of the
+vendor link**: the VNDK is found by the presence of the APEX alone, the path is
+added by `linkerconfig` (`vndk.cc:82`), and the `ro.vndk.version=30` of the
+vendor is enough. What could still be missing is neither another version, nor an
+absent `ld.config`, nor a matrix: it is that `linkerconfig` of the vivo system
+still knows how to handle a VNDK (the AOSP `main` code does, the exact vivo
+branch was not read), and that the APEX is present **before** `linkerconfig`
+generates its file, that is, in the image, not added after the boot.
 
-## 11. Le `linker.config.pb` de vivo, décodé
+## 11. The `linker.config.pb` of vivo, decoded
 
-Fichier lu dans `system.img` : 1 610 o, sha256
+File read in `system.img`: 1 610 B, sha256
 `697dec5f23ac06f522f896c1d8abaf46793bb4d93592a6dc14a9b928bbfab4dc`.
-Le format est donné par `platform/build/soong/linkerconfig/proto/linker_config.proto` :
+The format is given by `platform/build/soong/linkerconfig/proto/linker_config.proto`:
 
 ```proto
 message LinkerConfig {
@@ -349,131 +348,128 @@ message LinkerConfig {
 }
 ```
 
-Décodage, champ par champ, sur les 1 610 octets :
+Decoding, field by field, on the 1 610 bytes:
 
-| Champ | Présent | Contenu |
+| Field | Present | Content |
 |---|---|---|
-| 1 `permittedPaths` | **non** | — |
-| 2 `visible` | **non** | — |
-| 3 `provideLibs` | oui | **61** entrées : 41 `.so` et 20 `.so.hbtf` |
-| 4 `requireLibs` | oui | **23** entrées, toutes `.so` |
+| 1 `permittedPaths` | **no** | — |
+| 2 `visible` | **no** | — |
+| 3 `provideLibs` | yes | **61** entries: 41 `.so` and 20 `.so.hbtf` |
+| 4 `requireLibs` | yes | **23** entries, all `.so` |
 
-Aucun autre champ, aucune imbrication. Les 20 `.hbtf` de `provideLibs` sont des
-profils (`libui.so.hbtf`, `libgui.so.hbtf`, `libbase.so.hbtf`, …). Les 23 de
-`requireLibs` sont celles que la plateforme attend des APEX :
-`libandroidicu`, `libdexfile`, `libdexfiled`, `libicu`, `libjdwp`,
-`libnativebridge`, `libnativehelper`, `libnativeloader`, `libsigchain`,
-`libicui18n`, `libicuuc`, `libnetd_resolv`, `libnetd_updatable`, `libstatspull`,
-`libstatssocket`, `libadb_pairing_auth`, `libadb_pairing_connection`,
-`libadb_pairing_server`, `libcom.android.media.swcodec.apexcodecs`,
-`libcom.android.npumanager`, `libavf`,
-`libcom.android.tethering.connectivity_native`, `libneuralnetworks` (tous `.so`).
+No other field, no nesting. The 20 `.hbtf` of `provideLibs` are profiles
+(`libui.so.hbtf`, `libgui.so.hbtf`, `libbase.so.hbtf`, …). The 23 of
+`requireLibs` are the ones the platform expects from the APEX: `libandroidicu`,
+`libdexfile`, `libdexfiled`, `libicu`, `libjdwp`, `libnativebridge`,
+`libnativehelper`, `libnativeloader`, `libsigchain`, `libicui18n`, `libicuuc`,
+`libnetd_resolv`, `libnetd_updatable`, `libstatspull`, `libstatssocket`,
+`libadb_pairing_auth`, `libadb_pairing_connection`, `libadb_pairing_server`,
+`libcom.android.media.swcodec.apexcodecs`, `libcom.android.npumanager`, `libavf`,
+`libcom.android.tethering.connectivity_native`, `libneuralnetworks` (all `.so`).
 
-### 11.1 Qui lit ce fichier, et ce qu'il en fait
+### 11.1 Who reads that file, and what it does with it
 
-- `system/linkerconfig/main.cc:230-236` : `system_config_path = args.root +
-  "/system/etc/linker.config.pb"`, `ParseLinkerConfig(...)`, puis
-  `ctx.SetSystemConfig(*system_config)`. Rien d'autre.
-- `modules/basecontext.cc:69-77`, `SetSystemConfig` : remplit seulement
-  `system_provide_libs_` (`config.providelibs()`) et `system_require_libs_`
+- `system/linkerconfig/main.cc:230-236`: `system_config_path = args.root +
+  "/system/etc/linker.config.pb"`, `ParseLinkerConfig(...)`, then
+  `ctx.SetSystemConfig(*system_config)`. Nothing else.
+- `modules/basecontext.cc:69-77`, `SetSystemConfig`: fills only
+  `system_provide_libs_` (`config.providelibs()`) and `system_require_libs_`
   (`config.requirelibs()`).
-- Ces deux listes servent à `AddProvides`/`AddRequires` sur les namespaces de la
-  plateforme : `contents/namespace/system.cc:39-40` et
-  `contents/namespace/systemdefault.cc:111-112`. C'est la liste des
-  bibliothèques que le namespace `system` déclare fournir ou attendre, pour que
-  le linker sache quel stub prendre.
-- `permittedPaths` n'est lu que pour les APEX : `modules/apex.cc:170-171`
-  (`linker_config->permittedpaths()`), jamais pour le fichier système.
+- Those two lists serve `AddProvides`/`AddRequires` on the platform namespaces:
+  `contents/namespace/system.cc:39-40` and
+  `contents/namespace/systemdefault.cc:111-112`. It is the list of libraries that
+  the `system` namespace declares to provide or expect, so that the linker knows
+  which stub to take.
+- `permittedPaths` is read for APEX only: `modules/apex.cc:170-171`
+  (`linker_config->permittedpaths()`), never for the system file.
 
-### 11.2 Peut-il empêcher le namespace `vndk` de s'activer ? Non
+### 11.2 Can it stop the `vndk` namespace from turning on? No
 
-Non, et c'est mécanique. Le fichier ne touche que les attributs de
-bibliothèques des namespaces `system` et `systemdefault`. Il ne peut pas :
+No, and it is mechanical. The file touches only the library attributes of the
+`system` and `systemdefault` namespaces. It cannot:
 
-- éteindre le VNDK : `IsVndkAvailable()` (`context.cc:87`) et
-  `IsSectionVndkEnabled()` (`context.cc:113`) ne lisent ni le fichier, ni
-  `SetSystemConfig` ; ils ne regardent que la liste des APEX et
-  `ro.vndk.version` ;
-- retirer le chemin du VNDK : `vndk.cc:82` l'ajoute dès que la section est
-  VNDK-active, sans consulter la configuration ;
-- retirer un chemin permis : `permittedPaths` est absent du fichier, et ce
-  champ n'ajoute des chemins qu'aux APEX.
+- turn the VNDK off: `IsVndkAvailable()` (`context.cc:87`) and
+  `IsSectionVndkEnabled()` (`context.cc:113`) read neither the file nor
+  `SetSystemConfig`; they look only at the APEX list and `ro.vndk.version`;
+- remove the VNDK path: `vndk.cc:82` adds it as soon as the section is
+  VNDK-active, without consulting the configuration;
+- remove a permitted path: `permittedPaths` is absent from the file, and that
+  field adds paths to APEX only.
 
-Sa portée est donc étroite : il décrit ce que la plateforme fournit (61) et ce
-qu'elle attend des APEX (23). Au pire, une entrée fausse rend un stub invisible
-et une bibliothèque ne se trouve pas ; au pire seulement, et pas pour le
-`vndk`.
+Its scope is therefore narrow: it describes what the platform provides (61) and
+what it expects from the APEX (23). At worst, a wrong entry makes a stub
+invisible and a library is not found; at worst only, and not for `vndk`.
 
-## 12. L'ordre de montage : `apexd` avant `linkerconfig`
+## 12. The mount order: `apexd` before `linkerconfig`
 
-Lu dans `system/core/rootdir/init.rc` (AOSP `main`, 1 340 lignes) :
+Read in `system/core/rootdir/init.rc` (AOSP `main`, 1 340 lines):
 
-| Ligne | Contenu |
+| Line | Content |
 |---|---|
-| `init.rc:65-68` | écrit un `ld.config.txt` **vide** dans `/linkerconfig/bootstrap` et `/linkerconfig/default` |
+| `init.rc:65-68` | writes an **empty** `ld.config.txt` in `/linkerconfig/bootstrap` and `/linkerconfig/default` |
 | `init.rc:71` | `mount none /linkerconfig/bootstrap /linkerconfig bind rec` |
 | `init.rc:81` | `exec_start apexd-bootstrap` |
 | `init.rc:82` | `perform_apex_config --bootstrap` |
-| `init.rc:732-733` | `on post-fs-data` : `setprop apexd.status ""` puis `restart apexd` (tous les APEX) |
-| `init.rc:998-999` | `wait_for_prop apexd.status activated` puis `perform_apex_config` |
+| `init.rc:732-733` | `on post-fs-data`: `setprop apexd.status ""` then `restart apexd` (all APEX) |
+| `init.rc:998-999` | `wait_for_prop apexd.status activated` then `perform_apex_config` |
 
-`perform_apex_config` appelle `do_perform_apex_config`
-(`system/core/init/builtins.cpp:1235-1262`), qui appelle
+`perform_apex_config` calls `do_perform_apex_config`
+(`system/core/init/builtins.cpp:1235-1262`), which calls
 `do_update_linker_config` → `GenerateLinkerConfiguration()`
-(`builtins.cpp:1180-1198`) et lance :
+(`builtins.cpp:1180-1198`) and starts:
 
 ```cpp
 const char* linkerconfig_binary = "/apex/com.android.runtime/bin/linkerconfig";
 const char* arguments[] = {linkerconfig_binary, "--target", "/linkerconfig"};
 ```
 
-`linkerconfig` vit donc lui-même dans un APEX : il ne peut pas tourner avant
-qu'`apexd-bootstrap` n'ait monté `/apex`. L'ordre est **monter, puis générer**,
-et il est répété deux fois : une passe bootstrap juste après le montage des
-APEX critiques, une passe complète après `apexd.status=activated`.
+`linkerconfig` therefore lives itself in an APEX: it cannot run before
+`apexd-bootstrap` has mounted `/apex`. The order is **mount, then generate**, and
+it is repeated twice: a bootstrap pass right after the mounting of the critical
+APEX, a complete pass after `apexd.status=activated`.
 
-### 12.1 Ce que `linkerconfig` voit à la seconde passe
+### 12.1 What `linkerconfig` sees at the second pass
 
-`main.cc:214-221`, `ScanActiveApexes(args.root)` lit `/apex/apex-info-list.xml`,
-publié par `apexd`. Seuls les APEX qui ont `has_bin` ou `has_lib` entrent dans
-la liste (`main.cc:219`). Notre `v30` a des `.so` dans `/lib64` : il entre.
+`main.cc:214-221`, `ScanActiveApexes(args.root)` reads `/apex/apex-info-list.xml`,
+published by `apexd`. Only the APEX that have `has_bin` or `has_lib` enter the
+list (`main.cc:219`). Our `v30` has `.so` in `/lib64`: it enters.
 
-### 12.2 Un ordre défavorable peut-il laisser les HAL sans chemin ?
+### 12.2 Can an unfavourable order leave the HAL without a path?
 
-Pas par l'ordre : la génération vient toujours après le montage. Le seul cas
-où les HAL restent sans chemin est un **échec de montage**, pas un ordre :
-APEX absent, nom faux, signature refusée par `apexd`, ou `v30` posé après le
-démarrage (dans `/data`, pas dans l'image). Dans ces cas `IsVndkAvailable()`
-reste faux, et c'est le montage qui a manqué, pas la génération.
+Not by the order: the generation always comes after the mounting. The only case
+where the HAL stay without a path is a **mount failure**, not an order: APEX
+missing, wrong name, signature refused by `apexd`, or `v30` placed after the boot
+(in `/data`, not in the image). In those cases `IsVndkAvailable()` stays false,
+and it is the mounting that failed, not the generation.
 
-### 12.3 Le `linker.config.pb` ne change rien à cet ordre
+### 12.3 The `linker.config.pb` changes nothing in that order
 
-Il est lu par `linkerconfig` (`main.cc:230`), donc après le montage, et il ne
-parle que des listes de bibliothèques. Il ne peut ni avancer, ni retarder, ni
-empêcher le montage.
+It is read by `linkerconfig` (`main.cc:230`), therefore after the mounting, and
+it speaks only of library lists. It can neither advance, nor delay, nor prevent
+the mounting.
 
-### 12.4 Conclusion ferme
+### 12.4 Firm conclusion
 
-**L'APEX posé dans `/system/apex` avant l'emballage suffit, et voici pourquoi :**
+**The APEX placed in `/system/apex` before packing is enough, and here is why:**
 
-1. `apexd` monte les APEX préinstallés avant toute génération — `init.rc:81`
-   `exec_start apexd-bootstrap`, puis `init.rc:82` `perform_apex_config`, et
-   `builtins.cpp:1181` montre que `linkerconfig` est lui-même dans
-   `/apex/com.android.runtime` ;
-2. la présence d'un APEX `com.android.vndk.*` suffit à activer le VNDK —
-   `context.cc:87` (`StartsWith(apex.name, "com.android.vndk.")`) ;
-3. le chemin est alors écrit dans le fichier généré — `vndk.cc:82`
-   `ns.AddSearchPath("/apex/com.android.vndk.v" + vndk_version + "/${LIB}")` ;
-   et le `linker.config.pb` de vivo (61 fournies, 23 attendues, aucun
-   `permittedPaths`) ne touche qu'aux namespaces `system`, jamais au `vndk`.
+1. `apexd` mounts the preinstalled APEX before any generation — `init.rc:81`
+   `exec_start apexd-bootstrap`, then `init.rc:82` `perform_apex_config`, and
+   `builtins.cpp:1181` shows that `linkerconfig` is itself in
+   `/apex/com.android.runtime`;
+2. the presence of an APEX `com.android.vndk.*` is enough to turn the VNDK on —
+   `context.cc:87` (`StartsWith(apex.name, "com.android.vndk.")`);
+3. the path is then written in the generated file — `vndk.cc:82`
+   `ns.AddSearchPath("/apex/com.android.vndk.v" + vndk_version + "/${LIB}")`; and
+   the `linker.config.pb` of vivo (61 provided, 23 expected, no `permittedPaths`)
+   touches the `system` namespaces only, never `vndk`.
 
-## 13. La limite honnête
+## 13. The honest limit
 
-Rien de tout ceci n'a été chargé par un téléphone. Le fichier est mesuré, son
-manifeste est lu, sa clé est lue ; ce que `apexd` et `linkerconfig` en feront
-sur un appareil n'est pas mesuré. Les lignes du code citées viennent d'AOSP
-`main`, pas de la branche exacte du système vivo : ni son `init.rc`, ni son
-`linkerconfig` n'ont été lus. Le `linker.config.pb` de vivo, lui, a bien été
-lu (1 610 o, décodé au §11) — c'est le seul fichier de cette chaîne que j'aie
-sous les yeux. Les 48 HAL n'ont pas été vérifiées une à une, et l'ordre
-`init.rc` cité est celui d'AOSP, pas celui, peut-être modifié, de vivo.
+None of all this was loaded by a phone. The file is measured, its manifest is
+read, its key is read; what `apexd` and `linkerconfig` will do with it on a device
+is not measured. The code lines cited come from AOSP `main`, not from the exact
+branch of the vivo system: neither its `init.rc` nor its `linkerconfig` was read.
+The `linker.config.pb` of vivo was read (1 610 B, decoded in §11) — it is the only
+file of that chain I have in front of me. The 48 HAL were not checked one by one,
+and the `init.rc` order cited is the one of AOSP, not the possibly modified one
+of vivo.
