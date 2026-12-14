@@ -1,61 +1,60 @@
-# GApps et Magisk sur OriginOS 7 pour S20
+# GApps and Magisk on OriginOS 7 for S20
 
-Procédure complète pour avoir le Play Store **au premier démarrage** et le root
-**après** le premier démarrage réussi, sur SM-G980F / SM-G981B (`x1s`).
+Complete procedure to get the Play Store **at the first boot** and root **after**
+a successful first boot, on SM-G980F / SM-G981B (`x1s`).
 
-Tout ce qui est écrit ici est préparé et mesuré depuis les fichiers. Les scripts
-ont été lancés sur une image de boot synthétique et sur le vrai zip
-MindTheGapps.
+Everything written here is prepared and measured from the files. The scripts were
+run on a synthetic boot image and on the real MindTheGapps zip.
 
-Lire d'abord [ROOT-GMS.md](ROOT-GMS.md) (décision Magisk seul) et
-[STATUS.md](STATUS.md) (budget `super`).
+Read [ROOT-GMS.md](ROOT-GMS.md) first (Magisk-only decision) and
+[STATUS.md](STATUS.md) (`super` budget).
 
-## 1. La décision, en une page
+## 1. The decision, in one page
 
-| Sujet | Choix | Pourquoi |
+| Subject | Choice | Why |
 |---|---|---|
-| GApps | dans l'image `product`, avant le premier boot | `system_server` lit les permissions privilégiées au boot. Une app installée après ne les reçoit jamais |
-| Root | Magisk seul, sur le `boot.img` d'ArtisanROM | KernelSU demande un noyau GKI 5.10+ ou un module noyau ; ce noyau est en 4.19 non GKI et Knox bloque le mode LKM |
-| Ordre | GApps dans le zip, flash, premier boot réussi, **puis** Magisk | Une seule inconnue à la fois. Si le téléphone ne démarre pas après Magisk, on sait que Magisk est la cause |
-| Partition | `product` uniquement | `ci/build7.sh` reconstruit `product.img` avec ses labels ; `system_ext.img` est recopié tel quel depuis l'OTA vivo. Écrire dans `system_ext` sans nouvelle étape `mkfs.erofs` ne changerait rien |
-| Version GApps | Android 17, arm64 | `build.prop` du zip : `version=37`, `arch=arm64`. Le script refuse une autre version |
+| GApps | in the `product` image, before the first boot | `system_server` reads the privileged permissions at boot. An app installed later never receives them |
+| Root | Magisk only, on the ArtisanROM `boot.img` | KernelSU needs a GKI 5.10+ kernel or a kernel module; this kernel is 4.19 non-GKI and Knox blocks the LKM mode |
+| Order | GApps in the zip, flash, successful first boot, **then** Magisk | One unknown at a time. If the phone does not boot after Magisk, Magisk is known to be the cause |
+| Partition | `product` only | `ci/build7.sh` rebuilds `product.img` with its labels; `system_ext.img` is copied as is from the vivo OTA. Writing into `system_ext` without a new `mkfs.erofs` step would change nothing |
+| GApps version | Android 17, arm64 | `build.prop` of the zip: `version=37`, `arch=arm64`. The script refuses any other version |
 
-## 2. Ce qui est mesuré
+## 2. What is measured
 
-| Élément | Valeur | Source |
+| Element | Value | Source |
 |---|---|---|
-| Budget `super` du S20 | 9 437 184 000 octets = 9 000 MiB | mesuré (`blockdev`), `BOARD_SUPER_PARTITION_SIZE` ; [PARTITIONS.md](PARTITIONS.md) |
-| Partitions du run du 2026-12-13 18:33 | 9 331 261 440 octets = 8 899 MiB | `reports/last-run.md`, section 17 |
-| Table de `super.img`, arrondie à 1 Mio | 9 333 374 976 octets = 8 901 MiB | `ci/make-super.sh` ; détail dans [IMAGES.md](IMAGES.md) §8 |
-| Marge libre | 99 614 720 octets = 95 MiB | différence entre la partition et la table |
-| `product.img` | 587 452 416 octets = 560,2 MiB | `reports/last-run.md`, section 17, run du 2026-12-13 18:33 |
-| Partition `product` du téléphone | 391 098 368 octets | `hw/partitions/device-layout.tsv` ; l'image produite la dépasse, voir [IMAGES.md](IMAGES.md) §8 |
-| Arbre `product` avant `mkfs` | 503 MiB | section 12 |
-| MindTheGapps 17.0.0 arm64 | 544 284 491 octets = 519 MiB | release du 27 novembre 2026 |
-| SHA256 du zip | `3e4cbb79d9b5caf74ebbbfaacf2097a59c48ad9432eaeff4c879842fda3bbd75` | `sha256` calculé sur le fichier |
-| Charge utile MindTheGapps, `product` | 1 110 861 562 octets = 1 059 MiB | contenu du zip |
-| Charge utile MindTheGapps, `system_ext` | 19 970 418 octets = 19 MiB | contenu du zip |
-| Charge utile complète | environ 1 078 MiB | somme |
+| `super` budget of the S20 | 9 437 184 000 bytes = 9 000 MiB | measured (`blockdev`), `BOARD_SUPER_PARTITION_SIZE`; [PARTITIONS.md](PARTITIONS.md) |
+| Partitions of the run of 2026-12-13 18:33 | 9 331 261 440 bytes = 8 899 MiB | `reports/last-run.md`, section 17 |
+| Table of `super.img`, rounded to 1 MiB | 9 333 374 976 bytes = 8 901 MiB | `ci/make-super.sh`; detail in [IMAGES.md](IMAGES.md) §8 |
+| Free margin | 99 614 720 bytes = 95 MiB | difference between the partition and the table |
+| `product.img` | 587 452 416 bytes = 560.2 MiB | `reports/last-run.md`, section 17, run of 2026-12-13 18:33 |
+| `product` partition of the phone | 391 098 368 bytes | `hw/partitions/device-layout.tsv`; the image produced exceeds it, see [IMAGES.md](IMAGES.md) §8 |
+| `product` tree before `mkfs` | 503 MiB | section 12 |
+| MindTheGapps 17.0.0 arm64 | 544 284 491 bytes = 519 MiB | release of 27 November 2026 |
+| SHA256 of the zip | `3e4cbb79d9b5caf74ebbbfaacf2097a59c48ad9432eaeff4c879842fda3bbd75` | `sha256` computed on the file |
+| MindTheGapps payload, `product` | 1 110 861 562 bytes = 1 059 MiB | content of the zip |
+| MindTheGapps payload, `system_ext` | 19 970 418 bytes = 19 MiB | content of the zip |
+| Full payload | about 1 078 MiB | sum |
 
-La marge de 95 MiB est la seule qui compte. `ci/make-super.sh` arrondit chaque
-partition à 1 Mio et refuse d'écrire une table qui dépasse la partition. Les
-chiffres « 336 MiB » des sections suivantes datent du build qui écrivait dans
-l'ancienne table : ils sont gardés comme historique du calcul de place, pas
-comme marge disponible.
+The 95 MiB margin is the only one that counts. `ci/make-super.sh` rounds each
+partition to 1 MiB and refuses to write a table that exceeds the partition. The
+"336 MiB" figures of the next sections date from the build that wrote into the
+old table: they are kept as history of the room calculation, not as available
+margin.
 
-**Conséquence honnête : MindTheGapps complet ne rentre pas.** 1 078 MiB dans
-336 MiB de marge : impossible. Il faut choisir un profil. Les tailles ci-dessous
-sont celles des fichiers décompressés ; les APK sont déjà compressés, donc
-`mkfs.erofs -zlz4hc` ne gagne presque rien dessus. Compter 1:1 est prudent.
+**Honest consequence: the full MindTheGapps does not fit.** 1 078 MiB into
+336 MiB of margin: impossible. A profile must be chosen. The sizes below are
+those of the unpacked files; the APKs are already compressed, so
+`mkfs.erofs -zlz4hc` gains almost nothing on them. Counting 1:1 is prudent.
 
-| Profil | Contenu | Taille | Marge restante |
+| Profile | Content | Size | Remaining margin |
 |---|---|---|---|
 | `playstore` | GMS + Play Store + GSF + permissions/overlays | **244 MiB** | 92 MiB |
-| `playstore`, GMS vivo déjà présent | Play Store + GSF + permissions/overlays | **105 MiB** | 231 MiB |
-| `core` | ci-dessus + PartnerSetup + deux sync adapters | **251 MiB** | 85 MiB |
-| `full` | tout sauf SetupWizard | **1 061 MiB** | **refusé** |
+| `playstore`, vivo GMS already present | Play Store + GSF + permissions/overlays | **105 MiB** | 231 MiB |
+| `core` | the above + PartnerSetup + two sync adapters | **251 MiB** | 85 MiB |
+| `full` | everything except SetupWizard | **1 061 MiB** | **refused** |
 
-Le dernier scan de build a trouvé dans le `product` vivo :
+The last build scan found in the vivo `product`:
 
 ```
 apex/com.google.android.gmssystem.prodvic.apex
@@ -63,112 +62,112 @@ app/GoogleCalendarSyncAdapter/GoogleCalendarSyncAdapter.apk
 app/GoogleLocationHistory/GoogleLocationHistory.apk
 ```
 
-Donc le port a peut-être déjà le cœur GMS. Le script le détecte et garde l'apex
-existant par défaut : le profil `playstore` tombe alors à **105 MiB**. Ce point
-n'est pas vérifié : on ne connaît ni la version de cet apex, ni si le Play Store
-de MindTheGapps l'accepte. À contrôler au premier boot (`dumpsys apex`).
+So the port may already have the GMS core. The script detects it and keeps the
+existing apex by default: the `playstore` profile then falls to **105 MiB**. That
+point is not checked: neither the version of that apex is known, nor whether the
+Play Store of MindTheGapps accepts it. To check at the first boot (`dumpsys
+apex`).
 
-## Décision de place
+## Room decision
 
-Cette section tranche le budget. Elle remplace le choix « au cas par cas » par
-une seule combinaison : le profil `playstore`, six dossiers vivo retirés, GCam
-installé, et un clavier gardé. Les tailles d'arbre viennent de
-`reports/last-run.md`, section 11. Le facteur arbre → image est mesuré deux fois :
-10 604 → 7 315 MiB (0,69) et 10 113 → 6 922 MiB (0,68). On prend **0,68**,
-fourchette 0,65 à 0,72.
+This section settles the budget. It replaces the "case by case" choice with one
+combination: the `playstore` profile, six vivo folders removed, GCam installed,
+and one keyboard kept. The tree sizes come from `reports/last-run.md`, section
+11. The tree → image factor is measured twice: 10 604 → 7 315 MiB (0.69) and
+10 113 → 6 922 MiB (0.68). **0.68** is taken, range 0.65 to 0.72.
 
-### Ce que le profil `playstore` installe vraiment
+### What the `playstore` profile really installs
 
-| Fichier | Taille | Obligatoire | Rôle |
+| File | Size | Mandatory | Role |
 |---|---|---|---|
-| `priv-app/Phonesky/Phonesky.apk` | 102,0 MiB | oui | l'application Play Store |
-| `priv-app/GoogleServicesFramework/GoogleServicesFramework.apk` | 1,1 MiB | oui | compte Google, jetons, GSF |
-| `apex/com.google.android.gmssystem.prodvic.apex` | 139,7 MiB | oui, sauf si déjà dans `product` | Play services |
-| 4 overlays RRO GMS | 37,7 KiB | non, mais gratuit | réglages GMS |
-| permissions, sysconfig, default-permissions, `gapps.rc`, certificat fsverity | 0,06 MiB | oui | allowlist des permissions privilégiées |
-| `lib64/libjni_latinimegoogle.so`, dialer support jar et xml | 1,1 MiB | non | seulement pour Gboard et le téléphone Google |
+| `priv-app/Phonesky/Phonesky.apk` | 102.0 MiB | yes | the Play Store app |
+| `priv-app/GoogleServicesFramework/GoogleServicesFramework.apk` | 1.1 MiB | yes | Google account, tokens, GSF |
+| `apex/com.google.android.gmssystem.prodvic.apex` | 139.7 MiB | yes, unless already in `product` | Play services |
+| 4 GMS RRO overlays | 37.7 KiB | no, but free | GMS settings |
+| permissions, sysconfig, default-permissions, `gapps.rc`, fsverity certificate | 0.06 MiB | yes | allowlist of the privileged permissions |
+| `lib64/libjni_latinimegoogle.so`, dialer support jar and xml | 1.1 MiB | no | only for Gboard and the Google phone app |
 
-Total : **244,0 MiB** avec l'apex GMS, **105 MiB** si l'apex vivo est gardé.
+Total: **244.0 MiB** with the GMS apex, **105 MiB** if the vivo apex is kept.
 
-Pour ouvrir le Play Store, se connecter et installer une application, rien
-d'autre n'est nécessaire. `GooglePartnerSetup`, les deux sync adapters,
-`Velvet`, `SpeechServicesByGoogle`, `SetupWizard`, `GoogleRestore` et
-`Wellbeing` ne servent pas à ce parcours.
+To open the Play Store, sign in and install an application, nothing else is
+needed. `GooglePartnerSetup`, the two sync adapters, `Velvet`,
+`SpeechServicesByGoogle`, `SetupWizard`, `GoogleRestore` and `Wellbeing` do not
+serve that path.
 
-**Il manque un clavier.** `ci/build6.sh` retire tout dossier dont le nom contient
-`vivo`, `jovi`, `bbk`, `iqoo` ou `vgame`. `priv-app/JoviIme` (171 MiB d'arbre)
-n'est donc plus dans l'image. Sans clavier, on ne peut pas taper le mot de passe
-Google. Décision : garder `JoviIme` (+116 MiB d'image). Si `system_ext` fournit
-déjà un clavier, ce coût disparaît ; le contrôle est `ime list -s` au premier
-boot.
+**A keyboard is missing.** `ci/build6.sh` removes every folder whose name
+contains `vivo`, `jovi`, `bbk`, `iqoo` or `vgame`. `priv-app/JoviIme` (171 MiB of
+tree) is therefore no longer in the image. Without a keyboard, the Google
+password cannot be typed. Decision: keep `JoviIme` (+116 MiB of image). If
+`system_ext` already provides a keyboard, that cost disappears; the check is
+`ime list -s` at the first boot.
 
-### Ce qu'on retire, et ce qu'on ne peut plus retirer
+### What is removed, and what can no longer be removed
 
-Déjà retirés par `ci/build6.sh` et `ci/build9.sh`, donc **non disponibles** :
-`VivoCamera` 540, `VivoThemeRes` 159, `LiveWallpaperBoxRes` 140, `GameCube` 110,
-`HiBoard` 92, `BBKAppStore` 92, `VoiceWakeup` 90, `NightPearlUI` 62, et tous les
-dossiers `*vivo*`, `*jovi*`, `*bbk*`, `*iqoo*`, `*vgame*`. Le retrait de
-`VivoCamera` ne peut pas être compté une deuxième fois.
+Already removed by `ci/build6.sh` and `ci/build9.sh`, therefore **not
+available**: `VivoCamera` 540, `VivoThemeRes` 159, `LiveWallpaperBoxRes` 140,
+`GameCube` 110, `HiBoard` 92, `BBKAppStore` 92, `VoiceWakeup` 90, `NightPearlUI`
+62, and all the `*vivo*`, `*jovi*`, `*bbk*`, `*iqoo*`, `*vgame*` folders. The
+removal of `VivoCamera` cannot be counted a second time.
 
-Retrait retenu (aucun service noyau, uniquement des fonctions IA) :
+Removal kept (no core service, AI features only):
 
-| Dossier restant | Arbre | Image à 0,68 | Ce qu'il fait |
+| Remaining folder | Tree | Image at 0.68 | What it does |
 |---|---|---|---|
-| `app/AIService` | 271 MiB | 184 MiB | service IA vivo |
-| `app/VisionAid` | 147 MiB | 100 MiB | vision, reconnaissance |
-| `app/AIEngine` | 106 MiB | 72 MiB | moteur IA |
-| `priv-app/AiAgent` | 82 MiB | 56 MiB | agent vocal |
-| **Total** | **606 MiB** | **412 MiB** | fourchette 394 à 436 |
+| `app/AIService` | 271 MiB | 184 MiB | vivo AI service |
+| `app/VisionAid` | 147 MiB | 100 MiB | vision, recognition |
+| `app/AIEngine` | 106 MiB | 72 MiB | AI engine |
+| `priv-app/AiAgent` | 82 MiB | 56 MiB | voice agent |
+| **Total** | **606 MiB** | **412 MiB** | range 394 to 436 |
 
-Retrait facultatif, si GCam ou ses configs prennent plus que prévu :
-`app/Favorite` 116 MiB (79 image) et `app/GlobalSearch` 79 MiB (54 image),
-soit +133 MiB d'image.
+Optional removal, if GCam or its configs take more than expected:
+`app/Favorite` 116 MiB (79 image) and `app/GlobalSearch` 79 MiB (54 image), so
++133 MiB of image.
 
-On garde `HybridPlatform` (205 MiB) : il héberge des services de mini-apps et
-n'est pas prouvé inutile. On garde aussi `PcSuite`, `DeviceAccessory`, `UpSlide`,
-`SmartAnswer` et `ConnectCenter` (142 MiB d'arbre) : petits, et liés au matériel.
+`HybridPlatform` (205 MiB) is kept: it hosts mini-app services and is not proven
+useless. `PcSuite`, `DeviceAccessory`, `UpSlide`, `SmartAnswer` and
+`ConnectCenter` (142 MiB of tree) are kept too: small, and tied to the hardware.
 
-Doublons : `product` contient déjà `GoogleCalendarSyncAdapter` (3,0 MiB) et
-`GoogleLocationHistory` ; on les garde, ils servent au compte Google et pèsent
-moins de 5 MiB. `system_ext` est recopié tel quel depuis l'OTA : aucun gain
-possible sans le reconstruire, ce qui n'est pas au programme. Aucune mesure des
-doublons `system`/`system_ext` n'existe : rien n'est annoncé pour eux.
+Duplicates: `product` already holds `GoogleCalendarSyncAdapter` (3.0 MiB) and
+`GoogleLocationHistory`; they are kept, they serve the Google account and weigh
+less than 5 MiB. `system_ext` is copied as is from the OTA: no gain possible
+without rebuilding it, which is not planned. No measurement of the
+`system`/`system_ext` duplicates exists: nothing is announced for them.
 
-### Combinaison finale
+### Final combination
 
-| Ligne | MiB |
+| Line | MiB |
 |---|---|
-| Marge libre du dernier build | 336 |
-| Retrait des quatre dossiers IA | +412 |
-| Clavier `JoviIme` gardé | −116 |
-| Play Store, apex GMS vivo gardé | −105 |
-| GCam `LMC8.4_R15_ruler.apk` (138 425 688 octets, mesuré) | −132 |
-| **Solde** | **395** |
-| Réserve de sécurité | −48 |
-| **Disponible** | **347** |
+| Free margin of the last build | 336 |
+| Removal of the four AI folders | +412 |
+| `JoviIme` keyboard kept | −116 |
+| Play Store, vivo GMS apex kept | −105 |
+| GCam `LMC8.4_R15_ruler.apk` (138 425 688 bytes, measured) | −132 |
+| **Balance** | **395** |
+| Safety reserve | −48 |
+| **Available** | **347** |
 
-Fourchette avec le facteur 0,65 à 0,72 : **329 à 371 MiB disponibles**. Si
-l'apex GMS manque dans `product`, retirer 140 MiB : il reste **207 MiB**. Si
-`system_ext` fournit un clavier, on gagne 116 MiB : **463 MiB**.
+Range with the factor 0.65 to 0.72: **329 to 371 MiB available**. If the GMS
+apex is missing from `product`, remove 140 MiB: **207 MiB** are left. If
+`system_ext` provides a keyboard, 116 MiB are gained: **463 MiB**.
 
-Ce qui reste de vivo : lanceur, `Settings`, `SystemUI`, `NewCall`, `Contacts`,
-`Mms`, `TeleService`, `ConnBase`, `PackageInstaller`, `SetupWizard` et
-`JoviIme`. Ce qui s'ajoute : `Phonesky`, `GoogleServicesFramework`, les overlays
-et la configuration, puis GCam dans `product/app/GCam/`.
+What stays of vivo: launcher, `Settings`, `SystemUI`, `NewCall`, `Contacts`,
+`Mms`, `TeleService`, `ConnBase`, `PackageInstaller`, `SetupWizard` and
+`JoviIme`. What is added: `Phonesky`, `GoogleServicesFramework`, the overlays and
+the configuration, then GCam in `product/app/GCam/`.
 
-### Décision
+### Decision
 
-1. Profil `playstore`. Jamais `core`, jamais `full`.
-2. Garder l'apex GMS vivo. S'il manque, le build reste dans le budget.
-3. Retirer `AIService`, `VisionAid`, `AIEngine` et `AiAgent` dans `ci/build6.sh`,
-   avant le `mkfs.erofs`.
-4. Garder `JoviIme`, sinon aucun mot de passe Google n'est saisissable.
-5. Installer GCam (132 MiB) après le retrait et avant le `mkfs.erofs` de
+1. Profile `playstore`. Never `core`, never `full`.
+2. Keep the vivo GMS apex. If it is missing, the build stays within budget.
+3. Remove `AIService`, `VisionAid`, `AIEngine` and `AiAgent` in `ci/build6.sh`,
+   before the `mkfs.erofs`.
+4. Keep `JoviIme`, otherwise no Google password can be typed.
+5. Install GCam (132 MiB) after the removal and before the `mkfs.erofs` of
    `product`.
-6. Contrôler au premier boot : `pm list packages | grep -iE 'vending|gsf|gms'`,
+6. Check at the first boot: `pm list packages | grep -iE 'vending|gsf|gms'`,
    `ime list -s`, `dumpsys apex | grep -i gms`.
 
-La ligne exacte pour le chat du build :
+The exact line for the build chat:
 
 ```bash
 sudo -E bash hw/gapps/gapps-inject.sh \
@@ -178,175 +177,175 @@ sudo -E bash hw/gapps/gapps-inject.sh \
   --profile playstore --free-mib 336 --reserve-mib 48 --apply
 ```
 
-`--free-mib 336` reste la valeur prudente : elle ignore le gain des retraits.
-Le contrôle final de `ci/build12.sh` refuse toujours un `super` trop plein.
+`--free-mib 336` stays the prudent value: it ignores the gain of the removals.
+The final check of `ci/build12.sh` still refuses an overfull `super`.
 
-## 3. Les paquets Google
+## 3. The Google packages
 
-### 3.1 Obligatoires pour le Play Store
+### 3.1 Mandatory for the Play Store
 
-| Paquet | Module MindTheGapps | Taille | Rôle |
+| Package | MindTheGapps module | Size | Role |
 |---|---|---|---|
-| `com.google.android.gms` | `apex/com.google.android.gmssystem.prodvic.apex` | 139,7 MiB | Play services. Sans lui le Play Store ne tourne pas |
-| `com.android.vending` | `priv-app/Phonesky` | 102,0 MiB | le Play Store lui-même |
-| `com.google.android.gsf` | `priv-app/GoogleServicesFramework` | 1,1 MiB | compte Google, GSF |
-| permissions, sysconfig, overlays, `gapps.rc`, certificat fsverity | `etc/`, `overlay/` | 1,2 MiB | allowlist des permissions privilégiées, configuration GMS, apex autorisé |
+| `com.google.android.gms` | `apex/com.google.android.gmssystem.prodvic.apex` | 139.7 MiB | Play services. Without it the Play Store does not run |
+| `com.android.vending` | `priv-app/Phonesky` | 102.0 MiB | the Play Store itself |
+| `com.google.android.gsf` | `priv-app/GoogleServicesFramework` | 1.1 MiB | Google account, GSF |
+| permissions, sysconfig, overlays, `gapps.rc`, fsverity certificate | `etc/`, `overlay/` | 1.2 MiB | allowlist of the privileged permissions, GMS configuration, allowed apex |
 
-Sans l'allowlist `privapp-permissions-*.xml`, le Play Store peut être installé
-mais `system_server` refuse ses permissions `signature|privileged`, et sur une
-build `user` il peut s'arrêter au boot. Ce n'est pas une option.
+Without the `privapp-permissions-*.xml` allowlist, the Play Store can be installed
+but `system_server` refuses its `signature|privileged` permissions, and on a
+`user` build it can stop at boot. That is not an option.
 
-### 3.2 Recommandés pour le compte Google
+### 3.2 Recommended for the Google account
 
-| Paquet | Module | Taille | Remarque |
+| Package | Module | Size | Note |
 |---|---|---|---|
-| `com.google.android.partnersetup` | `GooglePartnerSetup` | 1,7 MiB | certains services attendent le partner setup |
-| `com.google.android.syncadapters.calendar` | `GoogleCalendarSyncAdapter` | 3,0 MiB | synchronisation, pas d'interface, donc pas de conflit |
-| `com.google.android.syncadapters.contacts` | `GoogleContactsSyncAdapter` | 1,4 MiB | idem |
+| `com.google.android.partnersetup` | `GooglePartnerSetup` | 1.7 MiB | some services expect the partner setup |
+| `com.google.android.syncadapters.calendar` | `GoogleCalendarSyncAdapter` | 3.0 MiB | synchronisation, no interface, so no conflict |
+| `com.google.android.syncadapters.contacts` | `GoogleContactsSyncAdapter` | 1.4 MiB | same |
 
-### 3.3 Optionnels, mais hors budget
+### 3.3 Optional, but over budget
 
-| Paquet | Module | Taille | Pourquoi non |
+| Package | Module | Size | Why not |
 |---|---|---|---|
-| `com.google.android.googlequicksearchbox` | `Velvet` + `VelvetTitan` | 232 + 378 MiB | à eux seuls plus que la marge |
-| `com.google.android.tts` | `SpeechServicesByGoogle` | 71,5 MiB | optionnel |
-| `com.google.android.marvin.talkback` | `talkback` | 42,4 MiB | accessibilité |
-| `com.google.android.apps.kids.familylinkhelper` | `FamilyLinkParentalControls` | 29,9 MiB | optionnel |
-| `com.google.android.apps.restore` | `GoogleRestore` | 27,7 MiB | seulement utile au setup |
-| `com.google.android.apps.wellbeing` | `Wellbeing` | 24,5 MiB | optionnel |
-| `com.google.android.projection.gearhead` | `AndroidAutoStub` | 3,9 MiB | Android Auto |
-| `com.google.android.gm.exchange` | `PrebuiltExchange3Google` | 0,5 MiB | Exchange dans Gmail |
-| `com.google.android.feedback` | `GoogleFeedback` | 0,5 MiB | rapports de plantage |
-| `com.google.android.setupwizard` | `SetupWizard` | 17,4 MiB | **à ne pas installer**, voir ci-dessous |
+| `com.google.android.googlequicksearchbox` | `Velvet` + `VelvetTitan` | 232 + 378 MiB | alone more than the margin |
+| `com.google.android.tts` | `SpeechServicesByGoogle` | 71.5 MiB | optional |
+| `com.google.android.marvin.talkback` | `talkback` | 42.4 MiB | accessibility |
+| `com.google.android.apps.kids.familylinkhelper` | `FamilyLinkParentalControls` | 29.9 MiB | optional |
+| `com.google.android.apps.restore` | `GoogleRestore` | 27.7 MiB | only useful at setup |
+| `com.google.android.apps.wellbeing` | `Wellbeing` | 24.5 MiB | optional |
+| `com.google.android.projection.gearhead` | `AndroidAutoStub` | 3.9 MiB | Android Auto |
+| `com.google.android.gm.exchange` | `PrebuiltExchange3Google` | 0.5 MiB | Exchange in Gmail |
+| `com.google.android.feedback` | `GoogleFeedback` | 0.5 MiB | crash reports |
+| `com.google.android.setupwizard` | `SetupWizard` | 17.4 MiB | **do not install**, see below |
 
-Le vrai MindTheGapps ne propose pas de variante « core » : le zip est unique.
-Les profils sont donc un filtre du script. NikGapps publie des variantes
-(core, basic, omni, stock, full) : le script lit le zip et applique le même
-filtre. Les tailles NikGapps ne sont pas mesurées ici ; lancer `--list` sur le
-zip téléchargé avant de décider.
+The real MindTheGapps offers no "core" variant: the zip is single. The profiles
+are therefore a filter of the script. NikGapps publishes variants (core, basic,
+omni, stock, full): the script reads the zip and applies the same filter. The
+NikGapps sizes are not measured here; run `--list` on the downloaded zip before
+deciding.
 
-### 3.4 Ce qu'il ne faut pas installer
+### 3.4 What must not be installed
 
-- **`SetupWizard` Google** : le `product` vivo a déjà `priv-app/SetupWizard`.
-  Deux assistants de premier démarrage se disputent `HOME` et `BOOT_COMPLETED`.
-  Le résultat va du menu de choix au setup en boucle. Garder celui de vivo.
-- **Un deuxième `Velvet` ou un deuxième navigateur** : voir les conflits.
-- **`GoogleLocationHistory`** s'il est déjà dans le `product` vivo : ne pas
-  dupliquer.
+- **Google `SetupWizard`**: the vivo `product` already has
+  `priv-app/SetupWizard`. Two first-boot assistants compete for `HOME` and
+  `BOOT_COMPLETED`. The result goes from a choice menu to a setup loop. Keep the
+  vivo one.
+- **A second `Velvet` or a second browser**: see the conflicts.
+- **`GoogleLocationHistory`** if it is already in the vivo `product`: do not
+  duplicate it.
 
-### 3.5 Ce qui doit rester signé par Google
+### 3.5 What must stay signed by Google
 
-Ces fichiers ne se re-signent pas, ne se modifient pas, ne se recompressent pas
-différemment :
+These files are not re-signed, not modified, not recompressed differently:
 
-| Paquet | Pourquoi |
+| Package | Why |
 |---|---|
-| `com.google.android.gms` (dans l'apex) | signature vérifiée par le Play Store et par les apps Google |
-| `com.android.vending` | Play Integrity et mise à jour automatique |
-| `com.google.android.gsf` | compte Google |
-| `com.google.android.partnersetup` | partage d'UID avec les apps Google |
-| les deux sync adapters | ils tournent sous `com.google.uid.shared` ; une autre signature casse le compte |
-| les overlays GMS | RRO signés, ciblent les paquets Google |
+| `com.google.android.gms` (in the apex) | signature checked by the Play Store and by the Google apps |
+| `com.android.vending` | Play Integrity and automatic update |
+| `com.google.android.gsf` | Google account |
+| `com.google.android.partnersetup` | UID sharing with the Google apps |
+| the two sync adapters | they run under `com.google.uid.shared`; another signature breaks the account |
+| the GMS overlays | signed RRO, they target the Google packages |
 
-Règle : **aucun APK Google n'est signé ni modifié par le build.** Une signature
-différente casse l'UID partagé `com.google.uid.shared`, les mises à jour Play et
-l'attestation. Si un réglage doit changer, c'est un overlay séparé ou une
-propriété, pas l'APK.
+Rule: **no Google APK is signed or modified by the build.** A different
+signature breaks the shared UID `com.google.uid.shared`, the Play updates and the
+attestation. If a setting must change, it is a separate overlay or a property,
+not the APK.
 
-## 4. Les conflits
+## 4. The conflicts
 
-### 4.1 Deux copies du même paquet
+### 4.1 Two copies of the same package
 
-Le cas réel : `product/apex/com.google.android.gmssystem.prodvic.apex` existe
-déjà dans l'OTA vivo, et MindTheGapps apporte un fichier du même nom.
+The real case: `product/apex/com.google.android.gmssystem.prodvic.apex` already
+exists in the vivo OTA, and MindTheGapps brings a file of the same name.
 
-Le script :
+The script:
 
-- garde l'apex existant par défaut et n'installe que le Play Store, GSF et la
-  configuration (`105 MiB`) ;
-- avec `--replace-gms`, il sauvegarde l'ancien puis écrit celui de MindTheGapps.
+- keeps the existing apex by default and installs only the Play Store, GSF and
+  the configuration (`105 MiB`);
+- with `--replace-gms`, backs up the old one then writes the MindTheGapps one.
 
-Précaution : `apexd` refuse de faire tourner une version d'APEX plus ancienne
-que celle déjà installée. Si l'OTA vivo est plus récent que MindTheGapps, le
-remplacement peut échouer au boot. Comparer après le premier démarrage :
+Caution: `apexd` refuses to run an APEX version older than the one already
+installed. If the vivo OTA is newer than MindTheGapps, the replacement can fail
+at boot. Compare after the first boot:
 
 ```sh
 adb shell dumpsys apex | grep -A3 gmssystem
 ```
 
-Un paquet déjà présent avec le **même APK** est ignoré proprement (le script
-compare les SHA256). Un paquet présent avec un **autre build** est gardé, sauf
-`--on-conflict replace`, qui sauvegarde l'ancien dossier avant de le remplacer.
+A package already present with the **same APK** is ignored cleanly (the script
+compares the SHA256). A package present with **another build** is kept, unless
+`--on-conflict replace`, which backs up the old folder before replacing it.
 
-Deux dossiers avec le même nom de paquet dans une image ne sont pas valides :
-`PackageManager` en choisit un et journalise l'autre. Le script refuse
-`--on-conflict keep` dans ce cas.
+Two folders with the same package name in one image are not valid:
+`PackageManager` picks one and logs the other. The script refuses
+`--on-conflict keep` in that case.
 
-### 4.2 Deux applications pour le même travail
+### 4.2 Two applications for the same job
 
-C'est le cas téléphone, contacts, calendrier, horloge, navigateur. Le script
-connaît les dossiers vivo observés dans les rapports de build :
+That is the case for phone, contacts, calendar, clock, browser. The script knows
+the vivo folders seen in the build reports:
 
-| Rôle | Paquet Google possible | Dossier vivo observé | Effet si les deux sont là |
+| Role | Possible Google package | vivo folder seen | Effect if both are there |
 |---|---|---|---|
-| téléphone | `com.google.android.dialer` (`GoogleDialer`) | `priv-app/NewCall`, `Dialer` | deux icônes ; l'appel sortant reste sur le composeur vivo (`config_defaultDialer` non modifié) |
-| contacts | `com.google.android.contacts` | `priv-app/Contacts` | deux interfaces ; le fournisseur `com.android.providers.contacts` reste celui de vivo. Une app qui embarque le même `authority` casse la synchro |
-| calendrier | `com.google.android.calendar` | `VivoCalendar`, `BBKCalendar` | deux interfaces ; même remarque pour `com.android.providers.calendar` |
-| horloge | `com.google.android.deskclock` | `BBKClock`, `DeskClock` | deux icônes, deux alarmes possibles |
-| navigateur | `com.android.chrome` | `VivoBrowser` (déjà retiré par `ci/debloat.txt`) | pas de conflit sur ce build |
-| SMS | `com.google.android.apps.messaging` | `Mms` | deux apps SMS ; le rôle par défaut reste vivo |
+| phone | `com.google.android.dialer` (`GoogleDialer`) | `priv-app/NewCall`, `Dialer` | two icons; the outgoing call stays on the vivo dialer (`config_defaultDialer` unchanged) |
+| contacts | `com.google.android.contacts` | `priv-app/Contacts` | two interfaces; the `com.android.providers.contacts` provider stays the vivo one. An app that embeds the same `authority` breaks the sync |
+| calendar | `com.google.android.calendar` | `VivoCalendar`, `BBKCalendar` | two interfaces; same remark for `com.android.providers.calendar` |
+| clock | `com.google.android.deskclock` | `BBKClock`, `DeskClock` | two icons, two possible alarms |
+| browser | `com.android.chrome` | `VivoBrowser` (already removed by `ci/debloat.txt`) | no conflict on this build |
+| SMS | `com.google.android.apps.messaging` | `Mms` | two SMS apps; the default role stays vivo |
 
-Politique par défaut : **skip**. L'app Google n'est pas installée, l'app vivo
-reste. C'est le choix sûr pour deux raisons :
+Default policy: **skip**. The Google app is not installed, the vivo app stays. It
+is the safe choice for two reasons:
 
-1. le framework vivo garde ses composants par défaut (`config_defaultDialer`,
-   `config_defaultSms`, etc.). Installer le composeur Google ne le rend pas
-   par défaut, donc on ajoute une icône sans changer le comportement ;
-2. les fournisseurs de contacts et de calendrier sont des composants système
-   vivo. Une deuxième app qui déclare la même autorité fait échouer l'un des
-   deux `ContentProvider`.
+1. the vivo framework keeps its default components (`config_defaultDialer`,
+   `config_defaultSms`, etc.). Installing the Google dialer does not make it
+   default, so an icon is added without changing the behaviour;
+2. the contacts and calendar providers are vivo system components. A second app
+   that declares the same authority makes one of the two `ContentProvider`
+   fail.
 
-`--on-conflict replace` retire le dossier vivo (sauvegardé) et installe l'app
-Google. À ne faire qu'après avoir vérifié que le framework ne référence pas le
-paquet retiré, et avec un test réel. `--on-conflict keep` accepte les deux, avec
-l'avertissement ci-dessus.
+`--on-conflict replace` removes the vivo folder (backed up) and installs the
+Google app. To do only after checking that the framework does not reference the
+removed package, and with a real test. `--on-conflict keep` accepts both, with
+the warning above.
 
-Résultat pratique : **le profil par défaut n'installe aucun de ces cinq
-conflits.** MindTheGapps ne les contient pas de toute façon ; seul NikGapps
-« stock » ou « full » les ajoute. Le Play Store n'en a pas besoin.
+Practical result: **the default profile installs none of those five conflicts.**
+MindTheGapps does not contain them anyway; only NikGapps "stock" or "full" adds
+them. The Play Store does not need them.
 
-### 4.3 Cas du Play Store déjà présent
+### 4.3 Case of the Play Store already present
 
-Si `product/priv-app/Phonesky` existe déjà (build global vivo), le script
-compare les APK. Même fichier : rien à faire. Fichier différent : il le garde,
-puis le signale. Remplacer un Play Store vivo par celui de MindTheGapps est
-possible avec `--on-conflict replace`, mais les deux sont signés Google : la
-mise à jour Play prendra le dessus de toute façon.
+If `product/priv-app/Phonesky` already exists (vivo global build), the script
+compares the APKs. Same file: nothing to do. Different file: it keeps it, then
+reports it. Replacing a vivo Play Store with the MindTheGapps one is possible with
+`--on-conflict replace`, but both are Google-signed: the Play update will take
+over anyway.
 
-## 5. Pourquoi `product` et pas `system_ext`
+## 5. Why `product` and not `system_ext`
 
-- `ci/build7.sh` débloque `product`, puis reconstruit `out/product.img` avec
-  `mkfs.erofs --mount-point=/product --file-contexts=product_file_contexts`.
-  Les fichiers ajoutés dans l'arbre avant cette ligne sont dans l'image.
-- `ci/build12.sh` prend `system_ext.img` de l'OTA vivo. Ce n'est pas l'arbre
-  qui est reconstruit. Écrire dans l'arbre `system_ext` ne changerait donc pas
-  le zip.
-- MindTheGapps met `GoogleServicesFramework` et `SetupWizard` dans `system_ext`.
-  Le script les **déplace dans `product`** : un `priv-app` peut vivre sur
-  `product`, et l'allowlist XML est lue depuis `product/etc/permissions`.
-- `--partition system_ext` existe, mais il refuse de faire croire que ça marche :
-  il avertit qu'il faut une nouvelle étape `mkfs` dans `ci/`. Sans elle, rien
-  n'arrive sur le téléphone.
+- `ci/build7.sh` unpacks `product`, then rebuilds `out/product.img` with
+  `mkfs.erofs --mount-point=/product --file-contexts=product_file_contexts`. The
+  files added to the tree before that line are in the image.
+- `ci/build12.sh` takes `system_ext.img` from the vivo OTA. It is not the tree
+  that is rebuilt. Writing into the `system_ext` tree would therefore not change
+  the zip.
+- MindTheGapps puts `GoogleServicesFramework` and `SetupWizard` in `system_ext`.
+  The script **moves them into `product`**: a `priv-app` can live on `product`,
+  and the XML allowlist is read from `product/etc/permissions`.
+- `--partition system_ext` exists, but it refuses to pretend it works: it warns
+  that a new `mkfs` step is needed in `ci/`. Without it, nothing reaches the
+  phone.
 
-Les labels SELinux viennent de `product_file_contexts` au moment du `mkfs`.
-Un APK sous `product/priv-app/...` reçoit la règle générale
-`u:object_r:system_file:s0`. Il ne faut pas poser de `chcon` à la main : le
-`mkfs` écrase ou ignore, et `fsck.erofs --extract` perd les xattrs. Contrôler en
-montant l'image, jamais en l'extrayant.
+The SELinux labels come from `product_file_contexts` at the `mkfs` time. An APK
+under `product/priv-app/...` receives the general rule `u:object_r:system_file:s0`.
+No `chcon` must be done by hand: the `mkfs` overwrites or ignores, and
+`fsck.erofs --extract` loses the xattrs. Check by mounting the image, never by
+extracting it.
 
-## 6. Procédure GApps
+## 6. GApps procedure
 
-### 6.1 Télécharger et vérifier
+### 6.1 Download and check
 
 ```sh
 cd /chemin/vers/originos7-s20
@@ -358,21 +357,21 @@ sha256sum work/dl/gapps.zip
 # 3e4cbb79d9b5caf74ebbbfaacf2097a59c48ad9432eaeff4c879842fda3bbd75
 ```
 
-Le zip n'est pas dans le dépôt : c'est un fichier Google, il n'est pas
-redistribuable. `hw/gapps/known-sha256.txt` ne contient que l'empreinte.
+The zip is not in the repository: it is a Google file, it is not
+redistributable. `hw/gapps/known-sha256.txt` holds only the fingerprint.
 
-### 6.2 Regarder ce que le zip contient
+### 6.2 Look at what the zip contains
 
 ```sh
 bash hw/gapps/gapps-inject.sh --zip work/dl/gapps.zip --list
 ```
 
-`--list` montre les modules, leur classe et leur taille, et sort sans rien
-écrire. Il ne regarde pas l'arbre : les conflits apparaissent à l'étape
-suivante. Sans `--sha256`, le script lit l'empreinte dans `known-sha256.txt`
-(nom de fichier exact).
+`--list` shows the modules, their class and their size, and exits without
+writing anything. It does not look at the tree: the conflicts appear at the next
+step. Without `--sha256`, the script reads the fingerprint from
+`known-sha256.txt` (exact file name).
 
-### 6.3 Répétition à blanc
+### 6.3 Dry run
 
 ```sh
 bash hw/gapps/gapps-inject.sh \
@@ -382,17 +381,18 @@ bash hw/gapps/gapps-inject.sh \
   --free-mib 336 --reserve-mib 48
 ```
 
-Le script affiche :
+The script shows:
 
-- la version Android du zip et celle de l'arbre (SDK 37 attendu) ;
-- la taille à écrire et la marge ;
-- chaque fichier et sa destination ;
-- l'état des allowlists de permissions ;
-- les conflits et les dossiers qu'il retirerait.
+- the Android version of the zip and that of the tree (SDK 37 expected);
+- the size to write and the margin;
+- each file and its destination;
+- the state of the permission allowlists;
+- the conflicts and the folders it would remove.
 
-Avec `--profile full`, il s'arrête en code 4 et n'écrit rien. C'est voulu.
+With `--profile full`, it stops with code 4 and writes nothing. That is on
+purpose.
 
-### 6.4 Écrire
+### 6.4 Write
 
 ```sh
 bash hw/gapps/gapps-inject.sh \
@@ -404,24 +404,24 @@ bash hw/gapps/gapps-inject.sh \
   --apply
 ```
 
-Si l'arbre appartient à root (cas du build, extraction par `sudo`), lancer avec
-`sudo -E` :
+If the tree belongs to root (the build case, extraction by `sudo`), run with
+`sudo -E`:
 
 ```sh
 sudo -E bash hw/gapps/gapps-inject.sh ... --apply
 ```
 
-Le script relit chaque APK après copie et compare son SHA256 à celui du zip. Un
-fichier remplacé est déplacé dans `work/vivo/root/gapps-backup-<date>/`, jamais
-supprimé.
+The script reads each APK again after copying and compares its SHA256 with the
+one in the zip. A replaced file is moved into
+`work/vivo/root/gapps-backup-<date>/`, never deleted.
 
-### 6.5 Le build reprend
+### 6.5 The build goes on
 
-`ci/build7.sh` fait ensuite son `mkfs.erofs` habituel. Rien d'autre à changer
-dans le script, mais il faut **appeler l'injection avant la ligne `mkfs.erofs`**.
-La liste de courses de la section 10 donne le bloc exact.
+`ci/build7.sh` then does its usual `mkfs.erofs`. Nothing else to change in the
+script, but the injection **must be called before the `mkfs.erofs` line**. The
+shopping list of section 10 gives the exact block.
 
-### 6.6 Après le flash, vérifier le Play Store
+### 6.6 After the flash, check the Play Store
 
 ```sh
 adb wait-for-device
@@ -432,24 +432,23 @@ adb shell cmd package resolve-activity -a android.intent.action.MAIN -c android.
 adb shell logcat -d | grep -iE 'privapp|PackageManager|Failed to scan|vending|gms'
 ```
 
-Attendu : trois paquets, une activité `APP_MARKET` qui pointe sur
-`com.android.vending`, aucune ligne `PrivappPermissions` en erreur.
+Expected: three packages, an `APP_MARKET` activity that points to
+`com.android.vending`, no `PrivappPermissions` line in error.
 
-Ouvrir le Play Store, se connecter avec un compte, installer une petite app.
-Trois signes d'un problème :
+Open the Play Store, sign in with an account, install a small app. Three signs of
+a problem:
 
-| Symptôme | Cause probable | Piste |
+| Symptom | Probable cause | Lead |
 |---|---|---|
-| le Play Store se ferme aussitôt | permission privilégiée manquante ou version GMS incompatible | `logcat` autour de `vending`, compléter l'allowlist, envisager `--replace-gms` |
-| « Cet appareil n'est pas certifié » | `ro.build.fingerprint` vivo + boot modifié | limite du port, voir Play Integrity |
-| le téléphone boucle après le logo | allowlist incomplète avec `ro.control_privapp_permissions=enforce` | restaurer l'image sans GApps, corriger le XML |
+| the Play Store closes at once | missing privileged permission or incompatible GMS version | `logcat` around `vending`, complete the allowlist, consider `--replace-gms` |
+| "This device is not certified" | vivo `ro.build.fingerprint` + modified boot | limit of the port, see Play Integrity |
+| the phone loops after the logo | incomplete allowlist with `ro.control_privapp_permissions=enforce` | restore the image without GApps, fix the XML |
 
-## 7. Procédure Magisk
+## 7. Magisk procedure
 
-### 7.1 Construire le zip Magisk
+### 7.1 Build the Magisk zip
 
-Le build doit tourner **après** `ci/build16.sh`, qui met `boot.img` dans
-`work/art/`.
+The build must run **after** `ci/build16.sh`, which puts `boot.img` in `work/art/`.
 
 ```sh
 bash hw/magisk/magisk-boot.sh \
@@ -457,105 +456,104 @@ bash hw/magisk/magisk-boot.sh \
   --out out
 ```
 
-Sorties :
+Outputs:
 
 ```
 out/magisk-boot-v31.1.zip
 out/magisk-boot-v31.1.zip.sha256
 ```
 
-Le script :
+The script:
 
-1. refuse un `boot.img` dont le SHA256 n'est pas celui de
-   `hw/magisk/boot.sha256` (valeur mesurée : `df86ef85...f7f243`, 67 108 864
-   octets) ;
-2. télécharge Magisk v31.1 et vérifie le SHA256 de l'APK ;
-3. extrait `boot_patch.sh`, `util_functions.sh`, le `magiskboot` de l'hôte et
-   les binaires arm64 (`magisk`, `magiskinit`, `init-ld`) ;
-4. applique le patch, puis vérifie que `init` est devenu `magiskinit`, que
-   `overlay.d/sbin/magisk.xz`, `overlay.d/sbin/init-ld.xz` et `.backup/.magisk`
-   sont dans le ramdisk, et que la taille du noyau n'a pas changé ;
-5. fabrique un zip qui contient **uniquement** `boot.img`, `boot.sha256` et
-   `META-INF/`. Il vérifie la liste des membres et refuse tout autre fichier.
+1. refuses a `boot.img` whose SHA256 is not the one of
+   `hw/magisk/boot.sha256` (measured value: `df86ef85...f7f243`, 67 108 864
+   bytes);
+2. downloads Magisk v31.1 and checks the SHA256 of the APK;
+3. extracts `boot_patch.sh`, `util_functions.sh`, the host `magiskboot` and the
+   arm64 binaries (`magisk`, `magiskinit`, `init-ld`);
+4. applies the patch, then checks that `init` became `magiskinit`, that
+   `overlay.d/sbin/magisk.xz`, `overlay.d/sbin/init-ld.xz` and `.backup/.magisk`
+   are in the ramdisk, and that the kernel size did not change;
+5. makes a zip that contains **only** `boot.img`, `boot.sha256` and `META-INF/`.
+   It checks the member list and refuses any other file.
 
-Le zip ne remplace pas celui de la ROM : c'est un second fichier, flashé plus
-tard.
+The zip does not replace the ROM one: it is a second file, flashed later.
 
-### 7.2 Flasher, après le premier démarrage
+### 7.2 Flash, after the first boot
 
-1. Démarrer la ROM une première fois, sans Magisk, et vérifier que le téléphone
-   arrive à l'écran d'accueil. C'est le point de référence.
-2. Redémarrer en TWRP.
+1. Boot the ROM once, without Magisk, and check that the phone reaches the home
+   screen. It is the reference point.
+2. Reboot into TWRP.
 3. `Install` > `magisk-boot-v31.1.zip`.
-4. Le script TWRP intégré vérifie le modèle (`SM-G980F` / `SM-G981B`), le nom
-   `x1s`, le SHA256 de `boot.img`, sauvegarde le boot courant dans
-   `/sdcard/OriginOS7-backup/boot-before-magisk.img`, écrit `boot`, puis relit
-   la partition et compare le SHA256. Un écart arrête tout avant redémarrage.
+4. The built-in TWRP script checks the model (`SM-G980F` / `SM-G981B`), the name
+   `x1s`, the SHA256 of `boot.img`, backs up the current boot into
+   `/sdcard/OriginOS7-backup/boot-before-magisk.img`, writes `boot`, then reads
+   the partition again and compares the SHA256. A mismatch stops everything
+   before the reboot.
 5. `Reboot` > `System`.
 
-Vérifier :
+Check:
 
 ```sh
 adb shell magisk -v          # v31.1
 adb shell su -c id           # uid=0(root)
 ```
 
-Aucun module, aucun Zygisk, aucune liste de blocage au premier boot. Le root
-suffit. Les modules s'ajoutent un par un, après un redémarrage réussi.
+No module, no Zygisk, no block list at the first boot. Root is enough. The
+modules are added one by one, after a successful reboot.
 
-### 7.3 Après une mise à jour de la ROM
+### 7.3 After a ROM update
 
-Le zip de ROM réécrit `boot.img` : Magisk est perdu. Reflasher
-`magisk-boot-v31.1.zip` après le premier démarrage de la nouvelle build. Ne pas
-réutiliser un zip Magisk fait pour un autre `boot.img` : le hash le refuse, et
-c'est volontaire.
+The ROM zip rewrites `boot.img`: Magisk is lost. Reflash `magisk-boot-v31.1.zip`
+after the first boot of the new build. Do not reuse a Magisk zip made for another
+`boot.img`: the hash refuses it, and that is on purpose.
 
-## 8. Précautions : ce qui provoque une boucle de démarrage
+## 8. Precautions: what causes a boot loop
 
-1. **GApps après le premier boot.** `system_server` a déjà lu les permissions.
-   L'app tourne sans ses permissions privilégiées, ou le Play Store se ferme.
-   Il faut alors formater `/data` et reflasher l'image. La règle : GApps dans
-   l'image, jamais après.
-2. **Allowlist de permissions incomplète.** Avec
-   `ro.control_privapp_permissions=enforce` (défaut des builds `user`), un
-   `priv-app` qui demande une permission `signature|privileged` absente de
-   l'allowlist fait échouer `system_server`. Le téléphone reste sur le logo. Ne
-   pas « corriger » avec `ro.control_privapp_permissions=disable` : ça masque
-   l'erreur, baisse la sécurité et ne rend pas Play Integrity meilleur.
-3. **Deux assistants de démarrage.** `SetupWizard` Google + `SetupWizard` vivo
-   se disputent le premier écran. Ne pas installer celui de Google.
-4. **Deux copies d'un paquet.** Deux dossiers, même `package` : `PackageManager`
-   en ignore un et journalise une erreur. Le script refuse, sauf remplacement
-   explicite.
-5. **Re-signer un APK Google.** Casse `com.google.uid.shared`, les mises à jour
-   Play et l'attestation. Ne jamais passer un APK Google dans `apksigner`,
-   `zipalign` ou un outil de modification.
-6. **Dépasser le budget `super`.** `ci/build12.sh` refuse alors le zip, ou
-   `lpmake` échoue. La marge actuelle est de 336 MiB. Le profil `playstore`
-   laisse 92 MiB ; garder au moins 52 MiB libres.
-7. **Perdre les labels SELinux.** `mkfs.erofs` doit garder
-   `--mount-point=/product` et `--file-contexts=product_file_contexts`, avec les
-   chemins `/product/...` non réécrits. Vérifier en montant l'image, pas en
-   l'extrayant.
-8. **Magisk avant le premier boot.** Si le téléphone ne démarre pas, on ne sait
-   pas si c'est la ROM, les GApps ou Magisk. Un problème à la fois.
-9. **Magisk + KernelSU.** Deux roots se disputent SELinux et les modules. Ne
-   jamais installer les deux.
-10. **Un boot patché d'une autre build.** Le hash d'entrée est vérifié. Un
-    noyau différent ne démarre pas, ou démarre sans écran.
-11. **Toucher à `vbmeta` ou reverrouiller le bootloader.** Le port utilise un
-    `vbmeta` patché (vérification désactivée). Reverrouiller casse le boot et
-    peut effacer les données. Ne pas flasher de `vbmeta` stock.
-12. **Effacer `dtbo`.** Le zip Magisk n'écrit que `boot`. `dtbo` reste celui
-    d'ArtisanROM. Un `dtbo` incompatible donne un écran noir ou un tactile mort.
-13. **Attendre trop peu au premier boot.** Le premier démarrage peut durer
-    10 minutes, avec un redémarrage automatique. Le dexopt du Play Store prend
-    du temps. Ne pas débrancher.
-14. **Play Integrity.** Le bootloader est déverrouillé et le `vbmeta` patché :
-    `DEVICE` et `STRONG` ne sont pas atteignables. `BASIC` au mieux. Les applis
-    bancaires peuvent refuser. Ce n'est pas un réglage à corriger.
+1. **GApps after the first boot.** `system_server` already read the permissions.
+   The app runs without its privileged permissions, or the Play Store closes.
+   `/data` must then be formatted and the image reflashed. The rule: GApps in the
+   image, never after.
+2. **Incomplete permission allowlist.** With
+   `ro.control_privapp_permissions=enforce` (default of `user` builds), a
+   `priv-app` that asks for a `signature|privileged` permission absent from the
+   allowlist makes `system_server` fail. The phone stays on the logo. Do not
+   "fix" it with `ro.control_privapp_permissions=disable`: that hides the error,
+   lowers security and does not make Play Integrity better.
+3. **Two boot assistants.** Google `SetupWizard` + vivo `SetupWizard` compete for
+   the first screen. Do not install the Google one.
+4. **Two copies of a package.** Two folders, same `package`: `PackageManager`
+   ignores one and logs an error. The script refuses, unless an explicit
+   replacement.
+5. **Re-signing a Google APK.** Breaks `com.google.uid.shared`, the Play updates
+   and the attestation. Never put a Google APK through `apksigner`, `zipalign`
+   or a modification tool.
+6. **Going over the `super` budget.** `ci/build12.sh` then refuses the zip, or
+   `lpmake` fails. The current margin is 336 MiB. The `playstore` profile leaves
+   92 MiB; keep at least 52 MiB free.
+7. **Losing the SELinux labels.** `mkfs.erofs` must keep
+   `--mount-point=/product` and `--file-contexts=product_file_contexts`, with the
+   `/product/...` paths not rewritten. Check by mounting the image, not by
+   extracting it.
+8. **Magisk before the first boot.** If the phone does not boot, it is not known
+   whether the ROM, the GApps or Magisk is the cause. One problem at a time.
+9. **Magisk + KernelSU.** Two roots compete for SELinux and the modules. Never
+   install both.
+10. **A patched boot from another build.** The input hash is checked. A different
+    kernel does not boot, or boots without screen.
+11. **Touching `vbmeta` or relocking the bootloader.** The port uses a patched
+    `vbmeta` (verification disabled). Relocking breaks the boot and can wipe the
+    data. Do not flash a stock `vbmeta`.
+12. **Erasing `dtbo`.** The Magisk zip writes `boot` only. `dtbo` stays the
+    ArtisanROM one. An incompatible `dtbo` gives a black screen or a dead touch.
+13. **Waiting too little at the first boot.** The first boot can last 10 minutes,
+    with an automatic reboot. The dexopt of the Play Store takes time. Do not
+    unplug.
+14. **Play Integrity.** The bootloader is unlocked and the `vbmeta` patched:
+    `DEVICE` and `STRONG` are not reachable. `BASIC` at best. Banking apps can
+    refuse. It is not a setting to fix.
 
-### 8.1 Si ça ne démarre pas
+### 8.1 If it does not boot
 
 ```sh
 adb devices
@@ -566,62 +564,62 @@ adb shell "cat /sys/fs/pstore/console-ramoops-0" > ramoops.txt 2>/dev/null
 adb pull /tmp/recovery.log recovery.log
 ```
 
-Chercher dans le log : `PrivappPermissions`, `Failed to scan`, `Signature
+Look in the log for: `PrivappPermissions`, `Failed to scan`, `Signature
 mismatch`, `apex`, `SELinux`, `avc: denied`, `vending`, `gms`.
 
-## 9. Retour arrière
+## 9. Rollback
 
-### 9.1 Enlever Magisk
+### 9.1 Remove Magisk
 
-Le zip a sauvegardé le boot d'avant :
+The zip saved the previous boot:
 
 ```sh
 adb shell "dd if=/sdcard/OriginOS7-backup/boot-before-magisk.img of=/dev/block/by-name/boot"
 adb reboot
 ```
 
-Ou, en TWRP : `Install` > `Install Image` > `boot-before-magisk.img` > `Boot`.
-Autre solution : extraire `boot.img` du zip de ROM et le flasher de la même
-façon. Aucun formatage de données n'est nécessaire pour enlever Magisk.
+Or, in TWRP: `Install` > `Install Image` > `boot-before-magisk.img` > `Boot`.
+Another way: extract `boot.img` from the ROM zip and flash it the same way. No
+data format is needed to remove Magisk.
 
-### 9.2 Enlever les GApps
+### 9.2 Remove the GApps
 
-L'image `product` est reconstruite par le build : le plus simple est de
-reflasher le zip de ROM sans GApps. Le flash formate `/data` (le script de ROM
-le prévoit). Si le build a gardé une copie de `product.img` d'avant injection,
-la restaurer évite le reflash complet :
+The `product` image is rebuilt by the build: the simplest is to reflash the ROM
+zip without GApps. The flash formats `/data` (the ROM script provides for it). If
+the build kept a copy of `product.img` from before the injection, restoring it
+avoids the full reflash:
 
 ```sh
 adb shell "dd if=/sdcard/product-no-gapps.img of=/dev/block/mapper/product"
 ```
 
-Cette commande n'est valable que si la taille de l'image correspond exactement
-à la partition. En pratique, reflasher le zip est plus sûr.
+That command is only valid if the image size matches the partition exactly. In
+practice, reflashing the zip is safer.
 
-### 9.3 Retour complet
+### 9.3 Full rollback
 
-Firmware stock Android 13 du modèle exact (SM-G980F ou SM-G981B), AP + BL + CP
-+ CSC, avec Odin. C'est la seule méthode garantie. Le pack TWRP d'ArtisanROM
-(`odin/README.md`) suffit pour revenir à un recovery utilisable, pas pour
-restaurer Android.
+Stock Android 13 firmware of the exact model (SM-G980F or SM-G981B), AP + BL + CP
++ CSC, with Odin. It is the only guaranteed method. The ArtisanROM TWRP pack
+(`odin/README.md`) is enough to get back a usable recovery, not to restore
+Android.
 
-## 10. Liste de courses pour le chat du build
+## 10. Shopping list for the build chat
 
-Rien de ce qui suit n'est dans `ci/` : le chat du build applique.
+None of the following is in `ci/`: the build chat applies it.
 
-| # | Fichier | Destination dans le build | Quand |
+| # | File | Destination in the build | When |
 |---|---|---|---|
-| 1 | `hw/gapps/gapps-inject.sh` | appelé depuis `ci/build7.sh` | après le retrait des apps vivo, **avant** `mkfs.erofs` de `product` |
-| 2 | zip MindTheGapps 17 arm64 | `work/dl/gapps.zip`, non versionné | téléchargé au début du build, SHA256 imposé |
-| 3 | `hw/gapps/known-sha256.txt` | lu par le script | rien à copier |
-| 4 | `hw/gapps/packages.tsv` | référence pour la revue | rien à copier |
-| 5 | `hw/magisk/magisk-boot.sh` | lancé après `ci/build16.sh` | entrée `work/art/boot.img`, sortie `out/magisk-boot-v31.1.zip` |
-| 6 | `hw/magisk/boot.sha256` | lu par le script | mettre à jour si ArtisanROM change |
-| 7 | `hw/magisk/zip/update-binary` et `updater-script` | copiés dans le zip Magisk par le script | ne vont **pas** dans le zip de ROM |
-| 8 | `out/magisk-boot-v31.1.zip` | artefact séparé (release ou artifact) | après `ci/build16.sh`, jamais dans `OriginOS7-S20.zip` |
-| 9 | sonde GApps dans `ci/build13.sh` | ajouter `priv-app/Phonesky/Phonesky.apk` au `check_img` de `product` | après le build de l'image |
+| 1 | `hw/gapps/gapps-inject.sh` | called from `ci/build7.sh` | after the removal of the vivo apps, **before** the `mkfs.erofs` of `product` |
+| 2 | MindTheGapps 17 arm64 zip | `work/dl/gapps.zip`, not versioned | downloaded at the start of the build, SHA256 enforced |
+| 3 | `hw/gapps/known-sha256.txt` | read by the script | nothing to copy |
+| 4 | `hw/gapps/packages.tsv` | reference for the review | nothing to copy |
+| 5 | `hw/magisk/magisk-boot.sh` | run after `ci/build16.sh` | input `work/art/boot.img`, output `out/magisk-boot-v31.1.zip` |
+| 6 | `hw/magisk/boot.sha256` | read by the script | update it if ArtisanROM changes |
+| 7 | `hw/magisk/zip/update-binary` and `updater-script` | copied into the Magisk zip by the script | do **not** go into the ROM zip |
+| 8 | `out/magisk-boot-v31.1.zip` | separate artefact (release or artifact) | after `ci/build16.sh`, never in `OriginOS7-S20.zip` |
+| 9 | GApps probe in `ci/build13.sh` | add `priv-app/Phonesky/Phonesky.apk` to the `check_img` of `product` | after the image build |
 
-### 10.1 Téléchargement (dans `ci/build2.sh` ou au début de `build7.sh`)
+### 10.1 Download (in `ci/build2.sh` or at the start of `build7.sh`)
 
 ```bash
 GAPPS_URL="https://github.com/MindTheGapps/17.0.0-arm64/releases/download/MindTheGapps-17.0.0-arm64-20261127_104311/MindTheGapps-17.0.0-arm64-20261127_104311.zip"
@@ -634,7 +632,7 @@ GOT=$(sha256sum "$W/dl/gapps.zip" | cut -d' ' -f1)
 [ "$GOT" = "$GAPPS_SHA256" ] || bad "SHA256 GApps: $GOT"
 ```
 
-### 10.2 Injection (dans `ci/build7.sh`, avant le `mkfs.erofs`)
+### 10.2 Injection (in `ci/build7.sh`, before the `mkfs.erofs`)
 
 ```bash
 if [ -s "$W/dl/gapps.zip" ]; then
@@ -653,18 +651,18 @@ if [ -s "$W/dl/gapps.zip" ]; then
 fi
 ```
 
-`$P` et `$R` sont déjà définis dans `ci/build7.sh`. L'appel doit être **après**
-la boucle qui retire les apps vivo et **avant** :
+`$P` and `$R` are already defined in `ci/build7.sh`. The call must be **after**
+the loop that removes the vivo apps and **before**:
 
 ```bash
 sudo mkfs.erofs -zlz4hc --mount-point=/product \
   --file-contexts=/tmp/product_file_contexts.mp "$O/product.img" "$P"
 ```
 
-Sans `--apply`, le build ne fait qu'un rapport. C'est utile pour un premier run
-de contrôle.
+Without `--apply`, the build only makes a report. That is useful for a first
+control run.
 
-### 10.3 Magisk (après `ci/build16.sh`)
+### 10.3 Magisk (after `ci/build16.sh`)
 
 ```bash
 if [ -s "$W/art/boot.img" ]; then
@@ -674,53 +672,53 @@ if [ -s "$W/art/boot.img" ]; then
 fi
 ```
 
-Publier `out/magisk-boot-v31.1.zip` et son `.sha256` séparément. Ne pas
-l'ajouter dans `OriginOS7-S20.zip` : le zip de ROM ne doit écrire que ce que
-`assets/updater-script` décrit, et Magisk se flashe après le premier démarrage.
+Publish `out/magisk-boot-v31.1.zip` and its `.sha256` separately. Do not add it to
+`OriginOS7-S20.zip`: the ROM zip must write only what `assets/updater-script`
+describes, and Magisk is flashed after the first boot.
 
-### 10.4 Contrôle des labels (dans `ci/build13.sh`)
+### 10.4 Label check (in `ci/build13.sh`)
 
-La ligne `check_img` de `product` doit inclure un fichier GApps :
+The `check_img` line of `product` must include a GApps file:
 
 ```bash
 check_img "$O/product.img" product etc/build.prop etc/selinux/product_file_contexts \
   app/Contacts/Contacts.apk priv-app/Phonesky/Phonesky.apk
 ```
 
-Attendu : `u:object_r:system_file:s0`. C'est une modification de `ci/`, donc à
-faire par le chat du build, avec un run.
+Expected: `u:object_r:system_file:s0`. That is a modification of `ci/`, so to be
+done by the build chat, with a run.
 
-## 11. Ce qui ne peut pas marcher, et l'alternative
+## 11. What cannot work, and the alternative
 
-| Problème | Réalité | Alternative |
+| Problem | Reality | Alternative |
 |---|---|---|
-| MindTheGapps complet | 1 078 MiB pour 336 MiB de marge | profil `playstore` (244 MiB), ou `105 MiB` si le GMS vivo reste |
-| Google app, Talkback, TTS, Wellbeing | 500 MiB à eux quatre | les installer depuis le Play Store après le premier boot, dans `/data` |
-| Google Dialer / Contacts / Calendar / Clock par défaut | le framework vivo garde ses composants par défaut | garder les apps vivo ; ou remplacer et tester sur l'appareil |
-| Play Integrity `DEVICE` / `STRONG` | bootloader déverrouillé, `vbmeta` patché, empreinte vivo | aucune. `BASIC` au mieux |
-| Applis bancaires | refusent souvent l'attestation | rien côté ROM |
-| Mises à jour OTA | ce port n'a pas d'OTA ; `addon.d` de MindTheGapps est ignoré | reflasher à la main |
-| Doute sur le GMS vivo | version et signature inconnues | commencer sans `--replace-gms` ; si le Play Store se ferme, tester `--replace-gms` avec une sauvegarde |
+| full MindTheGapps | 1 078 MiB for 336 MiB of margin | `playstore` profile (244 MiB), or `105 MiB` if the vivo GMS stays |
+| Google app, Talkback, TTS, Wellbeing | 500 MiB for the four | install them from the Play Store after the first boot, in `/data` |
+| Google Dialer / Contacts / Calendar / Clock as default | the vivo framework keeps its default components | keep the vivo apps; or replace and test on the device |
+| Play Integrity `DEVICE` / `STRONG` | unlocked bootloader, patched `vbmeta`, vivo fingerprint | none. `BASIC` at best |
+| Banking apps | often refuse the attestation | nothing on the ROM side |
+| OTA updates | this port has no OTA; the `addon.d` of MindTheGapps is ignored | reflash by hand |
+| Doubt about the vivo GMS | version and signature unknown | start without `--replace-gms`; if the Play Store closes, try `--replace-gms` with a backup |
 
-Le point le plus incertain n'est pas la place : c'est la **compatibilité entre
-le GMS de l'OTA vivo et le Play Store de MindTheGapps**. Le script permet les
-deux chemins, mais seul un boot réel dira lequel marche.
+The most uncertain point is not the room: it is the **compatibility between the
+GMS of the vivo OTA and the Play Store of MindTheGapps**. The script allows both
+paths, but only a real boot will say which works.
 
-## 12. Fichiers de ce lot
+## 12. Files of this lot
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `hw/gapps/gapps-inject.sh` | injection, dry-run par défaut, hash, budget, conflits |
-| `hw/gapps/packages.tsv` | paquets, classes, tailles mesurées |
-| `hw/gapps/known-sha256.txt` | empreinte MindTheGapps 17 arm64 |
-| `hw/gapps/README.md` | index court |
-| `hw/magisk/magisk-boot.sh` | patch du boot, vérification, zip |
-| `hw/magisk/boot.sha256` | empreinte attendue du boot ArtisanROM |
-| `hw/magisk/zip/update-binary` | script TWRP : contrôle, sauvegarde, écriture, relecture |
-| `hw/magisk/zip/updater-script` | fichier de présence |
-| `hw/magisk/README.md` | index court |
+| `hw/gapps/gapps-inject.sh` | injection, dry-run by default, hash, budget, conflicts |
+| `hw/gapps/packages.tsv` | packages, classes, measured sizes |
+| `hw/gapps/known-sha256.txt` | fingerprint of MindTheGapps 17 arm64 |
+| `hw/gapps/README.md` | short index |
+| `hw/magisk/magisk-boot.sh` | boot patch, check, zip |
+| `hw/magisk/boot.sha256` | expected fingerprint of the ArtisanROM boot |
+| `hw/magisk/zip/update-binary` | TWRP script: check, backup, write, read back |
+| `hw/magisk/zip/updater-script` | presence file |
+| `hw/magisk/README.md` | short index |
 
-État : les scripts ont été vérifiés sur le vrai zip MindTheGapps (liste,
-tailles, refus de budget, injection dans un arbre factice) et sur une image de
-boot synthétique (patch Magisk, contrôle du ramdisk, contenu du zip). L'ordre à
-suivre : boot sans GApps, puis GApps, puis Play Store, puis Magisk.
+State: the scripts were checked on the real MindTheGapps zip (list, sizes,
+budget refusals, injection into a fake tree) and on a synthetic boot image
+(Magisk patch, ramdisk check, zip content). The order to follow: boot without
+GApps, then GApps, then Play Store, then Magisk.
