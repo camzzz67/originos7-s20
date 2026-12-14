@@ -1,0 +1,41 @@
+name: Build handoff pack
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pack
+        run: |
+          rm -rf /tmp/pack && mkdir -p /tmp/pack
+          git archive --format=tar HEAD | tar -x -C /tmp/pack
+          rm -rf /tmp/pack/handoff
+          cp handoff/GET-THE-ROM.txt /tmp/pack/
+          ( cd /tmp/pack && zip -r9 -q /tmp/OriginOS7-S20-handoff.zip . )
+          ls -l /tmp/OriginOS7-S20-handoff.zip
+          unzip -l /tmp/OriginOS7-S20-handoff.zip | tail -5
+          sha256sum /tmp/OriginOS7-S20-handoff.zip
+
+      - name: Commit pack
+        run: |
+          mkdir -p handoff
+          cp /tmp/OriginOS7-S20-handoff.zip handoff/
+          test -s handoff/OriginOS7-S20-handoff.zip || exit 1
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add -f handoff/OriginOS7-S20-handoff.zip
+          git status --short
+          git commit -m "handoff: pack [skip ci]" || echo none
+          git pull --rebase origin main || true
+          git push
+          git log --oneline -1

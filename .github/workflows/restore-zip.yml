@@ -1,0 +1,64 @@
+name: Restore zip
+
+# Builds tools/restore/OriginOS7-restore-super-x1s.zip, audits it, and publishes
+# it as a release asset. The release body carries the real size and SHA256 of
+# the asset that was uploaded, so the two cannot disagree.
+#
+# Runs when tools/restore/RELEASE changes, or by hand from the Actions tab.
+
+on:
+  push:
+    paths:
+      - 'tools/restore/RELEASE'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the zip
+        run: bash tools/restore/build-restore-zip.sh
+
+      - name: Audit the zip
+        run: bash tools/audit/audit-zip.sh --deep out/OriginOS7-restore-super-x1s.zip
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG=$(head -n 1 tools/restore/RELEASE | tr -d ' \r')
+          ZIP=out/OriginOS7-restore-super-x1s.zip
+          SIZE=$(stat -c%s "$ZIP")
+          SHA=$(sha256sum "$ZIP" | cut -d' ' -f1)
+          SUPER=$(sha256sum out/restore-work/pkg/super.img | cut -d' ' -f1)
+          cat > notes.md <<EOF
+          Restore zip for the Galaxy S20 (x1s).
+
+          Writes one partition: super. It replaces the dynamic partition table
+          with a valid empty one, so a ROM zip can install again.
+
+          Size: $SIZE bytes
+          SHA256: $SHA
+          super.img: 67108864 bytes, sha256 $SUPER
+
+          Install: TWRP > Install > this zip. Then flash the ROM zip.
+          From the PC: sh recover-pc.sh --restore-zip <file> --sha256 $SHA
+
+          It does not write boot, dtbo, vbmeta, recovery, the bootloader, the
+          modem or EFS. It does not repair the GPT partition table: if
+          partitions are missing, use Odin and the stock firmware.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            gh release create "$TAG" "$ZIP" \
+              --title "Restore zip for x1s (empty super table)" \
+              --notes-file notes.md
+          fi
+          echo "published $TAG: $SIZE bytes, sha256 $SHA"

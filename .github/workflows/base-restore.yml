@@ -1,0 +1,80 @@
+name: Base restore zip
+
+# Builds hw/base/OriginOS7-base-x1s.zip, audits it, and publishes it as a
+# release asset. The release body carries the real size and SHA256 of the asset
+# that was uploaded, so the two cannot disagree.
+#
+# Runs when hw/base/RELEASE changes, or by hand from the Actions tab.
+#
+# The images are not in the repository: build-base-zip.sh reads them from the
+# ROM zip of the v0.1.0-pre release with HTTP range requests. Only the bytes of
+# super.img up to the last vendor/odm sector are downloaded, and each image is
+# checked against hw/base/base-images.sha256 before the zip is written.
+
+on:
+  push:
+    paths:
+      - 'hw/base/RELEASE'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip python3 curl coreutils
+          df -h /
+
+      - name: Build the zip
+        run: bash hw/base/build-base-zip.sh
+
+      - name: Audit the zip
+        run: |
+          set -o pipefail
+          bash tools/audit/audit-zip.sh --deep out/OriginOS7-base-x1s.zip | tee out/audit.log
+          grep -q '^VERDICT: PASS' out/audit.log || {
+            echo "::error::The audit did not print VERDICT: PASS. Nothing is published."; exit 1; }
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG=$(head -n 1 hw/base/RELEASE | tr -d ' \r')
+          ZIP=out/OriginOS7-base-x1s.zip
+          SIZE=$(stat -c%s "$ZIP")
+          SHA=$(sha256sum "$ZIP" | cut -d' ' -f1)
+          cat > notes.md <<EOF
+          Base restore zip for the Galaxy S20 (x1s).
+
+          It writes four partitions: boot, dtbo, vendor, odm, with the
+          ArtisanROM Aether 4.0.2 images. It does not write super, the GPT
+          table, the bootloader, the recovery, vbmeta, the modem or EFS.
+
+          Size: $SIZE bytes
+          SHA256: $SHA
+
+          The zip passed tools/audit/audit-zip.sh --deep: VERDICT: PASS.
+
+          Install: TWRP > Install > this zip. Order: base, then the super
+          table, then the ROM zip. See docs/BASE.md.
+
+          Not boot-tested: no S20 has started after this zip.
+          EOF
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" "$ZIP" \
+              --title "Base restore zip for x1s (ArtisanROM 4.0.2)" \
+              --notes-file notes.md
+          fi
+          echo "published $TAG: $SIZE bytes, sha256 $SHA"

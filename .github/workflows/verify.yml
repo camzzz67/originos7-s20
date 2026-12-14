@@ -1,0 +1,31 @@
+name: Verify every self-test
+# Runs tools/verify/all.sh --strict on every push to main and on every pull
+# request. This job is separate from build.yml: it builds nothing and publishes
+# nothing. It only proves that the self-tests of the repository still pass.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run every self-test
+        run: |
+          set -o pipefail
+          bash tools/verify/all.sh --strict 2>&1 | tee "$RUNNER_TEMP/verify-run.txt"
+      - name: Keep the run summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-run
+          path: ${{ runner.temp }}/verify-run.txt
+          if-no-files-found: ignore
+          retention-days: 7
