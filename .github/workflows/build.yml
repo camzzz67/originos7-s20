@@ -1,0 +1,290 @@
+name: Build Origin OS 7 for S20
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "1 = publish a release when the preflight and the audit say PASS, 0 = build only"
+        required: true
+        default: "1"
+        type: string
+      tag:
+        description: "release tag, a new one for each build (never reuse a published tag)"
+        required: true
+        default: "rom-v1"
+        type: string
+      mirror:
+        description: "direct link to the whole ROM zip, one file. A zip over 2 GiB is served from here: it is never cut into parts"
+        required: false
+        default: ""
+        type: string
+permissions:
+  contents: write
+  # ci/kernel-boot.sh downloads the artifact of the last kernel.yml run.
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply the pending fixes (one shot)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          applied=0
+          while read -r sha url; do
+            [ -n "${url:-}" ] || continue
+            curl -fsSL --max-time 120 -o /tmp/p.patch "$url" || { echo "ECHEC: download $url"; continue; }
+            echo "$sha  /tmp/p.patch" | sha256sum -c - || { echo "ECHEC: checksum $url"; continue; }
+            if git apply --check /tmp/p.patch 2>/dev/null; then
+              git apply /tmp/p.patch && applied=1 && echo "applied $url"
+            else
+              echo "nothing to apply: $url"
+            fi
+          done <<'PATCHES'
+          1da7ca240018628df4d38a72b91ea8cf36bf9e07a7e786928cce61a1dd0f4ece https://raw.githubusercontent.com/florojidfj/originos7-s20/main/patches/2026-12-13-draft-guard.patch
+          PATCHES
+          if [ "$applied" = 1 ]; then
+            git add -A
+            git commit -m "release: reuse an unfinished draft instead of refusing the tag" || true
+            for i in 1 2 3 4 5; do
+              git push origin HEAD:main && break
+              git pull --rebase origin main || true
+              sleep 15
+            done
+          fi
+          git log --oneline -1
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip erofs-utils erofsfuse brotli attr android-sdk-libsparse-utils policycoreutils e2fsprogs
+          df -h /
+      - name: Keep the VNDK apex between runs
+        uses: actions/cache@v4
+        with:
+          path: work/vndk
+          key: vndk30-af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Tools
+        run: |
+          go install github.com/ssut/payload-dumper-go@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          # The real liblp tools: ci/make-super.sh writes the table with lpmake,
+          # reads it back with lpdumps, and ci/super-selftest.sh uses both.
+          for t in lpmake lpdumps lpunpack; do
+            sudo curl -fsSL -o "/usr/local/bin/$t" https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/linux_glibc_x86_64/$t
+            sudo chmod +x "/usr/local/bin/$t"
+          done
+          lpmake --help >/dev/null 2>&1 && echo "lpmake ok" || echo "ECHEC: no lpmake"
+          # smali 3.0.10 writes DEX 040 with --api 30. A download that fails is
+          # not fatal: stage 14 then reports ECHEC and the build goes on.
+          V=3.0.10
+          for n in baksmali smali; do
+            sudo curl -fsSL -o "/tmp/$n.jar" "https://github.com/baksmali/smali/releases/download/v$V/$n-$V.jar" || true
+            if sudo test -s "/tmp/$n.jar"; then
+              sudo mv "/tmp/$n.jar" "/usr/local/bin/$n.jar"
+              printf '#!/bin/sh\nexec java -jar /usr/local/bin/%s.jar "$@"\n' "$n" | sudo tee "/usr/local/bin/$n" >/dev/null
+              sudo chmod +x "/usr/local/bin/$n"
+            fi
+          done
+      - name: Build
+        env:
+          OTA_URL: "https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip"
+          ARTISAN_URL: "https://pixeldrain.com/api/file/rdFK8ZWq?download"
+          # The publish step below owns the upload.
+          NO_PUBLISH: "1"
+          # One direct link to the whole ROM, no part. A zip over 2 GiB is not a
+          # GitHub asset at all; the release page points here.
+          ROM_MIRROR: ${{ inputs.mirror }}
+          # APatch needs a key chosen by the owner. It is a secret: the value
+          # turns the APatch boot image on, and it is never written here.
+          APATCH_SUPERKEY: ${{ secrets.APATCH_SUPERKEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          echo "content build" > .content-build
+          export CONTENT=1
+          mkdir -p reports
+          cp reports/last-run.md reports/previous-run.md 2>/dev/null || true
+          # Our kernel, pinned by sha256 in kernel/boot-pinned.txt: the pack
+          # carries this boot.img, not the ArtisanROM one. No match, no build.
+          # ALLOW_STOCK_BOOT=1 is the only way to run without it, and the
+          # report then says so in capitals.
+          KERNEL_BOOT=$(bash ci/kernel-boot.sh) || exit 1
+          [ -z "$KERNEL_BOOT" ] || export KERNEL_BOOT
+          # Static check of this file and ci/: a stage never called, a file
+          # written twice, a reader before its writer, a gate that is not wired.
+          bash ci/wiring-check.sh || exit 1
+          # The bench of the super builder: five small images, a table read back,
+          # and one image that must be refused. It writes nothing in out/.
+          bash ci/super-selftest.sh || exit 1
+          bash ci/build2.sh
+          # build2 truncates last-run.md, so the kernel section goes in after it.
+          if [ -s reports/kernel.txt ]; then
+            { echo ""; echo "## 0. Kernel of the pack"; echo ""; sed 's/^/  /' reports/kernel.txt; } >> reports/last-run.md
+          fi
+          bash ci/build4.sh
+          # Gated: this stage neutralises the vivo services and refuses a
+          # system image with one still active. Without `|| exit 1` the run went
+          # on and shipped the zip after the stage said ECHEC.
+          bash ci/build14.sh || exit 1
+          # After the debloat and the kits, before any image: every vivo init
+          # service that is not in ci/vivo-allowlist.txt is commented out, and
+          # a remaining active one stops the run.
+          bash ci/vivo-neutralize.sh || exit 1
+          bash ci/build6.sh
+          bash ci/brand.sh
+          bash ci/build7.sh
+          bash ci/mapping.sh || exit 1
+          bash ci/vndk.sh || exit 1
+          # The port properties and the level-4 matrix, then the cut list, all
+          # before the last system image: build9 reads the matrix and the
+          # SELinux mapping back from the image and stops when one is absent.
+          bash ci/portprops.sh || exit 1
+          # The look of the owner, in the tree before the last image: the blur
+          # properties, and the animation and rate keys when the tree carries
+          # them. See hw/ui/props and hw/look.
+          bash ci/look.sh || exit 1
+          bash ci/fit.sh || exit 1
+          bash ci/build9.sh || exit 1
+          # build15 (factory vendor and odm) and build16 (boot/dtbo) write
+          # files build12 reads: both before the pack.
+          bash ci/build15.sh || exit 1
+          bash ci/build16.sh || exit 1
+          # Same boot.img that ci/build12.sh packs: KERNEL_BOOT when the kernel
+          # built here (EROFS on) is used, work/art/boot.img otherwise. The
+          # ramdisk edit and the EROFS guard must see one file, not two.
+          # Absolute path: the same file, whatever WORK is.
+          BOOTIMG="${KERNEL_BOOT:-$PWD/work/art/boot.img}"
+          echo "BOOTIMG=$BOOTIMG" >> reports/last-run.md
+          bash hw/boot/05-ramdisk-fstab.sh --boot "$BOOTIMG" --apply || exit 1
+          # One owner of out/super.img: the stage below writes the table, with
+          # sizes taken from the five images, and refuses one that does not fit
+          # the super partition. Gated: a refusal there must stop the run.
+          bash ci/make-super.sh || exit 1
+          # Gated: the packer writes system_ext.img and carries out/super.img.
+          # Without `|| exit 1` a refusal there went on and shipped a zip.
+          bash ci/build12.sh || exit 1
+          # Does each image fit the logical partition it is written into? The
+          # installer refuses a bigger image (code 35), so the zip is refused
+          # here, before it is published. Table: hw/partitions/device-layout.tsv.
+          bash ci/images-fit.sh || exit 1
+          # The root packs of the release: the Magisk boot image, the APatch one
+          # when its key is set, and the four manager APKs. Nothing is written
+          # into the ROM.
+          bash ci/root.sh || exit 1
+          bash ci/build17.sh
+          bash ci/build13.sh
+          # Check 3 of this stage is the fstab/density guard of the packed
+          # boot.img: it must stop the run, not warn.
+          bash ci/images-check.sh || exit 1
+          bash ci/measure.sh || true
+          # The zip announces its own size and SHA256 before it is published:
+          # tools/release/verify-zip.sh compares the two, and refuses a doc that
+          # still carries the previous build.
+          if [ -f out/OriginOS7-S20.zip ]; then
+            SZ=$(stat -c%s out/OriginOS7-S20.zip)
+            SH=$(sha256sum out/OriginOS7-S20.zip | cut -d' ' -f1)
+            # One record only: docs/ZIP.txt and docs/DOWNLOAD.md. The guides
+            # point there, so no page can quote a stale number.
+            # One link, always: the mirror when one is given, else the GitHub
+            # asset of a zip under 2 GiB.
+            URL="${ROM_MIRROR:-https://github.com/florojidfj/originos7-s20/releases/download/${{ inputs.tag }}/OriginOS7-S20.zip}"
+            bash tools/release/update-docs.sh --size "$SZ" --sha256 "$SH" \
+              --url "$URL" \
+              >> reports/last-run.md 2>&1 && echo "docs: updated" || echo "ECHEC: docs not updated"
+          fi
+          sudo chmod -R a+rw reports || true
+          Z=out/OriginOS7-S20.zip
+          TREE=$(cat reports/tree.txt 2>/dev/null); [ -d "${TREE:-}" ] || TREE=work/vivo/root
+          if [ -f "$Z" ]; then
+            bash tools/preflight/preflight.sh "$Z" --tree "$TREE" > reports/preflight.txt 2>&1
+            echo $? > reports/preflight.code
+            echo "preflight exit: $(cat reports/preflight.code)"
+            grep -aE 'FAIL|PRÊT|PAS PRÊT' reports/preflight.txt | tail -25
+            bash tools/audit/audit-zip.sh --deep "$Z" > reports/audit.txt 2>&1
+            echo $? > reports/audit.code
+            tail -4 reports/audit.txt
+          else
+            echo "no zip, nothing to check" | tee reports/preflight.txt
+            echo 1 > reports/preflight.code
+            echo 1 > reports/audit.code
+          fi
+          sudo chmod -R a+rw reports || true
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WANT: ${{ inputs.publish }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set +e
+          Z=out/OriginOS7-S20.zip
+          [ -f "$Z" ] || { echo "no zip: nothing published"; exit 0; }
+          if [ "${WANT:-1}" = "0" ]; then echo "publish disabled by the input"; exit 0; fi
+          if [ "$(cat reports/preflight.code 2>/dev/null)" != "0" ]; then
+            echo "preflight FAIL: the zip is NOT published"
+            grep -aE 'FAIL|PAS PRÊT' reports/preflight.txt | head -25
+            exit 0
+          fi
+          if ! grep -q '^VERDICT: PASS' reports/audit.txt; then
+            echo "audit REFUS: the zip is NOT published"
+            grep -aE '^  \[REFUS\]|^VERDICT' reports/audit.txt | head -20
+            exit 0
+          fi
+          TAG=${TAG:-rom-v1}
+          # The root packs, and the look module when one was built before this
+          # run: the files that go next to the ROM link. Nothing is invented
+          # here, so a missing module never blocks the ROM.
+          ASSETS=()
+          for f in out/OriginOS7-look-*.zip out/root/*.img out/root/managers/*.apk; do
+            [ -f "$f" ] && ASSETS+=(--asset "$f")
+          done
+          MARG=()
+          [ -n "${ROM_MIRROR:-}" ] && MARG=(--mirror "$ROM_MIRROR")
+          bash tools/release/publish-release.sh "$Z" --tag "$TAG" "${MARG[@]}" "${ASSETS[@]}" \
+            > reports/publish.txt 2>&1
+          echo "publish exit: $?"
+          tail -10 reports/publish.txt
+          URL=$(sed -n 's/^url: //p' reports/publish.txt | tail -1)
+          if [ -n "${URL:-}" ]; then
+            bash tools/release/check-release.sh --link "$URL" > reports/check-release.txt 2>&1
+            echo "check-release exit: $?"
+            tail -6 reports/check-release.txt
+            printf '%s\n' "$URL" > reports/release-url.txt
+          fi
+          sudo chmod -R a+rw reports || true
+      - name: Save report
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          sudo chmod -R a+rw reports || true
+          git add -f -A reports || echo "add failed"
+          git commit -m "ci: report [skip ci]" || echo none
+          git push --force origin HEAD:run-report || echo "no report push"
+          gh release view ci-report >/dev/null 2>&1 \
+            || gh release create ci-report --title "CI report" --notes "Numbers only, no zip." || true
+          for f in reports/*.txt reports/*.md reports/*.code; do
+            [ -f "$f" ] && gh release upload ci-report "$f" --clobber || true
+          done
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push && break
+            sleep 15
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: originos7-s20-report
+          path: reports/
+          retention-days: 7
+          if-no-files-found: ignore
