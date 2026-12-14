@@ -28,7 +28,7 @@ jobs:
       - name: Download the ArtisanROM zip
         run: |
           set -euo pipefail
-          W=/mnt/base-work
+          W=$RUNNER_TEMP/base-work
           mkdir -p "$W/dl" "$W/images" "$W/out" "$W/x"
           Z="$W/dl/artisan.zip"
           if [ -s "$Z" ] && [ "$(stat -c%s "$Z")" = 6686271094 ]; then
@@ -44,7 +44,7 @@ jobs:
       - name: Images
         run: |
           set -euo pipefail
-          W=/mnt/base-work
+          W=$RUNNER_TEMP/base-work
           cd "$W/x"
           unzip -o -q "$W/dl/artisan.zip" vendor.new.dat.br vendor.transfer.list odm.new.dat.br odm.transfer.list boot.img dtbo.img
           brotli -d -f -o vendor.new.dat vendor.new.dat.br
@@ -61,7 +61,7 @@ jobs:
       - name: Build the zip
         run: |
           set -euo pipefail
-          W=/mnt/base-work
+          W=$RUNNER_TEMP/base-work
           bash hw/base/build-base-zip.sh --images "$W/images" --out "$W/out" | tee "$W/build.log"
 
       - name: Publish the release
@@ -69,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          W=/mnt/base-work
+          W=$RUNNER_TEMP/base-work
           TAG=base-v1.0.0
           NAME=OriginOS7-base-x1s.zip
           Z="$W/out/$NAME"
@@ -112,11 +112,12 @@ jobs:
       - name: Run summary
         if: always()
         run: |
+          W=$RUNNER_TEMP/base-work
           {
             echo "## Publish base-v1.0.0: ${{ job.status }}"
             echo
-            if [ -s /mnt/base-work/out/OriginOS7-base-x1s.zip ]; then
-              echo "- zip bytes: $(stat -c%s /mnt/base-work/out/OriginOS7-base-x1s.zip), sha256 $(sha256sum /mnt/base-work/out/OriginOS7-base-x1s.zip | cut -d' ' -f1)"
+            if [ -s "$W/out/OriginOS7-base-x1s.zip" ]; then
+              echo "- zip bytes: $(stat -c%s "$W/out/OriginOS7-base-x1s.zip"), sha256 $(sha256sum "$W/out/OriginOS7-base-x1s.zip" | cut -d' ' -f1)"
             else
               echo "- no zip was built"
             fi
