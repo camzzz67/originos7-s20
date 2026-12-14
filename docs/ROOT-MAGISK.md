@@ -1,54 +1,53 @@
-# Le root Magisk sur OriginOS 7 (S20) — la notice
+# Magisk root on OriginOS 7 (S20): the instructions
 
-Ce document dit quoi flasher, dans quel ordre, et comment revenir en arrière
-sans ordinateur. Il va avec `hw/magisk/magisk-image.sh` (l'outil qui fabrique
-l'image rootée) et `hw/magisk/kernelsu-image.sh` (l'outil qui dit si KernelSU
-est possible).
+This document says what to flash, in which order, and how to come back without a
+computer. It goes with `hw/magisk/magisk-image.sh` (the tool that makes the rooted
+image) and `hw/magisk/kernelsu-image.sh` (the tool that says whether KernelSU is
+possible).
 
-Le patch Magisk a tourné sur la **vraie** `boot.img` du S20, extraite du zip
-`OriginOS7-base-x1s.zip` de la release `base-v1.0.0` : aller-retour complet
-`--check`, `--apply`, `--revert` sans erreur. Les mesures sont en section 6.
+The Magisk patch ran on the **real** `boot.img` of the S20, extracted from the
+`OriginOS7-base-x1s.zip` zip of release `base-v1.0.0`: full round trip `--check`,
+`--apply`, `--revert` without an error. The measurements are in section 6.
 
 ---
 
-## 1. La décision, en une page
+## 1. The decision, on one page
 
-| Question | Réponse | Pourquoi |
+| Question | Answer | Why |
 |---|---|---|
-| Magisk ? | Oui, sur le `boot.img` de cette ROM | c'est le même patch que l'application Magisk fait sur le téléphone |
-| KernelSU ? | Non | noyau 4.19 non GKI ; le pilote KernelSU doit être compilé dans le noyau ; Knox bloque le module noyau |
-| Les deux ? | Jamais | deux roots se disputent SELinux et les modules ; le téléphone ne démarre pas |
-| Quand rooter ? | Après le premier démarrage réussi | une seule inconnue à la fois : si ça boucle après le root, on sait que c'est le root |
-| Quel fichier flasher ? | l'image `boot-magisk-v31.1.img` | elle contient déjà Magisk ; aucun zip Magisk n'est nécessaire |
-| L'APK Magisk ? | on l'installe comme une application | ce n'est pas un fichier à flasher dans TWRP |
+| Magisk? | yes, on the `boot.img` of this ROM | it is the same patch the Magisk app makes on the phone |
+| KernelSU? | no | 4.19 kernel, not GKI; the KernelSU driver must be compiled into the kernel; Knox blocks the kernel module |
+| Both? | never | two roots fight over SELinux and the modules; the phone does not boot |
+| When to root? | after the first successful boot | one unknown at a time: if it loops after the root, the root is the cause |
+| Which file to flash? | the `boot-magisk-v31.1.img` image | it holds Magisk already; no Magisk zip is needed |
+| The Magisk APK? | it installs like an application | it is not a file to flash in TWRP |
 
-Le root ne survit pas à un flash de la ROM : le zip de ROM réécrit `boot`. Il
-faut reflasher l'image rootée après chaque nouvelle build, et refaire l'image si
-le `boot.img` a changé (l'outil refuse un `boot.img` dont l'empreinte diffère).
+Root does not survive a flash of the ROM: the ROM zip rewrites `boot`. The rooted
+image must be flashed again after each new build, and the image must be made again
+when `boot.img` changed (the tool refuses a `boot.img` whose hash differs).
 
 ---
 
-## 2. Les fichiers à garder sur la carte microSD
+## 2. The files to keep on the microSD card
 
-Crée un dossier sur la carte, pas dans le stockage interne : `Format Data`
-efface le stockage interne, jamais la carte.
+Make a folder on the card, not in the internal storage: `Format Data` erases the
+internal storage, never the card.
 
 ```
 /external_sd/OriginOS7-root/
-    boot-stock.img                  <- LE fichier de retour arrière (obligatoire)
+    boot-stock.img                  <- THE rollback file (mandatory)
     boot-stock.img.sha256
-    boot-magisk-v31.1.img           <- l'image rootée
+    boot-magisk-v31.1.img           <- the rooted image
     boot-magisk-v31.1.img.sha256
-    boot-magisk-v31.1.img.manifest  <- dit de quel boot.img vient cette image
-    Magisk-v31.1.apk                <- l'application, à installer après le root
+    boot-magisk-v31.1.img.manifest  <- says which boot.img this image comes from
+    Magisk-v31.1.apk                <- the application, to install after the root
 ```
 
-`boot-stock.img` est une copie exacte du `boot.img` de la ROM, sans root. C'est
-lui qui répare une boucle de démarrage. Sans lui, tu peux encore prendre le
-`boot.img` à l'intérieur du zip de la ROM, mais tu perds du temps au pire
-moment.
+`boot-stock.img` is an exact copy of the `boot.img` of the ROM, without root. It
+is the file that repairs a boot loop. Without it, you can still take the
+`boot.img` inside the ROM zip, but you lose time at the worst moment.
 
-Les `.sha256` servent à vérifier les fichiers depuis TWRP :
+The `.sha256` serve to check the files from TWRP:
 
 ```
 Advanced > Terminal
@@ -56,226 +55,221 @@ sha256sum /external_sd/OriginOS7-root/boot-stock.img
 cat /external_sd/OriginOS7-root/boot-stock.img.sha256
 ```
 
-Les deux lignes doivent être identiques. Si elles diffèrent, le fichier est
-abîmé : ne le flashe pas.
+The two lines must be identical. If they differ, the file is damaged: do not
+flash it.
 
 ---
 
-## 3. L'ordre exact dans TWRP
+## 3. The exact order in TWRP
 
-### Étape 0 — la ROM démarre une première fois, sans root
+### Step 0 — the ROM boots once, without root
 
-Flashe la ROM, redémarre, et **attends l'écran d'accueil**. Tant que tu n'as pas
-vu l'accueil, ne touche pas au root. C'est le point de référence : si le
-téléphone ne démarre pas maintenant, le problème est la ROM, pas Magisk.
+Flash the ROM, reboot, and **wait for the home screen**. Until you saw the home
+screen, do not touch the root. That is the reference point: if the phone does not
+boot now, the problem is the ROM, not Magisk.
 
-### Étape 1 — entrer dans TWRP
+### Step 1 — enter TWRP
 
-Éteins le téléphone. Maintiens `Volume Haut` + `Power` jusqu'à l'écran TWRP.
+Power the phone off. Hold `Volume Up` + `Power` until the TWRP screen.
 
-**Tu dois voir** : le menu TWRP (`Install`, `Wipe`, `Backup`, `Restore`,
-`Mount`, `Advanced`, `Reboot`).
+**You must see**: the TWRP menu (`Install`, `Wipe`, `Backup`, `Restore`, `Mount`,
+`Advanced`, `Reboot`).
 
-### Étape 2 — flasher l'image rootée
+### Step 2 — flash the rooted image
 
 1. `Install`
-2. en bas, appuie sur `Install Image` (le bouton qui bascule du zip à l'image)
-3. choisis `boot-magisk-v31.1.img` sur la carte microSD
-4. TWRP demande la cible : choisis **`Boot`**
-5. glisse pour confirmer
+2. at the bottom, tap `Install Image` (the button that switches from zip to image)
+3. choose `boot-magisk-v31.1.img` on the microSD card
+4. TWRP asks for the target: choose **`Boot`**
+5. swipe to confirm
 
-**Ne choisis pas `Recovery`.** Une image de boot écrite sur Recovery détruit
-TWRP, et tu n'as plus d'écran pour réparer sans ordinateur. Ne choisis pas
-`Dtbo` non plus.
+**Do not choose `Recovery`.** A boot image written on Recovery destroys TWRP, and
+there is no screen left to repair without a computer. Do not choose `Dtbo`
+either.
 
-**Tu dois voir** : une progression, puis `done`, puis le retour au menu TWRP.
-Aucun autre fichier n'est écrit.
+**You must see**: a progress bar, then `done`, then the return to the TWRP menu.
+No other file is written.
 
-### Étape 3 — redémarrer
+### Step 3 — reboot
 
 `Reboot` > `System`.
 
-**Tu dois voir** : le logo vivo, puis l'écran d'accueil. Le premier démarrage
-avec le root peut prendre 1 à 5 minutes. Un redémarrage automatique unique est
-possible.
+**You must see**: the vivo logo, then the home screen. The first boot with root
+can take 1 to 5 minutes. A single automatic reboot is possible.
 
-### Étape 4 — installer l'application Magisk
+### Step 4 — install the Magisk application
 
-Le root est actif sans l'application, mais rien ne permet de le gérer sans
-elle. Installe `Magisk-v31.1.apk` depuis la carte (ouvre-le avec le gestionnaire
-de fichiers).
+The root is active without the application, but nothing can manage it without
+it. Install `Magisk-v31.1.apk` from the card (open it with the file manager).
 
-**Tu dois voir** dans Magisk : `Magisk` installé, version `31.1`. Si
-l'application propose « install » une deuxième fois, ne le fais pas : le boot
-est déjà patché.
+**You must see** in Magisk: `Magisk` installed, version `31.1`. If the
+application offers "install" a second time, do not do it: the boot is patched
+already.
 
-### Étape 5 — vérifier
+### Step 5 — check
 
-Dans TWRP > `Advanced` > `Terminal`, tu peux déjà voir :
+In TWRP > `Advanced` > `Terminal`, you can already see:
 
 ```
 magisk -v
 ```
 
-Sur le système, après l'installation de l'application :
+On the system, after the installation of the application:
 
 ```
 adb shell su -c id
 ```
 
-**Tu dois voir** `uid=0(root)`. Une demande d'autorisation s'affiche dans
-l'application Magisk au premier `su`.
+**You must see** `uid=0(root)`. An authorisation request shows in the Magisk
+application at the first `su`.
 
 ---
 
-## 4. Quand ne rien faire
+## 4. When to do nothing
 
-- **Avant le premier démarrage réussi de la ROM.** D'abord la ROM seule.
-- **Si le root marche déjà.** Ne reflashe pas l'image une deuxième fois « pour
-  être sûr ». Rien à gagner, un risque de plus.
-- **Si tu ne sais pas quel fichier est lequel.** Le nom `boot-stock.img` est le
-  retour arrière, `boot-magisk-v31.1.img` est le root. Dans le doute, ne flashe
-  rien.
-- **Ne flashe jamais les deux images dans la même session TWRP.** Une seule
-  image par démarrage, puis `Reboot`.
-- **Ne flashe pas un zip Magisk en plus de l'image.** L'image est déjà patchée
-  et vérifiée. Deux patchs sur le même boot ne servent à rien.
-- **N'installe pas KernelSU.** Voir la section 8.
+- **Before the first successful boot of the ROM.** The ROM alone first.
+- **When the root works already.** Do not flash the image a second time "to be
+  sure". Nothing to gain, one more risk.
+- **When you do not know which file is which.** The name `boot-stock.img` is the
+  rollback, `boot-magisk-v31.1.img` is the root. In doubt, flash nothing.
+- **Never flash both images in the same TWRP session.** One image per boot, then
+  `Reboot`.
+- **Do not flash a Magisk zip on top of the image.** The image is patched and
+  checked already. Two patches on the same boot serve nothing.
+- **Do not install KernelSU.** See section 8.
 
 ---
 
-## 5. Redémarrage en boucle après le root : revenir sans ordinateur
+## 5. Boot loop after the root: come back without a computer
 
-C'est le cas qui fait peur. Il se répare en trois minutes, sans PC, et **sans
-formater les données**. Le root ne touche que la partition `boot` ; le système
-et tes fichiers sont intacts.
+It is the case that scares. It repairs in three minutes, without a PC, and
+**without formatting the data**. Root touches the `boot` partition only; the
+system and your files are intact.
 
-### 5.1 Éteindre le téléphone
+### 5.1 Power the phone off
 
-Maintiens `Volume Bas` + `Power` pendant 7 secondes, jusqu'à l'écran noir.
+Hold `Volume Down` + `Power` for 7 seconds, until the black screen.
 
-### 5.2 Entrer dans TWRP
+### 5.2 Enter TWRP
 
-Maintiens `Volume Haut` + `Power` jusqu'au menu TWRP.
+Hold `Volume Up` + `Power` until the TWRP menu.
 
-**Si tu vois l'écran bleu d'Odin** (`Downloading…`) : `Volume Bas` + `Power`
-7 secondes, puis tout de suite `Volume Haut` + `Power`.
+**If you see the blue Odin screen** (`Downloading…`): `Volume Down` + `Power`
+7 seconds, then straight away `Volume Up` + `Power`.
 
-### 5.3 Remettre le boot d'origine
+### 5.3 Put the original boot back
 
 1. `Install` > `Install Image`
-2. choisis `boot-stock.img` sur la carte microSD
-3. cible **`Boot`**
-4. glisse pour confirmer
+2. choose `boot-stock.img` on the microSD card
+3. target **`Boot`**
+4. swipe to confirm
 5. `Reboot` > `System`
 
-**Tu dois voir** : le téléphone redémarre normalement, sans root. Tes données
-sont là. Le root se remet plus tard, quand tu veux.
+**You must see**: the phone reboots normally, without root. Your data is there.
+The root goes back later, when you want.
 
-### 5.4 Si TWRP ne voit pas le fichier
+### 5.4 If TWRP does not see the file
 
-- `Mount` > coche `Micro SD card`, puis recommence.
-- Vérifie que le dossier est sur la carte, pas dans le stockage interne.
-- Si TWRP ne démarre pas du tout : c'est le seul cas qui demande un PC. Firmware
-  stock `SM-G980F` (ou `SM-G981B`) avec Odin, ou reflash du zip de ROM — ce
-  dernier formate `/data`, donc en dernier recours.
+- `Mount` > tick `Micro SD card`, then start again.
+- Check that the folder is on the card, not in the internal storage.
+- If TWRP does not start at all: it is the only case that needs a PC. Stock
+  firmware `SM-G980F` (or `SM-G981B`) with Odin, or flashing the ROM zip again —
+  the latter formats `/data`, so as a last resort.
 
-### 5.5 Ce qu'il ne faut pas faire
+### 5.5 What you must not do
 
-- Ne formate pas `/data` pour un problème de root.
-- Ne reflashe pas la ROM pour un problème de root.
-- Ne flashe pas `dtbo`, `vbmeta` ou un boot d'une autre build : ça transforme
-  une boucle bénigne en téléphone qui ne démarre plus.
-- Ne verrouille pas le bootloader.
+- Do not format `/data` for a root problem.
+- Do not flash the ROM again for a root problem.
+- Do not flash `dtbo`, `vbmeta` or a boot from another build: that turns a benign
+  loop into a phone that no longer boots.
+- Do not lock the bootloader.
 
 ---
 
-## 6. Comment l'image rootée est fabriquée
+## 6. How the rooted image is made
 
-Sur la machine de build, après `ci/build16.sh` (qui met `boot.img` dans
-`work/art/`) :
+On the build machine, after `ci/build16.sh` (which puts `boot.img` in `work/art/`):
 
 ```sh
-# 1. vérifier : en-tête, empreinte d'entrée, APK Magisk officiel
+# 1. check: header, input hash, official Magisk APK
 bash hw/magisk/magisk-image.sh --check --boot work/art/boot.img
 
-# 2. patcher : écrit l'image rootée, son empreinte, son manifeste et la copie stock
+# 2. patch: writes the rooted image, its hash, its manifest and the stock copy
 bash hw/magisk/magisk-image.sh --apply --boot work/art/boot.img --out out
 
-# 3. vérifier l'image produite
+# 3. check the produced image
 bash hw/magisk/magisk-image.sh --check --image out/boot-magisk-v31.1.img
 ```
 
-`--apply` produit exactement ce que l'application Magisk produit avec
-`Install` > `Select and Patch a File` : il prend `boot_patch.sh`,
-`util_functions.sh` et les binaires dans l'APK officiel, et il patche l'image.
-Ce n'est pas un zip, et il n'y a pas de « magie » : c'est le script de Magisk,
-avec `magiskboot`, sur l'image du build.
+`--apply` produces exactly what the Magisk application produces with `Install` >
+`Select and Patch a File`: it takes `boot_patch.sh`, `util_functions.sh` and the
+binaries from the official APK, and it patches the image. It is not a zip, and
+there is no "magic": it is the script of Magisk, with `magiskboot`, on the image
+of the build.
 
-### Ce que l'outil refuse, et pourquoi
+### What the tool refuses, and why
 
-| Contrôle | Refus si |
+| Check | Refused when |
 |---|---|
-| magie | les 8 premiers octets ne sont pas `ANDROID!` |
-| version d'en-tête | ce n'est pas une image `boot` v0, v1 ou v2 (les images GKI v3/v4 ne sont pas ce téléphone) |
-| taille de page | ni 2048 ni 4096 |
-| noyau | taille nulle, ou version lisible différente de 4.19 |
-| ramdisk | taille nulle : Magisk n'a rien à patcher |
-| troncature | l'en-tête annonce plus d'octets que le fichier |
-| empreinte d'entrée | le SHA256 n'est pas celui de `hw/magisk/boot.sha256` |
-| empreinte de sortie | l'image réécrite n'a pas le SHA256 calculé |
-| ramdisk final | `init` n'est pas `magiskinit`, ou `overlay.d/sbin/magisk.xz`, `init-ld.xz`, `.backup/.magisk` manquent |
-| noyau final | la taille du noyau a changé |
-| partition | l'image dépasse 67 108 864 octets (la taille de `boot`) |
+| magic | the first 8 bytes are not `ANDROID!` |
+| header version | not a `boot` image v0, v1 or v2 (the GKI v3/v4 images are not this phone) |
+| page size | neither 2048 nor 4096 |
+| kernel | zero size, or a readable version different from 4.19 |
+| ramdisk | zero size: Magisk has nothing to patch |
+| truncation | the header announces more bytes than the file holds |
+| input hash | the SHA256 is not the one of `hw/magisk/boot.sha256` |
+| output hash | the rewritten image does not have the computed SHA256 |
+| final ramdisk | `init` is not `magiskinit`, or `overlay.d/sbin/magisk.xz`, `init-ld.xz`, `.backup/.magisk` are missing |
+| final kernel | the kernel size changed |
+| partition | the image passes 67 108 864 bytes (the size of `boot`) |
 
-Le fichier `.manifest` note l'empreinte d'entrée, l'empreinte de sortie, la
-version du noyau, la version d'en-tête et le fichier stock associé. C'est lui
-qui permet à `--revert` de refuser un couple d'images qui ne vont pas ensemble.
+The `.manifest` file notes the input hash, the output hash, the kernel version,
+the header version and the stock file associated. It is what lets `--revert`
+refuse a pair of images that do not go together.
 
-### Mesuré sur la vraie image du S20
+### Measured on the real image of the S20
 
-L'image d'entrée n'est plus factice. `boot.img` a été extrait du zip
-`OriginOS7-base-x1s.zip` de la release `base-v1.0.0` (938 658 219 octets,
-SHA256 `64328c19…0383f4`) par requêtes HTTP range : seule l'entrée `boot.img` a
-été lue et écrite. Son empreinte est
-`df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243`, identique à
-celle de `hw/base/base-images.sha256`. Tous les chiffres ci-dessous viennent de
-cette image.
+The input image is no longer fake. `boot.img` was extracted from the
+`OriginOS7-base-x1s.zip` zip of release `base-v1.0.0` (938 658 219 bytes, SHA256
+`64328c19…0383f4`) by HTTP range requests: the `boot.img` entry only was read and
+written. Its hash is
+`df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243`, identical to
+the one of `hw/base/base-images.sha256`. All the figures below come from that
+image.
 
-| Caractéristique | Valeur mesurée |
+| Feature | Measured value |
 |---|---|
-| Taille du fichier | 67 108 864 octets (la partition `boot` entière) |
-| En-tête | boot v2, page 2048 |
-| Noyau | 43 888 656 octets, ARM64 `Image` non compressé (`ARMd`), 4.19.325-cip119-st3-ArtisanKRNL-v4.0.1 |
-| Ramdisk | 693 377 octets, gzip |
-| DTB | 340 940 octets |
-| `second`, `recovery_dtbo` | 0 octet, 0 octet |
-| Nom | `SRPSI19A018KU` |
+| File size | 67 108 864 bytes (the whole `boot` partition) |
+| Header | boot v2, page 2048 |
+| Kernel | 43 888 656 bytes, ARM64 `Image` uncompressed (`ARMd`), 4.19.325-cip119-st3-ArtisanKRNL-v4.0.1 |
+| Ramdisk | 693 377 bytes, gzip |
+| DTB | 340 940 bytes |
+| `second`, `recovery_dtbo` | 0 byte, 0 byte |
+| Name | `SRPSI19A018KU` |
 | Cmdline | `androidboot.hardware=exynos990 loop.max_part=7` |
-| Version d'OS | 16.0.0, correctif 2026-05 |
-| Marqueurs vus par magiskboot | `SAMSUNG_SEANDROID`, `VBMETA` |
+| OS version | 16.0.0, patch 2026-05 |
+| Markers seen by magiskboot | `SAMSUNG_SEANDROID`, `VBMETA` |
 
-`magisk-image.sh --check --boot boot.img` répond `OK: this image can be
-patched. Nothing was written.` : en-tête accepté, page 2048 acceptée, noyau
-4.19.325 lu dans le binaire, empreinte d'entrée égale à `boot.sha256`, APK
-Magisk v31.1 conforme.
+`magisk-image.sh --check --boot boot.img` answers `OK: this image can be patched.
+Nothing was written.`: header accepted, page 2048 accepted, kernel 4.19.325 read
+in the binary, input hash equal to `boot.sha256`, Magisk APK v31.1 compliant.
 
-Résultat de `--apply` sur une copie :
+Result of `--apply` on a copy:
 
-| Point | Avant | Après |
+| Point | Before | After |
 |---|---|---|
-| Taille du fichier | 67 108 864 | 67 108 864 (0 octet de plus) |
+| File size | 67 108 864 | 67 108 864 (0 byte more) |
 | Ramdisk (gzip) | 693 377 | 749 387 (+56 010) |
-| Noyau | 43 888 656 | 43 888 656, identique octet pour octet |
-| DTB | 340 940 | 340 940, identique octet pour octet |
-| `init` | 1 502 320 octets | `magiskinit`, 184 376 octets |
-| SHA1 de l'en-tête | `685d67fd…` | `1600967639…` (recalculé) |
-| SHA256 du fichier | `df86ef85…` | `2d15fffe…` |
+| Kernel | 43 888 656 | 43 888 656, identical byte for byte |
+| DTB | 340 940 | 340 940, identical byte for byte |
+| `init` | 1 502 320 bytes | `magiskinit`, 184 376 bytes |
+| SHA1 of the header | `685d67fd…` | `1600967639…` (computed again) |
+| SHA256 of the file | `df86ef85…` | `2d15fffe…` |
 
-Le ramdisk patché contient `init` (magiskinit), `overlay.d/sbin/magisk.xz`
-(146 424 octets), `overlay.d/sbin/init-ld.xz` (1 536 octets), `.backup/.magisk`,
-`.backup/.rmlist` et `.backup/init.xz` (495 060 octets : l'ancien `init`
-compressé). Contenu de `.backup/.magisk` :
+The patched ramdisk holds `init` (magiskinit), `overlay.d/sbin/magisk.xz`
+(146 424 bytes), `overlay.d/sbin/init-ld.xz` (1 536 bytes), `.backup/.magisk`,
+`.backup/.rmlist` and `.backup/init.xz` (495 060 bytes: the old `init`
+compressed). Content of `.backup/.magisk`:
 
 ```
 KEEPVERITY=false
@@ -285,85 +279,84 @@ VENDORBOOT=false
 SHA1=66b4d839667e053abf218ef57295bb09dad3f626
 ```
 
-Le `fstab.exynos990` du ramdisk est inchangé : les deux versions, extraites des
-deux ramdisks, sont identiques.
+The `fstab.exynos990` of the ramdisk is unchanged: the two versions, extracted
+from the two ramdisks, are identical.
 
-`--revert` sur cette image écrit un `boot-stock.img` de SHA256 `df86ef85…`, et
-`cmp` le dit identique octet pour octet à l'image d'origine.
+`--revert` on that image writes a `boot-stock.img` of SHA256 `df86ef85…`, and
+`cmp` says it identical byte for byte to the original image.
 
-### Ce que le patch n'a pas touché (noyau Samsung)
+### What the patch did not touch (Samsung kernel)
 
-- **RKP, defex et PROCA : aucun octet changé.** `boot_patch.sh` essaie trois
-  modifications binaires dans le noyau. `magiskboot hexpatch` répond `Failed to
-  patch` sur les trois motifs : ils ne sont pas dans ce noyau. Le noyau sort
-  donc identique, et l'outil affiche `kernel : unchanged`.
-- **DTB : aucun octet changé.** `magiskboot dtb dtb patch` affiche `Failed to
-  patch` (trois fois) : ce DTB n'a pas d'entrée de fstab à corriger. Le repack
-  réussit quand même, et l'outil ne refuse pas.
-- **`skip_initramfs` : absent.** La chaîne n'est ni dans le noyau ni dans la
-  cmdline. Le noyau lit donc toujours le ramdisk, ce dont `magiskinit` a besoin.
-- **`bootconfig` : absent.** Une image v2 n'a pas de section bootconfig, et le
-  noyau n'en contient aucune chaîne. Le chemin `bootconfig` de Magisk ne
-  s'exerce pas ici.
-- **Conséquence à retenir.** Le root ne tient qu'au ramdisk : rien dans le
-  noyau n'est modifié, donc rien dans le noyau ne peut expliquer un échec de
-  démarrage. En contrepartie, RKP et defex restent actifs. Personne n'a encore
-  vu Magisk démarrer sur ce téléphone avec ces protections en place : c'est
-  l'inconnue principale, et seul un S20 peut la lever.
+- **RKP, defex and PROCA: no byte changed.** `boot_patch.sh` tries three binary
+  changes in the kernel. `magiskboot hexpatch` answers `Failed to patch` on the
+  three patterns: they are not in that kernel. The kernel therefore comes out
+  identical, and the tool shows `kernel : unchanged`.
+- **DTB: no byte changed.** `magiskboot dtb dtb patch` shows `Failed to patch`
+  (three times): that DTB has no fstab entry to fix. The repack succeeds anyway,
+  and the tool does not refuse.
+- **`skip_initramfs`: absent.** The string is neither in the kernel nor in the
+  cmdline. The kernel therefore always reads the ramdisk, which `magiskinit`
+  needs.
+- **`bootconfig`: absent.** A v2 image has no bootconfig section, and the kernel
+  holds no string of it. The `bootconfig` path of Magisk does not apply here.
+- **Consequence to remember.** Root holds through the ramdisk only: nothing in
+  the kernel is modified, so nothing in the kernel can explain a boot failure. In
+  exchange, RKP and defex stay active. Nobody has seen Magisk boot on that phone
+  with those protections in place yet: it is the main unknown, and only an S20
+  can settle it.
 
-### Retour arrière côté build
+### Rollback on the build side
 
 ```sh
 bash hw/magisk/magisk-image.sh --revert --image out/boot-magisk-v31.1.img --out out
 ```
 
-L'outil vérifie que l'image rootée et la copie stock viennent bien l'une de
-l'autre, puis écrit `boot-stock.img`. Le fichier est identique octet pour octet
-à l'entrée : `cmp` le prouve.
+The tool checks that the rooted image and the stock copy come from each other,
+then writes `boot-stock.img`. The file is identical byte for byte to the input:
+`cmp` proves it.
 
 ---
 
-## 7. KernelSU : non, et voici pourquoi
+## 7. KernelSU: no, and here is why
 
-`bash hw/magisk/kernelsu-image.sh --check --boot work/art/boot.img` répond
-`NOT-POSSIBLE` sur cette ROM :
+`bash hw/magisk/kernelsu-image.sh --check --boot work/art/boot.img` answers
+`NOT-POSSIBLE` on this ROM:
 
-- le noyau est en **4.19**, non GKI. Le mode LKM de KernelSU demande un noyau
-  GKI **5.10 ou plus** ;
-- sur un noyau non GKI, le pilote KernelSU doit être **compilé dans le noyau**,
-  avec les sources et la chaîne de compilation Samsung. Patcher une image de
-  boot finie ne peut pas ajouter ce pilote ;
-- Knox et RKP bloquent le chargement d'un module noyau non signé sur ce
-  téléphone, ce qui est justement le principe du mode LKM.
+- the kernel is **4.19**, not GKI. The LKM mode of KernelSU asks for a GKI kernel
+  **5.10 or more**;
+- on a non GKI kernel, the KernelSU driver must be **compiled into the kernel**,
+  with the sources and the Samsung toolchain. Patching a finished boot image
+  cannot add that driver;
+- Knox and RKP block the load of an unsigned kernel module on that phone, which is
+  exactly the principle of the LKM mode.
 
-Conséquence : Magisk est le seul root possible ici. Si KernelSU est
-indispensable, il faut rester sur l'ancien système (Evolution X). Ne flashe
-jamais les deux.
+Consequence: Magisk is the only possible root here. If KernelSU is mandatory, the
+old system (Evolution X) must be kept. Never flash both.
 
-L'APK KernelSU reste utile pour lire l'état du noyau. Il ne donne pas le root
-sur ce noyau.
+The KernelSU APK stays useful to read the state of the kernel. It does not give
+root on that kernel.
 
 ---
 
-## 8. Ce qui reste impossible à prouver sans téléphone
+## 8. What stays impossible to prove without a phone
 
-1. **Le démarrage lui-même**, avec ou sans root.
-2. **Que l'image rootée démarre.** Le patch a été vérifié sur la vraie
-   `boot.img` du S20 : en-tête, noyau, ramdisk et DTB réels, `--check`,
-   `--apply` et `--revert` sans erreur. Cela prouve le conteneur et le patch,
-   pas le boot.
-3. **Que `su` donne le root sur ce système vivo.** Le démon Magisk tourne depuis
-   le ramdisk ; la couche vivo n'a jamais été testée avec.
-4. **Le comportement de Magisk avec RKP et defex actifs.** C'est mesuré : les
-   trois modifications binaires du noyau ne s'appliquent pas sur ce noyau, qui
-   reste identique octet pour octet. Reste à voir si `magiskinit` prend la main
-   sur ce téléphone avec ces protections en place.
-5. **Le comportement de TWRP** sur un fichier de 64 MiB sur la carte, et le nom
-   exact des menus de cette version de TWRP.
-6. **Le premier démarrage après root** : durée, redémarrage automatique,
-   éventuel message de l'application Magisk.
-7. **Les modules Magisk et Zygisk** : rien n'en dépend, et rien n'est
-   nécessaire au root.
+1. **The boot itself**, with or without root.
+2. **That the rooted image boots.** The patch was checked on the real `boot.img`
+   of the S20: real header, kernel, ramdisk and DTB, `--check`, `--apply` and
+   `--revert` without an error. That proves the container and the patch, not the
+   boot.
+3. **That `su` gives root on this vivo system.** The Magisk daemon runs from the
+   ramdisk; the vivo layer was never tested with it.
+4. **The behaviour of Magisk with RKP and defex active.** It is measured: the
+   three binary changes of the kernel do not apply on that kernel, which stays
+   identical byte for byte. Remains to see whether `magiskinit` takes over on
+   that phone with those protections in place.
+5. **The behaviour of TWRP** on a 64 MiB file on the card, and the exact name of
+   the menus of that TWRP version.
+6. **The first boot after root**: duration, automatic reboot, possible message of
+   the Magisk application.
+7. **The Magisk modules and Zygisk**: nothing depends on them, and nothing is
+   needed for the root.
 
-Tant que l'image n'est pas flashée sur le téléphone, considère le root comme
-« préparé », pas comme « qui marche ».
+As long as the image is not flashed on the phone, consider the root "prepared",
+not "working".
