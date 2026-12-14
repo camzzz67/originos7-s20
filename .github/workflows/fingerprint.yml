@@ -1,0 +1,173 @@
+name: Fingerprint kit (contract, overlay, bridge compile)
+
+# Checks the fingerprint kit without a phone:
+#   1. reads the vivo contract from a system image given as input
+#   2. builds the RRO and checks that it would install on that framework
+#   3. compiles and dexes the Java bridge with the SDK JDK and android.jar
+#
+# The framework-res.apk and services.jar of the image are the only inputs.
+# Nothing here flashes, mounts or patches a phone.
+
+on:
+  workflow_dispatch:
+    inputs:
+      system_image:
+        description: "URL or repo path of the vivo system image (system.img, sparse .img, or a zip). Empty = compile the bridge only."
+        required: false
+        default: ""
+      require_hidl:
+        description: "Fail with a clear message when the vivo framework has no HIDL fingerprint client (plan C)."
+        required: true
+        type: choice
+        default: "true"
+        options:
+          - "true"
+          - "false"
+  push:
+    paths:
+      - "hw/fingerprint/**"
+      - "docs/FINGERPRINT.md"
+      - ".github/workflows/fingerprint.yml"
+  pull_request:
+    paths:
+      - "hw/fingerprint/**"
+      - "docs/FINGERPRINT.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fingerprint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare the kit
+        run: |
+          mkdir -p out/fp
+          chmod +x hw/fingerprint/verify/*.sh hw/fingerprint/framework/build-overlay.sh hw/fingerprint/bridge/*.sh
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (android.jar, aapt2, zipalign, apksigner, d8)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip e2fsprogs erofs-utils android-sdk-libsparse-utils
+          curl -fsSL -o /tmp/cmdline-tools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_SDK_ROOT/cmdline-tools"
+          mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" \
+            "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_JAR=$ANDROID_SDK_ROOT/platforms/android-34/android.jar" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$ANDROID_SDK_ROOT/build-tools/34.0.0" >> "$GITHUB_ENV"
+          echo "$ANDROID_SDK_ROOT/build-tools/34.0.0" >> "$GITHUB_PATH"
+          test -f "$ANDROID_SDK_ROOT/platforms/android-34/android.jar"
+
+      - name: Get the system image
+        id: image
+        env:
+          INPUT: ${{ inputs.system_image }}
+        run: |
+          if [ -z "${INPUT:-}" ]; then
+            echo "present=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::No system image given. The overlay is built against android.jar only; the contract check is skipped."
+            exit 0
+          fi
+          case "$INPUT" in
+            http*|ftp*) curl -fL --retry 3 -o out/fp/input.bin "$INPUT" ;;
+            *) cp "$INPUT" out/fp/input.bin ;;
+          esac
+          test -s out/fp/input.bin || { echo "::error title=No image::Could not get the system image from '$INPUT'."; exit 1; }
+          echo "present=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Read the vivo contract
+        id: contract
+        if: steps.image.outputs.present == 'yes'
+        run: |
+          hw/fingerprint/verify/extract-framework-res.sh --input out/fp/input.bin --out out/fp
+          python3 hw/fingerprint/verify/read-contract.py --tree out/fp --report out/fp/contract.md
+          cat out/fp/contract.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the overlay against that framework
+        if: steps.contract.outputs.plan == 'A' || steps.contract.outputs.plan == 'A-patch'
+        run: |
+          set +e
+          hw/fingerprint/verify/check-overlay.sh \
+            --android-jar "$ANDROID_JAR" --sdk "$ANDROID_SDK_ROOT" \
+            --framework-res out/fp/framework-res.apk --out out/fp/overlay 2>&1 | tee out/fp/overlay-check.txt
+          rc=${PIPESTATUS[0]}
+          case "$rc" in
+            0) ;;
+            *)
+              echo "::error title=Overlay rejected::The overlay would not install on this framework. See out/fp/overlay-check.txt and docs/FINGERPRINT.md section 5."
+              exit "$rc" ;;
+          esac
+
+      - name: Build the overlay without an image
+        if: steps.image.outputs.present != 'yes'
+        run: |
+          set +e
+          hw/fingerprint/verify/check-overlay.sh \
+            --android-jar "$ANDROID_JAR" --sdk "$ANDROID_SDK_ROOT" --out out/fp/overlay \
+            2>&1 | tee out/fp/overlay-check.txt
+          rc=${PIPESTATUS[0]}
+          cat out/fp/overlay-check.txt >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$rc"
+
+      - name: Compile and dex the Java bridge
+        run: |
+          args=()
+          if [ -f out/fp/framework-res.apk ]; then
+            args+=(--tree out/fp)
+            echo "compiling against the image jars in out/fp"
+          else
+            echo "no image: compiling against bridge/stubs"
+          fi
+          hw/fingerprint/verify/check-bridge.sh \
+            --android-jar "$ANDROID_JAR" --sdk "$ANDROID_SDK_ROOT" \
+            "${args[@]}" --out out/fp/bridge 2>&1 | tee out/fp/bridge-check.txt
+          cat out/fp/bridge.txt >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Verdict
+        if: steps.contract.outputs.plan != ''
+        env:
+          PLAN: ${{ steps.contract.outputs.plan }}
+          REQUIRE: ${{ inputs.require_hidl || 'true' }}
+        run: |
+          echo "plan: $PLAN" >> "$GITHUB_STEP_SUMMARY"
+          case "$PLAN" in
+            A)     echo "::notice::The overlay alone is the fix: the framework has the HIDL client and no fingerprint entry." ;;
+            A-patch) echo "::warning::The overlay is rejected as not overlayable: patch framework-res.apk (README option B)." ;;
+            B)     echo "::notice::The framework already declares the sensor. Go to VINTF and SELinux, do not build the overlay." ;;
+            C)
+              echo "::error title=Unexpected vivo contract::services.jar has no HIDL fingerprint client (IBiometricsFingerprint). The overlay alone cannot work; the bridge is the only path. See docs/FINGERPRINT.md section 7, and set require_hidl=false to keep this run green."
+              [ "$REQUIRE" = "false" ] || exit 3
+              ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fingerprint-check
+          path: |
+            out/fp/contract.md
+            out/fp/extract.txt
+            out/fp/overlay-check.txt
+            out/fp/overlay/*.apk
+            out/fp/bridge-check.txt
+            out/fp/bridge/bridge.txt
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,113 @@
+name: Build S20 kernel (Exynos 990)
+
+# Builds ArtisanKRNL for the Galaxy S20 x1s and packs a TWRP zip that writes
+# boot.img only. Read docs/KERNEL.md before you flash anything.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_ref:
+        description: "Kernel branch or tag"
+        required: true
+        default: "bpf111"
+      kernel_repo:
+        description: "Kernel source"
+        required: true
+        default: "https://github.com/Android-Artisan/android_kernel_samsung_exynos990"
+      model:
+        description: "Device code"
+        required: true
+        type: choice
+        default: "x1s"
+        options:
+          - "x1s"
+          - "x1slte"
+      oc:
+        description: "Big cluster cap (MHz)"
+        required: true
+        type: choice
+        default: "none"
+        options:
+          - "none"
+          - "2834"
+          - "3016"
+      uv:
+        description: "Big cluster undervolt (percent)"
+        required: true
+        type: choice
+        default: "0"
+        options:
+          - "0"
+          - "1"
+          - "2"
+          - "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost || true
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq bc bison flex libssl-dev libelf-dev \
+            build-essential zip unzip cpio python3 xz-utils curl git
+          df -h /
+
+      - name: Build kernel and pack boot.img
+        env:
+          MODEL: ${{ inputs.model }}
+          OC: ${{ inputs.oc }}
+          UV: ${{ inputs.uv }}
+          KERNEL_REF: ${{ inputs.kernel_ref }}
+          KERNEL_REPO: ${{ inputs.kernel_repo }}
+          JOBS: "4"
+        run: bash kernel/build-kernel.sh
+
+      - name: Show check results
+        if: always()
+        run: |
+          echo "## Kernel build" >> "$GITHUB_STEP_SUMMARY"
+          for f in kernel/out/*/verify.txt kernel/out/*/report.txt; do
+            [ -f "$f" ] || continue
+            echo "### $f" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat "$f" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload flashable zip
+        uses: actions/upload-artifact@v4
+        if: hashFiles('kernel/out/*.zip') != ''
+        with:
+          name: kernel-${{ inputs.model }}-${{ inputs.oc }}-uv${{ inputs.uv }}
+          path: |
+            kernel/out/*.zip
+            kernel/out/*.sha256
+            kernel/out/dtbo-*.img
+            # The ROM workflow packs this boot.img (ci/kernel-boot.sh), so it
+            # must be in the artifact and it must live long enough: 30 days.
+            kernel/out/*/boot.img
+          retention-days: 30
+
+      - name: Upload build report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kernel-report-${{ inputs.model }}-${{ inputs.oc }}-uv${{ inputs.uv }}
+          path: |
+            kernel/out/*/verify.txt
+            kernel/out/*/report.txt
+            kernel/out/*/ikconfig.txt
+            kernel/out/*/*.log
+          retention-days: 14
