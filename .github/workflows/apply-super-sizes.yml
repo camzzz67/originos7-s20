@@ -1,0 +1,135 @@
+name: Apply the super sizes
+on:
+  push:
+    paths:
+      - .github/workflows/apply-super-sizes.yml
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: The numbers
+        run: |
+          set -euo pipefail
+          F=$(grep -rl -E '9 ?432 ?989 ?696|9432989696|9432989697' ci tools docs assets hw *.md || true)
+          for f in $F; do
+            sed -i -e 's/9432989697/9437184001/g' -e 's/9432989696/9437184000/g' \
+              -e 's/9 432 989 696/9 437 184 000/g' -e 's/8 996 Mio/9 000 Mio/g' \
+              -e 's/8996 MiB/9000 MiB/g' "$f"
+          done
+          sed -i -e 's/MARGIN=$(( 48 \* 1024 \* 1024 ))/MARGIN=$(( 52 * 1024 * 1024 ))/' -e 's/48 MiB stays/52 MiB stays/' ci/build12.sh
+          sed -i -e 's/margin      48 MiB/margin      52 MiB/' -e 's/SUPER_MARGIN:-$(( 48 \* 1024 \* 1024 ))/SUPER_MARGIN:-$(( 52 * 1024 * 1024 ))/' ci/make-super.sh
+          sed -i 's/MARGIN=$((48 \* 1024 \* 1024))/MARGIN=$((52 * 1024 * 1024))/' ci/measure.sh
+          sed -i -e 's/8996 MiB/9000 MiB/' -e 's/8996 - M/9000 - M/' ci/build4.sh ci/build6.sh ci/build9.sh
+          sed -i 's/48 MiB/52 MiB/g' tools/audit/HANDOFF.md
+          sed -i 's/min_free=50331648/min_free=54525952/' tools/audit/devices.conf
+          sed -i 's/48 MiB stay free/52 MiB stay free/' docs/INSTALL.md
+          sed -i -e 's/48 Mio/52 Mio/g' -e 's/50 331 648/54 525 952/g' docs/AUDIT.md
+          sed -i 's/(48 Mio)/(52 Mio)/' docs/PREFLIGHT.md
+          sed -i -e 's/48 Mio/52 Mio/g' -e 's/50 331 648/54 525 952/g' -e 's/50331648/54525952/g' -e 's/9 383 706 624/9 387 900 928/g' docs/IMAGES.md
+          sed -i 's/au moins 48 MiB libres/au moins 52 MiB libres/' docs/GAPPS-MAGISK.md
+          sed -i 's/ok, 48 MiB stay/ok, 52 MiB stay/' docs/INSTALL-ES.md
+          sed -i 's/48 Mio libres/52 Mio libres/' RELEASE.md
+          sed -i 's/8 996 Mio/9 000 Mio/g' docs/DEBLOAT.md docs/PROMPTS.md docs/REFERENCE-PORT-S20PLUS.md
+          sed -i -e 's/8 996 Mio/9 000 Mio/' -e 's/environ 336 MiB (8 660/environ 340 MiB (8 660/' docs/ROOT-GMS.md
+          sed -i 's/= 8 996 MiB/= 9 000 MiB/' docs/GAPPS-MAGISK.md
+          sed -i 's/8 996 MiB/9 000 MiB/' docs/SOURCES.md
+          sed -i 's/8 660 Mio sur 8 996\./8 660 Mio sur 9 000./' docs/PROMPTS.md
+          sed -i 's/lpmake`, 8 996 MiB/lpmake`, 9 000 MiB/' CHANGELOG.md
+      - name: The two sections
+        run: |
+          python3 - <<'PY'
+          import io
+
+          def edit(path, pairs, append=''):
+              s = io.open(path, encoding='utf-8').read()
+              for a, b in pairs:
+                  assert a in s, (path, a[:50])
+                  s = s.replace(a, b, 1)
+              io.open(path, 'w', encoding='utf-8').write(s + append)
+
+          sizes = """
+          Deux tailles diff\u00e9rentes, \u00e0 ne pas confondre :
+
+          | Ce que c'est | Octets | Ce que \u00e7a veut dire |
+          |---|---|---|
+          | taille de la partition `super` | 9 437 184 000 (9 000 Mio) | ce que le t\u00e9l\u00e9phone a ; \u00e7a d\u00e9pend de la r\u00e9vision |
+          | taille de l'image `super.img` | 9 382 658 048 (8 948 Mio) | ce que le zip \u00e9crit ; sha256 `35b917fd\u2026` |
+          | reste libre sur la partition | 54 525 952 (52 Mio) | jamais \u00e9crit par le zip |
+          """
+
+          edit('TESTING.md', [
+              ("| 3 | `Reboot` > `System` | rien | oui |\n",
+               "| 3 | `Reboot` > `System` | rien | oui |\n" + sizes),
+              ("```\nread back ok: super, 9382658048 bytes",
+               "```\nsuper size check: partition 9437184000 bytes, image 9382658048 bytes\nread back ok: super, 9382658048 bytes"),
+          ])
+
+          edit('docs/IMAGES.md', [
+              ("| Appareil | 9 437 184 000 octets, la partition `super` du S20 |",
+               "| Taille de la partition `super` | 9 437 184 000 octets (9 000 Mio), la partition du S20 |"),
+              ("| `super.img` produit | 9 382 658 048 octets (appareil moins la marge) |",
+               "| Taille de l'image `super.img` | 9 382 658 048 octets (8 948 Mio) : la partition moins 52 Mio |"),
+          ])
+
+          update = """
+          ## 8. Mettre \u00e0 jour le zip sans le reconstruire
+
+          Une correction d'installateur ne demande pas de refaire `super.img` ni les
+          9,4 Gio du zip. Elle remplace une entr\u00e9e de l'archive ; le reste du zip ne
+          change pas.
+
+          ```sh
+          # 1. l'\u00e9tat avant : empreinte du zip, entr\u00e9e vis\u00e9e
+          sha256sum OriginOS7-S20.zip
+          unzip -l OriginOS7-S20.zip | grep -E 'install-logical|super.img'
+
+          # 2. remplacer l'entr\u00e9e install-logical.sh, \u00e0 la racine du zip
+          zip -j OriginOS7-S20.zip assets/install-logical.sh
+
+          # 3. les preuves
+          unzip -p OriginOS7-S20.zip install-logical.sh | sha256sum
+          sha256sum assets/install-logical.sh
+          unzip -l OriginOS7-S20.zip | tail -20
+          sha256sum OriginOS7-S20.zip
+          ```
+
+          `zip -j` \u00e9crit le fichier sous son nom seul, \u00e0 la racine : l'entr\u00e9e reste
+          `install-logical.sh`, celle que `META-INF/com/google/android/update-binary`
+          extrait du zip. Les deux empreintes de l'\u00e9tape 3 doivent \u00eatre \u00e9gales : c'est la
+          preuve que l'entr\u00e9e relue est bien le fichier du d\u00e9p\u00f4t. L'archive r\u00e9\u00e9crit son
+          r\u00e9pertoire central et son CRC, donc l'empreinte du zip change ; celle de
+          `super.img` ne change pas, et `boot.img` n'est pas touch\u00e9. `zip` \u00e9crit un
+          fichier temporaire \u00e0 c\u00f4t\u00e9 de l'archive : garde 10 Gio libres pour un zip de
+          9,4 Gio.
+
+          Apr\u00e8s la mise \u00e0 jour, les trois contr\u00f4les :
+
+          ```sh
+          sh tools/release/verify-zip.sh OriginOS7-S20.zip
+          python3 tools/preflight/preflight.py OriginOS7-S20.zip
+          sh tools/docs/check-sizes.sh OriginOS7-S20.zip
+          ```
+
+          Le troisi\u00e8me relit `FLASH-INFO.txt` et `check-super.sh` dans le zip : il \u00e9choue
+          quand les deux tailles ne sont pas celles-ci : 9 437 184 000 octets pour la
+          partition `super`, 9 382 658 048 octets pour l'image `super.img`. `FLASH-INFO.txt`
+          est \u00e9crit par `ci/build12.sh` : si le chiffre de la partition change, cette entr\u00e9e
+          doit \u00eatre remplac\u00e9e aussi (`zip -j OriginOS7-S20.zip FLASH-INFO.txt`, avec la
+          sortie du build), sinon reconstruis le zip.
+          """
+          edit('RELEASE.md', [], update)
+          PY
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git rm -q .github/workflows/apply-super-sizes.yml
+          git add -A
+          git commit -q -m 'fix(sizes): one partition size, one image size, everywhere'
+          git pull --rebase origin main || true
+          git push
