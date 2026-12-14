@@ -20,7 +20,7 @@ Notes:
 | [`INSTALL.md`](INSTALL.md) | flash method, rollback, partitions written | **English**, **reference** for the English reader. It gives the real order: `super` whole, then `boot`, then `dtbo`. Its `Size` and `SHA256` lines are those of the last build, read by `tools/release/verify-zip.sh` before publishing. |
 | [`INSTALL-FR.md`](INSTALL-FR.md) | guide for the phone alone, without a PC | **French**, **reference**. Its chapter 0 dates from 13 December 2026: check it again at publication time. |
 | [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
-| [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **French**, **reference**. Chapter 11 gives the `E3004`, `E5001`, `E5002`, `E1100`, `E1001` codes and the internal codes 30 to 41 (`E1030`–`E1041`). |
+| [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the `E3004`, `E5001`, `E5002`, `E1100`, `E1001` codes and the internal codes 30 to 41 (`E1030`–`E1041`). |
 | [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **French**, **reference**. |
 | [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **French**, **reference**. |
 | [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **French**, **reference**. |
@@ -35,7 +35,7 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. |
+| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. |
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **French**, **reference**. |
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
 | [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. |
@@ -77,7 +77,7 @@ Notes:
 | [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **French**, **reference**. |
 | [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **French**, **reference**. |
 | [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **French**, **reference**. |
-| [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **French**, **partial duplicate** of `SEPOLICY.md`: same subject, finer measurements. |
+| [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **English**, **partial duplicate** of `SEPOLICY.md`: same subject, finer measurements. |
 | [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **outdated** for telephony: `TELEPHONIE.md` section 6 corrects its conclusion. The rest is useful. |
 | [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **French**, **reference**. |
 | [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **French**, **reference**. |
@@ -89,7 +89,7 @@ Notes:
 | [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **French**, **reference**. |
 | [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **English**, **reference**. |
 | [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
-| [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. |
+| [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. Held by another task. |
 | [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **French**, **reference**. |
 | [`BRANDING.md`](BRANDING.md) | branding properties that can be changed | **French**, **reference**. |
 
@@ -116,12 +116,13 @@ hash. It is checked by `tools/docs/check-third-party.sh`.
 
 ## 7. Pages still in French
 
-The translation runs in lots. Lot 1 is done: `SOURCES.md`,
-`ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md` and
-`DEBLOAT.md` are in English. These pages are still in French and are the queue
-for the next lots, in the order asked: `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`,
-`SEPOLICY.md`, `SEPOLICY-PROBE.md`, `SEPOLICY-VENDOR.md`, `BOOT-DIAG.md`,
-`HANDOFF.md`, then the pages below.
+Lots 1 and 2 are done. In English now: `SOURCES.md`, `ETAT-DES-FONCTIONS.md`,
+`ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`, `DEBLOAT.md`,
+`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` and `SEPOLICY-VENDOR.md`.
+
+The queue for the next lots, in the order asked: `SEPOLICY.md`,
+`SEPOLICY-PROBE.md`, `HANDOFF.md`, then `RECOVERY.md` and `RELEASE.md` (the
+parts still in French), then the pages below.
 
 The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
@@ -134,15 +135,15 @@ docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md, docs/FRAMEWORK-PATCH.md,
 docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/HANDOFF.md,
 docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md,
 docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
-docs/PRODUCT.md, docs/PROMPTS.md, docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md,
-docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
-docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md,
-docs/ROOT-MAGISK.md, docs/ROOT.md, docs/SEPOLICY-PROBE.md,
-docs/SEPOLICY-VENDOR.md, docs/SEPOLICY.md, docs/STOCK-VENDOR-X1S.md,
+docs/PRODUCT.md, docs/PROMPTS.md, docs/REFERENCE-IMAGE.md,
+docs/REFERENCE-PORT-S20PLUS.md, docs/REFERENCE-VENDOR-VINTF.md,
+docs/RESTORE-PARTITIONS.md, docs/ROOT-MAGISK.md, docs/ROOT.md,
+docs/SEPOLICY-PROBE.md, docs/SEPOLICY.md, docs/STOCK-VENDOR-X1S.md,
 docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
 docs/VENDOR-BOOT-SERVICES.md, docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md,
 docs/VERIFY.md, docs/VIVO-BOOT-MIN.md, docs/VIVO-IMAGE.md,
 docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
-`RELEASE-V2.md`) are left untouched until that work lands.
+`RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`) are left untouched until that
+work lands.

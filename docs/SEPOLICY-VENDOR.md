@@ -51,17 +51,17 @@ The three values, as they are, on the measured images (`system`/`system_ext`/
 `20261211`; `odm` = Android 11 base):
 
 ```
-plat        système     0756670a58b2a62b3484b82538f32dc3a96d94e51018d69b029daafa5dddc29f
+plat        system      0756670a58b2a62b3484b82538f32dc3a96d94e51018d69b029daafa5dddc29f
 plat        vendor      ff3041d3a7edff36c930712e8b316d1746f0d9bb178cba6215705d64257e51ad
 plat        odm         ce604792a5d11583da397cdeed1a82a7ca4871b12b626997ca4d7032b0e74078
 
-system_ext  système     962eb95a6750c6b22bc06b24b93bdbf082bccd63ba905b46930bba1b97d7980a
+system_ext  system      962eb95a6750c6b22bc06b24b93bdbf082bccd63ba905b46930bba1b97d7980a
 system_ext  vendor      265b8dffa67596afc5835589bd0e982c41c7c3cd4dc001381722850bae0363bb
 system_ext  odm         91879628b93e72ae66d7341f1fae021985e5c6759f98cb8193d7a85fd1fe779d
 
-product     système     (aucun fichier)
+product     system      (no file)
 product     vendor      75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070
-product     odm         e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  (= sha256 de rien)
+product     odm         e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  (= sha256 of nothing)
 ```
 
 The difference is total: over the 256 bits of each hash, none shares a prefix
