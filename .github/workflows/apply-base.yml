@@ -1,6 +1,6 @@
 name: Apply the base zip patch
 
-# Applies the patch carried by .p00..p06 on the branch base-pub. The patch is
+# Applies the patch carried by .p00..p07 on the branch base-pub. The patch is
 # reviewed as a pull request before it reaches main.
 on:
   workflow_dispatch:
@@ -22,7 +22,8 @@ jobs:
           cat .p0* | sed 's/^# //' | tr -d '\n' | base64 -d | gunzip > /tmp/base.patch
           wc -c /tmp/base.patch
           git apply --stat /tmp/base.patch
-          git apply /tmp/base.patch
+          git apply /tmp/base.patch || git apply --3way /tmp/base.patch
+          if grep -rn '^<<<<<<<' docs THIRD-PARTY.md ci hw; then echo "::error::conflict markers"; exit 1; fi
           bash tools/docs/selftest.sh
           bash tools/docs/check-sizes.sh
           bash tools/docs/check-third-party.sh
@@ -32,7 +33,7 @@ jobs:
           bash -n hw/base/from-artisan.sh ci/build15.sh
           git config user.name ci
           git config user.email ci@users.noreply.github.com
-          git rm -q .p00 .p01 .p02 .p03 .p04 .p05 .p06 .github/workflows/apply-base.yml
+          git rm -q .p00 .p01 .p02 .p03 .p04 .p05 .p06 .p07 .github/workflows/apply-base.yml
           git add -A
           git commit -m "ci: publish the base zip and rebuild it from the ArtisanROM source"
           git push origin HEAD:base-pub
