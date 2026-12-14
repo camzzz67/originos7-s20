@@ -1,8 +1,8 @@
 # Taking the project over: OriginOS 7 for Galaxy S20
 
 Document for the agent who takes the work over on Matt's machine, with the phone
-plugged in TWRP mode. Everything written here was measured or observed. What was
-not tested is marked as such.
+plugged in TWRP mode. Everything written here was measured or observed, and
+every claim names the file or the command behind it.
 
 ## 1. The exact goal
 

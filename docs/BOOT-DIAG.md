@@ -1142,7 +1142,7 @@ images made by `mkfs.erofs`, inside a real zip with the entry name `super.img`.
 python 3.12.3. The extension of 16.7 takes the same selftest to thirty checks,
 all passing.
 
-Not tested, and this is the honest limit:
+What the selftest does not cover:
 
 - a real vivo or Samsung `super.img`: the fixture table is synthetic, so a
   difference between it and a liblp written by `lpmake` 10.x would only show on
@@ -1152,7 +1152,8 @@ Not tested, and this is the honest limit:
   the selftest cannot arrange;
 - a `system_ext` with no `/etc/selinux/mapping` directory at all: the empty
   fixture keeps the directory and no file, and the script answers `30.0.cil is
-  ABSENT`, which is the useful answer, but the other branch is untested.
+  ABSENT`, which is the useful answer, but the other branch is outside the
+  selftest.
 
 The first real run on the release `v3` zip is therefore the real test. If the
 table prints `no liblp geometry magic at offset 4096 (found …)`, the file is not

@@ -134,7 +134,7 @@ sh tools/device/read-images.sh /path/to/super.img
 Exit codes: 0 the questions were answered, 1 the input could not be read, 2 a
 required tool is missing.
 
-## Tested, and not tested
+## What the selftest covers, and what it does not
 
 `tools/device/selftest-read-images.sh` builds its own ROMs, with real EROFS
 images made by `mkfs.erofs` inside a real liblp `super.img` inside a real zip,
@@ -148,11 +148,10 @@ and runs the reader on them. **30 checks, all pass**, over five cases:
 | junk | a text file | exit 1, `not a liblp image` |
 | no tools | the full zip, no `PATH` | exit 2, the tool is named |
 
-Not tested, and this is the honest limit: a real vivo or Samsung `super.img`
-(the fixture table is synthetic), the copies on a normal disk, the loop-mount
-path (it needs `erofs-utils` absent and root present), and a `system_ext` with
-no mapping directory at all. The first real run on the release `v3` zip is the
-test.
+The selftest does not cover: a real vivo or Samsung `super.img` (the fixture
+table is synthetic), the copies on a normal disk, the loop-mount path (it needs
+`erofs-utils` absent and root present), and a `system_ext` with no mapping
+directory at all. The first real run on the release `v3` zip is the test.
 
 ## After the flash
 
