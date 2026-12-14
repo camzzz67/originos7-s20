@@ -1,131 +1,126 @@
-# Plan B : le look OriginOS sur une base AOSP qui démarre déjà
+# Plan B: the OriginOS look on an AOSP base that already boots
 
-État au 2026-12-12. **Rien ici n'a été flashé sur un S20.** Ce plan B ne
-remplace pas le port : il donne au propriétaire une ROM qui démarre à coup sûr
-et qui ressemble à OriginOS. Chaque affirmation porte une marque :
+State at 2026-12-12. **Nothing here was flashed on an S20.** This plan B does
+not replace the port: it gives the owner a ROM that boots for sure and looks
+like OriginOS. Each claim carries a mark:
 
-- **certain** : lu dans une source, un fichier publié ou un schéma AOSP.
-- **probable** : découle d'un fait certain, pas vu sur cet appareil.
-- **à tester** : demande le téléphone.
+- **certain**: read in a source, a published file or an AOSP schema.
+- **probable**: follows from a certain fact, not seen on this device.
+- **to test**: needs the phone.
 
-Fichiers de travail : [`hw/look/`](../hw/look/README.md). Base visée : celle qui
-démarre déjà sur ce téléphone, LineageOS 24.0 (Android 17) ou Evolution X.
-Téléphone : SM-G980F / SM-G981B, `x1s`, Exynos 990, écran 1440x3200.
+Working files: [`hw/look/`](../hw/look/README.md). Target base: the one that
+already boots on this phone, LineageOS 24.0 (Android 17) or Evolution X.
+Phone: SM-G980F / SM-G981B, `x1s`, Exynos 990, screen 1440x3200.
 
-Le **système vivo** (OriginOS 7, celui que le propriétaire veut) a son propre
-chemin : §4.0 pour le tableau des clés prouvées, §4.2 pour le flou et son
-repli, §4.3 pour le 120 Hz en FHD, et `hw/look/apply-look.sh` pour écrire ces
-clés dans un arbre système extrait, avec annulation.
-
----
-
-## 0. Ce que ce plan B est, et ce qu'il n'est pas
-
-**Ce qu'il est** : un module Magisk, flashable, qui installe un lanceur libre,
-pose des images, une police et des sons qui sont à nous, et applique un profil
-de réglages. Il ne remplace **aucun** fichier de la base : il n'y a pas de
-dossier `system/` dans le zip, donc pas de label SELinux perdu, pas de
-`dm-verity` cassé, pas de démarrage en danger.
-
-**Ce qu'il n'est pas** : une copie d'OriginOS. Les icônes, la police
-`vivo Sans`, les sons, les fonds d'écran et le lanceur de vivo sont
-propriétaires et ne peuvent pas être redistribués. Le résultat est « inspiré
-de », pas « identique à ». La section 5 le dit ligne par ligne.
-
-**Le partage des couches, en une image** : ce que la base dessine (barre
-d'état, panneau de notifications, écran de verrouillage, récents) reste celui
-de la base. Ce que le lanceur dessine (accueil, tiroir d'apps, icône, police
-des libellés) devient celui du pack. Ce que le système lit (réglages) est
-modifié par clé, avec sauvegarde.
+The **vivo system** (OriginOS 7, the one the owner wants) has its own path: §4.0
+for the table of proven keys, §4.2 for the blur and its fallback, §4.3 for
+120 Hz in FHD, and `hw/look/apply-look.sh` to write those keys into an extracted
+system tree, with revert.
 
 ---
 
-## 1. Ce qui donne le look OriginOS, élément par élément
+## 0. What this plan B is, and what it is not
 
-Rappel de ce que fait OriginOS, d'après vivo et la presse (section 8) :
-grille d'accueil **4×7**, « 华容网格 » où une icône peut occuper 1×1, 2×1, 1×2
-ou 2×2, « atomic components » (des widgets de plusieurs tailles qui se mêlent
-aux icônes), icônes colorées à coins arrondis, police `vivo Sans`, flou
-progressif des panneaux, animations à ressort, deux modes de centre de
-contrôle, notifications empilées, « Origin Island ».
+**What it is**: a Magisk module, flashable, that installs a free launcher, sets
+wallpapers, a font and sounds that are ours, and applies a profile of settings.
+It replaces **no** file of the base: there is no `system/` folder in the zip, so
+no lost SELinux label, no broken `dm-verity`, no boot at risk.
 
-| Élément | Sur OriginOS | Récupérable légalement ? | Récupérable techniquement ? | Notre choix |
+**What it is not**: a copy of OriginOS. The icons, the `vivo Sans` font, the
+sounds, the wallpapers and the vivo launcher are proprietary and cannot be
+redistributed. The result is "inspired by", not "identical to". Section 5 says
+so line by line.
+
+**The split of layers, in one picture**: what the base draws (status bar,
+notification panel, lock screen, recents) stays that of the base. What the
+launcher draws (home, app drawer, icon, label font) becomes that of the pack.
+What the system reads (settings) is changed by key, with a backup.
+
+---
+
+## 1. What gives the OriginOS look, element by element
+
+A reminder of what OriginOS does, according to vivo and the press (section 8):
+**4×7** home grid, "华容网格" where an icon can take 1×1, 2×1, 1×2 or 2×2,
+"atomic components" (widgets of several sizes that mix with the icons), coloured
+icons with rounded corners, `vivo Sans` font, progressive blur of the panels,
+spring animations, two modes of control centre, stacked notifications,
+"Origin Island".
+
+| Element | On OriginOS | Recoverable legally? | Recoverable technically? | Our choice |
 |---|---|---|---|---|
-| **Lanceur** | lanceur vivo, grille 4×7, composants atomiques | non : APK propriétaire | oui, un lanceur libre peut poser la grille, le dock et les dossiers ; les composants atomiques non | Lawnchair 15 (Apache-2.0) |
-| **Icônes** | jeu d'icônes vivo, coins arrondis, couleurs vives | non : ressources vivo | oui pour la **forme** (masque du lanceur) ; non pour le dessin vivo | forme « squircle » du lanceur, sans pack ; le dessin reste celui de chaque app |
-| **Polices** | `vivo Sans`, 40+ langues, poids variable | non : police vivo | oui pour les libellés du lanceur ; le reste du système demande `fonts.xml` | Inter (OFL-1.1) pour le lanceur seulement |
-| **Sons** | sonneries et notifications vivo | non : audio vivo | oui pour des sons à nous | 4 sons générés par `sounds/gen-tones.py`, MIT |
-| **Animations** | animations à ressort, « frame morph » | le moteur est dans le framework vivo | partiellement : trois échelles seulement, pas la courbe | échelles à 0,85 ; la physique reste celle d'AOSP |
-| **Flou** | flou progressif des panneaux | le code est celui de vivo | oui si l'image compile le flou (SurfaceFlinger) | sur vivo : la bascule «高级材质», puis `disable_window_blurs=0` et la propriété ; jamais un flou inventé (§4.2) |
-| **Barre d'état** | heure et icônes au choix, look vivo | non : SystemUI vivo | non sans patcher le SystemUI de la base | celle de la base ; les réglages propres à la ROM restent à faire à la main |
-| **Écran de verrouillage** | horloge déplaçable, « Flip Cards » | non | non sans remplacer le SystemUI | celui de la base, fond d'écran du pack |
-| **Écran d'accueil** | fonds d'écran vivo, widgets | non : images vivo | oui pour nos propres fonds | 2 fonds générés pour ce pack |
-| **Thème sombre** | jeu de couleurs vivo | les couleurs sont des valeurs, pas des fichiers | oui : bascule système | option `--night yes` du profil |
-| **Réglages** | app Paramètres vivo | non : APK vivo | non : une app Paramètres tierce ne peut pas remplacer celle du système | aucune app ; seuls des réglages sont écrits |
+| **Launcher** | vivo launcher, 4×7 grid, atomic components | no: proprietary APK | yes, a free launcher can set the grid, the dock and the folders; the atomic components no | Lawnchair 15 (Apache-2.0) |
+| **Icons** | vivo icon set, rounded corners, bright colours | no: vivo resources | yes for the **shape** (launcher mask); no for the vivo drawing | "squircle" shape of the launcher, no pack; the drawing stays that of each app |
+| **Fonts** | `vivo Sans`, 40+ languages, variable weight | no: vivo font | yes for the launcher labels; the rest of the system needs `fonts.xml` | Inter (OFL-1.1) for the launcher only |
+| **Sounds** | vivo ringtones and notifications | no: vivo audio | yes for sounds of our own | 4 sounds generated by `sounds/gen-tones.py`, MIT |
+| **Animations** | spring animations, "frame morph" | the engine is in the vivo framework | partly: three scales only, not the curve | scales at 0.85; the physics stays that of AOSP |
+| **Blur** | progressive blur of the panels | the code is the vivo one | yes if the image compiles the blur (SurfaceFlinger) | on vivo: the "高级材质" switch, then `disable_window_blurs=0` and the property; never an invented blur (§4.2) |
+| **Status bar** | clock and icons of choice, vivo look | no: vivo SystemUI | no without patching the SystemUI of the base | that of the base; the ROM-specific settings stay to be done by hand |
+| **Lock screen** | movable clock, "Flip Cards" | no | no without replacing the SystemUI | that of the base, wallpaper of the pack |
+| **Home screen** | vivo wallpapers, widgets | no: vivo images | yes for our own wallpapers | 2 wallpapers generated for this pack |
+| **Dark theme** | vivo colour set | the colours are values, not files | yes: system switch | `--night yes` option of the profile |
+| **Settings** | vivo Settings app | no: vivo APK | no: a third-party Settings app cannot replace the system one | no app; only settings are written |
 
-### 1.1 Ce qui rend le plus « OriginOS » pour le moins de risque
+### 1.1 What gives the most "OriginOS" for the least risk
 
-Dans cet ordre, mesuré en effort et en ressemblance :
+In that order, measured in effort and resemblance:
 
-1. **La grille de l'accueil.** Une grille 4×7, sans tiroir visible, des
-   libellés courts et une police plus géométrique : c'est ce que l'œil voit en
-   premier. C'est un réglage du lanceur, donc réversible.
-2. **Les icônes à coins arrondis uniformes.** Le masque du lanceur donne la
-   forme ; le dessin reste celui de l'app. C'est la moitié du look, sans
-   toucher à une ressource de vivo.
-3. **Le fond d'écran.** Un dégradé doux avec des couches translucides fait
-   plus pour l'impression « OriginOS » que n'importe quel réglage. Les deux
-   fonds sont calculés à la taille exacte du panneau, 1440x3200, par
-   `wallpapers/gen-wallpapers.py` : rien n'est agrandi, et l'image est à nous.
-4. **Le flou des panneaux**, quand la base le fournit déjà.
-5. **Les animations.** Un peu plus rapides, jamais plus lentes.
+1. **The home grid.** A 4×7 grid, no visible drawer, short labels and a more
+   geometric font: that is what the eye sees first. It is a launcher setting, so
+   reversible.
+2. **Uniform rounded icons.** The launcher mask gives the shape; the drawing
+   stays that of the app. It is half the look, without touching a vivo resource.
+3. **The wallpaper.** A soft gradient with translucent layers does more for the
+   "OriginOS" impression than any setting. The two wallpapers are computed at the
+exact panel size, 1440x3200, by `wallpapers/gen-wallpapers.py`: nothing is
+   scaled up, and the image is ours.
+4. **The blur of the panels**, when the base already provides it.
+5. **The animations.** A little faster, never slower.
 
 ---
 
-## 2. Applications choisies, source et licence
+## 2. Applications chosen, source and licence
 
-### 2.1 Ce qui est dans le zip
+### 2.1 What is in the zip
 
-| Élément | Version | Licence | Source | Pourquoi ce choix |
+| Element | Version | Licence | Source | Why that choice |
 |---|---|---|---|---|
-| **Lawnchair** | `v15.0.0-beta3.0` | Apache-2.0 (le `LICENSE.txt` du dépôt : « Copyright (c) 2005-2008, The Android Open Source Project / Copyright (c) 2024, Lawnchair ») | <https://github.com/LawnchairLauncher/lawnchair/releases/tag/v15.0.0-beta3.0> | dérivé de Launcher3, donc le même moteur d'animations que la base ; grille, taille d'icône, forme d'icône, police personnalisée, dossiers, dock |
-| **Inter** (variable, `opsz,wght`) | fichier `main` de `google/fonts` | SIL OFL 1.1 | <https://github.com/google/fonts/tree/main/ofl/inter> | grotesque géométrique proche de `vivo Sans` ; licence qui autorise la redistribution |
-| **Fonds d'écran** | 2 fichiers PNG, 1440x3200 | MIT (ce dépôt) | `hw/look/wallpapers/gen-wallpapers.py` | aucune image de vivo, donc aucun problème de droit ; dégradé, halos et vignettage calculés |
-| **Sons** | 4 WAV (notification, chime, sonnerie, alarme) | MIT (ce dépôt) | `hw/look/sounds/gen-tones.py` | aucune sample tierce : sinus et enveloppe, reproductible |
+| **Lawnchair** | `v15.0.0-beta3.0` | Apache-2.0 (the `LICENSE.txt` of the repository: "Copyright (c) 2005-2008, The Android Open Source Project / Copyright (c) 2024, Lawnchair") | <https://github.com/LawnchairLauncher/lawnchair/releases/tag/v15.0.0-beta3.0> | derived from Launcher3, so the same animation engine as the base; grid, icon size, icon shape, custom font, folders, dock |
+| **Inter** (variable, `opsz,wght`) | `main` file of `google/fonts` | SIL OFL 1.1 | <https://github.com/google/fonts/tree/main/ofl/inter> | geometric grotesque close to `vivo Sans`; licence that allows redistribution |
+| **Wallpapers** | 2 PNG files, 1440x3200 | MIT (this repository) | `hw/look/wallpapers/gen-wallpapers.py` | no vivo image, so no rights problem; gradient, halos and vignetting computed |
+| **Sounds** | 4 WAV (notification, chime, ringtone, alarm) | MIT (this repository) | `hw/look/sounds/gen-tones.py` | no third-party sample: sine and envelope, reproducible |
 
-Le fichier de Lawnchair est le fichier de release, octet pour octet :
-`hw/look/sources.tsv` porte son SHA-256 et sa taille, et `fetch-sources.sh`
-refuse tout autre fichier. Lawnchair est distribué **non modifié**, avec sa
-licence, et son code source est le dépôt ci-dessus au tag nommé.
+The Lawnchair file is the release file, byte for byte: `hw/look/sources.tsv`
+holds its SHA-256 and its size, and `fetch-sources.sh` refuses any other file.
+Lawnchair is distributed **unmodified**, with its licence, and its source code is
+the repository above at the named tag.
 
-Inter n'est pas installé comme police système. Il est posé sur la carte SD et
-choisi dans les réglages du lanceur. C'est volontaire : remplacer `fonts.xml`
-est la façon la plus rapide de rendre une ROM non démarrable, et le gain se
-limite aux libellés de l'accueil.
+Inter is not installed as a system font. It is put on the SD card and chosen in
+the launcher settings. That is on purpose: replacing `fonts.xml` is the fastest
+way to make a ROM unbootable, and the gain is limited to the home labels.
 
-### 2.2 Évalué, puis refusé
+### 2.2 Assessed, then refused
 
-| Candidat | Licence | Pourquoi il n'est pas dans le zip |
+| Candidate | Licence | Why it is not in the zip |
 |---|---|---|
-| **Lawnicons** 2.19.0 | Apache-2.0 | autorisé, mais c'est un jeu **monochrome** : il éloigne du look, et pèse 39,5 Mo décompressé pour 19 000 fichiers |
-| **Arcticons** / Arcticons Material You | CC BY-SA 4.0 | autorisé avec attribution, mais monochrome aussi |
-| **Nova, Smart Launcher, packs d'icônes payants** | propriétaires | aucune redistribution possible |
-| **OriginOS Launcher, `vivo Sans`, icônes et sons vivo** | propriétaires | rien n'autorise une copie ; ce plan B n'en contient aucun octet |
+| **Lawnicons** 2.19.0 | Apache-2.0 | allowed, but it is a **monochrome** set: it moves away from the look, and weighs 39.5 MB unpacked for 19 000 files |
+| **Arcticons** / Arcticons Material You | CC BY-SA 4.0 | allowed with attribution, but monochrome too |
+| **Nova, Smart Launcher, paid icon packs** | proprietary | no redistribution possible |
+| **OriginOS Launcher, `vivo Sans`, vivo icons and sounds** | proprietary | nothing allows a copy; this plan B contains not one byte of them |
 
-Le tableau des licences voyage dans le zip, dans `licenses/`.
+The table of licences travels in the zip, in `licenses/`.
 
 ---
 
-## 3. Le zip : ce qu'il fait, et comment il se défait
+## 3. The zip: what it does, and how it undoes itself
 
-### 3.1 Forme
+### 3.1 Shape
 
-`out/OriginOS7-look-<version>.zip` est un **module Magisk**. Il se flashe dans
-l'app Magisk, pas dans TWRP, parce qu'il n'écrit aucune partition et ne
-remplace aucun fichier système : la seule façon d'« installer » est d'être
-lancé au démarrage par Magisk, en root.
+`out/OriginOS7-look-<version>.zip` is a **Magisk module**. It is flashed in the
+Magisk app, not in TWRP, because it writes no partition and replaces no system
+file: the only way to "install" it is to be started at boot by Magisk, as root.
 
-Contenu :
+Content:
 
 ```
 module.prop              nom, version, auteur
@@ -145,188 +140,181 @@ licenses/                licences et sources
 README-INSTALL.txt       les étapes, dans le zip
 ```
 
-Il n'y a **ni** `system/`, **ni** `system.prop`, **ni** `post-fs-data.sh`. Le
-`selftest` refuse un zip qui en contient un.
+There is **no** `system/`, **no** `system.prop`, **no** `post-fs-data.sh`. The
+`selftest` refuses a zip that contains one.
 
-### 3.2 Les contrôles, avant toute écriture
+### 3.2 The checks, before any write
 
-| Contrôle | Où | Refus |
+| Check | Where | Refusal |
 |---|---|---|
-| architecture arm64 | `customize.sh` | le module n'est pas installé |
-| modèle `SM-G980F` / `SM-G981B` | `customize.sh` et `look_check_base` | rien n'est écrit |
-| code d'appareil `x1s` | idem | idem |
-| **version d'Android** : API 33 à 40 (Android 13 à 17) | `customize.sh` (`$API` de Magisk) et `look_check_base` | idem |
-| **base AOSP** : `ro.vivo.os.version` vide | idem | idem, avec le message « c'est le système vivo, le plan B n'est pas nécessaire » |
+| arm64 architecture | `customize.sh` | the module is not installed |
+| model `SM-G980F` / `SM-G981B` | `customize.sh` and `look_check_base` | nothing is written |
+| device code `x1s` | same | same |
+| **Android version**: API 33 to 40 (Android 13 to 17) | `customize.sh` (`$API` from Magisk) and `look_check_base` | same |
+| **AOSP base**: `ro.vivo.os.version` empty | same | same, with the message "this is the vivo system, plan B is not needed" |
 
-Après trois refus, `service.sh` écrit `disable` dans le module : il ne réessaie
-pas à chaque démarrage. Supprimer ce fichier après une mise à jour de la ROM.
+After three refusals, `service.sh` writes `disable` into the module: it does not
+try again at each boot. Delete that file after a ROM update.
 
-### 3.3 Ce qui est écrit, et où
+### 3.3 What is written, and where
 
-| Quoi | Où | Écrit par |
+| What | Where | Written by |
 |---|---|---|
-| Lawnchair | paquet utilisateur `app.lawnchair` | `pm install -r -g --user 0` |
-| Lanceur par défaut | `cmd package set-home-activity` | après avoir sauvé l'ancien |
-| Fonds d'écran | `/sdcard/OriginOS7-look/wallpapers/` | `cp` |
-| Police | `/sdcard/OriginOS7-look/fonts/` | `cp` |
-| Sons | `/sdcard/OriginOS7-look/sounds/`, plus `Notifications/`, `Ringtones/`, `Alarms/` | `cp` |
-| Échelles d'animation | trois clés `Settings.Global` | `settings put` |
+| Lawnchair | user package `app.lawnchair` | `pm install -r -g --user 0` |
+| Default launcher | `cmd package set-home-activity` | after saving the old one |
+| Wallpapers | `/sdcard/OriginOS7-look/wallpapers/` | `cp` |
+| Font | `/sdcard/OriginOS7-look/fonts/` | `cp` |
+| Sounds | `/sdcard/OriginOS7-look/sounds/`, plus `Notifications/`, `Ringtones/`, `Alarms/` | `cp` |
+| Animation scales | three `Settings.Global` keys | `settings put` |
 
-Aucun fichier de la base n'est touché. Un fichier qui existait déjà au même
-nom est **gardé** : le script le signale et ne l'écrase pas.
+No file of the base is touched. A file that already existed under the same name
+is **kept**: the script reports it and does not overwrite it.
 
-### 3.4 La sauvegarde et le retour arrière
+### 3.4 Backup and rollback
 
-Avant la première écriture, deux sauvegardes :
+Before the first write, two backups:
 
-1. `state/settings.old` : la valeur d'avant pour chaque clé, écrite une seule
-   fois. Une deuxième application ne l'écrase pas.
-2. `state/home.before` : l'activité d'accueil active avant le changement.
+1. `state/settings.old`: the previous value for each key, written once only. A
+   second application does not overwrite it.
+2. `state/home.before`: the home activity active before the change.
 
-`state/files.placed` liste chaque fichier **créé** par le pack, avec son chemin
-complet. Le retour arrière ne supprime que ces chemins, et seulement sous
-`/sdcard/OriginOS7-look`, `/sdcard/Notifications`, `/sdcard/Ringtones` ou
-`/sdcard/Alarms`.
+`state/files.placed` lists each file **created** by the pack, with its full path.
+The rollback deletes only those paths, and only under `/sdcard/OriginOS7-look`,
+`/sdcard/Notifications`, `/sdcard/Ringtones` or `/sdcard/Alarms`.
 
-Retour arrière : app Magisk → Modules → retirer le module → redémarrer.
-`uninstall.sh` remet les réglages, remet l'accueil d'avant **avant** de
-désinstaller Lawnchair, puis supprime les fichiers. Un paquet qui existait déjà
-n'est pas désinstallé.
+Rollback: Magisk app → Modules → remove the module → reboot. `uninstall.sh` puts
+the settings back, puts the previous home back **before** uninstalling
+Lawnchair, then deletes the files. A package that already existed is not
+uninstalled.
 
-### 3.5 Le chemin sans Magisk
+### 3.5 The path without Magisk
 
-`profile/look-profile.sh` fait la même chose par adb, sans root :
-il pousse l'arbre du module dans `/data/local/tmp/look`, lance les mêmes
-`device-apply.sh` / `device-revert.sh`, et garde l'état dans
-`/sdcard/OriginOS7-look/state/`. Si la base refuse
-`cmd package set-home-activity`, le script le dit et le reste s'applique ; le
-lanceur se choisit alors à la main (Paramètres → Applications → Applications
-par défaut → Accueil).
+`profile/look-profile.sh` does the same thing over adb, without root: it pushes
+the module tree into `/data/local/tmp/look`, runs the same `device-apply.sh` /
+`device-revert.sh`, and keeps the state in `/sdcard/OriginOS7-look/state/`. If
+the base refuses `cmd package set-home-activity`, the script says so and the
+rest applies; the launcher is then chosen by hand (Settings → Apps → Default
+apps → Home).
 
 ---
 
-## 4. Le profil de réglages
+## 4. The settings profile
 
-### 4.0 Un système vivo, pas une base AOSP
+### 4.0 A vivo system, not an AOSP base
 
-La demande du propriétaire porte sur **OriginOS 7 appliqué par le système
-vivo**, pas sur le plan B AOSP des sections 1 à 3. Deux choses changent.
+The owner's request is about **OriginOS 7 applied by the vivo system**, not about
+the AOSP plan B of sections 1 to 3. Two things change.
 
-1. **Les clés AOSP restent lues.** vivo ne remplace pas `Settings.Global` ni
-   `Settings.System` : ses services s'ajoutent *à côté* des lecteurs AOSP (le
-   service `rms` pour le taux, le moteur de matériaux pour le flou). Une clé
-   AOSP correcte reste donc un levier réel — sauf quand un vote vivo de
-   priorité haute reprend la main (§4.3).
-2. **Le menu vivo n'écrit pas toujours ces clés.** La bascule «高级材质»
-   (matériau avancé) commande le flou de vivo, et aucune clé publique ne lui
-   est connue : elle se touche à la main.
+1. **AOSP keys are still read.** vivo does not replace `Settings.Global` or
+   `Settings.System`: its services add themselves *next to* the AOSP readers (the
+   `rms` service for the rate, the material engine for the blur). A correct AOSP
+   key therefore stays a real lever — except when a high-priority vivo vote takes
+   over (§4.3).
+2. **The vivo menu does not always write those keys.** The "高级材质" (advanced
+   material) switch drives the vivo blur, and no public key is known for it: it
+   is touched by hand.
 
-Le tableau des clés, avec la preuve de chacune. « certain » = nom lu dans une
-source vivo ou AOSP **et** lecteur identifié ; « supposé » = nom lu, lecteur
-non prouvé.
+The table of keys, with the proof of each. "certain" = name read in a vivo or
+AOSP source **and** reader identified; "assumed" = name read, reader not proven.
 
-| # | Clé | Où | Valeur sur l'arbre | Valeur voulue | Comment le système la lit | Preuve |
+| # | Key | Where | Value on the tree | Wanted value | How the system reads it | Proof |
 |---|---|---|---|---|---|---|
-| 1 | `disable_window_blurs` | `Settings.Global`, `data/system/users/0/settings_global.xml` | `1` ou absente | `0` | le framework des fenêtres refuse le flou des fenêtres à `1` | **certain** : clé AOSP ; **certain** : un outil public l'écrit sur OriginOS 3 à 6 et voit le centre de contrôle devenir plat |
-| 2 | `ro.surface_flinger.supports_background_blur` | `system/build.prop` | `0` ou absente | `1` | `SurfaceFlinger`, au démarrage, remplit `mSupportsBlur` ; une demande de flou est ignorée à `0` | **certain** : AOSP, Android 12 à 17 |
-| 3 | `debug.renderengine.blur_algorithm` | `system/build.prop` | absente | `kawase2` | le `RenderEngine` de SurfaceFlinger choisit l'algorithme | **certain** pour le nom (AOSP) ; **probable** pour l'effet sur le moteur vivo |
-| 4 | `window_animation_scale` | `Settings.Global` | `1.0` | `0.85` | `ValueAnimator` et le gestionnaire de fenêtres multiplient chaque durée | **certain** : AOSP ; **certain** : effet vérifié sur OriginOS 2 à 6 par le même outil public |
-| 5 | `transition_animation_scale` | `Settings.Global` | `1.0` | `0.85` | idem, pour le passage d'une activité à une autre | idem |
-| 6 | `animator_duration_scale` | `Settings.Global` | `1.0` | `0.85` | idem, pour les animations de vues et d'objets | idem |
-| 7 | `peak_refresh_rate` | `Settings.System` | `60.0` ou absente | `120.0` | `DisplayModeDirector` prend le taux maximal autorisé | **certain** : AOSP ; **probable** que `rms` l'accepte (il peut l'écraser, §4.3) |
-| 8 | `min_refresh_rate` | `Settings.System` | absente | `120.0` | idem, taux minimal ; égal à `peak` = taux fixe | idem |
-| 9 | `persist.vivo.phone.fps_max` | `system/build.prop` (vivo) | `120` dans un dump OriginOS 4 | `120` | lecteur non identifié, probablement `rms` | **supposé** : nom réel (dump `PD2307`, OriginOS 4), lecteur non prouvé → **non écrit** |
-| 10 | `persist.vivo.phone.vivo_promotion`, `persist.sys.private_fps` | `system/build.prop` (vivo) | `1`, `144` selon le dump | — | non identifié | **supposé** : noms réels, effet non prouvé → **non écrit** |
-| 11 | «高级材质» / «界面质感» | app Paramètres vivo, `设置 > 桌面、锁屏与壁纸 > 界面质感` | selon l'appareil | activé | moteur de matériaux vivo (`android.view.View.setMaterial…`, `VBlurUtils`) | **certain** pour le menu (aide vivo) ; **supposé** pour toute clé → **à la main** |
-| 12 | mode performance | — | — | — | aucune clé vivo publique ; `cmd power set-fixed-performance-mode-enabled` est AOSP et non vérifié sur OriginOS | **supposé** → **non écrit** |
+| 1 | `disable_window_blurs` | `Settings.Global`, `data/system/users/0/settings_global.xml` | `1` or absent | `0` | the window framework refuses window blur at `1` | **certain**: AOSP key; **certain**: a public tool writes it on OriginOS 3 to 6 and sees the control centre go flat |
+| 2 | `ro.surface_flinger.supports_background_blur` | `system/build.prop` | `0` or absent | `1` | `SurfaceFlinger`, at boot, fills `mSupportsBlur`; a blur request is ignored at `0` | **certain**: AOSP, Android 12 to 17 |
+| 3 | `debug.renderengine.blur_algorithm` | `system/build.prop` | absent | `kawase2` | the `RenderEngine` of SurfaceFlinger chooses the algorithm | **certain** for the name (AOSP); **probable** for the effect on the vivo engine |
+| 4 | `window_animation_scale` | `Settings.Global` | `1.0` | `0.85` | `ValueAnimator` and the window manager scale every duration | **certain**: AOSP; **certain**: effect checked on OriginOS 2 to 6 by the same public tool |
+| 5 | `transition_animation_scale` | `Settings.Global` | `1.0` | `0.85` | same, for going from one activity to another | same |
+| 6 | `animator_duration_scale` | `Settings.Global` | `1.0` | `0.85` | same, for the animations of views and objects | same |
+| 7 | `peak_refresh_rate` | `Settings.System` | `60.0` or absent | `120.0` | `DisplayModeDirector` takes the maximum allowed rate | **certain**: AOSP; **probable** that `rms` accepts it (it can override it, §4.3) |
+| 8 | `min_refresh_rate` | `Settings.System` | absent | `120.0` | same, minimum rate; equal to `peak` = fixed rate | same |
+| 9 | `persist.vivo.phone.fps_max` | `system/build.prop` (vivo) | `120` in an OriginOS 4 dump | `120` | reader not identified, probably `rms` | **assumed**: real name (`PD2307` dump, OriginOS 4), reader not proven → **not written** |
+| 10 | `persist.vivo.phone.vivo_promotion`, `persist.sys.private_fps` | `system/build.prop` (vivo) | `1`, `144` per the dump | — | not identified | **assumed**: real names, effect not proven → **not written** |
+| 11 | "高级材质" / "界面质感" | vivo Settings app, `设置 > 桌面、锁屏与壁纸 > 界面质感` | per device | enabled | vivo material engine (`android.view.View.setMaterial…`, `VBlurUtils`) | **certain** for the menu (vivo help); **assumed** for any key → **by hand** |
+| 12 | performance mode | — | — | — | no public vivo key; `cmd power set-fixed-performance-mode-enabled` is AOSP and not checked on OriginOS | **assumed** → **not written** |
 
-Les lignes 1 à 8 sont écrites par
-[`hw/look/apply-look.sh`](../hw/look/apply-look.sh) sur un arbre extrait. Les
-lignes 9 à 12 sont affichées par `--check` et jamais écrites : un nom plausible
-n'est pas une preuve.
+Lines 1 to 8 are written by [`hw/look/apply-look.sh`](../hw/look/apply-look.sh) on an
+extracted tree. Lines 9 to 12 are shown by `--check` and never written: a
+plausible name is not a proof.
 
-### 4.1 Animations — les trois vraies clés
+### 4.1 Animations — the three real keys
 
-`animation_duration_scale`, que nomment certains guides, **n'existe pas**
-(certain, voir [`docs/UI.md`](UI.md) section 4). Les trois clés réelles :
+`animation_duration_scale`, which some guides name, **does not exist** (certain,
+see [`docs/UI.md`](UI.md) section 4). The three real keys:
 
-| Clé (`Settings.Global`) | Valeur du pack | Effet |
+| Key (`Settings.Global`) | Value of the pack | Effect |
 |---|---|---|
-| `window_animation_scale` | 0,85 | ouverture et fermeture des fenêtres |
-| `transition_animation_scale` | 0,85 | passage d'une activité à une autre |
-| `animator_duration_scale` | 0,85 | animations de vues et d'objets |
+| `window_animation_scale` | 0.85 | opening and closing of windows |
+| `transition_animation_scale` | 0.85 | going from one activity to another |
+| `animator_duration_scale` | 0.85 | animations of views and objects |
 
-0,85 raccourcit l'animation d'environ 15 %. Ce n'est pas la « physique à
-ressort » d'OriginOS : cette courbe est dans le framework vivo, et un réglage
-ne l'ajoute pas. En dessous de 0,5, l'interface paraît cassée.
+0.85 shortens the animation by about 15 %. It is not the "spring physics" of
+OriginOS: that curve is in the vivo framework, and a setting does not add it.
+Below 0.5, the interface looks broken.
 
-**Preuve** : les trois clés sont AOSP. Un outil public sans root les écrit sur
-OriginOS 2 à 6 et les marque « vérifié sur appareil » (`originos-toolkit`,
-`animation-speed-fast`). Rien dans le système vivo ne les remplace : le menu
-vivo d'effets n'expose simplement pas ces trois curseurs.
+**Proof**: the three keys are AOSP. A public tool without root writes them on
+OriginOS 2 to 6 and marks them "checked on device" (`originos-toolkit`,
+`animation-speed-fast`). Nothing in the vivo system replaces them: the vivo
+effects menu simply does not expose those three sliders.
 
-### 4.2 Flou — la priorité du propriétaire
+### 4.2 Blur — the owner's priority
 
-Trois leviers, et ils ne répondent pas à la même question.
+Three levers, and they do not answer the same question.
 
-| Levier | Ce qu'il fait | Écrit par |
+| Lever | What it does | Written by |
 |---|---|---|
-| la bascule vivo «高级材质» | autorise ou coupe le moteur de matériaux de vivo : flou des panneaux, notifications, centre de contrôle, îlot | la main, dans Paramètres |
-| `disable_window_blurs=0` (`Settings.Global`) | autorise le flou des fenêtres pour tout le framework | `apply-look.sh`, ou `settings put` |
-| `ro.surface_flinger.supports_background_blur=1` | autorise SurfaceFlinger à calculer un flou d'arrière-plan | `apply-look.sh`, dans l'image |
+| the vivo switch "高级材质" | allows or cuts the vivo material engine: blur of the panels, notifications, control centre, island | by hand, in Settings |
+| `disable_window_blurs=0` (`Settings.Global`) | allows window blur for the whole framework | `apply-look.sh`, or `settings put` |
+| `ro.surface_flinger.supports_background_blur=1` | allows SurfaceFlinger to compute a background blur | `apply-look.sh`, in the image |
 
-**Ce qui est prouvé.** La propriété est lue par SurfaceFlinger au démarrage ;
-la clé globale est une clé AOSP, et un outil public l'utilise sur OriginOS en
-constatant la disparition du flou du centre de contrôle. Donc : mettre
-`disable_window_blurs` à `0` **rétablit** le flou que vivo dessine ; le mettre
-à `1` le coupe.
+**What is proven.** The property is read by SurfaceFlinger at boot; the global
+key is an AOSP key, and a public tool uses it on OriginOS and observes the
+disappearance of the control centre blur. So: setting `disable_window_blurs` to
+`0` **restores** the blur vivo draws; setting it to `1` cuts it.
 
-**Ce qui n'est pas prouvé, et qu'il faut dire franchement.** Le flou de vivo
-n'est pas une option d'AOSP : c'est un moteur de matériaux dans son framework
-(`android.view.View.setMaterial`, `setMaterialBlurRadius`, `VBlurUtils`,
-relevé dans `framework.jar` et `vivo-framework.jar` d'une ROM OriginOS réelle).
-Si le SurfaceFlinger de l'image S20 n'a pas le flou compilé, ou si le
-compositionneur Samsung refuse la couche composée par le GPU, alors
-`disable_window_blurs=0` et la propriété ne changent rien : le panneau reste
-opaque, et le moteur de matériaux n'a rien à dessiner. Les symptômes, dans
-l'ordre :
+**What is not proven, and must be said plainly.** The vivo blur is not an AOSP
+option: it is a material engine in its framework (`android.view.View.setMaterial`,
+`setMaterialBlurRadius`, `VBlurUtils`, read in `framework.jar` and
+`vivo-framework.jar` of a real OriginOS ROM). If the SurfaceFlinger of the S20
+image does not have the blur compiled in, or if the Samsung compositor refuses
+the layer composited by the GPU, then `disable_window_blurs=0` and the property
+change nothing: the panel stays opaque, and the material engine has nothing to
+draw. The symptoms, in order:
 
-1. `dumpsys SurfaceFlinger | grep -i blur` ne montre aucune prise en charge ;
-2. le panneau de notifications reste uni, même avec la bascule vivo activée ;
-3. le centre de contrôle devient plat quand on met `disable_window_blurs=1`,
-   et redevient flou à `0` : dans ce cas le chemin vivo fonctionne, et il n'y a
-   rien à réparer.
+1. `dumpsys SurfaceFlinger | grep -i blur` shows no support;
+2. the notification panel stays plain, even with the vivo switch on;
+3. the control centre goes flat when `disable_window_blurs=1` is set, and turns
+   blurred again at `0`: in that case the vivo path works, and there is nothing
+   to repair.
 
-**Le repli, si le cas 1 ou 2 se produit**, du plus proche au plus propre :
+**The fallback, if case 1 or 2 happens**, from closest to cleanest:
 
-1. **Flou d'overlay AOSP.** À partir d'Android 12, une fenêtre peut demander
-   un flou d'arrière-plan (`Window.setBackgroundBlurRadius`). Un SystemUI ou
-   une surcouche qui demande ce flou derrière le panneau donne un vrai flou
-   vivant *si* SurfaceFlinger sait le calculer. Ce n'est pas le matériau vivo :
-   pas de réfraction, pas de teinte, pas de flou progressif. C'est le repli le
-   plus proche du rendu attendu.
-2. **Voile translucide.** Un fond semi-opaque, sans flou : zéro coût GPU, et
-   de loin l'impression reste proche. C'est ce que fait déjà le système quand
-   le flou est coupé.
-3. **Désactivation propre.** `disable_window_blurs=1`, bascule vivo coupée :
-   une interface nette et rapide, plutôt qu'un demi-flou qui coûte des images.
-   C'est le choix à faire si le flou tient à 60 Hz mais casse le 120 Hz
-   (voir [`docs/UI.md`](UI.md) section 3.5).
+1. **AOSP overlay blur.** From Android 12, a window can ask for a background
+   blur (`Window.setBackgroundBlurRadius`). A SystemUI or an overlay that asks
+   for that blur behind the panel gives a real live blur *if* SurfaceFlinger can
+   compute it. It is not the vivo material: no refraction, no tint, no
+   progressive blur. It is the fallback closest to the expected render.
+2. **Translucent veil.** A semi-opaque background, without blur: zero GPU cost,
+   and from a distance the impression stays close. It is what the system does
+   already when the blur is cut.
+3. **Clean disable.** `disable_window_blurs=1`, vivo switch off: a sharp and fast
+   interface, rather than a half blur that costs frames. That is the choice to
+   make if the blur holds at 60 Hz but breaks 120 Hz (see [`docs/UI.md`](UI.md)
+section 3.5).
 
-Le flou du **lanceur** n'existe plus dans Lawnchair moderne : c'est une
-limitation d'Android 13 et après, remontée par le projet lui-même
-(issue #6499). Donc : flou dans le panneau de notifications et le centre de
-contrôle, rien dans l'accueil.
+The blur of the **launcher** no longer exists in modern Lawnchair: it is an
+Android 13 and later limitation, reported by the project itself (issue #6499).
+So: blur in the notification panel and the control centre, nothing on the home
+screen.
 
-### 4.3 Taux de rafraîchissement en FHD — deux étages, deux écrivains
+### 4.3 Refresh rate in FHD — two stages, two writers
 
-Le taux est choisi à l'exécution parmi les modes que le composer Samsung
-publie ; une propriété n'ajoute pas un mode (voir
-[`docs/DISPLAY.md`](DISPLAY.md) section 2.5). Sur ce panneau, 120 Hz n'existe
-qu'en **1080x2400** : le mode du panneau est donc la première moitié du
-travail, et il appartient à `hw/display/force/originos-display.sh`.
+The rate is chosen at run time among the modes the Samsung composer publishes; a
+property does not add a mode (see [`docs/DISPLAY.md`](DISPLAY.md) section 2.5).
+On that panel, 120 Hz exists only in **1080x2400**: the panel mode is therefore
+the first half of the work, and it belongs to
+`hw/display/force/originos-display.sh`.
 
-La seconde moitié est la borne de taux, que `apply-look.sh` écrit :
+The second half is the rate bound, which `apply-look.sh` writes:
 
 ```sh
 bash hw/look/apply-look.sh --apply --tree DIR --refresh 120
@@ -334,77 +322,76 @@ bash hw/look/apply-look.sh --apply --tree DIR --refresh 120
 #   settings put system min_refresh_rate 120.0
 ```
 
-`peak` = `min` = 120 demande un taux fixe. `--revert` remet les deux valeurs
-d'avant, ou les supprime si elles n'existaient pas.
+`peak` = `min` = 120 asks for a fixed rate. `--revert` puts the two previous
+values back, or removes them if they did not exist.
 
-**Le piège vivo.** OriginOS ne se contente pas d'AOSP : un service `rms`
-(`com.vivo.rms.IRM`, servi par `vivo-services.jar` dans `system_server`) pose
-ses propres votes de taux, avec des priorités. Un vote `rms` de priorité haute
-peut ignorer `peak_refresh_rate` une seconde après l'écriture. Deux noms réels
-vivent à côté, dans un `build.prop` vivo :
+**The vivo trap.** OriginOS does not settle for AOSP: an `rms` service
+(`com.vivo.rms.IRM`, served by `vivo-services.jar` in `system_server`) casts its
+own rate votes, with priorities. A high-priority `rms` vote can ignore
+`peak_refresh_rate` one second after the write. Two real names live next to it,
+in a vivo `build.prop`:
 
-| Propriété | Vue dans | Effet |
+| Property | Seen in | Effect |
 |---|---|---|
-| `persist.vivo.phone.fps_max` | dump `PD2307` (OriginOS 4), `120` | inconnu avec certitude : probablement la borne que `rms` lit |
-| `persist.sys.private_fps` | même dump, `144` | taux privé, réservé à certains jeux |
+| `persist.vivo.phone.fps_max` | `PD2307` dump (OriginOS 4), `120` | unknown with certainty: probably the bound `rms` reads |
+| `persist.sys.private_fps` | same dump, `144` | private rate, reserved for some games |
 
-Ces noms sont **certains**, leur effet ne l'est pas : `apply-look.sh` les
-affiche en « supposé » et ne les écrit pas. Une écriture dans un `build.prop`
-vivo ne vaut de toute façon qu'après un flash de l'image, pas à chaud.
+Those names are **certain**, their effect is not: `apply-look.sh` shows them as
+"assumed" and does not write them. A write in a vivo `build.prop` only counts
+after a flash of the image anyway, not at run time.
 
-**Ce qu'il faut vérifier après redémarrage** : `dumpsys SurfaceFlinger | grep -iE "refresh|fps"`
-puis un geste. Si le taux retombe à 60, c'est `rms` ; la réponse est le service
-de [`hw/display/force/`](../hw/display/force/originos-display.sh), pas un
-réglage de plus ici.
+**What to check after reboot**: `dumpsys SurfaceFlinger | grep -iE
+"refresh|fps"` then a gesture. If the rate falls back to 60, it is `rms`; the
+answer is the service of [`hw/display/force/`](../hw/display/force/originos-display.sh),
+not one more setting here.
 
-### 4.4 Mode performance — pas de clé vivo publique
+### 4.4 Performance mode — no public vivo key
 
-Recherché, pas trouvé : aucune clé de réglage, aucune propriété, aucun overlay
-public ne commande le mode performance d'OriginOS. Le menu existe (batterie,
-mode haute performance, Game Cube), la clé qu'il écrit est inconnue. Le seul
-levier documenté est AOSP :
+Looked for, not found: no setting key, no property, no public overlay drives the
+OriginOS performance mode. The menu exists (battery, high performance mode, Game
+Cube), the key it writes is unknown. The only documented lever is AOSP:
 
 ```sh
 adb shell cmd power set-fixed-performance-mode-enabled true   # vrai
 adb shell cmd power set-fixed-performance-mode-enabled false  # retour
 ```
 
-Un outil public le marque **non vérifié sur OriginOS** : sur beaucoup de
-noyaux de constructeur la commande ne fait rien ou répond `Unknown command`.
-Elle ne survit pas à un redémarrage. `apply-look.sh` l'affiche en « supposé »
-et ne l'écrit pas. Ce n'est pas un réglage d'arbre : c'est une commande à
-essayer une fois sur le téléphone, et à abandonner si elle ne mord pas.
+A public tool marks it **not checked on OriginOS**: on many vendor kernels the
+command does nothing or answers `Unknown command`. It does not survive a reboot.
+`apply-look.sh` shows it as "assumed" and does not write it. It is not a tree
+setting: it is a command to try once on the phone, and to drop if it does not
+bite.
 
-### 4.5 Densité — option, pas défaut
+### 4.5 Density — option, not default
 
 ```sh
 bash hw/look/profile/look-profile.sh --apply --density 560
 ```
 
-560 dpi donne environ 411 dp de large, donc plus de contenu à l'écran, ce qui
-va dans le sens d'une grille 4×7. La densité de l'arbre `x1s` est 640 dpi
-(voir [`docs/POLISH.md`](POLISH.md) section 5.6) : ce n'est pas tranché ici et
-le défaut du pack est de n'y pas toucher. `--revert` remet la densité physique.
+560 dpi gives about 411 dp wide, so more content on screen, which goes with a
+4×7 grid. The density of the `x1s` tree is 640 dpi (see
+[`docs/POLISH.md`](POLISH.md) section 5.6): it is not settled here and the
+default of the pack is not to touch it. `--revert` puts the physical density
+back.
 
-### 4.6 Polices — un fichier, un réglage, à la main
+### 4.6 Fonts — one file, one setting, by hand
 
-Inter est posé dans `/sdcard/OriginOS7-look/fonts/`. Il se choisit dans
-**Réglages de l'accueil → Général → Police** (Lawnchair accepte un fichier
-TTF/OTF ; un redémarrage du lanceur est parfois nécessaire). Ce qui change :
-les libellés de l'accueil et du tiroir. Ce qui ne change pas : l'interface du
-système, qui garde la police de la base.
+Inter is put in `/sdcard/OriginOS7-look/fonts/`. It is chosen in **Home settings
+→ General → Font** (Lawnchair accepts a TTF/OTF file; a launcher restart is
+sometimes needed). What changes: the labels of the home screen and the drawer.
+What does not change: the system interface, which keeps the font of the base.
 
-### 4.7 Thème sombre — option
+### 4.7 Dark theme — option
 
 ```sh
 bash hw/look/profile/look-profile.sh --apply --night yes
 ```
 
-`cmd uimode night yes` est une bascule système, réversible. Les couleurs
-d'OriginOS ne sont pas reproduites : celles de la base restent (Material You
-sur LineageOS 24, ou le jeu fixe d'Evolution X).
+`cmd uimode night yes` is a system switch, reversible. The OriginOS colours are
+not reproduced: those of the base stay (Material You on LineageOS 24, or the
+fixed set of Evolution X).
 
-### 4.8 L'outil `apply-look.sh` — ce qu'il applique, et comment il s'annule
+### 4.8 The `apply-look.sh` tool — what it applies, and how it reverts
 
 ```sh
 bash hw/look/apply-look.sh --check  --tree DIR
@@ -412,210 +399,201 @@ bash hw/look/apply-look.sh --apply  --tree DIR [--scale 0.85] [--refresh 120]
 bash hw/look/apply-look.sh --revert --tree DIR
 ```
 
-`DIR` est un arbre système **extrait** : `DIR/system/build.prop` (ou
-`system/system`, `vendor`, `product`, `system_ext`, `vendor/default.prop`),
-plus `DIR/data/system/users/0/settings_global.xml` et `settings_system.xml`
-quand l'extraction contient `/data`.
+`DIR` is an **extracted** system tree: `DIR/system/build.prop` (or
+`system/system`, `vendor`, `product`, `system_ext`, `vendor/default.prop`), plus
+`DIR/data/system/users/0/settings_global.xml` and `settings_system.xml` when the
+extraction holds `/data`.
 
-| Mode | Ce qu'il écrit | Code de sortie |
+| Mode | What it writes | Exit code |
 |---|---|---|
-| `--check` | rien ; il compare et affiche clé par clé, avec la preuve | `0` tout est bon, `1` au moins une clé diffère |
-| `--apply` | les clés prouvées du tableau §4.0, lignes 1 à 8 | `0` écrit et relu, `1` une écriture a échoué |
-| `--revert` | remet chaque fichier à ses octets d'origine depuis la sauvegarde | `0` identique octet pour octet, `1` un fichier ne revient pas |
+| `--check` | nothing; it compares and shows key by key, with the proof | `0` all good, `1` at least one key differs |
+| `--apply` | the proven keys of the table §4.0, lines 1 to 8 | `0` written and re-read, `1` a write failed |
+| `--revert` | puts each file back to its original bytes from the backup | `0` identical byte for byte, `1` a file does not come back |
 
-Refus, avec le code `3` et aucun octet écrit : pas de marqueur vivo
-(`ro.vivo.os.version` ou `ro.vivo.os.build.display.id`), appareil autre que
-`x1s` / `SM-G980F` / `SM-G981B`, API hors `33..40`, arbre vide. La sauvegarde
-est dans `DIR/.originos7-look-state` : elle garde une copie et un SHA-256 par
-fichier, une seule fois, et `--revert` la supprime après vérification.
+Refusals, with code `3` and no byte written: no vivo marker
+(`ro.vivo.os.version` or `ro.vivo.os.build.display.id`), device other than
+`x1s` / `SM-G980F` / `SM-G981B`, API outside `33..40`, empty tree. The backup is
+in `DIR/.originos7-look-state`: it keeps one copy and one SHA-256 per file, once
+only, and `--revert` deletes it after checking.
 
-Ce qu'il ne fait pas, volontairement : il n'ajoute aucune clé de la liste
-« supposée », il ne touche à aucune propriété `ro.vivo.*`, il ne choisit pas le
-mode du panneau et il ne crée pas de fichier qui n'existait pas déjà dans
-l'arbre.
+What it does not do, on purpose: it adds no key of the "assumed" list, it
+touches no `ro.vivo.*` property, it does not choose the panel mode and it creates
+no file that did not already exist in the tree.
 
-La preuve, sans téléphone : `bash hw/look/selftest-apply-look.sh` construit un
-arbre d'essai, le laisse passer par `--check`, `--apply`, `--check`, puis
-`--revert`, et compare les trois fichiers avec `cmp` à la copie intacte.
+The proof, without a phone: `bash hw/look/selftest-apply-look.sh` builds a test
+tree, lets it go through `--check`, `--apply`, `--check`, then `--revert`, and
+compares the three files with `cmp` against the intact copy.
 
 ---
 
-## 5. Honnête : ce qui ressemble, et ce qui restera différent
+## 5. Honest: what looks the same, and what will stay different
 
-### 5.1 Ce qui ressemble vraiment
+### 5.1 What really looks the same
 
-1. **La forme des icônes et la grille.** Avec la forme « squircle » et une
-   grille 4×7 sans tiroir visible, l'accueil d'une base AOSP se lit comme
-   « proche d'OriginOS » en une seconde.
-2. **La police des libellés.** Inter à la place de Roboto change le ton.
-3. **Le fond d'écran.** C'est ce qui donne le plus au premier regard.
-4. **La vitesse perçue.** 0,85 sur les trois échelles enlève la lourdeur sans
-   casser les animations.
-5. **Les sons.** Ils sont à nous, doux, courts, et remplacent les sons AOSP.
+1. **The icon shape and the grid.** With the "squircle" shape and a 4×7 grid
+   without a visible drawer, the home screen of an AOSP base reads as "close to
+   OriginOS" in a second.
+2. **The label font.** Inter instead of Roboto changes the tone.
+3. **The wallpaper.** It is what gives the most at first glance.
+4. **The perceived speed.** 0.85 on the three scales removes the heaviness
+   without breaking the animations.
+5. **The sounds.** They are ours, soft, short, and replace the AOSP sounds.
 
-### 5.2 Ce qui restera différent, et pourquoi
+### 5.2 What will stay different, and why
 
-| Élément | Pourquoi il restera différent |
+| Element | Why it will stay different |
 |---|---|
-| Icônes dessinées | le dessin vivo est propriétaire ; seule la forme est reproduite |
-| `vivo Sans` | police propriétaire ; Inter en est proche, pas identique |
-| Composants atomiques | le lanceur vivo sait fusionner icône et widget dans une grille ; ni Lawnchair ni aucun lanceur libre ne le fait |
-| Onglets du centre de contrôle | le SystemUI de la base n'a pas les deux modes vivo |
-| Notifications empilées, « Origin Island » | code vivo, dans le SystemUI et le framework |
-| Écran de verrouillage | horloge et « Flip Cards » sont dans le SystemUI vivo |
-| Animations à ressort | la courbe est dans le framework ; un réglage ne change que la durée |
-| Paramètres | l'app Paramètres reste celle de la base, avec ses lignes et son ordre |
-| Barre d'état | icônes et heure restent celles de la base ; les options de la ROM ne sont pas écrites ici, leur nom de clé change d'une ROM à l'autre |
-| Flou | présent seulement là où la ROM de base le demande déjà |
-| Couleurs | Material You, pas la palette fixe d'OriginOS |
+| drawn icons | the vivo drawing is proprietary; only the shape is reproduced |
+| `vivo Sans` | proprietary font; Inter is close, not identical |
+| atomic components | the vivo launcher can merge icon and widget in one grid cell; neither Lawnchair nor any free launcher does it |
+| control centre tabs | the SystemUI of the base has not the two vivo modes |
+| stacked notifications, "Origin Island" | vivo code, in the SystemUI and the framework |
+| lock screen | clock and "Flip Cards" are in the vivo SystemUI |
+| spring animations | the curve is in the framework; a setting changes only the duration |
+| Settings | the Settings app stays that of the base, with its lines and its order |
+| status bar | icons and clock stay those of the base; the options of the ROM are not written here, their key name changes from one ROM to another |
+| blur | present only where the base ROM already asks for it |
+| colours | Material You, not the fixed OriginOS palette |
 
-Une phrase pour résumer : **le pack change ce que le lanceur dessine et ce que
-le système lit, pas ce que le framework dessine.**
+One sentence to sum it up: **the pack changes what the launcher draws and what
+the system reads, not what the framework draws.**
 
 ---
 
-## 6. Ce qui est prouvé sans téléphone
+## 6. What is proven without a phone
 
-`bash hw/look/selftest.sh` — 55 contrôles, tous verts au 2026-12-12 :
+`bash hw/look/selftest.sh` — 55 checks, all green on 2026-12-12:
 
-1. Tous les fichiers shell passent `bash -n` **et** `sh -n` (dash est la
-   référence stricte ; la base du téléphone est busybox ash). `gen-tones.py`
-   compile.
-2. Les quatre WAV sont valides (en-tête RIFF, taille non nulle) et les deux
-   fonds sortent en PNG 1440x3200 avec une signature correcte.
-3. Le zip se construit deux fois avec le **même SHA-256** (horodatages fixes).
-4. Le zip contient les dix membres attendus, **aucun** arbre `system/`,
-   **aucun** `system.prop`. C'est la preuve que le module ne monte rien.
-5. Sur un faux téléphone (faux `getprop`, `settings`, `pm`, `cmd`) :
-   application puis retour arrière, et le résultat est **l'état d'avant** —
-   trois réglages remis à 1.0, `app.lawnchair` désinstallé, activité d'accueil
-   rendue à `com.android.launcher3/.Launcher`, fichiers créés supprimés.
-6. Une deuxième application n'écrase pas la valeur sauvée (pas de perte de
-   l'état d'origine après deux démarrages).
-7. Un fichier qui existait déjà au même nom **survit** au retour arrière.
-8. Les refus marchent : API 30 refusée, appareil `y2s` refusé, base vivo
-   refusée, avec le message qui nomme la cause.
-9. `customize.sh` refuse API 30 à l'installation (Magisk n'active pas le module) et accepte API 37.
-10. `bash hw/look/selftest-apply-look.sh` — 59 contrôles, tous verts : arbre
-    d'essai, `--check` qui n'écrit pas un octet, `--apply`, `--check` vert,
-    deuxième `--apply` sans différence, `--revert`, puis `cmp` des trois
-    fichiers avec la copie intacte, et les refus.
+1. Every shell file passes `bash -n` **and** `sh -n` (dash is the strict
+   reference; the base of the phone is busybox ash). `gen-tones.py` compiles.
+2. The four WAV are valid (RIFF header, non-zero size) and the two wallpapers
+   come out as PNG 1440x3200 with a correct signature.
+3. The zip builds twice with the **same SHA-256** (fixed timestamps).
+4. The zip holds the ten expected members, **no** `system/` tree, **no**
+   `system.prop`. It is the proof that the module mounts nothing.
+5. On a fake phone (fake `getprop`, `settings`, `pm`, `cmd`): application then
+   rollback, and the result is **the previous state** — three settings back at
+   1.0, `app.lawnchair` uninstalled, home activity given back to
+   `com.android.launcher3/.Launcher`, created files deleted.
+6. A second application does not overwrite the saved value (no loss of the
+   original state after two boots).
+7. A file that already existed under the same name **survives** the rollback.
+8. The refusals work: API 30 refused, device `y2s` refused, vivo base refused,
+   with the message naming the cause.
+9. `customize.sh` refuses API 30 at installation (Magisk does not enable the
+   module) and accepts API 37.
+10. `bash hw/look/selftest-apply-look.sh` — 59 checks, all green: test tree,
+    `--check` that writes not one byte, `--apply`, green `--check`, second
+    `--apply` with no difference, `--revert`, then `cmp` of the three files
+    against the intact copy, and the refusals.
 
-Ce que cela **ne** prouve pas : qu'un téléphone démarre, que `pm install`
-réussit sur cette base, que `set-home-activity` est accepté, que le lanceur a
-l'air d'OriginOS, que les sons apparaissent dans la liste, que le flou est
-actif.
+What that **does not** prove: that a phone boots, that `pm install` succeeds on
+that base, that `set-home-activity` is accepted, that the launcher looks like
+OriginOS, that the sounds appear in the list, that the blur is active.
 
-## 7. Ce qui reste à voir sur le téléphone
+## 7. What remains to be seen on the phone
 
-À faire dans cet ordre, un point à la fois :
+To do in that order, one point at a time:
 
-1. **Installer le module**, redémarrer, puis
-   `bash hw/look/check/check-device.sh`. Lire `01-base.txt` : API, modèle,
-   `ro.vivo.os.version` vide.
-2. **Le lanceur.** `02-launcher.txt` doit nommer `app.lawnchair` sur la ligne
-   `home`. Sinon : Applications par défaut → Accueil.
-3. **Les fichiers.** `03-files.txt` : 2 fonds, 1 police, 4 sons, et les
-   `origin-*.wav` dans `Notifications/`, `Ringtones/`, `Alarms/`.
-4. **Les réglages.** `04-settings.txt` : les trois échelles à 0,85.
-5. **Le look.** Dans le lanceur : forme « squircle », grille 4×7, police
-   Inter, fond d'écran. Puis regarder l'écran et le dire : c'est la seule
-   mesure de ressemblance qui existe.
-6. **Les sons.** Paramètres → Son → Son de notification : `origin-notify`.
-   Si les fichiers n'apparaissent pas, redémarrer (le scan des médias se fait
-   au démarrage).
-7. **Le retour arrière.** Retirer le module, redémarrer, relancer
-   `check-device.sh` : les réglages d'origine, l'accueil d'origine, les
-   fichiers en moins.
-8. **Le flou.** `05-blur.txt`. S'il est absent, regarder
-   [`docs/UI.md`](UI.md) section 3 avant d'espérer quoi que ce soit.
-9. **Le flou, côté système vivo.** Si c'est bien OriginOS qui tourne :
-   Paramètres → écran d'accueil, écran de verrouillage et papier peint →
-   界面质感 → «高级材质» activé, puis tirer le panneau. Ensuite seulement,
-   `settings put global disable_window_blurs 0`. Si le panneau reste uni,
-   l'ordre des causes et le repli sont en §4.2.
-10. **Le 120 Hz en FHD.** `adb shell wm size` doit dire `1080x2400`, puis
-   `dumpsys SurfaceFlinger | grep -iE "refresh|fps"`. Le mode vient de
-   [`hw/display/`](../hw/display/README.md), pas d'ici.
-11. **L'œil.** Trois choses ne se mesurent pas : le flou du panneau et du
-   centre de contrôle ressemble-t-il à celui d'OriginOS, les animations à
-   0,85 paraissent-elles vives sans être cassées, et le 120 Hz tient-il sur
-   un geste long. Une réponse négative à la troisième renvoie au choix
-   flou/120 de [`docs/UI.md`](UI.md) section 3.5.
+1. **Install the module**, reboot, then `bash hw/look/check/check-device.sh`.
+   Read `01-base.txt`: API, model, `ro.vivo.os.version` empty.
+2. **The launcher.** `02-launcher.txt` must name `app.lawnchair` on the `home`
+   line. If not: Default apps → Home.
+3. **The files.** `03-files.txt`: 2 wallpapers, 1 font, 4 sounds, and the
+   `origin-*.wav` in `Notifications/`, `Ringtones/`, `Alarms/`.
+4. **The settings.** `04-settings.txt`: the three scales at 0.85.
+5. **The look.** In the launcher: "squircle" shape, 4×7 grid, Inter font,
+   wallpaper. Then look at the screen and say so: it is the only measure of
+   resemblance that exists.
+6. **The sounds.** Settings → Sound → Notification sound: `origin-notify`. If the
+   files do not appear, reboot (the media scan happens at boot).
+7. **The rollback.** Remove the module, reboot, run `check-device.sh` again: the
+   original settings, the original home, the files gone.
+8. **The blur.** `05-blur.txt`. If it is absent, read [`docs/UI.md`](UI.md)
+   section 3 before hoping for anything.
+9. **The blur, on the vivo system side.** If OriginOS is really the one running:
+   Settings → home screen, lock screen and wallpaper → 界面质感 → "高级材质"
+   enabled, then pull the panel. Only after that,
+   `settings put global disable_window_blurs 0`. If the panel stays plain, the
+   order of causes and the fallback are in §4.2.
+10. **120 Hz in FHD.** `adb shell wm size` must say `1080x2400`, then
+    `dumpsys SurfaceFlinger | grep -iE "refresh|fps"`. The mode comes from
+    [`hw/display/`](../hw/display/README.md), not from here.
+11. **The eye.** Three things cannot be measured: whether the blur of the panel
+    and of the control centre looks like the OriginOS one, whether the
+    animations at 0.85 look lively without being broken, and whether 120 Hz
+    holds on a long gesture. A negative answer to the third sends back to the
+    blur/120 choice of [`docs/UI.md`](UI.md) section 3.5.
 
-## 8. Ce qui manque pour que le zip soit bon à flasher
+## 8. What is missing for the zip to be fit to flash
 
-En l'état, le zip **se construit et s'auto-vérifie**, mais il n'est pas prêt
-pour un inconnu :
+As it stands, the zip **builds and self-checks**, but it is not ready for a
+stranger:
 
-1. **Un vrai test de bout en bout sur ce S20.** Aucun flash n'a eu lieu.
-   Priorité : module → redémarrage → `check-device.sh` → retrait → redémarrage.
-2. **La confirmation que Magisk est en place** sur la base qui démarre. Le
-   dépôt prévoit Magisk ([`docs/GAPPS-MAGISK.md`](GAPPS-MAGISK.md)) ; sans lui,
-   c'est le chemin adb, qui demande un PC.
-3. **Le nom de l'activité d'accueil de Lawnchair.** Le pack la cherche
-   (`cmd package query-activities`), avec
-   `app.lawnchair/.LawnchairLauncher` en secours. À confirmer par
-   `check-device.sh`.
-4. **La réaction de `set-home-activity`** sur LineageOS 24 et sur Evolution X :
-   accepté, ou refusé et à faire à la main.
-5. **L'apparition des sons** dans le sélecteur, et donc le bon moment de
-   rescan des médias.
-6. **Le vrai nom des clés de barre d'état** de la ROM choisie, si on veut
-   écrire l'heure et les icônes depuis le profil. Elles ne sont pas devinées
-   ici.
-7. **Une CI** qui lance `fetch-sources.sh --check` et `selftest.sh`. Non
-   ajoutée : `ci/` appartient à un autre chat.
-8. **Une décision sur le flou** : `apply-look.sh` écrit deux propriétés `ro.*`
-   **dans l'image**, à l'extraction, pas à chaud sur l'appareil. La règle de
-   [`docs/BRANDING.md`](BRANDING.md) tient toujours pour un réglage posé à
-   l'exécution. À trancher après la mesure : le matériau vivo dessine-t-il
-   le flou, ou faut-il le repli de §4.2 ?
+1. **A real end-to-end test on this S20.** No flash took place. Priority:
+   module → reboot → `check-device.sh` → removal → reboot.
+2. **Confirmation that Magisk is in place** on the base that boots. The
+   repository plans Magisk ([`docs/GAPPS-MAGISK.md`](GAPPS-MAGISK.md)); without
+   it, the path is adb, which needs a PC.
+3. **The name of the Lawnchair home activity.** The pack looks for it
+   (`cmd package query-activities`), with `app.lawnchair/.LawnchairLauncher` as
+   a fallback. To confirm with `check-device.sh`.
+4. **The reaction of `set-home-activity`** on LineageOS 24 and on Evolution X:
+   accepted, or refused and to do by hand.
+5. **The appearance of the sounds** in the picker, and so the right moment for a
+   media rescan.
+6. **The real key names of the status bar** of the chosen ROM, if the clock and
+   the icons are to be written from the profile. They are not guessed here.
+7. **A CI** that runs `fetch-sources.sh --check` and `selftest.sh`. Not added:
+   `ci/` belongs to another chat.
+8. **A decision on the blur**: `apply-look.sh` writes two `ro.*` properties **in
+   the image**, at extraction, not at run time on the device. The rule of
+   [`docs/BRANDING.md`](BRANDING.md) still holds for a setting applied at run
+   time. To settle after the measure: does the vivo material draw the blur, or
+   is the fallback of §4.2 needed?
 
 ---
 
 ## 9. Sources
 
-1. vivo, guide de conception des icônes OriginOS (grille, forme, exigence de
-   simplicité) : <https://developers.vivo.com/hig/bd8c863cce3e44ba9a69d71abafeaf4a>
-2. vivo, « 原子组件 » — grille 华容网格 et composants atomiques :
+1. vivo, OriginOS icon design guide (grid, shape, simplicity requirement):
+   <https://developers.vivo.com/hig/bd8c863cce3e44ba9a69d71abafeaf4a>
+2. vivo, "原子组件" — 华容网格 grid and atomic components:
    <https://dev.vivo.com.cn/documentCenter/doc/834>
-3. Android Authority, « vivo OriginOS 6 » — police `vivo Sans`, grille 4×7,
-   « Flip Cards », « Origin Island » :
+3. Android Authority, "vivo OriginOS 6" — `vivo Sans` font, 4×7 grid,
+   "Flip Cards", "Origin Island":
    <https://www.androidauthority.com/vivo-originos-6-smoothness-3610193>
-4. Smartprix, revue d'OriginOS 6 — flou progressif, couches translucides,
-   `vivo Sans` : <https://www.smartprix.com/bytes/originos-6-review-the-upgrade-that-changes-everything-for-vivo>
-5. 少数派, « OriginOS 上手体验 » — grille 华容网格, tailles 1×1 à 2×2,
-   composants atomiques : <https://sspai.com/post/64967>
-6. Lawnchair, documentation « Theming and icons » (packs d'icônes, icônes
-   thématiques, police personnalisée, forme d'icône) :
-   <https://docs.lawnchair.app/core-features/theming-and-icons>
-7. Lawnchair, `LICENSE.txt` (Apache-2.0) et release `v15.0.0-beta3.0` :
+4. Smartprix, review of OriginOS 6 — progressive blur, translucent layers,
+   `vivo Sans`: <https://www.smartprix.com/bytes/originos-6-review-the-upgrade-that-changes-everything-for-vivo>
+5. 少数派, "OriginOS 上手体验" — 华容网格 grid, sizes 1×1 to 2×2, atomic
+   components: <https://sspai.com/post/64967>
+6. Lawnchair, "Theming and icons" documentation (icon packs, themed icons,
+   custom font, icon shape): <https://docs.lawnchair.app/core-features/theming-and-icons>
+7. Lawnchair, `LICENSE.txt` (Apache-2.0) and release `v15.0.0-beta3.0`:
    <https://github.com/LawnchairLauncher/lawnchair/releases/tag/v15.0.0-beta3.0>
-8. Lawnchair, issue #6499 — le flou du lanceur n'est plus possible depuis
-   Android 13 : <https://github.com/LawnchairLauncher/lawnchair/issues/6499>
-9. Google Fonts, Inter et sa licence OFL :
+8. Lawnchair, issue #6499 — launcher blur is no longer possible since Android 13:
+   <https://github.com/LawnchairLauncher/lawnchair/issues/6499>
+9. Google Fonts, Inter and its OFL licence:
    <https://github.com/google/fonts/tree/main/ofl/inter>
-10. LineageOS, Changelog 32 — la 24.0 est basée sur Android 17 :
+10. LineageOS, Changelog 32 — 24.0 is based on Android 17:
     <https://lineageos.org/Changelog-32>
 11. [`docs/UI.md`](UI.md), [`docs/BRANDING.md`](BRANDING.md),
-    [`docs/DISPLAY.md`](DISPLAY.md) — flou, propriétés, modes d'écran de ce
-    dépôt.
-12. `originos-toolkit`, référence des réglages OriginOS par commande, avec
-    l'effet de chaque clé et sa plage de versions (`disable_window_blurs`,
-    `window_animation_scale`, `peak_refresh_rate`, mode performance) :
+    [`docs/DISPLAY.md`](DISPLAY.md) — blur, properties, display modes of this
+    repository.
+12. `originos-toolkit`, reference of the OriginOS settings by command, with the
+    effect of each key and its version range (`disable_window_blurs`,
+    `window_animation_scale`, `peak_refresh_rate`, performance mode):
     <https://github.com/cameleonnbss/originos-toolkit/blob/main/docs/TWEAKS.md>
-13. `vivo-HighRefresh-NoRoot` — le service `rms` (`com.vivo.rms.IRM`,
-    `vivo-services.jar`), sa table de transactions et `persist.sys.private_fps` :
+13. `vivo-HighRefresh-NoRoot` — the `rms` service (`com.vivo.rms.IRM`,
+    `vivo-services.jar`), its transaction table and `persist.sys.private_fps`:
     <https://github.com/AndroPlus-org/vivo-HighRefresh-NoRoot>
-14. Dump public d'un téléphone vivo sous OriginOS 4 (`PD2307`), `build.prop` :
+14. Public dump of a vivo phone under OriginOS 4 (`PD2307`), `build.prop`:
     `persist.vivo.phone.fps_max=120`, `ro.launcher.blur.appLaunch=0`,
-    `ro.vivo.os.build.display.id=OriginOS 4` :
+    `ro.vivo.os.build.display.id=OriginOS 4`:
     <https://dumps.tadiphone.dev/dumps/vivo/pd2307/plain/system/system/build.prop>
-15. vivo, aide officielle — «渐进模糊» et «高级材质», chemin de la bascule,
-    et «界面质感» d'OriginOS 7 (trois textures) :
+15. vivo, official help — "渐进模糊" and "高级材质", the path of the switch, and
+    the "界面质感" of OriginOS 7 (three textures):
     <https://www.vivo.com.cn/service/questions/all?categoryId=170&questionId=2038>
-16. `LiquidVivo` — noms du moteur de matériaux vivo lus dans `framework.jar`
-    et `vivo-framework.jar` (`setMaterial`, `setMaterialBlurRadius`,
-    `VBlurUtils`) :
+16. `LiquidVivo` — names of the vivo material engine read in `framework.jar` and
+    `vivo-framework.jar` (`setMaterial`, `setMaterialBlurRadius`, `VBlurUtils`):
     <https://github.com/Sleep-jay/LiquidVivo>
