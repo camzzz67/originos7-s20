@@ -21,7 +21,7 @@ installateurs écrivent leurs journaux et leurs sauvegardes. Après le format, c
 fichiers restent jusqu'au bout.
 
 Pourquoi deux zips : le zip ROM écrit `super` en entier, table comprise
-(`assets/install-logical.sh:108`). Il n'a donc pas besoin de la table d'avant.
+(`assets/install-logical.sh:109`). Il n'a donc pas besoin de la table d'avant.
 L'ordre des écritures est `super`, puis `boot`, puis `dtbo`. Le zip de
 restauration sert quand la table est cassée : partition absente, taille fausse,
 ou installation interrompue. Il remet les cinq tailles, puis le zip ROM réécrit
@@ -36,7 +36,7 @@ images (`super.img`, `boot.img`, `dtbo.img`). C'est l'autre route.
 |---|---|---|
 | contrôle la taille de `super` avant toute écriture | `assets/update-binary` | 77–80 |
 | sauvegarde `boot` et `dtbo` avant toute écriture | `assets/update-binary` | 69–73 |
-| écrit `super` en une passe, puis le relit | `assets/install-logical.sh` | 92–116 |
+| écrit `super` en une passe, puis le relit | `assets/install-logical.sh` | 92–120 |
 | écrit `boot`, puis `dtbo` | `assets/update-binary` | 98–101 |
 | relit `boot` et `dtbo`, compare à `images.sha256` | `assets/update-binary` | 103–114 |
 | écrit `super` seul, avec la table stock | `tools/restore/update-binary` | 67–71 |
@@ -66,6 +66,10 @@ done: super, boot and dtbo are written and read back
 
 Le dernier code doit être `0`. Un code non nul veut dire que l'étape suivante n'a
 pas eu lieu : voir la table du point 6.
+
+La relecture de `super` se rejoue sans téléphone :
+`sh tools/install-test/super-readback.sh` (10 contrôles, dont une cible
+tronquée).
 
 Contrôle de la table, dans le terminal TWRP :
 
@@ -164,7 +168,7 @@ le fichier : le zip se reconstruit avec ces tailles, par
 | `43` | la taille de `super` est illisible | `blockdev --getsize64 /dev/block/by-name/super` |
 | `44` | `super.img` est plus grand que la partition | la table est trop petite : zip de restauration d'abord |
 | `45` | l'écriture de `super` a échoué | relance le zip |
-| `46` | `super` relu avec une autre empreinte | relance ; si ça revient, l'écriture est instable |
+| `46` | `super` relu avec une autre empreinte. Sur un `super` correctement écrit, c'était un faux positif, corrigé : la relecture lisait `dd … count=` en blocs de 1 Mio, une lecture courte compte comme un bloc plein, et le hash portait sur une plage plus courte que l'image. L'installation enchaîne maintenant sur `boot` et `dtbo` | si le code revient, compare `read back` et `want` dans `/tmp/install-logical.log`, puis relance |
 | écran noir total, aucune lumière | AVB refuse `boot`, `dtbo` ou `vbmeta` | flashe `vbmeta.img` du pack ArtisanROM, voir `docs/BOOT-DIAG.md` |
 | logo Samsung qui boucle | SELinux ou propriétés | collecte et envoie `pstore-*.txt` |
 | logo vivo puis noir | `vendor` ne correspond pas au `system` | reflashe `OriginOS7-S20.zip` |
