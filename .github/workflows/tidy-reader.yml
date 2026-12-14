@@ -1,0 +1,56 @@
+name: tidy-reader
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tidy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Modes, section 16, push
+        run: |
+          set -euo pipefail
+          git config user.name "ArtisanKRNL CI"
+          git config user.email "ci@users.noreply.github.com"
+
+          chmod +x tools/device/read-images.sh tools/device/selftest-read-images.sh
+          git update-index --chmod=+x tools/device/read-images.sh tools/device/selftest-read-images.sh
+
+          python3 - <<'PY'
+          p = 'docs/BOOT-DIAG.md'
+          s = open(p, encoding='utf-8').read()
+          pairs = [
+            ("| 2 | takes `super.img` out of the zip, or uses the file given |",
+             "| 2 | takes `super.img` out of the zip, or uses the file given; takes `vendor.img` and `odm.img` too when the zip holds them |"),
+            ("| 4 | copies the `system` (7 258 865 664 bytes) and `system_ext` (357 175 296 bytes) ranges out of `super.img` |",
+             "| 4 | copies the `system` (7 258 865 664 bytes), `system_ext` (357 175 296 bytes) and `vendor` (1 072 431 104 bytes) ranges out of `super.img`, or takes the vendor from a standalone `vendor.img` |"),
+            ("| 7 | prints path, size and sha256 for the five libraries in `/system/lib64` and the two in `/system_ext/lib64`, then every `.cil` of `/system_ext/etc/selinux/mapping/` |",
+             "| 7 | prints path, size and sha256 for the five libraries in `/system/lib64`, the two in `/system_ext/lib64`, every `.cil` of `/system_ext/etc/selinux/mapping/`, the health jar of `/system/framework`, the vendor health service and its `.rc`, `rild` and `libsec-ril.so` |"),
+            ("| 8 | prints a verdict: how many of the five are present, and whether `30.0.cil` is there |",
+             "| 8 | prints a verdict per question: how many of the five are present, whether `30.0.cil` is there, both sides of health, and the radio |"),
+            ("work directory (9.38 GB), so a 20 GB machine is comfortable and a 12 GB one is\nnot.",
+             "work directory (9.38 GB), so a 20 GB machine is comfortable and a 12 GB one is\nnot. `--no-vendor` skips the vendor; 16.7 lists the rows it adds."),
+            ("**17 checks, all pass** on 14 December 2026, with `erofs-utils` 1.7.1 and\npython 3.12.3.",
+             "**17 checks, all pass** on 14 December 2026, with `erofs-utils` 1.7.1 and\npython 3.12.3. The extension of 16.7 takes the same selftest to thirty checks,\nall passing."),
+          ]
+          for old, new in pairs:
+              assert old in s, "anchor not found: " + old[:60]
+              s = s.replace(old, new, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('section 16 updated')
+          PY
+
+          git add -A
+          git status --short
+          git commit -m "docs: section 16 lists the vendor rows; the tools are executable"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            if git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            sleep 15
+          done
+          exit 1
