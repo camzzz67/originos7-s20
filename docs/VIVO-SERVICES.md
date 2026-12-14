@@ -1,207 +1,206 @@
-# Les services vivo sur le S20 : la liste exacte
+# The vivo services on the S20: the exact list
 
-État au 2026-12-13. Tout est lu dans l'**image vivo réelle** : l'OTA OriginOS 7
-du 2026-09-19. « certain » = lu dans un fichier ; « attendu » = découle d'un
-fait mesuré.
+State on 2026-12-13. Everything is read in the **real vivo image**: the OriginOS 7
+OTA of 2026-09-19. "certain" = read in a file; "expected" = follows from a
+measured fact.
 
-## 1. Ce qui a été lu
+## 1. What was read
 
-| Objet | Valeur mesurée |
+| Object | Measured value |
 |---|---|
-| OTA | 13 180 678 179 octets, `payload.bin` non compressé à l'octet 61 du zip |
-| en-tête | magie `CrAU`, version 2, manifeste 36 153 o, signature 267 o, données à +36 444 |
-| `system` | 9 803 005 952 o, 293 opérations `REPLACE_ZSTD` de 32 Mio |
-| `system_ext` | 357 175 296 o, 11 opérations |
-| `product` | 398 643 200 o, 12 opérations |
-| `odm` | 47 099 904 o, 2 opérations |
-| contrôle | SHA-256 de chaque opération comparé au `data_sha256_hash` du manifeste |
+| OTA | 13 180 678 179 bytes, `payload.bin` uncompressed at byte 61 of the zip |
+| header | magic `CrAU`, version 2, manifest 36 153 B, signature 267 B, data at +36 444 |
+| `system` | 9 803 005 952 B, 293 `REPLACE_ZSTD` operations of 32 MiB |
+| `system_ext` | 357 175 296 B, 11 operations |
+| `product` | 398 643 200 B, 12 operations |
+| `odm` | 47 099 904 B, 2 operations |
+| check | SHA-256 of every operation compared with the `data_sha256_hash` of the manifest |
 | `system/build.prop` | SDK 37, release 17, `ro.system.build.fingerprint=vivo/PD2609/PD2609:17/CP2A.260605.016/…` |
-| outil | `erofs-utils` 1.9.4 (`dump.erofs`, `fsck.erofs`) |
+| tool | `erofs-utils` 1.9.4 (`dump.erofs`, `fsck.erofs`) |
 
-`odm`, `system_ext` et `product` ont été lus en entier. `system` a été lu par
-tranches (opérations 0–5, 12, 26, 27, 42, 44, 52, 72, 88, 95, 101, 104, 109,
-112, 113, 186–209, 218–232, 243, 273, 276, 282) : l'image fait 9,8 Go et la
-machine n'a pas cette place. Non lu : `framework.jar` (blocs hors tranches),
-le `vendor` Samsung (absent de l'OTA vivo) et `init_boot`.
+`odm`, `system_ext` and `product` were read in full. `system` was read in slices
+(operations 0–5, 12, 26, 27, 42, 44, 52, 72, 88, 95, 101, 104, 109, 112, 113,
+186–209, 218–232, 243, 273, 276, 282): the image is 9.8 GB and the machine has
+no room for it. Not read: `framework.jar` (blocks outside the slices), the
+Samsung `vendor` (absent from the vivo OTA) and `init_boot`.
 
-## 2. Les services vivo déclarés dans `init`
+## 2. The vivo services declared in `init`
 
-`/system/etc/init` contient **91 fichiers `.rc`**, tous chargés au démarrage.
-**22 sont des services vivo** qui ne peuvent pas marcher sur le `vendor`
-Samsung.
+`/system/etc/init` holds **91 `.rc` files**, all loaded at boot. **22 are vivo
+services** that cannot work on the Samsung `vendor`.
 
-| Fichier `.rc` | Service | Classe | Lancé sans propriété ? |
+| `.rc` file | Service | Class | Started without a property? |
 |---|---|---|---|
-| `vivocameraserver.rc` | `vivocameraserver` | main | oui, `onrestart class_restart cameraWatchdog` |
-| `vspflinger.rc` | `vspflinger` | main | oui |
-| `vivoperfservice.rc` | `vendor.vivoperfservice` | main | oui |
-| `vivosymphonyservice.rc` | `vendor.vivosymphonyservice` | main | oui, `u:r:artd:s0` |
-| `netboosterd.rc` | `netboosterd` | main | oui |
-| `bbk_atrace.rc` | `bbk_atrace` | main | oui |
-| `mediavivocodec.rc` | `media.vivocodec` | main | oui |
-| `vendor.vivo.hardware.camera.cameralog@1.0-service.rc` | `hal_cameralog_default` | main | oui |
-| `vendor.factory.hardware.vivoatcmd-service.rc` | `vivoatcmd-hal-1` | hal | oui |
-| `misctrl.rc` | `misctrl` | core | oui, `oneshot` |
-| `dcdiming.rc` | `dcdiming` | core | oui, par `init.svc.surfaceflinger=running` |
-| `vivonrtservice.rc` | `vivo_nrt_service` | core | non : `persist.vivo.nrtservice=true` |
-| `roundphone.rc` | `roundphone` | core | non : `disabled` |
-| `virtual_camera.hal.rc` | `virtual_camera` | core | non : `disabled` |
-| `vendor.vivo.hardware.nativecamera.provider@1.0-service.rc` | `hal_nativecamera_default` | main | non : `persist.sys.nativecamera=1` |
-| `vspr.rc` | `vsp_service` | main | non : `persist.vivo.vspservice=1` |
-| `aisealhostservice.rc` | `aisealhostservice` | — | non : `sys.boot_completed=1` et `service.aiseal.enable=1` |
-| `hidservice.rc` | `hidservice` | — | non : `disabled` |
-| `customcenter.rc` | `customcenter` | — | non : `disabled` |
-| `anywherecontrol.rc` | `anywherecontrol` | main | non : `disabled` |
-| `blank_screen.rc` | `blank_screen` | — | non : aucun `class` |
-| `catselog.rc` | `catselog` | main | non : `persist.vendor.vivo.catselog=start` |
+| `vivocameraserver.rc` | `vivocameraserver` | main | yes, `onrestart class_restart cameraWatchdog` |
+| `vspflinger.rc` | `vspflinger` | main | yes |
+| `vivoperfservice.rc` | `vendor.vivoperfservice` | main | yes |
+| `vivosymphonyservice.rc` | `vendor.vivosymphonyservice` | main | yes, `u:r:artd:s0` |
+| `netboosterd.rc` | `netboosterd` | main | yes |
+| `bbk_atrace.rc` | `bbk_atrace` | main | yes |
+| `mediavivocodec.rc` | `media.vivocodec` | main | yes |
+| `vendor.vivo.hardware.camera.cameralog@1.0-service.rc` | `hal_cameralog_default` | main | yes |
+| `vendor.factory.hardware.vivoatcmd-service.rc` | `vivoatcmd-hal-1` | hal | yes |
+| `misctrl.rc` | `misctrl` | core | yes, `oneshot` |
+| `dcdiming.rc` | `dcdiming` | core | yes, by `init.svc.surfaceflinger=running` |
+| `vivonrtservice.rc` | `vivo_nrt_service` | core | no: `persist.vivo.nrtservice=true` |
+| `roundphone.rc` | `roundphone` | core | no: `disabled` |
+| `virtual_camera.hal.rc` | `virtual_camera` | core | no: `disabled` |
+| `vendor.vivo.hardware.nativecamera.provider@1.0-service.rc` | `hal_nativecamera_default` | main | no: `persist.sys.nativecamera=1` |
+| `vspr.rc` | `vsp_service` | main | no: `persist.vivo.vspservice=1` |
+| `aisealhostservice.rc` | `aisealhostservice` | — | no: `sys.boot_completed=1` and `service.aiseal.enable=1` |
+| `hidservice.rc` | `hidservice` | — | no: `disabled` |
+| `customcenter.rc` | `customcenter` | — | no: `disabled` |
+| `anywherecontrol.rc` | `anywherecontrol` | main | no: `disabled` |
+| `blank_screen.rc` | `blank_screen` | — | no: no `class` |
+| `catselog.rc` | `catselog` | main | no: `persist.vendor.vivo.catselog=start` |
 
-Restent en place, non touchés :
+Left in place, not touched:
 
-| Fichier | Pourquoi |
+| File | Why |
 |---|---|
-| `vdfs.rc` | système de fichiers distribué vivo, lié au partage que le propriétaire garde |
-| `dmesgd.rc` | service AOSP (en-tête « Copyright (C) 2022 The AOSP ») |
+| `vdfs.rc` | vivo distributed file system, tied to the share the owner keeps |
+| `dmesgd.rc` | AOSP service (header "Copyright (C) 2022 The AOSP") |
 
-`system_ext/etc/init` contient 29 `.rc` MediaTek (`aee_aed`, `mdlogger`,
-`thermald`, `mobile_log_d`, `consyslogger`, `wificond`, `hwservicemanager`…).
-Ce sont des services de la plateforme vivo, pas des services vivo nommés : hors
-du script, et le propriétaire ne les a pas demandés.
+`system_ext/etc/init` holds 29 MediaTek `.rc` (`aee_aed`, `mdlogger`, `thermald`,
+`mobile_log_d`, `consyslogger`, `wificond`, `hwservicemanager`…). They are
+services of the vivo platform, not named vivo services: out of the script, and
+the owner did not ask for them.
 
-## 3. AIDL et matrice de compatibilité
+## 3. AIDL and compatibility matrix
 
-`/system/etc/vintf/manifest.xml` et ses 16 fragments déclarent 25 noms. Ceux de
-vivo : `android.frameworks.vivocameraservice.service`,
+`/system/etc/vintf/manifest.xml` and its 16 fragments declare 25 names. The vivo
+ones: `android.frameworks.vivocameraservice.service`,
 `vendor.factory.hardware.vivoatcmd`, `vendor.vivo.hardware.camera.cameralog`,
 `…camera.provider`, `…camera.vop`, `…camera3rd.provider`,
 `…nativecamera.provider`, `…osccamera.provider`, `vivo.sensor.cwbnotify`.
 
-Quatre services **s'enregistrent en AIDL sans être déclarés** :
+Four services **register in AIDL without being declared**:
 
-| Service | Ligne du `.rc` | Déclaré ? |
+| Service | Line of the `.rc` | Declared? |
 |---|---|---|
-| `aisealhostservice` | `interface aidl aiseal_host` | non |
-| `customcenter` | `interface aidl customcenter` | non |
-| `hidservice` | `interface aidl hidservice` | non |
-| `virtual_camera` | `interface aidl virtual_camera` et `…ICameraProvider/virtual/0` | non |
+| `aisealhostservice` | `interface aidl aiseal_host` | no |
+| `customcenter` | `interface aidl customcenter` | no |
+| `hidservice` | `interface aidl hidservice` | no |
+| `virtual_camera` | `interface aidl virtual_camera` and `…ICameraProvider/virtual/0` | no |
 
-C'est le cas que le porteur a vu sur un port réel : `addService` répond
-`LOG(FATAL)`, `servicemanager` meurt, l'affichage avec lui. **Attendu ici, non
-revérifié sur l'appareil.** `aisealhostservice` est le plus dangereux : il
-démarre à `sys.boot_completed=1`, quand `SystemUI` se lance.
+It is the case the porter saw on a real port: `addService` answers `LOG(FATAL)`,
+`servicemanager` dies, and the display with it. **Expected here, not checked
+again on the device.** `aisealhostservice` is the most dangerous: it starts at
+`sys.boot_completed=1`, when `SystemUI` starts.
 
-## 4. `addService` dans les jarres
+## 4. `addService` in the jars
 
-Chaînes des `classes*.dex` de `services.jar` (38 433 461 o, même empreinte que
-`docs/BOOT-PATCHES.md` §4.7) et de `vivo-services.jar` (20 247 556 o).
+Strings of the `classes*.dex` of `services.jar` (38 433 461 B, same hash as
+`docs/BOOT-PATCHES.md` §4.7) and of `vivo-services.jar` (20 247 556 B).
 
-Services enregistrés par le framework vivo : `vivo_behavior_service`,
-`vivo_rrm`, `pogokeyboard`, `vivoArtKeeperService`, `aonService`.
+Services registered by the vivo framework: `vivo_behavior_service`, `vivo_rrm`,
+`pogokeyboard`, `vivoArtKeeperService`, `aonService`.
 
-HAL vivo appelées, sans implémentation sur un `vendor` Samsung :
+vivo HAL called, with no implementation on a Samsung `vendor`:
 `vendor.vivo.hardware.vperf.IVPerf/default`, `…vcode.IVcode/default`,
 `…bspservice.IBSPService/default`, `…vlight.IVlight/default`,
 `…bbkts.IBbktsAidl/default`, `…pogokeyboard.IPogoKeyboard/default`,
 `…vmediametrics.IVMediaMetrics/default`, `…vivodispcolor.IVivoDispColorAdapter/default`,
 `…omnipotentservice.IOmnipotentService/default`.
 
-Ces appels échouent proprement (service absent) : ils ne tuent pas
-`system_server`. Le risque `LOG(FATAL)` est du côté des services qui
-s'enregistrent. `framework.jar` n'a pas été lu : la liste peut être incomplète.
+Those calls fail cleanly (service missing): they do not kill `system_server`.
+The `LOG(FATAL)` risk is on the side of the services that register.
+`framework.jar` was not read: the list can be incomplete.
 
-## 5. Le classement
+## 5. The ranking
 
-| Classe | Services | Décision |
+| Class | Services | Decision |
 |---|---|---|
-| Indispensable au système vivo | `servicemanager`, `vold`, `keystore2`, `surfaceflinger`, `zygote`, `vdfs` | garder |
-| Nécessaire au port | `apexd`, `installd`, `netd`, `lmkd`, `logd`, `hwservicemanager` | garder |
-| Utile mais non bloquant | `vivocameraserver`, `hal_cameralog_default`, `hal_nativecamera_default`, `vivoatcmd-hal-1` | utiles quand la caméra vivo marchera ; aujourd'hui ils bouclent |
-| Inutile sur un Samsung | `bbk_atrace`, `netboosterd`, `catselog`, `anywherecontrol` | neutraliser |
-| Nuisible sur un Samsung | `vspflinger`, `vsp_service`, `dcdiming`, `vivosymphonyservice`, `vivoperfservice`, `vivonrtservice`, `misctrl`, `roundphone`, `media.vivocodec`, `virtual_camera`, `aisealhostservice`, `customcenter`, `hidservice`, `blank_screen` | neutraliser |
+| Needed by the vivo system | `servicemanager`, `vold`, `keystore2`, `surfaceflinger`, `zygote`, `vdfs` | keep |
+| Needed by the port | `apexd`, `installd`, `netd`, `lmkd`, `logd`, `hwservicemanager` | keep |
+| Useful but not blocking | `vivocameraserver`, `hal_cameralog_default`, `hal_nativecamera_default`, `vivoatcmd-hal-1` | useful when the vivo camera works; today they loop |
+| Useless on a Samsung | `bbk_atrace`, `netboosterd`, `catselog`, `anywherecontrol` | neutralise |
+| Harmful on a Samsung | `vspflinger`, `vsp_service`, `dcdiming`, `vivosymphonyservice`, `vivoperfservice`, `vivonrtservice`, `misctrl`, `roundphone`, `media.vivocodec`, `virtual_camera`, `aisealhostservice`, `customcenter`, `hidservice`, `blank_screen` | neutralise |
 
-### Le détail, service par service
+### The detail, service by service
 
-| Service | Fichier | Conséquence observée ou attendue |
+| Service | File | Consequence seen or expected |
 |---|---|---|
-| `vspflinger` | `vspflinger.rc` | second flinger d'affichage vivo ; le S20 est piloté par `surfaceflinger` et le composer Samsung. **Attendu** : écran noir ou clignotement |
-| `dcdiming` | `dcdiming.rc` | gradation d'écran vivo, redémarrée à chaque changement de `surfaceflinger`. **Attendu** : boucle de redémarrage, scintillement |
-| `vsp_service` | `vspr.rc` | moteur de rendu VSP vivo, sans pipeline vivo. **Attendu** : échec, journal plein |
-| `vendor.vivosymphonyservice` | `vivosymphonyservice.rc` | tourne sous `u:r:artd:s0`. **Attendu** : refus SELinux ou arrêt immédiat |
-| `vendor.vivoperfservice` | `vivoperfservice.rc` | lit des nœuds de performance vivo absents du noyau Samsung. **Attendu** : erreurs en boucle |
-| `vivo_nrt_service` | `vivonrtservice.rc` | ordonnanceur NRT vivo, noyau vivo. **Attendu** : échec |
-| `misctrl` | `misctrl.rc` | `class core`, `root`, lit la partition `misc` au format vivo. **Attendu** : échec au tout début du démarrage |
-| `roundphone` | `roundphone.rc` | géométrie d'écran rond vivo ; la dalle du S20 est plate. **Attendu** : rien d'utile |
-| `media.vivocodec` | `mediavivocodec.rc` | codecs vivo absents du `vendor` Samsung. **Attendu** : échec au démarrage |
-| `virtual_camera` | `virtual_camera.hal.rc` | enregistre deux AIDL non déclarées. **Attendu** : `LOG(FATAL)` si démarré |
-| `aisealhostservice` | `aisealhostservice.rc` | enregistre `aiseal_host`, non déclaré, **à la fin du démarrage**. **Attendu** : écran noir juste après l'animation |
-| `customcenter` | `customcenter.rc` | enregistre `customcenter`, non déclaré. **Attendu** : `LOG(FATAL)` s'il est activé |
-| `hidservice` | `hidservice.rc` | enregistre `hidservice`, non déclaré. **Attendu** : `LOG(FATAL)` s'il est activé |
-| `vivocameraserver` | `vivocameraserver.rc` | `onrestart class_restart cameraWatchdog` ; sans HAL caméra vivo. **Attendu** : redémarrage en boucle de la classe caméra |
-| `hal_cameralog_default` | `vendor.vivo.hardware.camera.cameralog@1.0-service.rc` | HAL de journal caméra, `class main`, démarrée à chaque boot. **Attendu** : échec de lien |
-| `hal_nativecamera_default` | `vendor.vivo.hardware.nativecamera.provider@1.0-service.rc` | fournisseur caméra natif vivo. **Attendu** : échec, inutile ici |
-| `vivoatcmd-hal-1` | `vendor.factory.hardware.vivoatcmd-service.rc` | HAL AT de production, `class hal` démarrée au boot. **Attendu** : échec |
-| `bbk_atrace` | `bbk_atrace.rc` | enveloppe `atrace` BBK, aucun journal BBK. **Certain** : inutile |
-| `netboosterd` | `netboosterd.rc` | accélérateur réseau vivo, extensions `netd` vivo. **Attendu** : inutile |
-| `catselog` | `catselog.rc` | journaux de l'eSE vivo ; l'eSE du S20 est Samsung. **Attendu** : échec |
-| `anywherecontrol` | `anywherecontrol.rc` | télécommande vivo, `disabled`. **Certain** : inutile |
-| `blank_screen` | `blank_screen.rc` | aide vivo d'écran noir, sans `class`. **Certain** : n'a pas à rester |
+| `vspflinger` | `vspflinger.rc` | second vivo display flinger; the S20 is driven by `surfaceflinger` and the Samsung composer. **Expected**: black screen or flicker |
+| `dcdiming` | `dcdiming.rc` | vivo screen dimming, restarted at each change of `surfaceflinger`. **Expected**: reboot loop, flicker |
+| `vsp_service` | `vspr.rc` | vivo VSP render engine, with no vivo pipeline. **Expected**: failure, full log |
+| `vendor.vivosymphonyservice` | `vivosymphonyservice.rc` | runs under `u:r:artd:s0`. **Expected**: SELinux refusal or immediate stop |
+| `vendor.vivoperfservice` | `vivoperfservice.rc` | reads vivo performance nodes absent from the Samsung kernel. **Expected**: errors in a loop |
+| `vivo_nrt_service` | `vivonrtservice.rc` | vivo NRT scheduler, vivo kernel. **Expected**: failure |
+| `misctrl` | `misctrl.rc` | `class core`, `root`, reads the `misc` partition in vivo format. **Expected**: failure at the very start of the boot |
+| `roundphone` | `roundphone.rc` | vivo round screen geometry; the S20 panel is flat. **Expected**: nothing useful |
+| `media.vivocodec` | `mediavivocodec.rc` | vivo codecs absent from the Samsung `vendor`. **Expected**: failure at boot |
+| `virtual_camera` | `virtual_camera.hal.rc` | registers two undeclared AIDL. **Expected**: `LOG(FATAL)` when started |
+| `aisealhostservice` | `aisealhostservice.rc` | registers `aiseal_host`, undeclared, **at the end of the boot**. **Expected**: black screen right after the animation |
+| `customcenter` | `customcenter.rc` | registers `customcenter`, undeclared. **Expected**: `LOG(FATAL)` when enabled |
+| `hidservice` | `hidservice.rc` | registers `hidservice`, undeclared. **Expected**: `LOG(FATAL)` when enabled |
+| `vivocameraserver` | `vivocameraserver.rc` | `onrestart class_restart cameraWatchdog`; without vivo camera HAL. **Expected**: reboot loop of the camera class |
+| `hal_cameralog_default` | `vendor.vivo.hardware.camera.cameralog@1.0-service.rc` | camera log HAL, `class main`, started at each boot. **Expected**: link failure |
+| `hal_nativecamera_default` | `vendor.vivo.hardware.nativecamera.provider@1.0-service.rc` | vivo native camera provider. **Expected**: failure, useless here |
+| `vivoatcmd-hal-1` | `vendor.factory.hardware.vivoatcmd-service.rc` | production AT HAL, `class hal` started at boot. **Expected**: failure |
+| `bbk_atrace` | `bbk_atrace.rc` | BBK `atrace` wrapper, no BBK log. **Certain**: useless |
+| `netboosterd` | `netboosterd.rc` | vivo network accelerator, vivo `netd` extensions. **Expected**: useless |
+| `catselog` | `catselog.rc` | logs of the vivo eSE; the eSE of the S20 is Samsung. **Expected**: failure |
+| `anywherecontrol` | `anywherecontrol.rc` | vivo remote control, `disabled`. **Certain**: useless |
+| `blank_screen` | `blank_screen.rc` | vivo black screen helper, without `class`. **Certain**: has no reason to stay |
 
-La neutralisation est la même partout : le fichier est renommé
-`<nom>.rc.off`. `init` ne lit pas ce qui ne finit pas par `.rc`. Aucun contenu
-n'est coupé, et `--revert` remet le nom d'origine. Un commentaire ligne par
-ligne se décale au premier changement d'image ; un renommage, non.
+The neutralisation is the same everywhere: the file is renamed `<name>.rc.off`.
+`init` does not read what does not end in `.rc`. No content is cut, and
+`--revert` puts the original name back. A comment line by line shifts at the
+first image change; a rename, no.
 
-## 6. Le dégraissage demandé
+## 6. The requested bloat removal
 
-Ce qui **reste**, sur la demande du propriétaire :
+What **stays**, at the request of the owner:
 
-| Élément | Chemin | Taille mesurée |
+| Item | Path | Measured size |
 |---|---|---|
-| Partage vivo | `system/priv-app/VivoShare` + `vdfs.rc` | 44,0 Mio |
-| Boutique | `system/app/BBKAppStore` | 90,6 Mio |
-| Cloud | `system/app/BBKCloud` | 59,1 Mio |
-| Thèmes | `system/app/VivoThemeRes` | 158,0 Mio |
-| Musique | `VivoMusicWidgetMix`, `VivoMusicMixCard` | non mesuré |
-| Clavier | `system/priv-app/JoviIme` | non mesuré |
+| vivo share | `system/priv-app/VivoShare` + `vdfs.rc` | 44.0 MiB |
+| store | `system/app/BBKAppStore` | 90.6 MiB |
+| cloud | `system/app/BBKCloud` | 59.1 MiB |
+| themes | `system/app/VivoThemeRes` | 158.0 MiB |
+| music | `VivoMusicWidgetMix`, `VivoMusicMixCard` | not measured |
+| keyboard | `system/priv-app/JoviIme` | not measured |
 
-Ce qui **part** (`--with-packages`, 11 paquets) :
+What **goes** (`--with-packages`, 11 packages):
 
-| Paquet | Octets | Pourquoi |
+| Package | Bytes | Why |
 |---|---|---|
-| `VivoBrowser` | 125 689 747 | navigateur vivo, demandé par le propriétaire |
-| `Vivo3rdAlgoService` | 29 605 547 | algorithmes ISP vivo absents ; boucle et fige la galerie |
-| `VivoUnionApk` | 109 200 667 | SDK de régie publicitaire BBK |
-| `VivoGptAgent` | 204 917 778 | agent GPT vivo, cloud chinois |
-| `vivogamespace` | 47 303 037 | espace de jeux BBK |
-| `vivoPay` | 22 413 893 | paiement vivo |
-| `com.vivo.quickpay` | 643 368 | QuickPay, derrière vivo Pay |
-| `IqooPowerSaving` | 8 906 951 | économie d'énergie iQOO |
-| `vivoDemoVideo` | 6 880 647 | vidéos de démonstration |
-| `Goodix9916_thp_RawCheck` | 2 647 817 | autotest dalle tactile Goodix 9916 vivo |
-| `Goodix9916_thp_SensorCheck` | 2 159 922 | idem |
-| **total** | **560 369 374** | **534,4 Mio** |
+| `VivoBrowser` | 125 689 747 | vivo browser, asked by the owner |
+| `Vivo3rdAlgoService` | 29 605 547 | vivo ISP algorithms absent; loops and freezes the gallery |
+| `VivoUnionApk` | 109 200 667 | BBK advertising SDK |
+| `VivoGptAgent` | 204 917 778 | vivo GPT agent, Chinese cloud |
+| `vivogamespace` | 47 303 037 | BBK game space |
+| `vivoPay` | 22 413 893 | vivo payment |
+| `com.vivo.quickpay` | 643 368 | QuickPay, behind vivo Pay |
+| `IqooPowerSaving` | 8 906 951 | iQOO power saving |
+| `vivoDemoVideo` | 6 880 647 | demo videos |
+| `Goodix9916_thp_RawCheck` | 2 647 817 | vivo Goodix 9916 touch panel self-test |
+| `Goodix9916_thp_SensorCheck` | 2 159 922 | same |
+| **total** | **560 369 374** | **534.4 MiB** |
 
-**CarLife n'est pas dans cette image**, comme `VivoWallet`, `VivoShop`,
-`VivoCommunity`, `VivoGuide` et `VivoAIGC` : absents de `system/app`,
-`system/priv-app`, `system_ext` et `product`. Rien à retirer, c'est dit plutôt
-qu'inventé. Rien d'autre n'est retiré.
+**CarLife is not in that image**, like `VivoWallet`, `VivoShop`, `VivoCommunity`,
+`VivoGuide` and `VivoAIGC`: absent from `system/app`, `system/priv-app`,
+`system_ext` and `product`. Nothing to remove, that is said rather than invented.
+Nothing else is removed.
 
-## 7. Compteurs avant et après
+## 7. Counters before and after
 
-| Compteur | Avant | Après |
+| Counter | Before | After |
 |---|---|---|
-| fichiers `.rc` actifs dans `/system/etc/init` | 91 | 69 |
-| services vivo de la liste, actifs | 22 | 0 |
-| dont lancés sans propriété | 11 | 0 |
-| services AIDL vivo enregistrés sans déclaration VINTF | 4 | 0 |
-| paquets vivo de la liste présents | 11 | 0 |
-| octets des paquets | 560 369 374 (534,4 Mio) | 0 |
-| nouveaux fichiers | — | 22 `.rc.off` (quelques Kio) |
+| active `.rc` files in `/system/etc/init` | 91 | 69 |
+| vivo services of the list, active | 22 | 0 |
+| of which started without a property | 11 | 0 |
+| vivo AIDL services registered without VINTF declaration | 4 | 0 |
+| vivo packages of the list present | 11 | 0 |
+| bytes of the packages | 560 369 374 (534.4 MiB) | 0 |
+| new files | — | 22 `.rc.off` (a few KB) |
 
-La taille gagnée dans l'image est **inférieure** à 534,4 Mio : `system.img` est
-compressé en LZ4HC. Le gain exact demande deux reconstructions avec
-`mkfs.erofs -zlz4hc` et n'a pas été mesuré.
+The size gained in the image is **below** 534.4 MiB: `system.img` is compressed
+in LZ4HC. The exact gain asks for two rebuilds with `mkfs.erofs -zlz4hc` and was
+not measured.
 
-## 8. Le script
+## 8. The script
 
 ```sh
 bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --check
@@ -210,27 +209,27 @@ bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --apply --with-packa
 bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --revert
 ```
 
-| Garantie | Comment |
+| Guarantee | How |
 |---|---|
-| arbre inconnu refusé | il faut `ro.build.version.sdk=37`, `ro.system.build.fingerprint=vivo/`, `system/etc/init/hw/init.rc` et `system/etc/init/vdfs.rc`. Sinon code 3, dans tous les modes |
-| idempotent | l'état se lit dans le nom `.rc.off` et dans le manifeste de sauvegarde ; un second `--apply` répond `deja neutralise` |
-| `--check` n'écrit rien | aucune écriture avant `--apply` |
-| retour exact | `--revert` renomme les `.rc.off` et replace les paquets |
-| sauvegarde | `../vivo-off-<arbre>/`, refusée si elle est dans l'arbre |
-| cible absente | code 2, sauf si le script l'a déjà déplacée |
+| unknown tree refused | needs `ro.build.version.sdk=37`, `ro.system.build.fingerprint=vivo/`, `system/etc/init/hw/init.rc` and `system/etc/init/vdfs.rc`. Otherwise code 3, in every mode |
+| idempotent | the state is read in the `.rc.off` name and in the backup manifest; a second `--apply` answers `deja neutralise` |
+| `--check` writes nothing | no write before `--apply` |
+| exact rollback | `--revert` renames the `.rc.off` back and puts the packages back |
+| backup | `../vivo-off-<tree>/`, refused when it is inside the tree |
+| target missing | code 2, except when the script moved it already |
 
-Essai sur un arbre d'essai avec les vrais `.rc` : `--check` (24 fichiers dans
-l'arbre), `--apply` (33 changements), second `--apply` (0 changement),
-`--revert` (33 éléments remis), arbre inconnu (code 3). Le script n'a pas été
-lancé sur l'image montée du téléphone : elle n'est pas sur la machine.
+Test on a test tree with the real `.rc`: `--check` (24 files in the tree),
+`--apply` (33 changes), second `--apply` (0 change), `--revert` (33 items put
+back), unknown tree (code 3). The script was not run on the mounted image of the
+phone: it is not on the machine.
 
-## 9. Ce qui reste incertain sans téléphone
+## 9. What stays uncertain without a phone
 
-| Point | Pourquoi | Comment le lever |
+| Point | Why | How to settle it |
 |---|---|---|
-| Les 22 services sont-ils la cause de l'écran noir ? | le `LOG(FATAL)` est la règle, pas une mesure sur ce port ; SELinux peut arrêter le service avant l'enregistrement | `adb logcat -b all`, chercher `avc: denied` et « not declared » |
-| `aisealhostservice` est-il le premier fautif ? | il démarre à `sys.boot_completed=1`, comme `SystemUI` | démarrer avec `service.aiseal.enable=0` et comparer |
-| Le `vendor` Samsung ajoute-t-il des services vivo ? | le `vendor` n'est pas dans l'OTA vivo | `grep -r vivo /vendor/etc/init` sur le téléphone |
-| La liste `addService` est-elle complète ? | `framework.jar` n'a pas été lu | extraire `framework.jar` et refaire la recherche |
-| Le gain en octets d'image | compression EROFS non refaite | `mkfs.erofs -zlz4hc` avant et après |
-| Les 29 `.rc` MediaTek | hors demande, non traités | les neutraliser un par un, avec un log |
+| Are the 22 services the cause of the black screen? | `LOG(FATAL)` is the rule, not a measurement on this port; SELinux can stop the service before the registration | `adb logcat -b all`, look for `avc: denied` and "not declared" |
+| Is `aisealhostservice` the first culprit? | it starts at `sys.boot_completed=1`, like `SystemUI` | boot with `service.aiseal.enable=0` and compare |
+| Does the Samsung `vendor` add vivo services? | the `vendor` is not in the vivo OTA | `grep -r vivo /vendor/etc/init` on the phone |
+| Is the `addService` list complete? | `framework.jar` was not read | extract `framework.jar` and search again |
+| The gain in image bytes | EROFS compression not redone | `mkfs.erofs -zlz4hc` before and after |
+| The 29 MediaTek `.rc` | out of the request, not treated | neutralise them one by one, with a log |
