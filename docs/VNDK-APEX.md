@@ -26,7 +26,7 @@ and because nothing else — neither the `linker.config.pb` of vivo nor an absen
 
 ## 1. `base-v1.0.0`: measured, no VNDK
 
-Asset `OriginOS7-base-x1s.zip` of release `base-v1.0.0`, 938 658 219 B. Central
+Asset `OriginOS7-base-x1s.zip` of release `base-v1.0.0`, 938 658 370 B. Central
 directory read: 9 entries, not one more.
 
 | Entry | Bytes |

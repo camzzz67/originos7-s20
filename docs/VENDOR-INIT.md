@@ -14,7 +14,7 @@ not the boot. The `y2s` reference confirms it: same Android 11 factory
 ## 0. How the `vendor` was read
 
 `vendor.img` (1 072 431 104 B) and `odm.img` (540 672 B) are extracted from the
-zip of release `base-v1.0.0` (`OriginOS7-base-x1s.zip`, 938 658 219 B,
+zip of release `base-v1.0.0` (`OriginOS7-base-x1s.zip`, 938 658 370 B,
 downloaded in 20 s). Both images are **EROFS**, not ext4: `debugfs` refuses
 them.
 

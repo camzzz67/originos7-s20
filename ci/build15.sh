@@ -10,6 +10,12 @@
 # So the vendor is NOT replaced and NOT modified. It is the image of the base
 # zip, byte for byte. The build stops when a byte differs: a vendor that is not
 # the factory one is not something this port knows how to boot.
+#
+# The base zip is the asset OriginOS7-base-x1s.zip of the release base-v1.0.0
+# of this repository. It is rebuilt from the ArtisanROM Aether 4.0.2 zip by
+# hw/base/from-artisan.sh and .github/workflows/publish-base.yml; see
+# docs/SOURCES.md section 4. A copy already at work/dl/base.zip is used as it
+# is and checked the same way.
 set -uo pipefail
 W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"; O="$PWD/out"
 { echo ""; echo "## 21. Factory vendor and odm (base-v1.0.0)"; echo ""; } >> "$R"
@@ -17,8 +23,9 @@ mkdir -p "$O" "$W/dl" "$W/base"
 
 TAG="base-v1.0.0"
 NAME="OriginOS7-base-x1s.zip"
-URL="https://github.com/camzzz67/originos7-s20/releases/download/$TAG/$NAME"
-ZIP_BYTES=938658219
+URL="${BASE_URL:-https://github.com/camzzz67/originos7-s20/releases/download/$TAG/$NAME}"
+ZIP_BYTES=938658370
+ZIP_SHA=6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22
 
 # name bytes sha256, measured on the base zip (docs/STOCK-VENDOR-X1S.md 2).
 WANT_VENDOR_BYTES=1072431104
@@ -32,7 +39,7 @@ die() {
   exit 1
 }
 
-# REHEARSE=1 skips the download: the base zip is 938 658 219 bytes with a
+# REHEARSE=1 skips the download: the base zip is 938 658 370 bytes with a
 # fixed sha256, and ci/rehearse.sh cannot invent it. Never set in CI.
 if [ "${REHEARSE:-0}" = 1 ]; then
   echo "- REHEARSE: skipped, the base zip ($ZIP_BYTES bytes) is not downloadable in a dry run" >> "$R"
@@ -44,12 +51,24 @@ fi
 Z="$W/dl/base.zip"
 if [ ! -s "$Z" ]; then
   echo "- download: $URL" >> "$R"
-  curl -fL --retry 3 --retry-delay 5 --max-time 1200 -o "$Z" "$URL" \
-    >> "$R" 2>&1 || die "the base zip did not download"
+  # A missing asset must fail in seconds with its own name, not after a long
+  # download timeout with a bare curl error. The head request costs one second.
+  code=$(curl -sIL -o /dev/null -w '%{http_code}' --connect-timeout 15 --max-time 30 "$URL" 2>/dev/null || true)
+  case "${code:-000}" in
+    200) ;;
+    404|410)
+      die "the base zip is not at $URL (HTTP $code). Rebuild and publish it with the workflow publish-base.yml (or hw/base/from-artisan.sh, then upload the zip to the release $TAG), or put the file at $Z. See docs/SOURCES.md section 4." ;;
+    *)
+      die "cannot reach $URL (HTTP ${code:-000}). Check the network, or put the base zip at $Z. See docs/SOURCES.md section 4." ;;
+  esac
+  curl -fL --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 1200 -o "$Z" "$URL" \
+    >> "$R" 2>&1 || { rm -f "$Z"; die "the base zip download stopped at $URL. Try again, or put the file at $Z. See docs/SOURCES.md section 4."; }
 fi
 got=$(stat -c%s "$Z")
-[ "$got" = "$ZIP_BYTES" ] || die "$NAME is $got bytes, expected $ZIP_BYTES"
-echo "- base zip: $got bytes" >> "$R"
+[ "$got" = "$ZIP_BYTES" ] || die "$NAME is $got bytes, expected $ZIP_BYTES ($URL)"
+sha=$(sha256sum "$Z" | cut -d' ' -f1)
+[ "$sha" = "$ZIP_SHA" ] || die "$NAME sha256 is $sha, expected $ZIP_SHA ($URL)"
+echo "- base zip: $got bytes, sha256 $sha" >> "$R"
 
 # The zip holds the images in clear. Take the entry that ends in vendor.img or
 # odm.img, whatever the folder.

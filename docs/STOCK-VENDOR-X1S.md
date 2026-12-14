@@ -67,7 +67,7 @@ Reader check: `/system/etc/selinux/plat_sepolicy.cil` is 3 306 141 B, sha256
 
 ## 2. The factory `vendor` and `odm` of the `x1s`
 
-Source: `OriginOS7-base-x1s.zip`, release `base-v1.0.0` (938 658 219 B), images in
+Source: `OriginOS7-base-x1s.zip`, release `base-v1.0.0` (938 658 370 B), images in
 the clear:
 
 - `vendor.img`: 1 072 431 104 B, sha256 `1c08aef3b437…48c321a2`

@@ -152,6 +152,55 @@ Measurements after conversion, in the build:
 `vendor` is 1 019 MiB in the pack and 1 022 MiB after the sparse to raw
 conversion. Older pages round it to 1 023 MiB.
 
+### The base zip (`base-v1.0.0`)
+
+`vendor` and `odm` reach the build through `OriginOS7-base-x1s.zip`, the asset
+of the `base-v1.0.0` release of this repository:
+
+| Item | Value |
+|---|---|
+| Asset | <https://github.com/camzzz67/originos7-s20/releases/download/base-v1.0.0/OriginOS7-base-x1s.zip> |
+| Size | 938 658 370 bytes |
+| SHA256 | `6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22` |
+| Published | 2026-12-14 |
+| Built by | `hw/base/build-base-zip.sh` from the four images below |
+
+| Entry | Bytes | SHA256 |
+|---|---|---|
+| `vendor.img` | 1 072 431 104 | `1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2` |
+| `odm.img` | 540 672 | `3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad` |
+| `boot.img` | 67 108 864 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` |
+| `dtbo.img` | 8 388 608 | `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` |
+
+The four images are byte for byte the ones the ArtisanROM zip above gives.
+`boot.img` and `dtbo.img` are files of the zip; `vendor.new.dat.br` and
+`odm.new.dat.br`, with their `transfer.list`, go through brotli and
+`third_party/sdat2img/sdat2img.py`. Rebuild on any machine, with the four
+SHA256 values checked against `hw/base/base-images.sha256`:
+
+```sh
+bash hw/base/from-artisan.sh          # work/base, then out/OriginOS7-base-x1s.zip
+bash hw/base/from-artisan.sh --images-only
+```
+
+The first zip of `base-v1.0.0` was 938 658 219 bytes, SHA256 `64328c19…0383f4`.
+No copy of it is reachable: no release asset, no workflow artifact, no web
+archive, and the repository that held it (`florojidfj/originos7-s20`) answers
+404 (checked 2026-12-14). The asset above is a new build from the same four
+images. The images are identical; the zip container is 151 bytes larger
+(deflate output), so the zip SHA256 differs. `ci/build15.sh` pins the new size
+and SHA256, and reads only `vendor.img` and `odm.img`.
+
+`boot.img` in the zip is the padded 67 108 864-byte image of the ArtisanROM
+pack. It is larger than the 61 865 984-byte `boot` partition, so
+`check-base.sh` stops the install before the first write (code 10), and
+`tools/audit/audit-zip.sh --deep` refuses the zip on that entry. The boot
+image that fits is the 44 994 560-byte file of the `kernel-boot` release.
+
+`.github/workflows/publish-base.yml` rebuilds the zip the same way from the
+ArtisanROM zip and uploads it to the release asset, so the asset can be put
+back if it disappears.
+
 ### The Odin pack
 
 | Item | Value |

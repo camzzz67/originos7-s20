@@ -35,12 +35,13 @@ image with the real partition and stops with code 35 before it writes `boot`.
 | Item | Value | Where |
 |---|---|---|
 | pinned `boot.img` | 44 994 560 bytes, sha256 `3521f615…9013652` | `kernel/boot-pinned.txt`, checked by `ci/kernel-boot.sh` |
+| base zip `OriginOS7-base-x1s.zip` | 938 658 370 bytes, sha256 `6e8dd54c…305b249f22`; its four images match `hw/base/base-images.sha256` | asset of release `base-v1.0.0`, rebuilt from the ArtisanROM zip on 2026-12-14 |
 | table of `super.img` | 5 logical partitions, 9 080 111 104 bytes in total | `docs/IMAGES.md`, `docs/BASE.md` |
 | first logical extent | starts at 1 048 576 bytes | read back in the image by `tools/super/lp-read.py` |
 
 ## 3. The zip that is published
 
-No GitHub release asset exists; the zips live on gofile.
+No GitHub release carries the ROM zip; the zips live on gofile. The releases of the repository hold the base zip (`base-v1.0.0`), the `super` table (`restore-v1.0.0`), the pinned boot (`kernel-boot`) and CI reports (`ci-report`).
 
 | Version | Bytes | SHA256 | `boot.img` inside |
 |---|---|---|---|
@@ -68,13 +69,13 @@ Run on the tree of this page, on 2026-12-14.
 | Control | Result |
 |---|---|
 | `tools/docs/selftest.sh` (runs `check-sizes.sh` and `check-route.sh`) | pass, 0 failure |
-| `tools/docs/check-route.sh` | pass, 162 documents scanned, route order found in each |
+| `tools/docs/check-route.sh` | pass, 167 documents scanned, route order found in each |
 | `tools/docs/check-sizes.sh` | 48 passed, 0 failed |
 | `tools/audit/selftest.sh` | pass; the audit accepts a safe zip and refuses an unsafe one |
 | `tools/preflight/selftest.sh` | 19 ok, 0 failed |
 | `tools/install-test/run.sh` | 49 passed, 0 failed |
 | `tools/docs/check-third-party.sh` | pass, 1 vendored file matches the inventory |
-| `bash -n` on every tracked `*.sh` (196 files) | 0 syntax error |
+| `bash -n` on every tracked `*.sh` (199 files) | 0 syntax error |
 | `python3 -m py_compile` on every tracked `*.py` (44 files) | 0 error |
 
 `assets/updater-script` is an edify script, not shell: `bash -n` does not apply
@@ -103,16 +104,24 @@ stored here, by design (`docs/SOURCES.md`).
 | vivo OTA zip, 13 180 678 179 bytes | the URL in `.github/workflows/build.yml` (temporary) | `ci/build2.sh` stops |
 | ArtisanROM Aether zip | pixeldrain `rdFK8ZWq` | no `dtbo.img`; `ci/build16.sh` stops |
 | Odin pack | pixeldrain | no `vbmeta` and no TWRP image |
-| base zip `OriginOS7-base-x1s.zip`, 938 658 219 bytes (`vendor.img`, `odm.img`) | release `base-v1.0.0`, **no release published** | `ci/build15.sh` stops at the download |
+| base zip `OriginOS7-base-x1s.zip`, 938 658 370 bytes (`vendor.img`, `odm.img`) | asset of release `base-v1.0.0` of this repository, rebuilt from the ArtisanROM zip | `ci/build15.sh` stops at once and says what to do |
 | kernel source, branch `bpf111` | `github.com/Android-Artisan/android_kernel_samsung_exynos990`, cloned by `kernel/build-kernel.sh` | no kernel, no `boot.img` |
 | `boot.img` of the last kernel run | artifact of `kernel.yml`, pinned by size and sha256 in `kernel/boot-pinned.txt` | `ci/kernel-boot.sh` refuses |
 | `lpmake`, `lpunpack`, `lpdumps` | static binaries from `Rprop/aosp15_partition_tools` | no `super.img` |
 | `payload-dumper-go`, `sdat2img`, `erofs-utils`, `brotli`, `attr` | package managers and `go install`, listed in `docs/SOURCES.md` | extraction and images fail |
 
-The base zip is the only input whose own host is gone: it was published on
-`florojidfj/originos7-s20`, which answers 404. It has to be published again
-before the pipeline can run from a clean machine. The kernel, the boot packer,
-the super builder and the installer are in the repository.
+The base zip was the one input whose host was gone: its former release lived
+on `florojidfj/originos7-s20`, which answers 404, and no copy was found in a
+release, an artifact or a web archive. It is published again as the asset of
+`base-v1.0.0` of this repository on 2026-12-14: 938 658 370 bytes, sha256
+`6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22`. The four
+images inside are byte for byte the ArtisanROM Aether 4.0.2 images of
+`hw/base/base-images.sha256`; `hw/base/from-artisan.sh` rebuilds them and
+`.github/workflows/publish-base.yml` rebuilds and republishes the asset. The
+zip carries the padded 67 108 864-byte `boot.img`, which `check-base.sh`
+(code 10) and the deep audit refuse; the boot image that fits is the pinned
+44 994 560-byte file of `kernel-boot`. The kernel, the boot packer, the super
+builder and the installer are in the repository.
 
 ## 7. Repository state
 

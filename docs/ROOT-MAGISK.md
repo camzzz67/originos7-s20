@@ -230,8 +230,8 @@ refuse a pair of images that do not go together.
 ### Measured on the real image of the S20
 
 The input image is no longer fake. `boot.img` was extracted from the
-`OriginOS7-base-x1s.zip` zip of release `base-v1.0.0` (938 658 219 bytes, SHA256
-`64328c19…0383f4`) by HTTP range requests: the `boot.img` entry only was read and
+`OriginOS7-base-x1s.zip` zip of release `base-v1.0.0` (938 658 370 bytes, SHA256
+`6e8dd54c…305b249f22`) by HTTP range requests: the `boot.img` entry only was read and
 written. Its hash is
 `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243`, identical to
 the one of `hw/base/base-images.sha256`. All the figures below come from that

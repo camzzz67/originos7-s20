@@ -14,7 +14,7 @@ come from the same images.
 
 ## 1. The current `vendor`, measured
 
-Source: `OriginOS7-base-x1s.zip` of the `base-v1.0.0` release (938 658 219
+Source: `OriginOS7-base-x1s.zip` of the `base-v1.0.0` release (938 658 370
 bytes), which contains `vendor.img` and `odm.img` in clear.
 
 ```sh

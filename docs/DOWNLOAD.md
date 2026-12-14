@@ -2,9 +2,11 @@
 
 ## 0. Le lien unique
 
-Le dépôt est <https://github.com/camzzz67/originos7-s20>. Aucune release
-GitHub n'est publiée, et GitHub Pages n'est pas activé : il n'y a pas encore
-de lien unique à envoyer au propriétaire. L'ancienne adresse
+Le dépôt est <https://github.com/camzzz67/originos7-s20>. Aucune release ne
+porte le zip de ROM, et GitHub Pages n'est pas activé : il n'y a pas encore de
+lien unique à envoyer au propriétaire. Les releases du dépôt portent la base
+(`base-v1.0.0`), la table `super` (`restore-v1.0.0`), le noyau (`kernel-boot`)
+et les rapports de CI (`ci-report`), pas la ROM. L'ancienne adresse
 `florojidfj.github.io` et l'ancien dépôt `florojidfj` répondent 404 (vérifié le
 2026-12-14). Le zip publié est sur gofile, voir le paragraphe 0b.
 
