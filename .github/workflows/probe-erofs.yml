@@ -1,0 +1,29 @@
+name: Probe erofs extraction
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe
+        run: |
+          set +e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq erofs-utils
+          fsck.erofs --version
+          mkdir -p /tmp/t/etc/selinux/mapping
+          echo hi > /tmp/t/etc/selinux/mapping/30.0.cil
+          mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system /tmp/a.img /tmp/t | tail -2
+          for pre in '' '/system'; do
+            D=/tmp/out; rm -rf $D; mkdir -p $D
+            echo "--- extract [$pre]"
+            fsck.erofs --extract=$D --path="$pre/etc/selinux/mapping/30.0.cil" /tmp/a.img; echo "rc=$?"
+            find $D -type f
+          done
+          for pre in '' '/system'; do
+            echo "--- cat [$pre]"
+            fsck.erofs --cat --path="$pre/etc/selinux/mapping/30.0.cil" /tmp/a.img; echo "rc=$?"
+          done
+          ls /usr/bin | grep -i erofs
