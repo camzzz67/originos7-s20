@@ -3,12 +3,14 @@
 Question: can the S20 camera work with the vivo system and the Samsung vendor?
 It is the feature the owner uses most.
 
-**Short answer: uncertain, rather no for the vivo path, rather yes for the
-standard Android path.** The vivo `cameraserver` is modified: it is hard-linked
-to vivo libraries whose service lives in the vivo vendor partition, which we do
-not have. The standard path (`android.hardware.camera.provider` HIDL 2.4 to 2.7)
-is still compiled into that same binary, and our vendor declares 2.6. Nothing
-proves it at run time.
+**Short answer: unknown, and the standard path is the only one with a chance.**
+The vivo `cameraserver` is modified: it is hard-linked to vivo libraries whose
+service lives in the vivo vendor partition, which we do not have. That same
+binary still knows both provider worlds, HIDL 2.4 to 2.7 and AIDL
+`ICameraProvider`. And the vendor of this port serves the AIDL one: measured in
+[`BOOT-DIAG.md`](BOOT-DIAG.md) §19.2, it declares
+`android.hardware.camera.provider.ICameraProvider/internal/0` and ships **no**
+HIDL camera provider. On paper the pair matches; nothing is proven at run time.
 
 Measures: `/system/bin/cameraserver` and `/system/lib64` of the `PD2609`
 payload, read by HTTP Range. The binary is compressed in the EROFS image; it was
@@ -16,8 +18,8 @@ extracted by `fsck.erofs` 1.9.4 (`--nid`): **4 498 312 B**.
 
 ## 0. What ships: Open Camera 1.57
 
-The build installs **one** camera application: Open Camera, by Mark Harman,
-GPLv3, which talks to the hardware through the standard Camera2 API.
+The build installs **one** camera application from this kit: Open Camera, by Mark
+Harman, GPLv3, which talks to the hardware through the standard Camera2 API.
 
 | Fact | Value |
 |---|---|
@@ -70,7 +72,7 @@ user instead of opening a camera. The `FAIL handler:` line names the package and
 the file.
 
 The build carries **two** camera apps on purpose: GCam (`/product/app/GCam`,
-package `com.samsung.android.ruler`, installed by `ci/build7.sh`) and Open
+package `com.samsung.android.ruler`, installed by `ci/build7.sh` line 60) and Open
 Camera. Both declare the three actions at priority 0, and the signed APKs are
 not modified here, so Android shows a chooser. The GCam package is the only one
 named in `OC_ACCEPTED_HANDLERS` (`hw/camera/opencamera/opencamera.conf`);
@@ -82,17 +84,18 @@ accepted co-handler(s) com.samsung.android.ruler: Android shows a chooser`.
 ### 0.3 What depends on the Samsung HAL, and what does not depend on vivo
 
 - **Depends on the Samsung HAL:** everything that opens a sensor. The app calls
-the Camera2 API, `cameraserver` reaches the HIDL provider
-`android.hardware.camera.provider@2.6` that our `vendor` declares, and the
-Samsung service drives the lenses. The modes (photo, video, torch), the
-resolutions and the access to the secondary lenses depend on what that provider
-exposes.
+  the Camera2 API, `cameraserver` reaches the vendor provider, and the Samsung
+  service drives the lenses. On this port the provider measured in
+  [`BOOT-DIAG.md`](BOOT-DIAG.md) §19.2 is the AIDL one, registered as
+  `android.hardware.camera.provider.ICameraProvider/internal/0`, not a HIDL one.
+  The modes (photo, video, torch), the resolutions and the access to the
+  secondary lenses depend on what that provider exposes.
 - **Does not depend on vivo:** the app itself. It calls no vivo service, loads no
-vivo library, and uses neither `vivocameraserver` nor
-`vendor.vivo.hardware.camera.*`.
+  vivo library, and uses neither `vivocameraserver` nor
+  `vendor.vivo.hardware.camera.*`.
 - **The open point of §4 stays:** the vivo `cameraserver` is patched, and its
-enumeration of the standard providers is what to read in the first log
-(`tools/diag/diag.sh`, block `hals`).
+  enumeration of the standard providers is what to read in the first log
+  (`tools/diag/diag.sh`, block `hals`).
 
 ### 0.4 The vivo camera app
 
@@ -145,12 +148,12 @@ Interface strings found in the binary, with their number of occurrences:
 | `V3_7` (HIDL device version negotiation) | 5 |
 | `V3_5` / `V3_4` / `V3_2` | 17 / 13 / 20 |
 
-**Conclusion of this part: both paths are present.** The binary looks for a HIDL
-provider `android.hardware.camera.provider@2.4` to `2.7`, and it also knows the
-AIDL `ICameraProvider`. It links the `camera.device@3.3` to `3.7` clients
-directly.
+**Conclusion of this part: both paths are present in the client.** The binary
+looks for a HIDL provider `android.hardware.camera.provider@2.4` to `2.7`, and it
+also knows the AIDL `ICameraProvider`. It links the `camera.device@3.3` to `3.7`
+clients directly.
 
-## 2. What the system carries
+## 2. What the system carries, and what the vendor serves
 
 `/system/lib64`:
 
@@ -188,10 +191,49 @@ the provider is compiled into `cameraserver`, not into a separate library.
 | `vendor.vivo.hardware.nativecamera.provider@1.0.so` | 118 704 |
 | `vendor.mediatek.hardware.camera.atms@1.0.so` | 102 304 |
 
-Against the Samsung vendor: our manifest declares
-`android.hardware.camera.provider` **HIDL 2.6** (`ICameraProvider`), in the
-2.4-2.7 range the binary knows. The device clients 3.5, 3.6 and 3.7 are present,
-so the `V3_7` negotiation is possible.
+**What the vendor of this port serves, measured.** Source:
+[`BOOT-DIAG.md`](BOOT-DIAG.md) §19.2, read on `vendor.img` of LineageOS 24.0
+`x1s` (build 20261211, 253 452 288 B, sha256 `6c2103a1…95246a`) extracted with
+`fsck.erofs` 1.7.1:
+
+| Path | Bytes | sha256 |
+|---|---:|---|
+| `bin/hw/android.hardware.camera.provider-service.samsung` | 170 168 | `80d08f03bc1d18996fc0ab0ff8d8105be0207175624c0f02efe95f977261634a` |
+| `etc/init/android.hardware.camera.provider-service.samsung.rc` | 347 | not hashed: init script |
+| `etc/vintf/manifest/android.hardware.camera.provider-service.samsung.xml` | 311 | `893494c6ce8266be07671eb7303e696ad736c87f52e33d8a2724dc5131d6ee3c` |
+| `lib64/android.hardware.camera.provider-V1-ndk.so` | 65 136 | `d6794535216ad7f48797c4565206711ae3c4bb7fa3364470b896ad333407f787` |
+| `lib64/camera.device-impl.samsung.so` | 227 232 | `784313e7ff89243439cf5703054cb1f3197fc787691177d291fd8da219fb9c29` |
+| `lib64/libexynoscamera3.so` | 3 122 944 | `7108166d289a4695a3a7bdcc4139dba0754689a24dadc3e2985b1b1efed4d23e` |
+| `lib64/hw/camera.exynos990.so` | 42 976 | `5d5d6808f72b15de9c23007e28d73f1d42ffc285c47419c6cf80f11df04cb5a1` |
+
+The fragment is the whole camera declaration:
+
+```xml
+<manifest version="9.0" type="device">
+    <hal format="aidl">
+        <name>android.hardware.camera.provider</name>
+        <fqname>ICameraProvider/internal/0</fqname>
+    </hal>
+</manifest>
+```
+
+The init script starts it as `vendor.camera.provider`, `class hal`, `user
+cameraserver`, `group audio camera input drmrpc usb`, `capabilities SYS_NICE`,
+with `interface aidl
+android.hardware.camera.provider.ICameraProvider/internal/0`.
+
+Two absences matter as much as the files: **there is no HIDL camera provider**
+in this vendor (no `bin/hw/android.hardware.camera.provider@2.4-service`, no
+`@2.5`, no `vendor.samsung.hardware.camera.provider@4.0`), and **the camera entry
+lives in the fragment only**: `etc/vintf/manifest.xml` (2 624 B) holds 0 camera
+entries and `etc/vintf/compatibility_matrix.xml` (2 343 B) asks nothing about
+the camera.
+
+So the pair matches on paper: the system matrix wants AIDL `ICameraProvider`
+version 1 to 3 at an instance shaped `<name>/<id>`, and the vendor serves AIDL
+`ICameraProvider` version 1 at `internal/0`. The instance matches the regex and
+version 1 is inside 1 to 3. The HIDL 2.6 entry this page used to announce is not
+in this vendor at all.
 
 ## 3. The provider vivo expects
 
@@ -217,30 +259,36 @@ Two facts follow:
    `vendor.vivo.hardware.camera.vif`, nor `vivodevice` on the service side.
 
 Good news: the client libraries are in `system_ext/lib64`, so `cameraserver`
-**starts**; it is the discovery of the vivo provider that will fail.
+**starts**; it is the discovery of the vivo provider that will fail, and the
+standard provider of §2 is what it can find instead.
 
 ## 4. Verdict and conditions
 
-**Uncertain.** The camera can work through the standard Android path, not
-through the vivo path.
+**Unknown.** Reading files gave a paper match on the standard path; no run-time
+value exists yet. This is the verdict of [`BOOT-DIAG.md`](BOOT-DIAG.md) §19.3, and
+this page follows it.
 
 | Path | Forecast | Reason |
 |---|---|---|
 | vivo provider (`IVivoCameraProvider`) | will not work | service absent from the Samsung vendor, client hard-linked |
-| Samsung HIDL 2.6 provider | uncertain, possible | our vendor declares it; the binary knows 2.4-2.7 and links device 3.7 |
-| AIDL provider (`ICameraProvider`) | will not work | our vendor declares none |
+| AIDL provider `ICameraProvider/internal/0` | **possible, not proven** | the vendor declares and serves it at version 1 (§2, `BOOT-DIAG.md` §19.2); the system matrix asks AIDL 1 to 3 |
 | vivo photo app | will not work | it waits for `vivocameraserver` and the vivo services |
+| HIDL provider 2.4 to 2.7 | no provider on the vendor side | the client knows that range (§1), but this vendor ships no HIDL camera binary |
 
-Conditions for the standard path to work:
+Conditions for the standard path to work, each one measurable:
 
-1. `android.hardware.camera.provider@2.6-service` starts on the vendor side and
-   serves the expected instance (`internal/0` or `legacy/0`).
+1. `bin/hw/android.hardware.camera.provider-service.samsung` starts as
+   `vendor.camera.provider` and registers `ICameraProvider/internal/0`. To read:
+   `service list | grep -i camera` (`BOOT-DIAG.md` §19.5).
 2. SELinux lets `cameraserver` reach `hal_camera_default`, and the vendor service
-   domain open `/dev/video*`.
-3. The vivo `cameraserver` still enumerates the system providers when the vivo
-   provider is missing. That is the unproven point: the code is patched.
-4. A photo app exists: GCam (see the annex), because the vivo app will not have
-   its services.
+   domain open `/dev/video*`. The fix is a vendor policy rule, not an app.
+3. The vivo `cameraserver` enumerates AIDL providers when its own provider is
+   missing. That is the unproven point: the code is patched, and `dumpsys
+   media.camera` answers it.
+4. A client built with the AIDL device client V4 accepts a server that
+   implements V1. Not measurable without the phone.
+5. An app exists that talks to the provider: Open Camera (§0) is in the build,
+   GCam is there as a co-handler.
 
 The `y2s` reference port has the same limit: same vivo system, same kind of
 Samsung vendor, and its author never mentions the camera. The only nearby clue
@@ -249,10 +297,11 @@ another ROM, another author.
 
 ## 5. Possible fix by file
 
-**There is none for the provider.** The gap is a vendor binary
-(`vendor.vivo.hardware.camera.provider@1.0-service`), not a XML.
+**There is no file to add for the provider itself.** It exists on the vendor
+side (§2). What can still be missing is a policy rule and a version match, and
+neither is a XML dropped into an image.
 
-Two leads to test, with no guarantee:
+Leads to test, with no guarantee:
 
 - Property `persist.sys.nativecamera=1`: it starts
   `/system/bin/hw/vendor.vivo.hardware.nativecamera.provider@1.0-service`,
@@ -261,6 +310,9 @@ Two leads to test, with no guarantee:
   test.
 - Do not remove `system_ext/lib64/vendor.vivo.hardware.camera.*.so`: without
   them, `cameraserver` does not even load.
+- The vendor `sepolicy` rule that lets `cameraserver` join `hal_camera_default`,
+  and the vendor service domain open `/dev/video*`. It compiles in a vendor tree;
+  it does not go into a repacked image.
 
 ---
 
