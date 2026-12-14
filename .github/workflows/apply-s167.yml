@@ -1,0 +1,39 @@
+name: apply-s167
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Place 16.7 before section 17, rebase, push
+        run: |
+          set -euo pipefail
+          git config user.name "ArtisanKRNL CI"
+          git config user.email "ci@users.noreply.github.com"
+          python3 - <<'PY'
+          sec = open('docs/boot-section-16-7.md', encoding='utf-8').read()
+          p = 'docs/BOOT-DIAG.md'
+          s = open(p, encoding='utf-8').read()
+          assert '### 16.7 Extension' not in s, 'section already present'
+          anchor = '## 17. `health` and `radio`'
+          i = s.index(anchor)
+          open(p, 'w', encoding='utf-8').write(s[:i] + sec + s[i:])
+          print('inserted', len(sec), 'bytes at', i)
+          PY
+          rm -f docs/boot-section-16-7.md
+          git add -A
+          git status --short
+          git commit -m "docs: the reader now covers the vendor, health and radio"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            if git push origin HEAD:main; then echo "pushed"; exit 0; fi
+            sleep 15
+          done
+          exit 1
