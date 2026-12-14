@@ -89,9 +89,19 @@ printf '\n4. The documents\n'
 p=$(git ls-files '*.md' | grep -v '^reports/' | xargs grep -nE 'partition[^0-9]{0,3}9 ?382 ?658 ?048' 2>/dev/null)
 [ -z "$p" ] && ok "no document gives the image size as the partition size" \
   || { printf '%s\n' "$p" | head -5; bad "a line gives $I as the partition size"; }
-for f in docs/IMAGES.md TESTING.md RELEASE.md RECOVERY.md docs/INSTALL.md docs/INSTALL-FR.md; do
+for f in docs/IMAGES.md TESTING.md RELEASE.md RECOVERY.md docs/INSTALL-FR.md; do
   grep -qE "9 ?437 ?184 ?000" "$f" && ok "$f gives the partition size" \
     || bad "$f does not give the partition size $P"
+# docs/INSTALL.md must not repeat the number by hand: a page that quotes a size
+# goes stale on the next build. It has to send the reader to the file that does
+# carry it, FLASH-INFO.txt inside the zip, which section 6 of this script checks.
+if grep -qE "9 ?437 ?184 ?000" docs/INSTALL.md; then
+  ok "docs/INSTALL.md gives the partition size"
+elif grep -q 'FLASH-INFO.txt' docs/INSTALL.md && grep -q 'holds <partition bytes> octets' docs/INSTALL.md; then
+  ok "docs/INSTALL.md points to FLASH-INFO.txt for the partition size"
+else
+  bad "docs/INSTALL.md gives no size and no pointer to FLASH-INFO.txt"
+fi
 done
 grep -qi 'taille de la partition' docs/IMAGES.md && grep -qi "taille de l'image" docs/IMAGES.md \
   && ok "docs/IMAGES.md names both sizes" || bad "docs/IMAGES.md does not name both sizes"

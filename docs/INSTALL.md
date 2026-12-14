@@ -145,7 +145,9 @@ swipe to confirm.
 4. The `super` size check: `super size check: partition <partition bytes>, image
    <image bytes>`, then `writing super.img to …`, then `read back ok: super,
    <image bytes>` and `done: super written in one pass, the five partitions
-   are in its table`.
+   are in its table`. The expected partition size is not written on this page:
+   the installer takes it from the build and prints it in `FLASH-INFO.txt`
+   inside the zip, as `holds <partition bytes> octets`. Read it there.
 5. The order written is:
 
    `super`, then `boot`, then `dtbo`
