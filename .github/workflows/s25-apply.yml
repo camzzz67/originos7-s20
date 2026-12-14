@@ -1,0 +1,42 @@
+name: zip gate apply
+on: [workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild the patch and apply it
+        run: |
+          set -euo pipefail
+          # part 4 lost one character on upload: put the 'a' back
+          sed -i 's/XNlTel8s2KpI/XNlTel8s2aKpI/' .rebuild/gate-04.b64
+          for i in 01 02 03 04; do cat ".rebuild/gate-$i.b64"; done | tr -d '\n' > /tmp/gate.b64
+          echo "base64 chars: $(wc -c < /tmp/gate.b64)"
+          base64 -d /tmp/gate.b64 | gunzip > /tmp/gate.patch
+          wc -c /tmp/gate.patch
+          git apply --index /tmp/gate.patch
+          git diff --cached --stat
+      - name: Run every test, then push
+        run: |
+          set -uo pipefail
+          bash tools/verify/all.sh --strict > /tmp/verify.log 2>&1
+          rc=$?
+          tail -12 /tmp/verify.log
+          echo "verify exit code: $rc"
+          [ "$rc" = 0 ] || exit 1
+          git config user.name "ArtisanKRNL CI"
+          git config user.email "ci@users.noreply.github.com"
+          git rm -q .rebuild/gate-01.b64 .rebuild/gate-02.b64 .rebuild/gate-03.b64 .rebuild/gate-04.b64 .github/workflows/s24-apply.yml .github/workflows/s25-apply.yml
+          git add -A
+          git commit -m "verify: a gate for the finished zip, with its cases and its section"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || exit 1
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 15
+          done
+          exit 1
