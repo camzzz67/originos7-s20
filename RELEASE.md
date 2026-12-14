@@ -175,10 +175,10 @@ python3 tools/preflight/preflight.py OriginOS7-S20.zip
 sh tools/docs/check-sizes.sh OriginOS7-S20.zip
 ```
 
-The third reads `FLASH-INFO.txt` and `check-super.sh` back in the zip: it fails
-when the two sizes are not these ones: 9 437 184 000 bytes for the `super`
-partition, 9 382 658 048 bytes for the `super.img` image. `FLASH-INFO.txt` is
-written by `ci/build12.sh`: if the partition figure changes, that entry must be
-replaced too (`zip -j OriginOS7-S20.zip FLASH-INFO.txt`, with the build output),
-otherwise rebuild the zip. An older zip keeps its entries and does not see the
-fixes of the repository.
+The third reads `FLASH-INFO.txt` and `check-super.sh` back in the zip. It fails
+when the sizes are not these ones: 9 437 184 000 bytes for `super`, 9 382 658 048
+bytes for the image `super.img`. `FLASH-INFO.txt` is written by `ci/build12.sh`:
+if the size of the device partition changes, that entry must be replaced too
+(`zip -j OriginOS7-S20.zip FLASH-INFO.txt`, with the build output), otherwise
+rebuild the zip. An older zip keeps its entries and does not see the fixes of the
+repository.
