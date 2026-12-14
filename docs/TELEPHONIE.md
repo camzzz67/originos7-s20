@@ -1,63 +1,62 @@
-# La téléphonie sous Android 17 : HIDL ou AIDL ?
+# Telephony under Android 17: HIDL or AIDL?
 
-Question : notre vendor Samsung ne déclare `IRadio` qu'en HIDL 1.5. Le système
-vivo Android 17 acceptera-t-il ce chemin, ou faut-il de l'AIDL ? Si non, pas
-d'appels, pas de SMS, pas de données mobiles : le port ne sert à rien.
+Question: our Samsung vendor declares `IRadio` in HIDL 1.5 only. Will the vivo
+Android 17 system take that path, or is AIDL needed? If not, no calls, no SMS, no
+mobile data: the port is worth nothing.
 
-**Réponse : oui, la téléphonie peut fonctionner.** Android 17 garde le chemin
-HIDL dans son propre RIL. Ce document le prouve par le code AOSP, par le jar de
-vivo et par les symboles de ses bibliothèques.
+**Answer: yes, telephony can work.** Android 17 keeps the HIDL path in its own
+RIL. This document proves it with the AOSP code, with the vivo jar and with the
+symbols of its libraries.
 
-Ce document corrige la conclusion du document
-[`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) §5 et §7 : la matrice de
-compatibilité exige l'AIDL, mais le code d'exécution, lui, essaie l'HIDL en
-premier.
+This document corrects the conclusion of
+[`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) §5 and §7: the compatibility matrix
+requires AIDL, but the runtime code tries HIDL first.
 
-## 1. Le jar, extrait et mesuré
+## 1. The jar, extracted and measured
 
-`/system/framework/telephony-common.jar` du payload `PD2609` :
+`/system/framework/telephony-common.jar` of the `PD2609` payload:
 
-| Propriété | Valeur |
+| Property | Value |
 |---|---|
-| taille | 7 123 533 o |
-| sur disque dans l'image EROFS | 4 177 920 o (compression 58,65 %) |
+| size | 7 123 533 B |
+| on disk in the EROFS image | 4 177 920 B (compression 58.65 %) |
 | nid | 234697600 |
-| blocs de données à l'offset | 7 353 380 864 |
-| contenu | `META-INF/MANIFEST.MF`, `classes.dex` de 6 714 756 o, et les fichiers de numérotation `com/android/internal/telephony/phonenumbers/carrier/data/*` |
+| data blocks at offset | 7 353 380 864 |
+| content | `META-INF/MANIFEST.MF`, `classes.dex` of 6 714 756 B, and the numbering files `com/android/internal/telephony/phonenumbers/carrier/data/*` |
 
-Extraction : image creuse de 9 488 829 479 o, remplie par les seules plages
-utiles (bloc de métadonnées à l'offset 7 510 323 200, données à
-7 353 380 864), puis `fsck.erofs` 1.9.4 `--nid=234697600`. Un seul dex.
+Extraction: sparse image of 9 488 829 479 B, filled by the useful ranges only
+(metadata block at offset 7 510 323 200, data at 7 353 380 864), then `fsck.erofs`
+1.9.4 `--nid=234697600`. One dex only.
 
-## 2. Les classes et les chaînes du dex
+## 2. The classes and the strings of the dex
 
-Classes présentes dans `classes.dex` :
+Classes present in `classes.dex`:
 
-| Descripteur | Occurrences |
+| Descriptor | Occurrences |
 |---|---:|
-| `com/android/internal/telephony/RIL` | 2 (+175 `RIL$…` pour les classes internes) |
-| `com/android/internal/telephony/RadioIndication` | 1 (+2 internes) |
-| `com/android/internal/telephony/RadioResponse` | 1 (+3 internes) |
+| `com/android/internal/telephony/RIL` | 2 (+175 `RIL$…` for the inner classes) |
+| `com/android/internal/telephony/RadioIndication` | 1 (+2 inner) |
+| `com/android/internal/telephony/RadioResponse` | 1 (+3 inner) |
 | `com/android/internal/telephony/HalVersion` | 1 |
 
-Interfaces HIDL appelées :
+HIDL interfaces called:
 
-| Descripteur | Occurrences |
+| Descriptor | Occurrences |
 |---|---:|
 | `android/hardware/radio/V1_6/IRadio` | 3 |
 | `android/hardware/radio/V1_5/IRadio` | 1 |
 | `android/hardware/radio/V1_4/IRadio` | 1 |
 
-Types HIDL aussi présents, par exemple `V1_5/RegStateResult`, `V1_6/CellInfo`,
+HIDL types are present too, for example `V1_5/RegStateResult`, `V1_6/CellInfo`,
 `V1_6/QosSession`, `V1_6/SlicingConfig`.
 
-Interfaces AIDL présentes, pour comparaison : `radio/data/IRadioData`,
+AIDL interfaces present, for comparison: `radio/data/IRadioData`,
 `radio/config/IRadioConfig`, `radio/messaging/IRadioMessaging`,
-`radio/ims/IRadioIms`, avec leurs `…Indication` et `…Response`.
+`radio/ims/IRadioIms`, with their `…Indication` and `…Response`.
 
-Constantes de version : `RADIO_HAL_VERSION_1_4`, `1_5`, `1_6`, `2_0`.
+Version constants: `RADIO_HAL_VERSION_1_4`, `1_5`, `1_6`, `2_0`.
 
-Chaînes de journalisation du dex, qui trahissent le chemin :
+Log strings of the dex, which give the path away:
 
 ```
 getRadioProxy
@@ -66,13 +65,13 @@ getRadioProxy: mRadioProxy for
 getRadioProxy: set mRadioProxy for 
 ```
 
-La phrase « IRadio <1.4 is no longer supported. » est la phrase exacte du RIL
-d'Android 17. Pour l'écrire, il faut avoir essayé 1.6, 1.5 et 1.4 en HIDL.
+The sentence "IRadio <1.4 is no longer supported." is the exact sentence of the
+Android 17 RIL. To write it, 1.6, 1.5 and 1.4 must have been tried in HIDL.
 
-## 3. Le code AOSP, ligne par ligne
+## 3. The AOSP code, line by line
 
 `frameworks/opt/telephony/src/java/com/android/internal/telephony/RIL.java`,
-branche `main`, 6 393 lignes :
+branch `main`, 6 393 lines:
 
 ```java
 728        mRadioProxy = android.hardware.radio.V1_6.IRadio.getService(
@@ -91,13 +90,13 @@ branche `main`, 6 393 lignes :
 754            riljLoge("IRadio <1.4 is no longer supported.");
 ```
 
-L'import HIDL est toujours en tête du fichier :
+The HIDL import is still at the top of the file:
 
 ```java
 35  import android.hardware.radio.V1_0.IRadio;
 ```
 
-L'AIDL n'est utilisé que si la version atteint 2.0 :
+AIDL is used only when the version reaches 2.0:
 
 ```java
 708        if (mHalVersion.containsKey(HAL_SERVICE_RADIO)
@@ -105,73 +104,72 @@ L'AIDL n'est utilisé que si la version atteint 2.0 :
 710            return null;
 ```
 
-et les services AIDL par fonction (`android.hardware.radio.data.IRadioData`,
-`:854`, `radio.network.IRadioNetwork`, `:899`, etc.) ne sont cherchés
-qu'ensuite. Avec un `IRadio@1.5`, `mHalVersion` vaut 1.5, donc le RIL utilise
-le proxy HIDL et ses `RadioIndication`/`RadioResponse` HIDL (`:1161-1162`).
+and the AIDL services by function (`android.hardware.radio.data.IRadioData`,
+`:854`, `radio.network.IRadioNetwork`, `:899`, etc.) are looked for only after
+that. With an `IRadio@1.5`, `mHalVersion` is 1.5, so the RIL uses the HIDL proxy
+and its HIDL `RadioIndication`/`RadioResponse` (`:1161-1162`).
 
-## 4. Les bibliothèques du système vivo
+## 4. The libraries of the vivo system
 
-| Fichier | Octets | Rôle |
+| File | Bytes | Role |
 |---|---:|---|
-| `android.hardware.radio@1.5.so` | 1 428 288 | client HIDL |
-| `android.hardware.radio@1.6.so` | 1 656 496 | client HIDL |
-| `android.hardware.radio.config@1.1.so` | 235 440 | client HIDL |
-| `android.hardware.radio-V5-ndk.so` | 51 408 | **types AIDL seulement** |
+| `android.hardware.radio@1.5.so` | 1 428 288 | HIDL client |
+| `android.hardware.radio@1.6.so` | 1 656 496 | HIDL client |
+| `android.hardware.radio.config@1.1.so` | 235 440 | HIDL client |
+| `android.hardware.radio-V5-ndk.so` | 51 408 | **AIDL types only** |
 
-Contenu de `android.hardware.radio-V5-ndk.so`, extrait et lu : les chaînes sont
+Content of `android.hardware.radio-V5-ndk.so`, extracted and read: the strings are
 `android.hardware.radio`, `android.hardware.radio.RadioConst`,
 `android.hardware.radio.RadioResponseInfo`,
-`android.hardware.radio.RadioResponseInfoModem`, `android8hardware5radio`.
-Aucune `IRadioNetwork`, aucune `IRadioData`, aucun `IRadioConfig`. C'est une
-bibliothèque de types communs, pas un client : le client, c'est le jar Java.
+`android.hardware.radio.RadioResponseInfoModem`, `android8hardware5radio`. No
+`IRadioNetwork`, no `IRadioData`, no `IRadioConfig`. It is a library of common
+types, not a client: the client is the Java jar.
 
-## 5. Ce que le système vivo déclare en VINTF
+## 5. What the vivo system declares in VINTF
 
-`/system/etc/vintf/manifest.xml` : 2 718 o, `<manifest version="9.0"
-type="framework">`, **13 entrées `<hal>`** et 14 fragments dans `manifest/`.
-Aucune entrée `android.hardware.radio`, ni dans le fichier, ni dans les
-fragments. Les entrées présentes sont `android.frameworks.sensorservice`,
-`android.hidl.memory`, `android.system.net.netd`,
-`android.system.wifi.keystore`, `netutils-wrapper`, et les services caméra
-`vendor.vivo.hardware.camera.*`.
+`/system/etc/vintf/manifest.xml`: 2 718 B, `<manifest version="9.0"
+type="framework">`, **13 `<hal>` entries** and 14 fragments in `manifest/`. No
+`android.hardware.radio` entry, neither in the file nor in the fragments. The
+entries present are `android.frameworks.sensorservice`, `android.hidl.memory`,
+`android.system.net.netd`, `android.system.wifi.keystore`, `netutils-wrapper`,
+and the camera services `vendor.vivo.hardware.camera.*`.
 
-C'est normal : ce manifeste est de type `framework`, il liste ce que le système
-**fournit**. La radio est une HAL **côté appareil**, donc déclarée par le
-manifeste du vendor — le nôtre la déclare (`IRadio/slot1`, `IRadio/slot2`,
-`ISap/slot1`, `ISap/slot2`, `IRadioConfig`). Ce que le framework *exige* est
-écrit dans sa matrice de compatibilité, pas dans ce fichier.
+That is normal: this manifest is of type `framework`, it lists what the system
+**provides**. The radio is a **device side** HAL, so declared by the manifest of
+the vendor — ours declares it (`IRadio/slot1`, `IRadio/slot2`, `ISap/slot1`,
+`ISap/slot2`, `IRadioConfig`). What the framework *requires* is written in its
+compatibility matrix, not in that file.
 
-## 6. Verdict et conditions
+## 6. Verdict and conditions
 
-**La téléphonie peut fonctionner avec notre vendor HIDL `IRadio@1.5` /
-`ISap@1.2` / `IRadioConfig@1.1`.** Trois preuves : le RIL vivo contient
-`V1_4/IRadio`, `V1_5/IRadio`, `V1_6/IRadio` et la phrase « IRadio <1.4 is no
-longer supported. » ; le RIL AOSP 17 appelle `V1_6`, puis `V1_5`, puis `V1_4`
-en HIDL avant tout AIDL (`RIL.java:728-754`) ; le système vivo garde les
-clients HIDL `radio@1.5.so` (1 428 288 o) et `radio@1.6.so` (1 656 496 o).
+**Telephony can work with our HIDL vendor `IRadio@1.5` / `ISap@1.2` /
+`IRadioConfig@1.1`.** Three proofs: the vivo RIL holds `V1_4/IRadio`,
+`V1_5/IRadio`, `V1_6/IRadio` and the sentence "IRadio <1.4 is no longer
+supported."; the AOSP 17 RIL calls `V1_6`, then `V1_5`, then `V1_4` in HIDL
+before any AIDL (`RIL.java:728-754`); the vivo system keeps the HIDL clients
+`radio@1.5.so` (1 428 288 B) and `radio@1.6.so` (1 656 496 B).
 
-Conditions exactes, toutes vérifiables :
+Exact conditions, all verifiable:
 
-| Condition | État |
+| Condition | State |
 |---|---|
-| le démon vendor `android.hardware.radio@1.5-service` démarre et sert `IRadio/slot1` et `/slot2` | à vérifier au boot |
-| `IRadioConfig@1.1` et `ISap@1.2` servent aussi | déclarés dans le manifeste |
-| `ro.radio.noril=no` dans le vendor | mesuré : `vendor/build.prop:104` |
-| SELinux autorise le domaine `rild`/`phone` à joindre `hal_radio` | nos `vendor_hwservice_contexts` viennent de Samsung, la politique vivo connaît `hal_radio` ; non vérifié |
-| la matrice niveau 7 réclame aussi l'AIDL `radio.network`, `radio.data`, `radio.sim` | absent chez nous : `checkvintf` peut signaler un manque, mais le RIL choisit HIDL à l'exécution |
+| the vendor daemon `android.hardware.radio@1.5-service` starts and serves `IRadio/slot1` and `/slot2` | to check at boot |
+| `IRadioConfig@1.1` and `ISap@1.2` serve too | declared in the manifest |
+| `ro.radio.noril=no` in the vendor | measured: `vendor/build.prop:104` |
+| SELinux lets the `rild`/`phone` domain reach `hal_radio` | our `vendor_hwservice_contexts` come from Samsung, the vivo policy knows `hal_radio`; not checked |
+| the level 7 matrix also requires AIDL `radio.network`, `radio.data`, `radio.sim` | absent here: `checkvintf` can report a gap, but the RIL picks HIDL at run time |
 
-Le dernier point est la seule réserve sérieuse : un contrôle VINTF au démarrage
-peut journaliser une HAL obligatoire manquante. Il n'empêche pas le RIL de
-lier l'HIDL, puisque la version 1.5 est inférieure à 2.0.
+The last point is the only serious reservation: a VINTF check at boot can log a
+missing mandatory HAL. It does not stop the RIL from binding the HIDL, since
+version 1.5 is below 2.0.
 
-## 7. Ce que je n'ai pas pu vérifier
+## 7. What I could not check
 
-- Le lien HIDL n'est pas observé à l'exécution : il est déduit du code et des
-  fichiers.
-- Le dex n'est pas décompilé : je lis les descripteurs et les chaînes, pas la
-  condition exacte qui choisit la version.
-- La politique SELinux vivo pour `hal_radio` : non lue.
-- La matrice de compatibilité de vivo (`compatibility_matrix.7.xml`,
-  103 664 o) : extraction échouée.
-- Le comportement de `checkvintf` sur ce couple : outil non exécuté.
+- The HIDL binding is not observed at run time: it is deduced from the code and
+  the files.
+- The dex is not decompiled: I read the descriptors and the strings, not the
+  exact condition that picks the version.
+- The vivo SELinux policy for `hal_radio`: not read.
+- The vivo compatibility matrix (`compatibility_matrix.7.xml`, 103 664 B):
+  extraction failed.
+- The behaviour of `checkvintf` on this pair: tool not run.

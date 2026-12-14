@@ -1,81 +1,79 @@
-# Les branches : ce qu'elles apportaient, ce qui est fusionné
+# The branches: what they brought, what is merged
 
-État au 2026-12-13, dépôt <https://github.com/camzzz67/originos7-s20>.
-Chaque chiffre vient de `git rev-list --left-right --count origin/main...<branche>`
-et de `git diff --stat`, relancés sur un clone neuf à cette date.
+State on 2026-12-13, repository <https://github.com/camzzz67/originos7-s20>.
+Each figure comes from `git rev-list --left-right --count origin/main...<branch>`
+and from `git diff --stat`, run again on a fresh clone at that date.
 
-## 1. Inventaire avant la fusion
+## 1. Inventory before the merge
 
-Onze branches distantes, `main` compris. « déjà dans `main` » veut dire que la
-branche est un ancêtre de `main` : tous ses commits y sont.
+Eleven remote branches, `main` included. "already in `main`" means that the branch
+is an ancestor of `main`: all its commits are there.
 
-| Branche | Commits hors `main` | Fichiers ajoutés | Ce qu'elle apporte | Déjà dans `main` |
+| Branch | Commits outside `main` | Files added | What it brings | Already in `main` |
 |---|---|---|---|---|
-| `main` | — | — | référence | — |
-| `content-report` | 0 | 0 | rapport de contenu poussé sur sa propre branche | oui, ancêtre |
-| `run-report` | 1 | 2 | rapport de build du 2026-12-13 00:05 : `reports/download.txt` plus récent, `reports/upload.txt` | non |
-| `hw/vivo-services` | 4 | 5 | les 22 services vivo qui ne démarrent pas sur le S20, le script qui les coupe, les deux listes cibles | non |
-| `freebuff/647a59ce87f79e346475010c` | 9 | 13 | SELinux : lecture de l'état, patch permissif réversible, collecte des refus, générateur de règles, selftest de 48 contrôles | non |
-| `freebuff/f5bd60ec07ca7146960fccf7` | 4 | 11 | GApps et Magisk : injecteur d'arbre, table des paquets, packager de boot, procédure | oui, sauf la doc (voir §3) |
-| `freebuff/19bd5e39b81623ea8e03dfbe` | 0 | 0 | une ligne d'audit dans la table du README | oui, ancêtre |
-| `freebuff/6691f7f8bb8fe4191958cd19` | 0 | 0 | la ligne de build unique de l'écran, les destinations | oui, ancêtre |
-| `freebuff/6aa9cb698ff862278516354e` | 0 | 0 | `CORE.md` dans la table du README | oui, ancêtre |
-| `freebuff/d2ffbfba9b6a198e8b880a5a` | 0 | 0 | `NETWORK.md` dans la table du README | oui, ancêtre |
-| `freebuff/dc5ec473a4bc44220d2cb8a1` | 0 | 0 | le domaine SELinux `originos_fod` de l'empreinte | oui, ancêtre |
+| `main` | — | — | reference | — |
+| `content-report` | 0 | 0 | content report pushed on its own branch | yes, ancestor |
+| `run-report` | 1 | 2 | build report of 2026-12-13 00:05: newer `reports/download.txt`, `reports/upload.txt` | no |
+| `hw/vivo-services` | 4 | 5 | the 22 vivo services that do not start on the S20, the script that cuts them, the two target lists | no |
+| `freebuff/647a59ce87f79e346475010c` | 9 | 13 | SELinux: state read, reversible permissive patch, collection of the refusals, rule generator, selftest of 48 checks | no |
+| `freebuff/f5bd60ec07ca7146960fccf7` | 4 | 11 | GApps and Magisk: tree injector, package table, boot packager, procedure | yes, except the doc (see §3) |
+| `freebuff/19bd5e39b81623ea8e03dfbe` | 0 | 0 | one audit line in the README table | yes, ancestor |
+| `freebuff/6691f7f8bb8fe4191958cd19` | 0 | 0 | the single build line of the screen, the destinations | yes, ancestor |
+| `freebuff/6aa9cb698ff862278516354e` | 0 | 0 | `CORE.md` in the README table | yes, ancestor |
+| `freebuff/d2ffbfba9b6a198e8b880a5a` | 0 | 0 | `NETWORK.md` in the README table | yes, ancestor |
+| `freebuff/dc5ec473a4bc44220d2cb8a1` | 0 | 0 | the SELinux domain `originos_fod` of the fingerprint | yes, ancestor |
 
-Six de ces branches n'ajoutaient rien : leur pointe est déjà un ancêtre de
-`main`. Leur travail a été publié directement sur `main` à l'époque.
+Six of those branches added nothing: their tip is already an ancestor of `main`.
+Their work was published straight on `main` at the time.
 
-## 2. Ce qui a été fusionné
+## 2. What was merged
 
-Fusions faites dans cet ordre, une branche à la fois. Après chaque fusion : les
-fichiers attendus sont présents, `bash -n` passe sur les 113 scripts `.sh`,
-`dash -n` passe sur les 34 scripts en `#!/bin/sh`, et les selftests passent.
+Merges made in this order, one branch at a time. After each merge: the expected
+files are present, `bash -n` passes on the 113 `.sh` scripts, `dash -n` passes on
+the 34 scripts in `#!/bin/sh`, and the selftests pass.
 
-| Ordre | Branche | Fusion | Conflit |
+| Order | Branch | Merge | Conflict |
 |---|---|---|---|
-| 1 | `hw/vivo-services` | `8b8e76c` | aucun |
-| 2 | `freebuff/647a59ce87f79e346475010c` | `ffde19c` | aucun |
-| 3 | `freebuff/f5bd60ec07ca7146960fccf7` | `06df85c` | oui, voir §3 |
-| 4 | `run-report` | `31d46a4` | aucun |
+| 1 | `hw/vivo-services` | `8b8e76c` | none |
+| 2 | `freebuff/647a59ce87f79e346475010c` | `ffde19c` | none |
+| 3 | `freebuff/f5bd60ec07ca7146960fccf7` | `06df85c` | yes, see §3 |
+| 4 | `run-report` | `31d46a4` | none |
 
-Ce qui entre dans `main` :
+What enters `main`:
 
-- `hw/vivo-services` : `docs/VIVO-SERVICES.md` et `hw/vivo/` (4 fichiers) ;
-- `freebuff/647a…` : `docs/SEPOLICY.md` et `hw/sepolicy/` (12 fichiers, dont
-  `selftest.sh` avec ses 48 contrôles) ;
-- `freebuff/f5bd…` : les 4 commits GApps/Magisk, dont `hw/gapps/gapps-inject.sh`
-  et `hw/magisk/magisk-boot.sh` ;
-- `run-report` : `reports/download.txt` (build du 2026-12-13 00:05) et
-  `reports/upload.txt`. La copie de `main` datait du 2026-12-12 20:38 : c'est la
-  version la plus récente qui est gardée, l'ancienne reste dans l'historique.
+- `hw/vivo-services`: `docs/VIVO-SERVICES.md` and `hw/vivo/` (4 files);
+- `freebuff/647a…`: `docs/SEPOLICY.md` and `hw/sepolicy/` (12 files, of which
+  `selftest.sh` with its 48 checks);
+- `freebuff/f5bd…`: the 4 GApps/Magisk commits, of which
+  `hw/gapps/gapps-inject.sh` and `hw/magisk/magisk-boot.sh`;
+- `run-report`: `reports/download.txt` (build of 2026-12-13 00:05) and
+  `reports/upload.txt`. The copy of `main` was from 2026-12-12 20:38: the newer
+  version is kept, the old one stays in the history.
 
-## 3. Le conflit, et comment il a été résolu
+## 3. The conflict, and how it was solved
 
-Une seule collision réelle : `docs/GAPPS-MAGISK.md`, ajouté des deux côtés
-(ajout/ajout). `git merge` refuse de choisir.
+One real collision: `docs/GAPPS-MAGISK.md`, added on both sides (add/add).
+`git merge` refuses to choose.
 
-- `main` : 723 lignes, avec la section « Décision de place » (budget, profil
-  `playstore`, retrait des quatre dossiers IA, clavier `JoviIme`, GCam).
-- branche : 610 lignes, sans cette section.
+- `main`: 723 lines, with the section "Décision de place" (budget, `playstore`
+  profile, removal of the four AI folders, `JoviIme` keyboard, GCam).
+- branch: 610 lines, without that section.
 
-La version de `main` contient donc tout ce que dit celle de la branche, plus
-cette section. Résolution : **garder la version de `main`**. Pour que la fusion
-reste possible sans conflit, le fichier a d'abord été retiré de la branche
-(commit `96374a8`, message « drop the older GApps doc »). La fusion garde alors
-le fichier de `main`, et le texte de la branche reste dans son commit `c2dfb7e`.
+The version of `main` therefore holds everything the branch one says, plus that
+section. Resolution: **keep the version of `main`**. So that the merge stays
+possible without a conflict, the file was removed from the branch first (commit
+`96374a8`, message "drop the older GApps doc"). The merge then keeps the file of
+`main`, and the text of the branch stays in its commit `c2dfb7e`.
 
-Les dix autres fichiers de la branche sont identiques octet pour octet à `main`
-(même objet Git) : la branche n'apportait aucun autre travail.
+The ten other files of the branch are identical byte for byte to `main` (same Git
+object): the branch brought no other work.
 
-Aucune branche n'a écrasé un travail plus récent : c'est la branche la plus
-ancienne qui a été écartée, et seulement pour un fichier dont `main` était un
-sur-ensemble.
+No branch overwrote newer work: the older branch was set aside, and only for one
+file of which `main` was a superset.
 
-## 4. Ce qui a été supprimé
+## 4. What was deleted
 
-Après fusion, les dix branches ci-dessous sont supprimées. Il ne reste que
-`main`.
+After the merge, the ten branches below are deleted. `main` is left alone.
 
 ```
 content-report
@@ -90,72 +88,72 @@ freebuff/dc5ec473a4bc44220d2cb8a1
 freebuff/f5bd60ec07ca7146960fccf7
 ```
 
-Rien n'est perdu : après fusion, chaque branche a sa pointe dans l'historique de
-`main`, et son contenu est dans les fichiers de `main`.
+Nothing is lost: after the merge, each branch has its tip in the history of
+`main`, and its content is in the files of `main`.
 
-## 5. Ce qui reste séparé volontairement
+## 5. What stays apart on purpose
 
-Rien, à cette date. Une seule réserve : `run-report` n'est pas une branche de
-travail mais une **sortie de CI**. `.github/workflows/build.yml` la réécrit à
-chaque build avec `git push --force origin HEAD:run-report`. Un prochain build
-recréera donc cette branche, et c'est normal : elle ne porte aucun travail à
-fusionner, seulement le rapport du dernier run.
+Nothing, at this date. One reservation only: `run-report` is not a work branch
+but a **CI output**. `.github/workflows/build.yml` rewrites it at each build with
+`git push --force origin HEAD:run-report`. A next build will therefore create
+that branch again, and that is normal: it carries no work to merge, only the
+report of the last run.
 
-Les rapports restent sur `run-report` **et** dans les fichiers de `main`
-(`reports/download.txt`, `reports/last-run.md`). La copie de `main` est un
-instantané ; celle de `run-report` suit le dernier build.
+The reports stay on `run-report` **and** in the files of `main`
+(`reports/download.txt`, `reports/last-run.md`). The copy of `main` is a snapshot;
+the one of `run-report` follows the last build.
 
-## 6. Incohérences corrigées dans la même passe
+## 6. Inconsistencies fixed in the same pass
 
-| Problème | Correction |
+| Problem | Fix |
 |---|---|
-| `docs/VENDOR.md` disait « `docs/VENDOR-LEVEL.md` n'existe pas dans ce dépôt », alors que le fichier est là et que `docs/PREFLIGHT.md` et `tools/preflight/preflight.py` y renvoient (sections 2, 4 et 5) | la phrase est remplacée par un renvoi vers `VENDOR-LEVEL.md`, avec les rôles écrits : `VENDOR-LEVEL.md` = mesures brutes, `VENDOR.md` = comparaison et choix. Les valeurs de mesure restent en place, aucune n'est perdue |
-| `hw/ims/carrierconfig/README.md` et `hw/vendor/gaps/README.md` pointaient vers `../../docs/…` depuis un dossier à deux niveaux : lien mort | `../../../docs/…` |
-| `docs/HANDOFF.md` listait `ci/build3a.sh` et `ci/build3b.sh`, absents du dépôt, et omettait `ci/build14.sh`, `ci/brand.sh`, `ci/vendorprops.sh`, appelés par le workflow | liste remise sur les fichiers réels, et ordre d'appel du workflow corrigé |
-| `README.md` ne listait ni `VENDOR.md`, ni `VIVO-SERVICES.md`, ni `SEPOLICY.md`, ni ce document | quatre lignes ajoutées à la table « Documentation » |
+| `docs/VENDOR.md` said "`docs/VENDOR-LEVEL.md` does not exist in this repository", while the file is there and `docs/PREFLIGHT.md` and `tools/preflight/preflight.py` point to it (sections 2, 4 and 5) | the sentence is replaced by a link to `VENDOR-LEVEL.md`, with the roles written: `VENDOR-LEVEL.md` = raw measurements, `VENDOR.md` = comparison and choice. The measurement values stay in place, none is lost |
+| `hw/ims/carrierconfig/README.md` and `hw/vendor/gaps/README.md` pointed to `../../docs/…` from a folder two levels down: dead link | `../../../docs/…` |
+| `docs/HANDOFF.md` listed `ci/build3a.sh` and `ci/build3b.sh`, absent from the repository, and left out `ci/build14.sh`, `ci/brand.sh`, `ci/vendorprops.sh`, called by the workflow | list put back on the real files, and call order of the workflow fixed |
+| `README.md` listed neither `VENDOR.md`, nor `VIVO-SERVICES.md`, nor `SEPOLICY.md`, nor this document | four lines added to the "Documentation" table |
 
-## 7. Contrôles après la dernière fusion
+## 7. Checks after the last merge
 
-| Contrôle | Résultat |
+| Check | Result |
 |---|---|
-| `bash -n` sur les scripts `.sh` | 173 fichiers, 0 erreur |
-| `dash -n` sur les scripts dont la première ligne est `#!/bin/sh` | 40 fichiers, 0 erreur |
-| `python3 -m py_compile` sur les scripts `.py` | 0 erreur |
-| liens relatifs des `.md` et `.txt` | 0 lien mort |
+| `bash -n` on the `.sh` scripts | 173 files, 0 error |
+| `dash -n` on the scripts whose first line is `#!/bin/sh` | 40 files, 0 error |
+| `python3 -m py_compile` on the `.py` scripts | 0 error |
+| relative links of the `.md` and `.txt` | 0 dead link |
 | `tools/audit/selftest.sh` | PASS |
-| `tools/preflight/selftest.sh` | 16 ok, 0 échec |
-| `tools/restore/selftest.sh` | 14 réussites, 0 échec |
-| `tools/pc-test/selftest.sh` | 74 réussites, 0 échec |
-| `hw/look/selftest.sh` | PASS, 55 contrôles |
-| `hw/network/selftest.sh` | 14 ok, 0 échec |
-| `hw/display/verify/selftest.sh` | 16 passés, 0 échec |
-| `hw/sepolicy/selftest.sh` | PASS, 48 contrôles |
-| `hw/base/selftest.sh` et `hw/vendor/selftest.sh` | non exécutés : ils exigent un zip construit (`out/…zip`) absent de ce clone, et sortent 2 avec `usage` |
+| `tools/preflight/selftest.sh` | 16 ok, 0 failed |
+| `tools/restore/selftest.sh` | 14 passed, 0 failed |
+| `tools/pc-test/selftest.sh` | 74 passed, 0 failed |
+| `hw/look/selftest.sh` | PASS, 55 checks |
+| `hw/network/selftest.sh` | 14 ok, 0 failed |
+| `hw/display/verify/selftest.sh` | 16 passed, 0 failed |
+| `hw/sepolicy/selftest.sh` | PASS, 48 checks |
+| `hw/base/selftest.sh` and `hw/vendor/selftest.sh` | not run: they need a built zip (`out/…zip`) absent from this clone, and exit 2 with `usage` |
 
-Les scripts `bash` qui utilisent des tableaux, `[[ ]]` ou `<(…)` ne passent pas
-`dash -n` : c'est attendu, ils déclarent `#!/usr/bin/env bash`. Le contrôle
-`dash -n` porte donc sur les scripts qui déclarent `#!/bin/sh`.
+The `bash` scripts that use arrays, `[[ ]]` or `<(…)` do not pass `dash -n`:
+that is expected, they declare `#!/usr/bin/env bash`. The `dash -n` check
+therefore covers the scripts that declare `#!/bin/sh`.
 
-## 8. Deux fusions de plus, le 2026-12-13 (soir)
+## 8. Two more merges, on 2026-12-13 (evening)
 
-`main` a reçu `release-presentation`, puis `test/install-logical`, dans cet
-ordre, sans conflit.
+`main` received `release-presentation`, then `test/install-logical`, in that
+order, without conflict.
 
-| Ordre | Branche | Fusion | Conflit |
+| Order | Branch | Merge | Conflict |
 |---|---|---|---|
-| 5 | `release-presentation` (`e93fc75`) | `315ff21` (fusion de la demande #5) | aucun |
-| 6 | `test/install-logical` (`ad6e3aa`) | `ecc2e39` (fusion de la demande #6) | aucun |
+| 5 | `release-presentation` (`e93fc75`) | `315ff21` (merge of request #5) | none |
+| 6 | `test/install-logical` (`ad6e3aa`) | `ecc2e39` (merge of request #6) | none |
 
-- `release-presentation` : `README.md` public en français, `CHANGELOG.md`,
-  `CREDITS.md`, `LICENSE`, `DISCLAIMER.md`, `docs/INDEX.md` ;
-- `test/install-logical` : `tools/install-test/`, le banc de test de
-  l'installateur logique, ses 49 vérifications et son README.
+- `release-presentation`: public `README.md` in French, `CHANGELOG.md`,
+  `CREDITS.md`, `LICENSE`, `DISCLAIMER.md`, `docs/INDEX.md`;
+- `test/install-logical`: `tools/install-test/`, the test bench of the logical
+  installer, its 49 checks and its README.
 
-Le `README.md` n'a pas eu de conflit : `git merge` a pris la version de
-`release-presentation` sans rien demander. `assets/install-logical.sh` reste
-celui de `0e313f2` tel que `test/install-logical` l'avait déjà amené.
+`README.md` had no conflict: `git merge` took the version of
+`release-presentation` without asking anything. `assets/install-logical.sh` stays
+the one of `0e313f2` as `test/install-logical` had already brought it.
 
-Les sections 1 à 4 décrivent l'état du matin. Depuis, le dépôt distant porte
-aussi `release-presentation`, `test/install-logical`, `run-report`,
-`wip/fingerprint`, `wip/look-autoboot`, `wip/look-module` et une branche
-`freebuff/…`. Ces deux dernières fusions sont dans l'historique de `main`.
+Sections 1 to 4 describe the state of the morning. Since then, the remote
+repository also carries `release-presentation`, `test/install-logical`,
+`run-report`, `wip/fingerprint`, `wip/look-autoboot`, `wip/look-module` and a
+`freebuff/…` branch. The last two merges are in the history of `main`.
