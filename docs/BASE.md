@@ -1,51 +1,51 @@
-# Remettre la base ArtisanROM en état, depuis TWRP
+# Put the ArtisanROM base back, from TWRP
 
-Ce document dit ce qui existe vraiment pour la base ArtisanROM du S20, ce qui
-manque, et dans quel ordre remettre les choses en état quand un flash a mal
-tourné. Le zip concerné est `OriginOS7-base-x1s.zip`, construit par
+This document says what really exists for the ArtisanROM base of the S20, what is
+missing, and in which order to put things back when a flash went wrong. The zip
+concerned is `OriginOS7-base-x1s.zip`, built by
 [`hw/base/`](../hw/base/README.md).
 
-Les fichiers sont vérifiés par empreinte et le zip passe l'audit. Ce document
-décrit l'état de la base ArtisanROM, pas un téléphone.
+The files are checked by hash and the zip passes the audit. This document
+describes the state of the ArtisanROM base, not a phone.
 
-## 1. Constat : ce qui est disponible
+## 1. Finding: what is available
 
-Tout ce qui suit a été mesuré, pas supposé. Le zip de ROM de la release
-`v0.1.0-pre` a été lu en HTTP range (4 parties, 7 607 841 539 octets) ; chaque
-image a été extraite et son SHA256 comparé à l'`images.sha256` du zip lui-même.
+Everything below was measured, not supposed. The ROM zip of release `v0.1.0-pre`
+was read by HTTP range (4 parts, 7 607 841 539 bytes); each image was extracted
+and its SHA256 compared with the `images.sha256` of the zip itself.
 
-### Dans le dépôt
+### In the repository
 
-Aucun binaire. `.gitignore` refuse `*.img`, `*.zip` et `*.tar`. Il n'y a ni
-`boot.img`, ni `dtbo.img`, ni `vendor.img`, ni `odm.img`.
+No binary. `.gitignore` refuses `*.img`, `*.zip` and `*.tar`. There is no
+`boot.img`, no `dtbo.img`, no `vendor.img`, no `odm.img`.
 
-### Dans les releases GitHub
+### In the GitHub releases
 
-| Release | Fichier | Taille | Rôle |
+| Release | File | Size | Role |
 |---|---|---|---|
-| `v0.1.0-pre` | `OriginOS7-S20.zip.part00` … `part03` + `sha256.txt` | 7 607 841 539 octets au total | le zip de ROM complet |
-| `restore-v1.0.0` | `OriginOS7-restore-super-x1s.zip` | 69 065 octets | la table `super` vide |
+| `v0.1.0-pre` | `OriginOS7-S20.zip.part00` … `part03` + `sha256.txt` | 7 607 841 539 bytes in total | the complete ROM zip |
+| `restore-v1.0.0` | `OriginOS7-restore-super-x1s.zip` | 69 065 bytes | the empty `super` table |
 
-Aucune image de base n'y est publiée en fichier séparé.
+No base image is published there as a separate file.
 
-### Dans le zip de ROM (release `v0.1.0-pre`)
+### In the ROM zip (release `v0.1.0-pre`)
 
-| Fichier | Taille | SHA256 | État |
+| File | Size | SHA256 | State |
 |---|---|---|---|
-| `boot.img` | 67 108 864 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` | fichier du zip, extrait et vérifié |
-| `dtbo.img` | 8 388 608 | `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` | fichier du zip, extrait et vérifié |
-| `vendor.img` | 1 072 431 104 | `1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2` | **pas un fichier** : partition logique dans `super.img` |
-| `odm.img` | 540 672 | `3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad` | **pas un fichier** : partition logique dans `super.img` |
+| `boot.img` | 67 108 864 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` | file of the zip, extracted and checked |
+| `dtbo.img` | 8 388 608 | `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` | file of the zip, extracted and checked |
+| `vendor.img` | 1 072 431 104 | `1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2` | **not a file**: logical partition in `super.img` |
+| `odm.img` | 540 672 | `3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad` | **not a file**: logical partition in `super.img` |
 
-`super.img` (9 382 658 048 octets) contient cinq partitions liblp. La table a
-été lue dans ses métadonnées. **C'est la table de la release `rom-v1`**, pas
-celle qu'écrit le build : `ci/make-super.sh` écrit sa propre table, avec des
-tailles prises sur les images et arrondies à 1 Mio, et l'installateur remplace
-`super` en une passe. Les tailles ci-dessous restent la référence de la table
-d'origine, et `ci/images-fit.sh` les affiche pour information. Voir
-[IMAGES.md](IMAGES.md) §8 et `hw/partitions/device-layout.tsv` :
+`super.img` (9 382 658 048 bytes) holds five liblp partitions. The table was read
+in its metadata. **It is the table of release `rom-v1`**, not the one the build
+writes: `ci/make-super.sh` writes its own table, with sizes taken on the images
+and rounded to 1 MiB, and the installer replaces `super` in one pass. The sizes
+below stay the reference of the original table, and `ci/images-fit.sh` shows them
+for information. See [IMAGES.md](IMAGES.md) §8 and
+`hw/partitions/device-layout.tsv`:
 
-| Partition | Taille | Extent linéaire (octet de départ) |
+| Partition | Size | Linear extent (start byte) |
 |---|---|---|
 | `system` | 7 258 865 664 | 1 048 576 |
 | `system_ext` | 357 175 296 | 7 260 340 224 |
@@ -53,122 +53,119 @@ d'origine, et `ci/images-fit.sh` les affiche pour information. Voir
 | `vendor` | 1 072 431 104 | 8 009 023 488 |
 | `odm` | 540 672 | 9 081 716 736 |
 
-`extract-base.py` lit ces extents et écrit `vendor.img` et `odm.img` sans
-stocker `super.img` (9,4 Go) sur le disque. Les deux empreintes obtenues sont
-identiques à celles que le zip de ROM annonce dans `images.sha256` : la copie
-est la bonne.
+`extract-base.py` reads those extents and writes `vendor.img` and `odm.img`
+without storing `super.img` (9.4 GB) on the disk. The two hashes obtained are
+identical to the ones the ROM zip announces in `images.sha256`: the copy is the
+right one.
 
-### Dans les archives non téléchargées ici
+### In the archives not downloaded here
 
-| Fichier | Taille | SHA256 | Où |
+| File | Size | SHA256 | Where |
 |---|---|---|---|
-| `ArtisanROM_OFFICIAL_4.0.2_20261017_x1s-sign.zip` | 6 686 271 094 | `2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4` | pixeldrain `rdFK8ZWq`, source des images |
-| `ArtisanROM_SM-G980F_SM-G981B_20260202.tar` | 69 021 696 | `654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d` | pixeldrain `J9kMZ5zY`, pack Odin |
+| `ArtisanROM_OFFICIAL_4.0.2_20261017_x1s-sign.zip` | 6 686 271 094 | `2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4` | pixeldrain `rdFK8ZWq`, source of the images |
+| `ArtisanROM_SM-G980F_SM-G981B_20260202.tar` | 69 021 696 | `654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d` | pixeldrain `J9kMZ5zY`, Odin pack |
 
-Ces deux fichiers ne sont pas nécessaires ici : les quatre images sont déjà
-dans le zip de ROM du projet, et le pack Odin ne contient que `recovery.img` et
-`vbmeta.img`.
+Those two files are not needed here: the four images are in the ROM zip of the
+project already, and the Odin pack holds `recovery.img` and `vbmeta.img` only.
 
-### Ce qui manque
+### What is missing
 
-- Les quatre images ne sont pas stockées comme fichiers dans le dépôt ni dans
-  une release : elles sont dans le zip de ROM (`boot`, `dtbo`) et dans sa
-  `super.img` (`vendor`, `odm`). C'est ce que le nouveau zip de base publie.
-- Rien ne manque pour `boot`, `dtbo`, `vendor` et `odm` : les quatre sont
-  obtenus et vérifiés.
-- `vbmeta` et la recovery ne sont pas dans la base. Ils viennent du pack Odin,
-  qui demande un PC. Une recovery cassée ne se répare donc pas depuis TWRP.
-- La table GPT ne se répare pas ici. Si une partition manque dans la table,
-  c'est Odin et le firmware stock du modèle exact.
+- The four images are stored neither as files in the repository nor in a release:
+  they are in the ROM zip (`boot`, `dtbo`) and in its `super.img` (`vendor`,
+  `odm`). That is what the new base zip publishes.
+- Nothing is missing for `boot`, `dtbo`, `vendor` and `odm`: the four are
+  obtained and checked.
+- `vbmeta` and the recovery are not in the base. They come from the Odin pack,
+  which needs a PC. A broken recovery therefore cannot be repaired from TWRP.
+- The GPT table is not repaired here. If a partition is missing from the table,
+  Odin and the stock firmware of the exact model are needed.
 
-## 2. Le zip de base
+## 2. The base zip
 
-| Item | Valeur |
+| Item | Value |
 |---|---|
-| Fichier | `OriginOS7-base-x1s.zip` |
-| Taille | 938 658 219 octets |
+| File | `OriginOS7-base-x1s.zip` |
+| Size | 938 658 219 bytes |
 | SHA256 | `64328c19d74e9c1869b00ca010b77ead20ae7a51a2004c8824b332b5500383f4` |
-| Écrit | `boot`, `dtbo`, `vendor`, `odm` |
-| N'écrit jamais | `super`, table GPT, bootloader, recovery, `vbmeta`, modem, EFS |
-| Audit | `VERDICT: PASS`, 37 contrôles, 0 avertissement |
+| Writes | `boot`, `dtbo`, `vendor`, `odm` |
+| Never writes | `super`, GPT table, bootloader, recovery, `vbmeta`, modem, EFS |
+| Audit | `VERDICT: PASS`, 37 checks, 0 warning |
 
-Contrôles avant la première écriture : modèle (`SM-G980F` / `SM-G981B`,
-appareil `x1s`), présence des quatre images, SHA256 et taille de chaque image,
-présence et taille de chaque partition cible, sauvegarde de `boot` et `dtbo`
-dans `/sdcard/OriginOS7-backup/`. Après chaque écriture, la partition est relue
-et comparée à son SHA256. Un échec arrête tout avant l'étape suivante.
+Checks before the first write: model (`SM-G980F` / `SM-G981B`, device `x1s`),
+presence of the four images, SHA256 and size of each image, presence and size of
+each target partition, backup of `boot` and `dtbo` into
+`/sdcard/OriginOS7-backup/`. After each write, the partition is read back and
+compared with its SHA256. A failure stops everything before the next step.
 
-`vendor` et `odm` sont dynamiques : ils vivent dans `super`. Le zip écrit sur
-`/dev/block/mapper/vendor` et `/dev/block/mapper/odm` si la table est montée,
-sinon sur `/dev/block/by-name/vendor` et `/dev/block/by-name/odm`. Sans aucune
-table, il s'arrête avec `E1002` et n'écrit rien.
+`vendor` and `odm` are dynamic: they live in `super`. The zip writes to
+`/dev/block/mapper/vendor` and `/dev/block/mapper/odm` when the table is mounted,
+otherwise to `/dev/block/by-name/vendor` and `/dev/block/by-name/odm`. With no
+table at all, it stops with `E1002` and writes nothing.
 
-## 3. L'ordre, quand un flash a mal tourné
+## 3. The order, when a flash went wrong
 
-Trois étapes, dans cet ordre. Chacune est un zip séparé, flashé dans TWRP.
+Three steps, in this order. Each one is a separate zip, flashed in TWRP.
 
-| Ordre | Zip | Ce qu'il remet en état | Où le prendre |
+| Order | Zip | What it puts back | Where to get it |
 |---|---|---|---|
 | 1 | `OriginOS7-base-x1s.zip` | `boot`, `dtbo`, `vendor`, `odm` | release `base-v1.0.0` |
-| 2 | `OriginOS7-restore-super-x1s.zip` | la table `super` : valide et vide | release `restore-v1.0.0` |
-| 3 | `OriginOS7-S20.zip` | `super` (la table et les cinq partitions), `boot`, `dtbo` | release `v0.1.0-pre` |
+| 2 | `OriginOS7-restore-super-x1s.zip` | the `super` table: valid and empty | release `restore-v1.0.0` |
+| 3 | `OriginOS7-S20.zip` | `super` (the table and the five partitions), `boot`, `dtbo` | release `v0.1.0-pre` |
 
-### Pourquoi cet ordre
+### Why this order
 
-1. **La base d'abord.** `boot` et `dtbo` sont des partitions physiques : le zip
-   les écrit directement. C'est le seul moment où `vendor` et `odm` peuvent
-   être écrits séparément, et seulement si la table `super` est encore valide.
-   Si elle ne l'est pas, le zip s'arrête sans rien écrire de faux.
-2. **La table ensuite.** Le zip de restauration remplace la table `super` par
-   une table valide et vide. Il n'écrit que la partition `super`. Après lui, il
-   n'y a plus de système : `vendor` et `odm` ne sont plus montés, et c'est
-   normal.
-3. **La ROM en dernier.** Le zip de ROM écrit `super` en une passe : une table
-   complète, avec `system`, `system_ext`, `product`, `vendor` et `odm`. Il remet
-   donc `vendor` et `odm` une seconde fois, avec les mêmes valeurs, puis `boot`
-   et `dtbo`.
+1. **The base first.** `boot` and `dtbo` are physical partitions: the zip writes
+   them directly. It is the only moment when `vendor` and `odm` can be written
+   separately, and only when the `super` table is still valid. When it is not,
+   the zip stops without writing anything wrong.
+2. **The table then.** The restore zip replaces the `super` table with a valid
+   and empty table. It writes the `super` partition only. After it, there is no
+   system left: `vendor` and `odm` are no longer mounted, and that is normal.
+3. **The ROM last.** The ROM zip writes `super` in one pass: a complete table,
+   with `system`, `system_ext`, `product`, `vendor` and `odm`. It therefore puts
+   `vendor` and `odm` back a second time, with the same values, then `boot` and
+   `dtbo`.
 
-La conséquence à retenir : après l'étape 2, un zip de base ne peut plus écrire
-`vendor` et `odm` (pas de table). Si le téléphone n'a qu'un `boot` ou un `dtbo`
-abîmé, l'étape 1 suffit et les étapes 2 et 3 ne sont pas nécessaires.
+The consequence to remember: after step 2, a base zip can no longer write
+`vendor` and `odm` (no table). If the phone has a damaged `boot` or `dtbo` only,
+step 1 is enough and steps 2 and 3 are not needed.
 
-### Quand sauter une étape
+### When to skip a step
 
-| Symptôme | Étapes |
+| Symptom | Steps |
 |---|---|
-| Boucle après le logo, TWRP fonctionne, la table `super` liste encore les partitions | 1, puis 3 |
-| Table `super` abîmée, partitions dynamiques absentes, TWRP fonctionne | 2, puis 3 |
-| Écran noir, aucune partition listée par TWRP | Odin et le firmware stock : la table GPT est atteinte |
-| Système vivant, seul `boot` à remettre (Magisk, mauvais noyau) | 1 |
+| Loop after the logo, TWRP works, the `super` table still lists the partitions | 1, then 3 |
+| Damaged `super` table, dynamic partitions absent, TWRP works | 2, then 3 |
+| Black screen, no partition listed by TWRP | Odin and the stock firmware: the GPT table is hit |
+| Living system, `boot` alone to put back (Magisk, wrong kernel) | 1 |
 
-## 4. Les commandes
+## 4. The commands
 
-### Vérifier le fichier téléchargé
+### Check the downloaded file
 
 ```sh
 sha256sum OriginOS7-base-x1s.zip
 ```
 
-La valeur doit être
+The value must be
 `64328c19d74e9c1869b00ca010b77ead20ae7a51a2004c8824b332b5500383f4`.
 
-### Installer dans TWRP
+### Install in TWRP
 
-1. Copier `OriginOS7-base-x1s.zip` sur la carte microSD ou la clé USB.
-2. TWRP > `Install` > choisir le zip > glisser pour confirmer.
-3. Lire l'écran : `done: boot, dtbo, vendor and odm are the ArtisanROM 4.0.2 files.`
-4. Enchaîner avec l'étape 2 ou 3 si nécessaire. Ne pas redémarrer sur le
-   système après l'étape 1 seule : le système n'est pas remis en état par ce
-   zip.
+1. Copy `OriginOS7-base-x1s.zip` to the microSD card or the USB key.
+2. TWRP > `Install` > choose the zip > swipe to confirm.
+3. Read the screen: `done: boot, dtbo, vendor and odm are the ArtisanROM 4.0.2 files.`
+4. Go on with step 2 or 3 when needed. Do not reboot on the system after step 1
+   alone: the system is not put back by that zip.
 
-### Depuis un PC, avec `adb` et TWRP
+### From a PC, with `adb` and TWRP
 
 ```sh
 adb push OriginOS7-base-x1s.zip /sdcard/
 adb shell twrp install /sdcard/OriginOS7-base-x1s.zip
 ```
 
-### Reconstruire et vérifier le zip
+### Rebuild and check the zip
 
 ```sh
 bash hw/base/build-base-zip.sh
@@ -176,17 +173,17 @@ bash tools/audit/audit-zip.sh --deep out/OriginOS7-base-x1s.zip
 sh hw/base/selftest.sh out/OriginOS7-base-x1s.zip
 ```
 
-`build-base-zip.sh` lit les images dans `work/base/` ; si elles manquent, il
-les extrait du zip de ROM de la release `v0.1.0-pre` avec `extract-base.py`.
-L'audit doit afficher `VERDICT: PASS`. Le selftest rejoue l'installateur sur un
-faux `/dev/block` : mauvais modèle, image manquante, image abîmée, partition
-absente, puis une installation complète.
+`build-base-zip.sh` reads the images in `work/base/`; when they are missing, it
+extracts them from the ROM zip of release `v0.1.0-pre` with `extract-base.py`.
+The audit must show `VERDICT: PASS`. The selftest replays the installer on a fake
+`/dev/block`: wrong model, missing image, damaged image, missing partition, then a
+complete installation.
 
-## 5. Ce que ce dispositif ne fait pas
+## 5. What this setup does not do
 
-- Il ne répare pas la table GPT, et il ne remplace pas Odin quand une partition
-  physique a disparu de la table.
-- Il n'écrit jamais le bootloader, le modem, EFS ou `vbmeta`. Un téléphone qui
-  ne passe plus le download mode ne se répare pas ici.
-- Il ne remet pas la recovery : le pack Odin la contient, et il demande un PC.
-- Il ne dit rien de ce que fera le téléphone après un flash.
+- It does not repair the GPT table, and it does not replace Odin when a physical
+  partition is gone from the table.
+- It never writes the bootloader, the modem, EFS or `vbmeta`. A phone that no
+  longer passes download mode is not repaired here.
+- It does not put the recovery back: the Odin pack holds it, and it needs a PC.
+- It says nothing of what the phone will do after a flash.
