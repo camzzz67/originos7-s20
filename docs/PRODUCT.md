@@ -1,25 +1,24 @@
-# Peut-on retirer `product` et tout déplacer dans `system` ?
+# Can `product` be removed and everything moved into `system`?
 
-Décision à vérifier : la référence `y2s` n'écrit que `boot`, `vendor` et
-`system`, et elle démarre. Donc `product` (371 MiB mesurés) ne serait pas
-nécessaire non plus, et la marge deviendrait confortable.
+Decision to check: the `y2s` reference writes `boot`, `vendor` and `system`
+only, and it boots. So `product` (371 MiB measured) would not be needed
+either, and the margin would become comfortable.
 
-**Réponse : oui, `product` peut sortir.** `SystemConfig` saute un dossier
-`product` absent comme il saute `system_ext` (`SystemConfig.java:794-801`),
-`init` n'y lit aucun script dans ce système (pas de `product/etc/init`), et un
-APEX posé dans `product/apex` peut aller dans `system/apex` : `apexd` balaie
-les cinq dossiers de la même façon (`apex_constants.h:28-46`) et le nom de
-partition ne sert qu'à une chose, la vérification `vndkVersion`, qui ne
-s'applique qu'aux partitions `Vendor`, `Odm` et `Product`. Trois choses sont à
-déplacer, pas à perdre : l'APEX GMS (146,5 Mo), les XML de permissions et de
-sysconfig (67 Ko), et les applications Google.
+**Answer: yes, `product` can go.** `SystemConfig` skips a missing `product`
+folder the same way it skips `system_ext` (`SystemConfig.java:794-801`), `init`
+reads no script there in this system (no `product/etc/init`), and an APEX placed
+in `product/apex` can go to `system/apex`: `apexd` scans the five folders the
+same way (`apex_constants.h:28-46`) and the partition name serves one purpose
+only, the `vndkVersion` check, which applies to the `Vendor`, `Odm` and `Product`
+partitions only. Three things must be moved, not lost: the GMS APEX (146.5 MB),
+the permission and sysconfig XML (67 KB), and the Google applications.
 
-## 1. Contenu de `product`, mesuré
+## 1. Content of `product`, measured
 
-Partition du payload : **389 165 319 o** (371,1 MiB). Somme logique des
-fichiers : ≈ 526 Mo (l'image EROFS est compressée).
+Payload partition: **389 165 319 B** (371.1 MiB). Logical sum of the files:
+≈ 526 MB (the EROFS image is compressed).
 
-| Dossier | Taille logique | Fichiers |
+| Folder | Logical size | Files |
 |---|---:|---:|
 | `app/` | 336 224 986 | 16 |
 | `apex/` | 146 501 632 | 1 |
@@ -30,23 +29,23 @@ fichiers : ≈ 526 Mo (l'image EROFS est compressée).
 | `bin/` | 84 952 | 1 |
 | `camera/` | 21 019 | 3 |
 
-**Pas de `etc/init/`. Pas de `etc/vintf/`.** `init` ne lit donc rien dans
-`product` pour ce système, et `hwservicemanager` non plus.
+**No `etc/init/`. No `etc/vintf/`.** So `init` reads nothing in `product` for
+this system, and neither does `hwservicemanager`.
 
 ### 1.1 `apex/`
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `com.google.android.gmssystem.prodvic.apex` | 146 501 632 |
 
-C'est l'APEX GMS, celui dont le Play Store a besoin. Il est à sa place dans
-`product/apex`, et c'est le seul.
+It is the GMS APEX, the one the Play Store needs. It is in its place in
+`product/apex`, and it is the only one.
 
-### 1.2 `app/` et `priv-app/`
+### 1.2 `app/` and `priv-app/`
 
-`app/` (6 paquets) :
+`app/` (6 packages):
 
-| Paquet | Octets |
+| Package | Bytes |
 |---|---:|
 | `WebViewGoogle64` | 252 402 443 |
 | `talkback` | 54 591 711 |
@@ -55,9 +54,9 @@ C'est l'APEX GMS, celui dont le Play Store a besoin. Il est à sa place dans
 | `GoogleLocationHistory` | 2 717 486 |
 | `ModuleMetadata` | 12 590 |
 
-`priv-app/` (6 paquets) :
+`priv-app/` (6 packages):
 
-| Paquet | Octets |
+| Package | Bytes |
 |---|---:|
 | `GmsCore` | 29 543 426 |
 | `AndroidAutoStub` | 4 191 968 |
@@ -66,21 +65,21 @@ C'est l'APEX GMS, celui dont le Play Store a besoin. Il est à sa place dans
 | `StatementService` | 1 936 872 |
 | `GooglePlayServicesUpdater` | 25 247 |
 
-### 1.3 `etc/` : ce qui est lu au démarrage
+### 1.3 `etc/`: what is read at boot
 
-| Chemin | Octets | Contenu |
+| Path | Bytes | Content |
 |---|---:|---|
-| `etc/permissions/` | 38 037 | 5 fichiers |
-| `etc/sysconfig/` | 29 448 | 9 fichiers |
-| `etc/build.prop` | 3 653 | propriétés `ro.product.product.*` |
-| `etc/selinux/` | 687 | 16 fichiers (sans `.cil` de politique) |
-| `etc/security/` | 2 906 | 2 fichiers |
-| `etc/aconfig/` | 176 | 4 fichiers |
-| `etc/default-permissions/` | 4 238 | 1 fichier |
+| `etc/permissions/` | 38 037 | 5 files |
+| `etc/sysconfig/` | 29 448 | 9 files |
+| `etc/build.prop` | 3 653 | `ro.product.product.*` properties |
+| `etc/selinux/` | 687 | 16 files (no policy `.cil`) |
+| `etc/security/` | 2 906 | 2 files |
+| `etc/aconfig/` | 176 | 4 files |
+| `etc/default-permissions/` | 4 238 | 1 file |
 
-`etc/permissions/` :
+`etc/permissions/`:
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `privapp-permissions-google-product.xml` | 34 499 |
 | `product-permissions-mediatek.xml` | 1 832 |
@@ -88,9 +87,9 @@ C'est l'APEX GMS, celui dont le Play Store a besoin. Il est à sa place dans
 | `android.software.angle.xml` | 397 |
 | `split-permissions-google.xml` | 288 |
 
-`etc/sysconfig/` :
+`etc/sysconfig/`:
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `preinstalled-packages-platform-overlays.xml` | 12 825 |
 | `google.xml` | 6 247 |
@@ -102,7 +101,7 @@ C'est l'APEX GMS, celui dont le Play Store a besoin. Il est à sa place dans
 | `allowed_apex_com.google.android.gmssystem.xml` | 642 |
 | `cn_feature.xml` | 165 |
 
-Le fichier d'`allowed_apex` est décisif pour la mise à jour de GMS :
+The `allowed_apex` file is decisive for the GMS update:
 
 ```xml
 <config>
@@ -112,23 +111,23 @@ Le fichier d'`allowed_apex` est décisif pour la mise à jour de GMS :
 </config>
 ```
 
-`etc/build.prop` porte `ro.product.product.brand/device/name` (vivo,
-`mssi_64_64only_cn_armv82`) et surtout
+`etc/build.prop` holds `ro.product.product.brand/device/name` (vivo,
+`mssi_64_64only_cn_armv82`) and above all
 `ro.product.build.fingerprint=vivo/PD2609/PD2609:17/CP2A.260605.016/260919185055:user/release-keys`.
 
-### 1.4 `overlay/` : 15 entrées, 221 201 o
+### 1.4 `overlay/`: 15 entries, 221 201 B
 
-Des RRO de ressources : `DisplayCutoutEmulationCorner/Double/Hole/Tall/Waterfall`,
+Resource RROs: `DisplayCutoutEmulationCorner/Double/Hole/Tall/Waterfall`,
 `FontNotoSerifSource`, `NavigationBarMode3Button/Gestural`, `NotesRoleEnabled`,
 `TransparentNavigationBar`, `WifiSystemResMainlineOverlay`, `WifiSystemResOverlay`,
-plus deux APK à la racine : `GmsConfigOverlayCommon.apk` (20 790) et
-`TelecomResOverlay.apk` (12 517), et `VivoWifiResOverlay.apk` (16 812).
+plus two APK at the root: `GmsConfigOverlayCommon.apk` (20 790) and
+`TelecomResOverlay.apk` (12 517), and `VivoWifiResOverlay.apk` (16 812).
 
-## 2. Le code : `product` absent, est-ce fatal ?
+## 2. The code: `product` missing, is it fatal?
 
-### 2.1 Permissions : non, même chemin que `system_ext`
+### 2.1 Permissions: no, same path as `system_ext`
 
-`SystemConfig.java:749-767` déclare les permissions de `product` :
+`SystemConfig.java:749-767` declares the permissions of `product`:
 
 ```java
 749        int productPermissionFlag = ALLOW_FEATURES | ALLOW_LIBS | ALLOW_PERMISSIONS
@@ -143,7 +142,7 @@ plus deux APK à la racine : `GmsConfigOverlayCommon.apk` (20 790) et
 759                Environment.getProductDirectory(), "etc", "permissions"), productPermissionFlag);
 ```
 
-et la fonction appelée est la même que pour `system_ext` :
+and the function called is the same as for `system_ext`:
 
 ```java
 794    public void readPermissions(final XmlPullParser parser, File libraryDir, int permissionFlag) {
@@ -153,21 +152,21 @@ et la fonction appelée est la même que pour `system_ext` :
 800            return;
 ```
 
-Notre vendor est à `DEVICE_INITIAL_SDK_INT = 30`, donc `ALLOW_ALL` et le
-message `No directory ... skipping`. **Pas de refus.**
+Our vendor is at `DEVICE_INITIAL_SDK_INT = 30`, so `ALLOW_ALL` and the message
+`No directory ... skipping`. **No refusal.**
 
-### 2.2 `init` : rien à lire
+### 2.2 `init`: nothing to read
 
-`product/etc/init` n'existe pas dans ce système (§1). `init` importe les
-fichiers `.rc` de `/{system,system_ext,product,vendor,odm}/etc/init` s'ils
-existent ; un dossier absent ne fournit aucun script. Aucune ligne de
-`/system/etc/init/hw/init.rc` ne cite `product/etc/init` explicitement.
+`product/etc/init` does not exist in this system (§1). `init` imports the `.rc`
+files of `/{system,system_ext,product,vendor,odm}/etc/init` when they exist; a
+missing folder provides no script. No line of `/system/etc/init/hw/init.rc`
+names `product/etc/init` explicitly.
 
-## 3. L'APEX de `product/apex` peut-il aller dans `system/apex` ?
+## 3. Can the APEX of `product/apex` go to `system/apex`?
 
-**Oui.** Trois lignes le prouvent.
+**Yes.** Three lines prove it.
 
-1. `apexd/apex_constants.h:28-46` — les cinq dossiers, à égalité :
+1. `apexd/apex_constants.h:28-46` — the five folders, as equals:
 
    ```cpp
    28  enum class ApexPartition { System, SystemExt, Product, Vendor, Odm };
@@ -178,9 +177,9 @@ existent ; un dossier absent ne fournit aucun script. Aucune ligne de
    44          {ApexPartition::Product, kApexPackageProductDir},
    ```
 
-2. `apexd/apex_file_repository.cpp:167-175` — `AddPreInstalledApex` balaie
-   chaque dossier de la table : `ScanBuiltInDir(dir, partition)`. Et un dossier
-   absent est ignoré (`:68-71`) :
+2. `apexd/apex_file_repository.cpp:167-175` — `AddPreInstalledApex` scans each
+   folder of the table: `ScanBuiltInDir(dir, partition)`. And a missing folder
+   is ignored (`:68-71`):
 
    ```cpp
    68    if (access(dir.c_str(), F_OK) != 0 && errno == ENOENT) {
@@ -188,89 +187,87 @@ existent ; un dossier absent ne fournit aucun script. Aucune ligne de
    70        return {};
    ```
 
-3. Le nom de fichier ne compte pas : `apexd.cpp:989-997` construit le point de
-   montage avec `manifest.name()`, pas avec le nom du fichier. Le suffixe
-   `.prodvic` de `com.google.android.gmssystem.prodvic.apex` disparaît donc à
-   l'usage : l'APEX se monte en `/apex/com.google.android.gmssystem`.
+3. The file name does not count: `apexd.cpp:989-997` builds the mount point with
+   `manifest.name()`, not with the file name. The `.prodvic` suffix of
+   `com.google.android.gmssystem.prodvic.apex` therefore disappears in use: the
+   APEX mounts at `/apex/com.google.android.gmssystem`.
 
-Ce que la partition change, et c'est une seule chose : `VerifyVndkVersion`
-(`apexd.cpp:635-663`) refuse un `vndkVersion` sur un APEX des partitions
-`Vendor`, `Odm` ou `Product`. Passer de `Product` à `System` **retire** une
-restriction au lieu d'en ajouter une. L'APEX GMS n'a de toute façon pas de
-`vndkVersion`.
+What the partition changes, and it is one thing only: `VerifyVndkVersion`
+(`apexd.cpp:635-663`) refuses a `vndkVersion` on an APEX of the `Vendor`, `Odm`
+or `Product` partitions. Going from `Product` to `System` **removes** a
+restriction instead of adding one. The GMS APEX has no `vndkVersion` anyway.
 
-Attention : l'`allowed_apex` du §1.3 est indexé sur le **nom** du paquet
-(`package="com.google.android.gmssystem"`), pas sur la partition. Il faut donc
-le garder, même après le déplacement de l'APEX, sinon le Play Store ne pourra
-plus mettre GMS à jour.
+Careful: the `allowed_apex` of §1.3 is indexed on the **name** of the package
+(`package="com.google.android.gmssystem"`), not on the partition. So it must be
+kept, even after the move of the APEX, otherwise the Play Store can no longer
+update GMS.
 
-## 4. Verdict et liste des déplacements
+## 4. Verdict and list of moves
 
-**Retirer `product` est possible.** Ce qu'il faut déplacer, exactement :
+**Removing `product` is possible.** What must be moved, exactly:
 
-| Source dans `product` | Destination | Taille | Pourquoi |
+| Source in `product` | Destination | Size | Why |
 |---|---|---:|---|
-| `apex/com.google.android.gmssystem.prodvic.apex` | `system/apex/` | 146 501 632 | Play Store ne démarre pas sans GMS |
-| `etc/permissions/privapp-permissions-google-product.xml` | `system/etc/permissions/` | 34 499 | permissions privilégiées de GmsCore, ConfigUpdater, StatementService |
-| `etc/permissions/split-permissions-google.xml` | `system/etc/permissions/` | 288 | permissions fractionnées Google |
-| `etc/sysconfig/allowed_apex_com.google.android.gmssystem.xml` | `system/etc/sysconfig/` | 642 | autorise Play à mettre GMS à jour |
-| `etc/sysconfig/google.xml` | `system/etc/sysconfig/` | 6 247 | configuration GMS/GSF |
-| `etc/sysconfig/preinstalled-packages-*.xml` (5) | `system/etc/sysconfig/` | 19 934 | paquets préinstallés de `product` |
+| `apex/com.google.android.gmssystem.prodvic.apex` | `system/apex/` | 146 501 632 | the Play Store does not start without GMS |
+| `etc/permissions/privapp-permissions-google-product.xml` | `system/etc/permissions/` | 34 499 | privileged permissions of GmsCore, ConfigUpdater, StatementService |
+| `etc/permissions/split-permissions-google.xml` | `system/etc/permissions/` | 288 | split Google permissions |
+| `etc/sysconfig/allowed_apex_com.google.android.gmssystem.xml` | `system/etc/sysconfig/` | 642 | lets Play update GMS |
+| `etc/sysconfig/google.xml` | `system/etc/sysconfig/` | 6 247 | GMS/GSF configuration |
+| `etc/sysconfig/preinstalled-packages-*.xml` (5) | `system/etc/sysconfig/` | 19 934 | preinstalled packages of `product` |
 | `priv-app/GmsCore` | `system/priv-app/` | 29 543 426 | Play Services |
-| `priv-app/ConfigUpdater`, `StatementService`, `GooglePlayServicesUpdater`, `ANGLE_settings` | `system/priv-app/` | 8 058 113 | compagnons de GMS |
-| `app/WebViewGoogle64` | `system/app/` | 252 402 443 | WebView Google (ou garder celui de `system`) |
-| `app/GoogleCalendarSyncAdapter`, `GoogleLocationHistory`, `ModuleMetadata` | `system/app/` | 11 533 859 | synchronisation Google |
-| `overlay/*.apk` (3) | à décider | 50 119 | ressources ; ne bloquent rien |
+| `priv-app/ConfigUpdater`, `StatementService`, `GooglePlayServicesUpdater`, `ANGLE_settings` | `system/priv-app/` | 8 058 113 | companions of GMS |
+| `app/WebViewGoogle64` | `system/app/` | 252 402 443 | Google WebView (or keep the one of `system`) |
+| `app/GoogleCalendarSyncAdapter`, `GoogleLocationHistory`, `ModuleMetadata` | `system/app/` | 11 533 859 | Google synchronisation |
+| `overlay/*.apk` (3) | to decide | 50 119 | resources; they block nothing |
 
-**Rien d'obligatoire au démarrage.** Ce qui disparaît sans déplacement :
-`talkback` (54,6 Mo), `SwitchAccess` (17,7 Mo), `AndroidAutoStub` (4,2 Mo), les
-12 RRO de découpe d'écran et de barre de navigation, `camera/` (21 019),
-`bin/` (84 952), `lib64/` (1 152 760), `product-permissions-mediatek.xml`
-(1 832), et `product/etc/build.prop` — ce dernier porte
-`ro.product.build.fingerprint` de vivo, qui n'est de toute façon pas le
-fingerprint final de notre port.
+**Nothing mandatory at boot.** What disappears without a move: `talkback`
+(54.6 MB), `SwitchAccess` (17.7 MB), `AndroidAutoStub` (4.2 MB), the 12 RRO of
+display cutout and navigation bar, `camera/` (21 019), `bin/` (84 952),
+`lib64/` (1 152 760), `product-permissions-mediatek.xml` (1 832), and
+`product/etc/build.prop` — the last one holds the vivo
+`ro.product.build.fingerprint`, which is not the final fingerprint of our port
+anyway.
 
-**Ce qu'on perd, et qu'il faut savoir :**
+**What is lost, and must be known:**
 
-- `ro.product.product.*` et `ro.product.build.fingerprint` : le fingerprint se
-  construira sans la contribution de `product`. Visible dans
-  `getprop ro.build.fingerprint`, sans effet sur le démarrage.
-- `talkback`, `SwitchAccess`, `AndroidAutoStub` : accessibilité et Android Auto.
-  À réinjecter depuis le zip GApps si on en veut.
-- Les RRO de découpe d'écran : l'écran garde la découpe par défaut.
-- Le `product-permissions-mediatek.xml` : permissions MediaTek de `product`,
-  inutiles sur un Exynos.
+- `ro.product.product.*` and `ro.product.build.fingerprint`: the fingerprint will
+  be built without the contribution of `product`. Visible in
+  `getprop ro.build.fingerprint`, no effect on the boot.
+- `talkback`, `SwitchAccess`, `AndroidAutoStub`: accessibility and Android Auto.
+  To inject again from the GApps zip if they are wanted.
+- The display cutout RROs: the screen keeps the default cutout.
+- `product-permissions-mediatek.xml`: MediaTek permissions of `product`, useless
+  on an Exynos.
 
-**Gain : 371 MiB** (389 165 319 o de charge utile). Avec `system_ext` en plus,
-c'est **682 MiB** de gagnés, pour un déplacement réel de 146,5 Mo d'APEX et de
-quelques centaines de Ko de XML.
+**Gain: 371 MiB** (389 165 319 B of payload). With `system_ext` on top, that is
+**682 MiB** gained, for a real move of 146.5 MB of APEX and a few hundred KB of
+XML.
 
-## 5. Ce que notre script GApps écrit déjà dans `product`
+## 5. What our GApps script already writes into `product`
 
-`hw/gapps/gapps-inject.sh` écrit dans un arbre `product` par défaut
-(`--tree work/vivo/root/product`), et son `packages.tsv` liste 24 modules. Les
-trois « requis » pour un Play Store qui marche :
+`hw/gapps/gapps-inject.sh` writes into a `product` tree by default
+(`--tree work/vivo/root/product`), and its `packages.tsv` lists 24 modules. The
+three "required" for a Play Store that works:
 
-| Module | Paquet | Taille annoncée | Destination actuelle |
+| Module | Package | Announced size | Current destination |
 |---|---|---:|---|
-| `apex:com.google.android.gmssystem.prodvic.apex` | `com.google.android.gms` | 139,7 MiB | `product/apex` |
-| `Phonesky` | `com.android.vending` | 102,0 MiB | `product/priv-app` |
-| `GoogleServicesFramework` | `com.google.android.gsf` | 1,1 MiB | `product/priv-app` |
+| `apex:com.google.android.gmssystem.prodvic.apex` | `com.google.android.gms` | 139.7 MiB | `product/apex` |
+| `Phonesky` | `com.android.vending` | 102.0 MiB | `product/priv-app` |
+| `GoogleServicesFramework` | `com.google.android.gsf` | 1.1 MiB | `product/priv-app` |
 
-Si `product` disparaît, ces trois-là doivent aller dans `system` : le script a
-déjà une option `--partition`, mais elle n'accepte que `product` et
-`system_ext` (`gapps-inject.sh:116`). Il faudra lui apprendre `system`.
+If `product` goes, those three must go into `system`: the script already has a
+`--partition` option, but it accepts `product` and `system_ext` only
+(`gapps-inject.sh:116`). It will have to learn `system`.
 
-## 6. Ce que je n'ai pas pu lire
+## 6. What I could not read
 
-- La conclusion s'appuie sur le code, sur la mesure de la partition et sur la
-  référence ; rien n'est observé sur un téléphone dans ce chantier.
-- L'`overlay/` de `product` n'a pas de destination vérifiée dans `system` :
-  je n'ai pas lu la liste des dossiers d'overlays que `PackageManager` balaie.
-- Les fichiers de `product/etc/permissions` et `etc/sysconfig` n'ont pas été
-  ouverts un par un : noms et tailles seulement (seul l'`allowed_apex` a été
-  lu en entier).
-- Le `system.img` de `y2s` n'a pas été décompressé : je ne sais pas si son
-  arbre porte un `/product` vide ou absent, ni s'il a fusionné le contenu.
-- Le contenu de `product/lib64/` et `product/bin/` (un fichier chacun) n'a pas
-  été nommé.
+- The conclusion rests on the code, on the measurement of the partition and on
+  the reference; nothing is observed on a phone in this work.
+- The `overlay/` of `product` has no proven destination in `system`: I did not
+  read the list of overlay folders that `PackageManager` scans.
+- The files of `product/etc/permissions` and `etc/sysconfig` were not opened one
+  by one: names and sizes only (only the `allowed_apex` was read in full).
+- The `system.img` of `y2s` was not decompressed: I do not know whether its tree
+  holds an empty or a missing `/product`, nor whether it merged the content.
+- The content of `product/lib64/` and `product/bin/` (one file each) was not
+  named.
