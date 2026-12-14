@@ -1,0 +1,59 @@
+name: install rebuild tools and section 21
+on: [workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Unpack the two scripts
+        run: |
+          set -euo pipefail
+          base64 -d .rebuild/rebuild-vendor.b64 | gunzip > hw/vendor/rebuild-vendor.sh
+          base64 -d .rebuild/selftest-rebuild.b64 | gunzip > hw/vendor/selftest-rebuild.sh
+          echo "03b4eef594f5dc473e1dd21bb39f21c865d40768b1e664c6b89251412cc8b7ac  hw/vendor/rebuild-vendor.sh" | sha256sum -c -
+          echo "2e4a0fdf25f0015994ff66355e2732785f40e5114cde22d0938221c1161b3a5a  hw/vendor/selftest-rebuild.sh" | sha256sum -c -
+          bash -n hw/vendor/rebuild-vendor.sh
+          bash -n hw/vendor/selftest-rebuild.sh
+          chmod +x hw/vendor/rebuild-vendor.sh hw/vendor/selftest-rebuild.sh
+          rm -rf .rebuild
+      - name: Insert section 21
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          docs = 'docs'
+          body = ''
+          for p in 'abc':
+              with open(os.path.join(docs, 'boot-section-21-%s.md' % p), encoding='utf-8') as f:
+                  body += f.read()
+              os.remove(os.path.join(docs, 'boot-section-21-%s.md' % p))
+          path = os.path.join(docs, 'BOOT-DIAG.md')
+          text = open(path, encoding='utf-8').read()
+          head = '## 21. A fast loop'
+          if head not in text:
+              anchor = '## Voir aussi'
+              i = text.index(anchor)
+              open(path, 'w', encoding='utf-8').write(text[:i] + body.rstrip() + '\n\n' + text[i:])
+              print('section 21 inserted')
+          else:
+              print('section 21 already present')
+          PY
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "ArtisanKRNL CI"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "tools: vendor rebuild script, its selftest, and section 21"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || exit 1
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 15
+          done
+          exit 1
