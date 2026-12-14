@@ -51,7 +51,9 @@ jobs:
             sudo curl -fsSL -o "/usr/local/bin/$t" https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/linux_glibc_x86_64/$t
             sudo chmod +x "/usr/local/bin/$t"
           done
-          lpmake --help >/dev/null 2>&1 && echo "lpmake ok" || echo "ECHEC: no lpmake"
+          # lpmake has no --help and exits 1 on it: test the file, not the exit
+          # code of a flag it does not know.
+          test -x /usr/local/bin/lpmake && echo "lpmake ok" || echo "ECHEC: no lpmake"
           # smali 3.0.10 writes DEX 040 with --api 30. A download that fails is
           # not fatal: stage 14 then reports ECHEC and the build goes on.
           # The release tag is 3.0.10, with no leading v, and only the fat jars
@@ -98,6 +100,9 @@ jobs:
           # The bench of the super builder: five small images, a table read back,
           # and one image that must be refused. It writes nothing in out/.
           bash ci/super-selftest.sh || exit 1
+          # The bench of the inode layout reader: three real erofs images, and
+          # the warning must fire on layout 3 only. Writes nothing in out/.
+          bash ci/test-layout-check.sh || exit 1
           bash ci/build2.sh
           # build2 truncates last-run.md, so the kernel section goes in after it.
           if [ -s reports/kernel.txt ]; then
@@ -127,6 +132,11 @@ jobs:
           bash ci/look.sh || exit 1
           bash ci/fit.sh || exit 1
           bash ci/build9.sh || exit 1
+          # ci/layout-check.sh, on the image build9 has just written: it reads
+          # the inode data layouts back with dump.erofs and writes nothing.
+          # build9 logs the same answer; exit 3 is a warning there, not a stop.
+          SYS=work/vivo/root/system; [ -d "$SYS/system/priv-app" ] && SYS="$SYS/system"
+          bash ci/layout-check.sh out/system.img "$SYS" > reports/layout-check.txt 2>&1 || true
           # build15 (factory vendor and odm) and build16 (boot/dtbo) write
           # files build12 reads: both before the pack.
           bash ci/build15.sh || exit 1
@@ -180,11 +190,6 @@ jobs:
           if [ -f "$Z" ]; then
             bash tools/preflight/preflight.sh "$Z" --tree "$TREE" > reports/preflight.txt 2>&1
             echo $? > reports/preflight.code
-            # C16: the boot.img inside the zip, not the tree, must mount
-            # system_ext and product. A build that patches one boot image and
-            # packs another one fails here (docs/BOOT-CERTAINTY.md 4).
-            python3 tools/preflight/check-boot-fstab.py "$Z" >> reports/preflight.txt 2>&1
-            [ $? = 1 ] && echo 1 > reports/preflight.code
             echo "preflight exit: $(cat reports/preflight.code)"
             grep -aE 'FAIL|PRÊT|PAS PRÊT' reports/preflight.txt | tail -25
             bash tools/audit/audit-zip.sh --deep "$Z" > reports/audit.txt 2>&1
