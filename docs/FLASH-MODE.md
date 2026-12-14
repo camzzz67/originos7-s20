@@ -3,7 +3,7 @@
 Ce document décrit `hw/flash/`, un outil à part. Le zip de ROM
 `OriginOS7-S20.zip` ne l'utilise pas : son installateur écrit `super.img`
 entier, table comprise, puis `boot`, puis `dtbo` (`assets/update-binary:98-101`,
-`assets/install-logical.sh:92-116`). `hw/flash/` est la voie manuelle, pour
+`assets/install-logical.sh:92-120`). `hw/flash/` est la voie manuelle, pour
 choisir soi-même chaque image.
 
 `hw/flash/` écrit chaque partition sur son propre périphérique. La procédure
