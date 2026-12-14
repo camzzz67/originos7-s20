@@ -138,6 +138,18 @@ vérifie.
 - **Le décor peut mentir.** `fake-root.so` est un outil du banc : un défaut dans
   ce shim peut cacher un problème ou en créer un faux.
 
+## La relecture de `super` (code 46)
+
+```sh
+sh tools/install-test/super-readback.sh
+```
+
+Ce banc découpe le bloc de relecture de `assets/install-logical.sh` et le lance
+sur des fichiers : image écrite à l'offset 0 (doit passer), écriture courte
+(doit rendre 46), un octet faux (46), cible de la taille de l'image (0). Il
+montre aussi l'expression remplacée sur un flux à lectures courtes : `dd …
+count=` perd des octets, `head -c` non. 10 contrôles, rend 0 quand tout passe.
+
 ## Vérifier le zip de release
 
 ```sh
