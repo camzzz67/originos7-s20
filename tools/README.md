@@ -1,7 +1,10 @@
 # Tools
 
 Inventory of the programs the build uses. The build scripts download and call
-them; nothing is vendored here. `tools/bin/` is ignored by Git.
+them. `tools/bin/` is ignored by Git. The one vendored file is
+`sdat2img.py`, under [`../third_party/`](../third_party/); the full list,
+with licences, provenance and hashes, is in
+[`../THIRD-PARTY.md`](../THIRD-PARTY.md).
 
 | Tool | Version or source | Used by | Use |
 |---|---|---|---|

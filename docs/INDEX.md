@@ -109,3 +109,7 @@ publique : leur mode d'emploi est dans les pages ci-dessus, et les README de
 décrit le banc de test de l'installateur logique, ses 49 vérifications et ce
 qu'il ne prouve pas. Le README du dépôt est en français ; `README.fr.md` et
 `README.zh-CN.md` sont les anciennes traductions et ne sont plus la référence.
+
+Troisième exception, à la racine : [`../THIRD-PARTY.md`](../THIRD-PARTY.md)
+donne chaque composant tiers, sa version, sa licence, sa provenance et son
+empreinte. Il est vérifié par `tools/docs/check-third-party.sh`.

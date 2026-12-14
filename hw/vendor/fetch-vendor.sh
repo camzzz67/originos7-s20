@@ -98,10 +98,25 @@ else
 fi
 
 echo "4. expand (sdat2img)"
-SDAT=$ROOT/tools/bin/sdat2img.py
-if [ ! -s "$SDAT" ]; then
+# The copy in third_party/ is MIT, shipped with the script and pinned by
+# hash: the conversion runs the same code on every machine, no network.
+SDAT_SHA=35c39baf6f7e700e4cbebf70b86d602e312e3146e58ec1e8b08c1baf046edeb9
+SDAT=$ROOT/third_party/sdat2img/sdat2img.py
+if [ -s "$SDAT" ]; then
+  GOT=$(sha256sum "$SDAT" | cut -d' ' -f1)
+  [ "$GOT" = "$SDAT_SHA" ] || {
+    echo "ERROR: third_party/sdat2img/sdat2img.py is $GOT, the pinned file is $SDAT_SHA"
+    exit 1
+  }
+else
+  SDAT=$ROOT/tools/bin/sdat2img.py
   mkdir -p "$ROOT/tools/bin"
   curl -sfL -o "$SDAT" "$SDAT2IMG_URL" || { echo "ERROR: cannot fetch sdat2img.py"; exit 1; }
+  GOT=$(sha256sum "$SDAT" | cut -d' ' -f1)
+  [ "$GOT" = "$SDAT_SHA" ] || {
+    echo "ERROR: sdat2img.py from $SDAT2IMG_URL is $GOT, the pinned file is $SDAT_SHA"
+    exit 1
+  }
 fi
 python3 "$SDAT" "$W/vendor.transfer.list" "$W/vendor.new.dat" "$OUT/vendor.img" || exit 1
 

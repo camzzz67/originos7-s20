@@ -206,7 +206,8 @@ lz4 et mkbootimg. La liste complète, avec les sources, est dans
 Les scripts et la documentation écrits pour ce projet sont sous GPL-3.0 ou
 version ultérieure. Les fichiers propriétaires vivo, Samsung ou Google ne sont
 pas redistribués et ne sont pas couverts par cette licence. Voir
-[`LICENSE`](LICENSE).
+[`LICENSE`](LICENSE). Chaque composant tiers, avec sa licence, sa provenance et
+son empreinte, est dans [`THIRD-PARTY.md`](THIRD-PARTY.md).
 
 ## Avertissement
 

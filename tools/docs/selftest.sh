@@ -17,4 +17,5 @@ HERE=$(cd "$(dirname "$0")" && pwd) || exit 2
 git rev-parse --git-dir >/dev/null 2>&1 \
   || { echo "selftest.sh: not a git repository, check-sizes.sh needs one" >&2; exit 2; }
 bash "$HERE/check-sizes.sh" || exit 1
+bash "$HERE/check-third-party.sh" || exit 1
 exec bash "$HERE/check-route.sh"

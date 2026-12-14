@@ -1,0 +1,40 @@
+# Third-party inventory. Tab separated, one line per component.
+#   id        short name, the key used by tools/docs/check-third-party.sh
+#   version   branch, tag, commit or package state; "unknown" when not recorded
+#   license   SPDX name, or "none" when the upstream has no licence file
+#   url       the pinned provenance; never "latest" unless version says so
+#   sha256    hash of the file, or "unknown" when the file was not measured
+#   size      bytes, or 0 when unknown
+#   redist    yes | no   (no means: this repository must not carry a copy)
+#   vendored  yes | no   (yes means: the file is in third_party/ and is checked)
+#   used_by   the file of this repository that depends on it
+#
+# An "unknown" hash is a documented gap, not an error: see THIRD-PARTY.md
+# section 7. A vendored=yes row is checked by hash on every run.
+
+kernel-source	bpf111 @ 0fc53c9a554ec990732c0cdf9cc9e434a15139dd	GPL-2.0	https://github.com/Android-Artisan/android_kernel_samsung_exynos990	unknown	0	no	no	kernel/build-kernel.sh
+kernelsu-next	c81cdf51c3bb606836c6fc9a7cc858053eb0bc62	GPL-3.0	https://github.com/KernelSU-Next/KernelSU-Next	unknown	0	no	no	kernel/build-kernel.sh
+bakasu	main, no pinned commit	GPL-3.0	https://github.com/Baka-SU/BakaSU	unknown	0	no	no	kernel/build-kernel.sh
+clang	r450784d, android-13.0.0_r13	Apache-2.0 WITH LLVM-exception	https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/tags/android-13.0.0_r13/clang-r450784d.tar.gz	unknown	0	no	no	kernel/build-kernel.sh
+twrp-x1s	3.7.1_12, ArtisanROM pack	GPL-3.0-or-later	https://pixeldrain.com/u/J9kMZ5zY	654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d	69021696	no	no	odin/README.md
+artisanrom-4.0.2	2026-10-17, x1s	GPL-3.0	https://pixeldrain.com/u/rdFK8ZWq	2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4	6686271094	no	no	ci/build2.sh
+lpmake	main, no version	none	https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/linux_glibc_x86_64/lpmake	49a41a330e3fee77fa907ad5a7518b631d623c8de8d52cc1aa3736ba96de42b3	4105840	no	no	ci/make-super.sh
+lpdumps	main, no version	none	https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/linux_glibc_x86_64/lpdumps	3032e45e3e48f90f0fde67a4aa3fc9f1776615ff45ee5ac1c8d4c5c238c303e9	11065400	no	no	ci/super-selftest.sh
+lpunpack	main, no version	none	https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/linux_glibc_x86_64/lpunpack	1ea4d7f9da8b9d87a25688639439f4ad6b7582d01e1dffe5617f2be70ceef41b	3691112	no	no	ci/super-selftest.sh
+sdat2img	master 2026-12-14	MIT	https://github.com/xpirt/sdat2img	35c39baf6f7e700e4cbebf70b86d602e312e3146e58ec1e8b08c1baf046edeb9	5148	yes	yes	hw/vendor/fetch-vendor.sh
+payload-dumper-go	latest, no pinned version	Apache-2.0	https://github.com/ssut/payload-dumper-go	unknown	0	no	no	ci/build2.sh
+erofs-utils	distribution package	GPL-2.0-or-later	https://git.kernel.org/pub/scm/linux/kernel/git/xiang/erofs-utils.git	unknown	0	no	no	ci/build12.sh
+brotli	distribution package	MIT	https://github.com/google/brotli	unknown	0	no	no	hw/vendor/fetch-vendor.sh
+lz4	distribution package	BSD-2-Clause OR GPL-2.0-or-later	https://github.com/lz4/lz4	unknown	0	no	no	ci/build9.sh
+simg2img	distribution package, android-sdk-libsparse-utils	Apache-2.0	https://android.googlesource.com/platform/system/core	unknown	0	no	no	ci/build2.sh
+getfattr	distribution package, attr	GPL-2.0	https://pagure.io/attr	unknown	0	no	no	ci/build13.sh
+baksmali	3.0.10 fat jar	BSD-3-Clause	https://github.com/baksmali/smali/releases/download/3.0.10/baksmali-3.0.10-fat.jar	37ae4a41a8886e15c20b8362fa4250f96bbdb55e1a608199ad8b5dff068b588f	4447943	yes	no	hw/boot/03-framework-smali.sh
+smali	3.0.10 fat jar	BSD-3-Clause	https://github.com/baksmali/smali/releases/download/3.0.10/smali-3.0.10-fat.jar	32fa0e88a6c397b3922201adf5f3e534fbaed5a663c71d0c558c3ddce0af844a	5384623	yes	no	hw/boot/03-framework-smali.sh
+lawnchair	15.0.0-beta3.0	Apache-2.0	https://github.com/LawnchairLauncher/lawnchair/releases/download/v15.0.0-beta3.0/Lawnchair.15.0.0.Beta.3.0.apk	d4200d0985169fd79ba1bd225d653f2a2fe7b50aa07cb0d05ca64c7623f86059	17314003	yes	no	hw/look/sources.tsv
+inter	main 2026-12-14, variable font	OFL-1.1	https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf	29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031	876576	yes	no	hw/look/sources.tsv
+magisk	v31.1	GPL-3.0	https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk	89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7	0	yes	no	hw/magisk/magisk-boot.sh
+mindthegapps	17.0.0-arm64-20261127_104311	none	https://github.com/MindTheGapps/17.0.0-arm64/releases	3e4cbb79d9b5caf74ebbbfaacf2097a59c48ad9432eaeff4c879842fda3bbd75	0	no	no	ci/build2.sh
+vivo-ota	17.0.14.9.W10.V000L1	none	https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip	unknown	13180678179	no	no	ci/build2.sh
+lineageos-24.0-x1s	20261211	Apache-2.0 OR GPL-2.0	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	e2ad35f2f789182b351649c0c3b017ef1c65eb2a5d485fd66f16749b02465480	1222111228	no	no	hw/vendor/fetch-vendor.sh
+lineageos-x1s-tree	lineage-24.0, no pinned commit	unknown	https://github.com/LineageOS/android_device_samsung_x1s	unknown	0	no	no	tools/audit/devices.conf
+reference-port-y2s	2026-12-07	none	unknown	unknown	0	no	no	docs/REFERENCE-PORT-S20PLUS.md
