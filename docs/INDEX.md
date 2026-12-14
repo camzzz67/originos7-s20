@@ -83,7 +83,7 @@ Notes:
 | [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **English**, **reference**. |
 | [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **English**, **reference**. |
 | [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **English**, **reference**. It gives the two methods and the false name `PreakedSegment`. |
-| [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
+| [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **English**, **reference**. Measured on the real files of `v0.1.0-pre`; the tool verdicts (`DOUTEUX`) stay in French, as the script prints them. |
 | [`ROOT.md`](ROOT.md) | the four root methods: Magisk, APatch, KernelSU-Next, ReSukiSU | **English**, **reference**. The app versions it names are the ones `hw/root/root.conf` checks. |
 | [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **English**, **reference**. It gives the exit codes of `fetch-vivo.sh` and `extract-ota.py`. |
 | [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **English**, **reference**. Proven versus assumed, the three cut lists, and what stays undecidable without a phone. |
@@ -122,7 +122,7 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 14 are done. In English now: `SOURCES.md`,
+Lots 1 to 15 are done. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
@@ -133,17 +133,16 @@ Lots 1 to 14 are done. In English now: `SOURCES.md`,
 `BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md`,
 `REFERENCE-VENDOR-VINTF.md`, `TESTING.md`, `STOCK-VENDOR-X1S.md`,
 `HAL-HIDL-ET-AIDL.md`, `VIVO-SERVICES.md`, `ROOT-MAGISK.md`, `PREFLIGHT.md`,
-`VENDOR-INIT.md`, `VIVO-BOOT-MIN.md`, `PC-TEST.md`, `VNDK-APEX.md` and
-`POLISH.md`.
+`VENDOR-INIT.md`, `VIVO-BOOT-MIN.md`, `PC-TEST.md`, `VNDK-APEX.md`,
+`POLISH.md` and `BOOT-PATCHES.md`.
 
-The queue for the next lots: `BOOT-PATCHES.md` (36.5 kB), then `VENDOR-GAPS.md`
-(45.3 kB). Each one takes a round.
+The queue for the next lot: `VENDOR-GAPS.md` only (45.3 kB). It takes a round.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
-docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md, docs/CORE.md,
+docs/BOOT-DIAG.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
 docs/GAPPS-MAGISK.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
 docs/NETWORK.md, docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md,
