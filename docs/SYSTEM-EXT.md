@@ -1,43 +1,40 @@
-# Peut-on retirer `system_ext` pour tenir dans `super` ?
+# Can `system_ext` be removed to fit in `super`?
 
-Décision à vérifier : ne pas embarquer `system_ext` du système vivo (340 MiB)
-afin de gagner de la place dans `super`. La question est de savoir si son
-absence casse le premier démarrage.
+Decision to check: do not embed the `system_ext` of the vivo system (340 MiB)
+in order to gain room in `super`. The question is whether its absence breaks
+the first boot.
 
-**Réponse : oui, on peut le retirer, et c'est même ce que fait la référence
-`y2s`.** Aucun `fstab` du `vendor` ne monte `system_ext`, `SystemConfig` saute
-un dossier absent sans erreur (`SystemConfig.java:794-801`), et le fichier de
-politique `system_ext_sepolicy.cil` est explicitement optionnel pour `init`
-(`selinux.cpp:287-291`). Aucune application de `system_ext` n'est nécessaire au
-démarrage : il n'y a ni `SystemUI`, ni `Telephony`, ni fournisseur de
-paramètres dans ce dossier.
+**Answer: yes, it can be removed, and that is what the `y2s` reference does.**
+No `fstab` of the `vendor` mounts `system_ext`, `SystemConfig` skips a missing
+folder without an error (`SystemConfig.java:794-801`), and the policy file
+`system_ext_sepolicy.cil` is explicitly optional for `init`
+(`selinux.cpp:287-291`). No application of `system_ext` is needed for the boot:
+there is no `SystemUI`, no `Telephony`, no settings provider in that folder.
 
-## 0. Comment `system_ext` a été lu
+## 0. How `system_ext` was read
 
-`system_ext` est une partition logique de `super`, pas un dossier de
-`system.img`. Preuve : dans `system.img` de vivo, `/system_ext` est **vide**
-(c'est le point de montage) et `/system/system_ext` est un lien symbolique :
+`system_ext` is a logical partition of `super`, not a folder of `system.img`.
+Proof: in the vivo `system.img`, `/system_ext` is **empty** (it is the mount
+point) and `/system/system_ext` is a symbolic link:
 
 ```
 == /system
    sym              system_ext        ->  /system_ext
 ```
 
-La taille mêne : la charge utile du payload donne
-`system_ext` = **326 195 159 o** (311,1 MiB), et la table LP de la base donne
-357 175 296 o (340,6 MiB) pour la partition
-([`BASE.md`](BASE.md) §« super.img »).
+The two sizes differ: the payload size gives `system_ext` =
+**326 195 159 B** (311.1 MiB), and the LP table of the base gives 357 175 296 B
+(340.6 MiB) for the partition ([`BASE.md`](BASE.md) §"super.img").
 
-Le contenu a été lu par les opérations du payload, avec le même lecteur EROFS
-que `system`, en changeant le nom de partition. Aucune image de 311 Mio n'a
-été écrite sur le disque.
+The content was read by the payload operations, with the same EROFS reader as
+`system`, changing the partition name. No 311 MiB image was written to disk.
 
-## 1. Contenu de `system_ext`, mesuré
+## 1. Content of `system_ext`, measured
 
-Tailles **logiques** (somme des fichiers ; l'image EROFS est compressée et ne
-pèse que 311 MiB) :
+**Logical** sizes (sum of the files; the EROFS image is compressed and weighs
+311 MiB only):
 
-| Dossier | Taille logique | Fichiers |
+| Folder | Logical size | Files |
 |---|---:|---:|
 | `lib64/` | 245 664 792 | 244 |
 | `lib/` | 187 229 324 | 241 |
@@ -49,27 +46,26 @@ pèse que 311 MiB) :
 | `framework/` | 3 391 302 | 102 |
 | `usp/` | 173 | 4 |
 
-Pas de `overlay/` dans ce système. Pas de `system_ext` spécifique à vivo hors
-`etc/` (les surcouches sont ailleurs).
+No `overlay/` in this system. No vivo specific `system_ext` outside `etc/` (the
+overlays are elsewhere).
 
-### 1.1 `etc/` — ce que le système lit au démarrage
+### 1.1 `etc/` — what the system reads at boot
 
-`etc/` fait 77,9 Mo, mais 69,4 Mo sont un seul fichier de données MediaTek
-(`great.dla`) et 6,3 Mo un `config.bin`. Les fichiers utiles au démarrage sont
-petits :
+`etc/` weighs 77.9 MB, but 69.4 MB are one MediaTek data file (`great.dla`) and
+6.3 MB a `config.bin`. The files useful at boot are small:
 
-| Chemin | Taille | Qui le lit |
+| Path | Size | Who reads it |
 |---|---:|---|
-| `etc/permissions/` | 32 502 o (7 fichiers) | `SystemConfig` (XML de permissions privilégiées) |
-| `etc/sysconfig/` | 7 427 o (8 fichiers) | `SystemConfig` (features, paquets préinstallés) |
-| `etc/selinux/` | 1 254 412 o (24 fichiers) | `init` (politique, contextes) |
-| `etc/init/` | 51 791 o (30 fichiers + `hw/`) | `init` (imports `.rc`) |
-| `etc/vintf/` | 1 417 o | `hwservicemanager`, `checkvintf` |
-| `etc/build.prop` | 1 144 o | propriétés `ro.product.*` de la partition |
+| `etc/permissions/` | 32 502 B (7 files) | `SystemConfig` (privileged permission XML) |
+| `etc/sysconfig/` | 7 427 B (8 files) | `SystemConfig` (features, preinstalled packages) |
+| `etc/selinux/` | 1 254 412 B (24 files) | `init` (policy, contexts) |
+| `etc/init/` | 51 791 B (30 files + `hw/`) | `init` (`.rc` imports) |
+| `etc/vintf/` | 1 417 B | `hwservicemanager`, `checkvintf` |
+| `etc/build.prop` | 1 144 B | `ro.product.*` properties of the partition |
 
-### 1.2 `etc/permissions/` en détail
+### 1.2 `etc/permissions/` in detail
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `system-ext-permissions-mediatek.xml` | 22 787 |
 | `privapp-permissions-google-system_ext.xml` | 4 575 |
@@ -79,9 +75,9 @@ petits :
 | `androidx.window.extensions.xml` | 830 |
 | `androidx.window.sidecar.xml` | 824 |
 
-### 1.3 `etc/sysconfig/` en détail
+### 1.3 `etc/sysconfig/` in detail
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `preinstalled-packages-handheld-system-ext.xml` | 2 792 |
 | `preinstalled-packages-gsi-system-ext.xml` | 1 381 |
@@ -92,9 +88,9 @@ petits :
 | `android.telephony.satellite.xml` | 141 |
 | `initial-package-stopped-states-DebugLoggerUI.xml` | 132 |
 
-### 1.4 `apex/` : cinq APEX, dont trois VNDK
+### 1.4 `apex/`: five APEX, three of them VNDK
 
-| APEX | Octets |
+| APEX | Bytes |
 |---|---:|
 | `com.android.vndk.v33.apex` | 47 570 944 |
 | `com.android.vndk.v34.apex` | 42 336 256 |
@@ -102,15 +98,15 @@ petits :
 | `com.android.compos.apex` | 4 968 448 |
 | `com.android.hardware.biometrics.fingerprint.virtual.apex` | 831 488 |
 
-**C'est ici que vivent les VNDK 31, 33 et 34 du système vivo**, pas dans
-`/system/apex` : c'est cohérent avec le constat du chantier VNDK, où
-`/system/apex` n'en contenait aucun.
+**This is where the VNDK 31, 33 and 34 of the vivo system live**, not in
+`/system/apex`: it matches the finding of the VNDK work, where `/system/apex`
+held none of them.
 
-### 1.5 Les applications
+### 1.5 The applications
 
-`priv-app/` (14 paquets, 30,7 Mo) :
+`priv-app/` (14 packages, 30.7 MB):
 
-| Paquet | Octets |
+| Package | Bytes |
 |---|---:|
 | `EmergencyInfo` | 8 436 352 |
 | `StorageManager` | 7 912 265 |
@@ -127,21 +123,21 @@ petits :
 | `MtkCapCtrl` | 79 981 |
 | `MtkGbaService` | 67 269 |
 
-`app/` (11 paquets, 12,9 Mo) : `LocationEM2` 4 560 827, `AccessibilityMenu`
+`app/` (11 packages, 12.9 MB): `LocationEM2` 4 560 827, `AccessibilityMenu`
 2 522 347, `mediatek-res` 1 519 600, `PQTuningBridge` 1 487 204, `ATMWifiMeta`
 1 167 779, `DebugLoggerUI` 975 142, `YGPS` 277 972, `MDMLSample` 147 172,
 `GnssDebugReport` 117 380, `BatteryWarning` 104 380, `MDMConfig` 59 425.
 
-**Aucun `SystemUI`, aucun `TelephonyProvider`, aucun `SettingsProvider`,
-aucun `PermissionController`.** Rien de ce qui doit tourner pour que
-`system_server` finisse son démarrage n'est ici.
+**No `SystemUI`, no `TelephonyProvider`, no `SettingsProvider`, no
+`PermissionController`.** Nothing that must run for `system_server` to finish
+its boot is here.
 
-## 2. Le code : un dossier absent est-il fatal ?
+## 2. The code: is a missing folder fatal?
 
-### 2.1 Permissions : non, c'est un simple `return`
+### 2.1 Permissions: no, it is a plain `return`
 
 `frameworks/base/services/core/java/com/android/server/SystemConfig.java`,
-`readPermissions` :
+`readPermissions`:
 
 ```java
 794    public void readPermissions(final XmlPullParser parser, File libraryDir, int permissionFlag) {
@@ -154,8 +150,8 @@ aucun `PermissionController`.** Rien de ce qui doit tourner pour que
 801        }
 ```
 
-Et les deux appels qui visent `system_ext` sont justement en `ALLOW_ALL`
-(`:773-778`) :
+And the two calls that target `system_ext` are exactly in `ALLOW_ALL`
+(`:773-778`):
 
 ```java
 773        // Allow /system_ext to customize all system configs
@@ -165,18 +161,17 @@ Et les deux appels qui visent `system_ext` sont justement en `ALLOW_ALL`
 777                Environment.getSystemExtDirectory(), "etc", "permissions"), ALLOW_ALL);
 ```
 
-Conséquence : si `/system_ext` n'existe pas, `SystemConfig` écrit une ligne
-`No directory ... skipping` et continue. **Pas de refus, pas de redémarrage.**
+Consequence: if `/system_ext` does not exist, `SystemConfig` writes one line
+`No directory ... skipping` and goes on. **No refusal, no reboot.**
 
-Le seul autre lecteur de `system_ext/etc` est la liste des bibliothèques
-publiques, `readPublicNativeLibrariesList` (`:2115-2123`) : un dossier absent
-donne `Slog.w(TAG, "Public libraries file folder missing: " + dir)` puis
-`continue`.
+The only other reader of `system_ext/etc` is the list of public libraries,
+`readPublicNativeLibrariesList` (`:2115-2123`): a missing folder gives
+`Slog.w(TAG, "Public libraries file folder missing: " + dir)` then `continue`.
 
-### 2.2 SELinux : non, le fichier de politique est optionnel
+### 2.2 SELinux: no, the policy file is optional
 
-`system/core/init/selinux.cpp` (tag `android-17.0.0_r1`), avant de compiler la
-politique :
+`system/core/init/selinux.cpp` (tag `android-17.0.0_r1`), before compiling the
+policy:
 
 ```cpp
 287    std::string system_ext_policy_cil_file("/system_ext/etc/selinux/system_ext_sepolicy.cil");
@@ -191,45 +186,43 @@ politique :
 301        system_ext_compat_cil_file.clear();
 ```
 
-Les trois sont **testés avant usage** et vidés s'ils manquent. `init` compile
-donc la politique sans la partie `system_ext`, sans erreur.
+All three are **tested before use** and cleared when missing. So `init` compiles
+the policy without the `system_ext` part, without an error.
 
-### 2.3 Scripts d'`init` : non plus
+### 2.3 `init` scripts: neither
 
-Les `.rc` de `system_ext/etc/init` ne sont que des imports. Un dossier absent
-ne fournit aucun script, et `init` démarre avec les scripts de `/system` et du
-`vendor`. Rien dans ces 30 fichiers n'est cité comme obligatoire par
-`/system/etc/init/hw/init.rc`.
+The `.rc` of `system_ext/etc/init` are imports only. A missing folder provides no
+script, and `init` starts with the scripts of `/system` and of the `vendor`.
+Nothing in those 30 files is named as mandatory by `/system/etc/init/hw/init.rc`.
 
-## 3. Les applications dont le système a besoin : aucune
+## 3. The applications the system needs: none
 
-`system_ext` ne contient ici que des paquets de périphérie MediaTek et Google :
+`system_ext` holds MediaTek and Google peripheral packages only here:
 
-- `ImsService`, `CarrierConfig`, `MtkTelephonyAssist`, `LPPeService` : la
-  téléphonie. Sans eux, pas de VoLTE ni de configuration opérateur, mais le
-  réseau et le boot ne dépendent pas d'eux.
-- `StorageManager`, `EmergencyInfo`, `QuickAccessWallet`, `WallpaperCropper` :
-  des applications d'interface secondaires.
-- `GoogleServicesFramework` : GMS. Absent, GMS ne tourne pas ; le boot ne
-  s'arrête pas pour autant.
+- `ImsService`, `CarrierConfig`, `MtkTelephonyAssist`, `LPPeService`: telephony.
+  Without them, no VoLTE and no carrier configuration, but the network and the
+  boot do not depend on them.
+- `StorageManager`, `EmergencyInfo`, `QuickAccessWallet`, `WallpaperCropper`:
+  secondary interface applications.
+- `GoogleServicesFramework`: GMS. Missing, GMS does not run; the boot does not
+  stop for that either.
 
-Aucun paquet de `system_ext` n'est déclaré dans `/system/etc/permissions` :
-ce dossier ne contient que 24 fichiers, tous des permissions de la plateforme
-(`platform.xml` 24 134 o, `platform-vivo.xml` 2 058 o, NFC, webview,
-`documentsui`…). Aucun `COMPATIBLE` de `product` ne les cite non plus dans ce
-qui a été lu.
+No package of `system_ext` is declared in `/system/etc/permissions`: that folder
+holds 24 files only, all platform permissions (`platform.xml` 24 134 B,
+`platform-vivo.xml` 2 058 B, NFC, webview, `documentsui`…). No `COMPATIBLE` of
+`product` names them either in what was read.
 
-## 4. Verdict et plus petite partie à garder
+## 4. Verdict and smallest part to keep
 
-**Retirer `system_ext` est sûr.** Trois raisons mesurées : aucun `fstab` du
-`vendor` ne le monte (`vendor/etc/fstab.exynos990:6-9` ne liste que `system`,
-`product`, `vendor`, `odm`), `SystemConfig` saute le dossier absent, et `init`
-teste ses fichiers de politique avant de les charger.
+**Removing `system_ext` is safe.** Three measured reasons: no `fstab` of the
+`vendor` mounts it (`vendor/etc/fstab.exynos990:6-9` lists `system`, `product`,
+`vendor`, `odm` only), `SystemConfig` skips the missing folder, and `init` tests
+its policy files before loading them.
 
-Si l'on veut une ceinture et des bretelles, la plus petite partie à garder est
-`etc/` seulement, sans `great.dla` ni `config.bin` :
+If a belt and braces approach is wanted, the smallest part to keep is `etc/`
+only, without `great.dla` and `config.bin`:
 
-| À garder | Taille logique |
+| To keep | Logical size |
 |---|---:|
 | `etc/permissions/` | 32 502 |
 | `etc/sysconfig/` | 7 427 |
@@ -237,36 +230,35 @@ Si l'on veut une ceinture et des bretelles, la plus petite partie à garder est
 | `etc/init/` | 51 791 |
 | `etc/vintf/` | 1 417 |
 | `etc/build.prop` | 1 144 |
-| **total** | **≈ 1,35 Mo** |
+| **total** | **≈ 1.35 MB** |
 
-Ce sous-ensemble garde toutes les permissions privilégiées, la politique
-`system_ext` et les propriétés de la partition, et laisse de côté les 137 Mo
-d'APEX, 31 Mo de `priv-app`, 13 Mo de `app`, 433 Mo de bibliothèques, 14 Mo de
-`bin` et 3,4 Mo de `framework`.
+That subset keeps all the privileged permissions, the `system_ext` policy and
+the properties of the partition, and leaves out the 137 MB of APEX, 31 MB of
+`priv-app`, 13 MB of `app`, 433 MB of libraries, 14 MB of `bin` and 3.4 MB of
+`framework`.
 
-**Gain : environ 325 Mo sur 326 Mo de charge utile** (309 MiB), ou 340 Mo sur
-la partition de 357 175 296 o. En gardant les 1,35 Mo, le gain reste de
-l'ordre de 324 Mo.
+**Gain: about 325 MB out of 326 MB of payload** (309 MiB), or 340 MB out of the
+partition of 357 175 296 B. Keeping the 1.35 MB, the gain stays around 324 MB.
 
-Attention : si l'on garde `etc/build.prop`, on garde aussi les propriétés
-`ro.product.*` de la partition, qui entrent dans la construction du
-`ro.build.fingerprint`. Sans `build.prop`, ces propriétés manquent et le
-fingerprint se construit sans elles — ce n'est pas fatal, mais c'est visible.
+Careful: keeping `etc/build.prop` also keeps the `ro.product.*` properties of
+the partition, which enter the construction of `ro.build.fingerprint`. Without
+`build.prop`, those properties are missing and the fingerprint is built without
+them — not fatal, but visible.
 
-## 5. Ce que la référence `y2s` prouve
+## 5. What the `y2s` reference proves
 
-Le paquet de référence `OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip`
-(5 920 663 078 o, lu par requêtes HTTP Range) ne contient **que trois images** :
+The reference package `OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip`
+(5 920 663 078 B, read by HTTP Range requests) holds **three images** only:
 
-| Entrée | Octets |
+| Entry | Bytes |
 |---|---:|
 | `images/system.img.gz` | 4 486 410 610 |
 | `images/vendor.img.gz` | 909 534 871 |
 | `images/boot.img` | 61 865 984 |
 
-Pas de `system_ext.img`, pas de `product.img`, pas d'`odm.img`. Son
-installateur, `META-INF/com/google/android/update-binary` (1 251 o décompressés),
-n'écrit que trois partitions :
+No `system_ext.img`, no `product.img`, no `odm.img`. Its installer,
+`META-INF/com/google/android/update-binary` (1 251 B decompressed), writes three
+partitions only:
 
 ```sh
 ui_print "- Flashing boot.img (ArtisanKRNL v4.0.1 + S20+ fstab)..."
@@ -277,26 +269,25 @@ ui_print "- Flashing system.img (OriginOS 7 + all S20+ patches)..."
 unzip -p "$ZIPFILE" images/system.img.gz | gzip -dc | dd of="$SYS_DEV" ...
 ```
 
-Aucune ligne ne touche `system_ext`. Or ce port **démarre** sous Android 17
-avec l'écran. C'est la preuve par l'exemple : un système Android 17 complet
-tourne sur ce matériel sans qu'aucune image de `system_ext` ne soit écrite.
+No line touches `system_ext`. And that port **boots** under Android 17 with the
+screen. That is the proof by example: a complete Android 17 system runs on this
+hardware without any `system_ext` image being written.
 
-Nuance honnête : sur ce téléphone, une `system_ext` d'une ROM précédente peut
-rester en place, et le `fstab` du `vendor` Samsung ne la monte pas de toute
-façon (`product` et `odm` seulement). Dans les deux cas, le chemin
-`/system_ext` n'est pas alimenté au démarrage.
+Honest nuance: on that phone, a `system_ext` of a previous ROM can stay in
+place, and the `fstab` of the Samsung `vendor` does not mount it anyway
+(`product` and `odm` only). In both cases, the `/system_ext` path is not fed at
+boot.
 
-## 6. Ce que je n'ai pas pu lire
+## 6. What I could not read
 
-- Le premier `fstab` (celui de `boot`/`vendor_boot`, utilisé par `init` au
-  premier étage) n'a pas été lu : seul `vendor/etc/fstab.exynos990` (second
-  étage) a été vérifié. Si notre `boot` déclare `system_ext`, retirer la
-  partition changerait le montage — mais pas notre conclusion, puisque les
-  trois lecteurs du §2 tolèrent son absence.
-- Les fichiers de `system_ext/etc/permissions` et `etc/sysconfig` n'ont pas
-  été ouverts un par un : seules leurs tailles et leurs noms sont mesurés.
-- Le `system.img` de `y2s` (4,49 Go compressés) n'a pas été décompressé : je
-  ne sais pas si son arbre `/system_ext` est vide, fusionné ou absent. La
-  preuve du §5 porte sur l'installateur et sur la liste des images du zip.
-- La preuve s'arrête aux fichiers : elle ne dit rien de ce que fera le
-téléphone.
+- The first `fstab` (the one of `boot`/`vendor_boot`, used by `init` in the first
+  stage) was not read: only `vendor/etc/fstab.exynos990` (second stage) was
+  checked. If our `boot` declares `system_ext`, removing the partition would
+  change the mount — but not our conclusion, since the three readers of §2
+  tolerate its absence.
+- The files of `system_ext/etc/permissions` and `etc/sysconfig` were not opened
+  one by one: only their sizes and their names are measured.
+- The `system.img` of `y2s` (4.49 GB compressed) was not decompressed: I do not
+  know whether its `/system_ext` tree is empty, merged or missing. The proof of
+  §5 rests on the installer and on the list of images of the zip.
+- The proof stops at the files: it says nothing of what the phone will do.
