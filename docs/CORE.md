@@ -1,173 +1,170 @@
-# Son, capteurs, torche, vibration, USB : ce qui marchera, ce qui casse
+# Sound, sensors, torch, vibration, USB: what will work, what breaks
 
-État au 2026-12-12. Tout ce qui suit sur l'appareil est un plan ou une
-déduction, pas un résultat.
+State at 2026-12-12. Everything below about the device is a plan or a deduction,
+not a result.
 
-Ce document couvre quatre chaînes matérielles et la stabilité quotidienne. Pour
-chaque chaîne : les composants, ce qui casse dans un port inter-constructeur, ce
-qu'une configuration peut corriger, et ce qui restera cassé.
+This document covers four hardware chains and daily stability. For each chain:
+the components, what breaks in a cross-vendor port, what a configuration can fix,
+and what will stay broken.
 
-Marquage utilisé partout :
+Marks used everywhere:
 
-- **Certain** — lu dans un dépôt, une liste de fichiers ou la doc AOSP.
-- **Probable** — suit d'un fait certain, non vu sur cet appareil.
-- **À tester** — demande le téléphone.
+- **Certain** — read in a repository, a file list or the AOSP docs.
+- **Probable** — follows from a certain fact, not seen on this device.
+- **To test** — needs the phone.
 
-Fichiers associés : [`hw/core/`](../hw/core/README.md). Rien de `hw/core/` n'est
-dans le zip. Le câblage se fait dans `ci/`, qui appartient à un autre chat.
+Related files: [`hw/core/`](../hw/core/README.md). Nothing of `hw/core/` is in the
+zip. The wiring is done in `ci/`, which belongs to another chat.
 
 ---
 
-## 1. Son
+## 1. Sound
 
-### 1.1 Les deux moitiés
+### 1.1 The two halves
 
-| Moitié | Source | Rôle |
+| Half | Source | Role |
 |---|---|---|
-| `audioserver`, `AudioService`, `AudioFlinger` | vivo X500, `system` | politique audio, volumes, routage, effets |
-| `audio.primary.exynos990.so`, `android.hardware.audio.service` | vendor ArtisanROM | ouvre les flux ALSA/ABOX vers le DSP |
-| `mixer_paths.xml`, `audio_policy_configuration.xml` | vendor ArtisanROM | routes et politique que le HAL accepte |
-| Amplis | `cs35l40` (Cirrus), firmware `cs35l40-*` | haut-parleurs |
-| DSP | ABOX, `abox_tplg.bin`, `calliope_*` | traitement, appel |
+| `audioserver`, `AudioService`, `AudioFlinger` | vivo X500, `system` | audio policy, volumes, routing, effects |
+| `audio.primary.exynos990.so`, `android.hardware.audio.service` | ArtisanROM vendor | opens the ALSA/ABOX streams to the DSP |
+| `mixer_paths.xml`, `audio_policy_configuration.xml` | ArtisanROM vendor | routes and policy the HAL accepts |
+| Amplifiers | `cs35l40` (Cirrus), `cs35l40-*` firmware | speakers |
+| DSP | ABOX, `abox_tplg.bin`, `calliope_*` | processing, calls |
 
-**Certain** pour les noms de fichiers côté Samsung (liste de blobs Exynos 990) :
+**Certain** for the file names on the Samsung side (Exynos 990 blob list):
 `/vendor/lib64/hw/audio.primary.exynos990.so`,
 `/vendor/lib64/hw/vendor.samsung.hardware.audio@1.0-impl.so`,
 `/vendor/lib64/vendor.samsung.hardware.audio@1.0.so`,
 `/vendor/lib/vndk/libtinyalsa.so`, `/vendor/lib/vndk/libaudioroute.so`,
 `/vendor/lib/libaudio-ril.so`, `/vendor/lib64/soundfx/libswdap.so` (Dolby).
 
-**Probable** pour les fichiers de politique, relevés sur un vendor Exynos 990
-voisin (SM-G986B, même famille `universal9830`) :
+**Probable** for the policy files, read on a neighbouring Exynos 990 vendor
+(SM-G986B, same `universal9830` family):
 `/vendor/etc/audio_policy_configuration.xml`,
 `/vendor/etc/audio_policy_configuration_base.xml`,
 `/vendor/etc/mixer_paths.xml`, `/vendor/etc/mixer_gains.xml`,
-`/vendor/etc/audio_effects.xml`, `/vendor/etc/audio_board_info.xml`,
-et les fragments `usb_`, `bluetooth_`, `a2dp_`, `r_submix_`,
+`/vendor/etc/audio_effects.xml`, `/vendor/etc/audio_board_info.xml`, and the
+`usb_`, `bluetooth_`, `a2dp_`, `r_submix_` fragments,
 `hearing_aid_audio_policy_configuration.xml`.
 
-Le probe donne la liste réelle : `hw/core/probe/core-probe.sh`, fichier
+The probe gives the real list: `hw/core/probe/core-probe.sh`, file
 `03-audio-files.txt`.
 
-### 1.2 Le point dur : HIDL contre AIDL
+### 1.2 The hard point: HIDL against AIDL
 
-Le framework d'Android 17 ne connaît plus le HAL audio HIDL dans sa matrice de
-compatibilité. La matrice AOSP `compatibility_matrix.202604.xml` déclare
-`android.hardware.audio.core` (AIDL) et `android.hardware.audio.effect` (AIDL),
-et **aucune** entrée HIDL `android.hardware.audio` (**certain**, doc AOSP
-« HIDL to AIDL » et matrice 202604).
+The Android 17 framework no longer knows the HIDL audio HAL in its compatibility
+matrix. The AOSP matrix `compatibility_matrix.202604.xml` declares
+`android.hardware.audio.core` (AIDL) and `android.hardware.audio.effect` (AIDL),
+and **no** HIDL `android.hardware.audio` entry (**certain**, AOSP doc "HIDL to
+AIDL" and matrix 202604).
 
-Trois cas, et un seul est simple :
+Three cases, and only one is simple:
 
-| Cas | Ce que le probe montre | Conséquence |
+| Case | What the probe shows | Consequence |
 |---|---|---|
-| A. Le vendor ArtisanROM a un HAL audio **AIDL** | `lshal` liste `android.hardware.audio.core.IConfig/default` | chemin normal : la politique vient du HAL (CAP) ou du XML |
-| B. Le vendor a un HAL **HIDL** `@6.x` ou `@7.x` | `lshal` liste `android.hardware.audio@6.0::IDevicesFactory/default` | `getAudioPolicyConfig()` échoue, repli sur le XML ; le framework peut refuser le HAL au `checkvintf` |
-| C. Aucun des deux | rien dans `lshal` | silence total, et la cause est le vendor ou SELinux |
+| A. The ArtisanROM vendor has an **AIDL** audio HAL | `lshal` lists `android.hardware.audio.core.IConfig/default` | normal path: the policy comes from the HAL (CAP) or from the XML |
+| B. The vendor has a **HIDL** HAL `@6.x` or `@7.x` | `lshal` lists `android.hardware.audio@6.0::IDevicesFactory/default` | `getAudioPolicyConfig()` fails, fallback to the XML; the framework can refuse the HAL at `checkvintf` |
+| C. Neither | nothing in `lshal` | total silence, and the cause is the vendor or SELinux |
 
-En cas B, le repli XML existe encore dans `libaudiohal` (le code Android 17
-garde `HalDeathHandlerHidl.cpp`), donc le son **peut** démarrer. Mais un vendor
-HIDL n'est pas dans la matrice du framework, et certains builds bloquent le
-service avant même le repli. Ce n'est pas réparable par une propriété : il faut
-soit un vendor AIDL, soit une entrée de matrice côté `system` (hors de ce
-périmètre).
+In case B, the XML fallback still exists in `libaudiohal` (the Android 17 code
+keeps `HalDeathHandlerHidl.cpp`), so the sound **can** start. But a HIDL vendor is
+not in the framework matrix, and some builds block the service even before the
+fallback. That is not fixable with a property: either an AIDL vendor, or a matrix
+entry on the `system` side (outside this scope).
 
-**Première mesure, avant tout le reste** : `lshal | grep -i audio`. Elle décide
-si la suite est de la configuration ou du portage.
+**First measure, before anything else**: `lshal | grep -i audio`. It decides
+whether the rest is configuration or porting.
 
-### 1.3 Ce qui se corrige par configuration
+### 1.3 What configuration fixes
 
-| Levier | Fichier ou propriété | Effet | Risque |
+| Lever | File or property | Effect | Risk |
 |---|---|---|---|
-| Choix du fichier de politique | `persist.bluetooth.a2dp_offload.disabled`, `persist.bluetooth.bluetooth_audio_hal.disabled` | change le nom cherché : `audio_policy_configuration_a2dp_offload_disabled.xml`, `..._bluetooth_legacy_hal.xml` | **élevé** : Samsung ne livre pas ces variantes. Une variante absente fait tomber la politique sur un défaut « haut-parleur seul » |
-| Ordre de recherche | figé dans `libaudiohal` : `/odm/etc`, `/vendor/etc/audio/sku_<sku>`, `/vendor/etc`, `/system/etc` | explique quel XML gagne | aucun, c'est de la lecture |
-| Mixer | `mixer_paths.xml`, `mixer_gains.xml`, `audio_board_info.xml` | routes haut-parleur, écouteur, casque, micro | moyen : une route fausse coupe un flux, elle ne casse pas le boot |
-| Effets | `audio_effects.xml` | chaîne Samsung (Dolby `libswdap.so`, SoundAlive `libaudiosaplus_sec.so`) | moyen : un effet absent fait échouer sa création, pas la lecture |
-| Volume | `sec_audio_volume_curve.xml`, `audio_policy_volumes.xml` | courbes et crans | faible |
+| Choice of the policy file | `persist.bluetooth.a2dp_offload.disabled`, `persist.bluetooth.bluetooth_audio_hal.disabled` | changes the name looked for: `audio_policy_configuration_a2dp_offload_disabled.xml`, `..._bluetooth_legacy_hal.xml` | **high**: Samsung does not ship those variants. A missing variant drops the policy to a "speaker only" default |
+| Search order | fixed in `libaudiohal`: `/odm/etc`, `/vendor/etc/audio/sku_<sku>`, `/vendor/etc`, `/system/etc` | explains which XML wins | none, it is reading |
+| Mixer | `mixer_paths.xml`, `mixer_gains.xml`, `audio_board_info.xml` | routes for speaker, earpiece, headset, microphone | medium: a wrong route cuts one stream, it does not break the boot |
+| Effects | `audio_effects.xml` | Samsung chain (Dolby `libswdap.so`, SoundAlive `libaudiosaplus_sec.so`) | medium: a missing effect makes its creation fail, not playback |
+| Volume | `sec_audio_volume_curve.xml`, `audio_policy_volumes.xml` | curves and steps | low |
 
-Règle pratique : **ne pas toucher aux propriétés `persist.bluetooth.*` pour
-« simplifier »**. Sur un vendor qui n'a pas la variante correspondante, cela
-supprime l'écouteur, le casque et l'USB de la liste des sorties d'un coup.
+Practical rule: **do not touch the `persist.bluetooth.*` properties to
+"simplify"**. On a vendor that does not have the matching variant, that removes
+the earpiece, the headset and USB from the output list at once.
 
-### 1.4 Les quatre sorties
+### 1.4 The four outputs
 
-| Sortie | Ce qu'il faut | État attendu |
+| Output | What it needs | Expected state |
 |---|---|---|
-| Haut-parleur | route `speaker` dans `mixer_paths.xml`, ABOX, 2× `cs35l40`, firmware chargé | probable. Le premier son à tester : une sonnerie, puis une vidéo |
-| Casque filaire | détection jack (driver `sec_jack`), route `headset`, impédance | probable. La détection est souvent la partie cassée, pas le son |
-| Micro | route `main-mic` / `sub-mic`, `bidirmic.bin`, permission `RECORD_AUDIO` | probable en enregistrement. Différent en appel |
-| Appel | routes `voice-call`, `libaudio-ril.so`, mode `MODE_IN_CALL` envoyé par `AudioService` | **difficile**. Le HAL d'appel Samsung attend des paramètres RIL Samsung |
+| Speaker | `speaker` route in `mixer_paths.xml`, ABOX, 2× `cs35l40`, firmware loaded | probable. The first sound to test: a ringtone, then a video |
+| Wired headset | jack detection (`sec_jack` driver), `headset` route, impedance | probable. Detection is often the broken part, not the sound |
+| Microphone | `main-mic` / `sub-mic` route, `bidirmic.bin`, `RECORD_AUDIO` permission | probable in recording. Different in a call |
+| Call | `voice-call` routes, `libaudio-ril.so`, `MODE_IN_CALL` sent by `AudioService` | **hard**. The Samsung call HAL expects Samsung RIL parameters |
 
-Le son d'appel est le point le plus incertain de cette section. Il dépend de
-trois couches à la fois : la radio Samsung, le HAL audio Samsung, et le
-téléphone vivo qui doit basculer le mode audio. Deux sur trois peuvent marcher
-et l'appel rester muet.
+Call sound is the most uncertain point of this section. It depends on three
+layers at once: the Samsung radio, the Samsung audio HAL, and the vivo phone app
+that must switch the audio mode. Two out of three can work and the call stays
+silent.
 
-### 1.5 Ce qui restera cassé
+### 1.5 What will stay broken
 
-- **Dolby Atmos, SoundAlive, SoundBooster** : `vendor.samsung.hardware.audio@1.0`
-  n'est appelé que par le framework Samsung. Le framework vivo ne le lit pas.
-  Les fichiers restent dans le vendor, sans client.
-- **Effets Samsung dans les réglages vivo** : aucune entrée de menu, aucune
-  propriété ne les crée.
-- **Volume par situation** (`situation_audio_policy_volumes_sec.xml`) : même
-  raison.
-- **Son d'appel** : possible, non garanti, et il faut un vrai appel pour le
-  savoir.
+- **Dolby Atmos, SoundAlive, SoundBooster**: `vendor.samsung.hardware.audio@1.0`
+  is called only by the Samsung framework. The vivo framework does not read it.
+  The files stay in the vendor, without a client.
+- **Samsung effects in the vivo settings**: no menu entry, no property creates
+  them.
+- **Volume per situation** (`situation_audio_policy_volumes_sec.xml`): same
+  reason.
+- **Call sound**: possible, not guaranteed, and a real call is needed to know.
 
 ---
 
-## 2. Torche et vibration
+## 2. Torch and vibration
 
-### 2.1 La torche n'a pas de service à elle
+### 2.1 The torch has no service of its own
 
-**Certain** : sur ce vendor, la LED arrière est pilotée par la pile caméra.
-`FlashlightManager` (framework) appelle `CameraManager.setTorchMode(id, true)`,
-le provider caméra Samsung ouvre l'appareil et écrit dans le driver flash. Il
-n'y a pas de HAL `light` pour la torche : le HAL `light` Samsung ne gère que le
-rétroéclairage et les LED de notification, et le S20 n'a pas de LED de
-notification.
+**Certain**: on this vendor, the rear LED is driven by the camera stack.
+`FlashlightManager` (framework) calls `CameraManager.setTorchMode(id, true)`, the
+Samsung camera provider opens the device and writes into the flash driver. There
+is no `light` HAL for the torch: the Samsung `light` HAL handles only the
+backlight and the notification LEDs, and the S20 has no notification LED.
 
-Conséquence directe : **si la caméra ne s'ouvre pas, la torche ne s'allume
-pas.** Les deux tombent ensemble.
+Direct consequence: **if the camera does not open, the torch does not light up.**
+The two fall together.
 
-Chaîne complète :
+Full chain:
 
-1. La tuile du panneau (SystemUI vivo) appelle `FlashlightManager`.
-2. `CameraService` demande au provider la liste des appareils.
-3. L'appareil `0` (arrière) doit déclarer `FLASH_INFO_AVAILABLE = true`.
-4. Le HAL ouvre le capteur et règle le flash.
-5. Le driver expose `/sys/class/camera/flash/rear_flash` (**probable** sur x1s,
-   certain sur Exynos 9820 de la même famille).
+1. The panel tile (vivo SystemUI) calls `FlashlightManager`.
+2. `CameraService` asks the provider for the list of devices.
+3. Device `0` (rear) must declare `FLASH_INFO_AVAILABLE = true`.
+4. The HAL opens the sensor and sets the flash.
+5. The driver exposes `/sys/class/camera/flash/rear_flash` (**probable** on x1s,
+   certain on the Exynos 9820 of the same family).
 
-### 2.2 Pourquoi elle casse souvent dans les ports
+### 2.2 Why it often breaks in ports
 
-| Cause | Symptôme | Où le voir |
+| Cause | Symptom | Where to see it |
 |---|---|---|
-| Provider caméra non enregistré | tuile absente ou grisée | `dumpsys media.camera`, `lshal \| grep camera` |
-| Aucun appareil ne déclare le flash | tuile présente, rien ne s'allume | `dumpsys media.camera \| grep FLASH_INFO` |
-| SELinux refuse l'ouverture du capteur | tuile qui bascule puis revient | `avc: denied` avec `hal_camera` |
-| Le nœud sysfs n'appartient pas au bon groupe | échec seulement en mode manuel | `ls -l /sys/class/camera/flash/` |
-| Gestes vivo non câblés | tuile OK, geste sans effet | réglages vivo, ressources framework |
+| Camera provider not registered | tile absent or greyed out | `dumpsys media.camera`, `lshal \| grep camera` |
+| No device declares the flash | tile present, nothing lights up | `dumpsys media.camera \| grep FLASH_INFO` |
+| SELinux refuses to open the sensor | tile toggles then comes back | `avc: denied` with `hal_camera` |
+| The sysfs node is not in the right group | failure in manual mode only | `ls -l /sys/class/camera/flash/` |
+| vivo gestures not wired | tile OK, gesture has no effect | vivo settings, framework resources |
 
-La tuile et le geste sont deux chemins séparés. La tuile passe par le framework
-AOSP et a une chance. Le geste (« double appui sur Power » ou « appui long »)
-est une fonctionnalité vivo : elle lit une ressource de `framework-res.apk` et
-un service vivo. **À tester** : le nom exact de la ressource n'est pas connu. La
-commande qui le donne, sur la machine de build :
+The tile and the gesture are two separate paths. The tile goes through the AOSP
+framework and has a chance. The gesture ("double press Power" or "long press") is
+a vivo feature: it reads a resource of `framework-res.apk` and a vivo service.
+**To test**: the exact resource name is not known. The command that gives it, on
+the build machine:
 
 ```sh
 aapt2 dump resources out/system/framework/framework-res.apk \
   | grep -i -B2 -A6 -E 'torch|flashlight'
 ```
 
-Sans entrée, aucun réglage ne crée le geste. Il faudrait patcher le framework,
-donc hors périmètre.
+Without an entry, no setting creates the gesture. The framework would have to be
+patched, so outside the scope.
 
-### 2.3 Test manuel de la LED (écriture, root, hors probe)
+### 2.3 Manual test of the LED (write, root, outside the probe)
 
-Le probe est en lecture seule. Pour prouver que la LED et le driver vivent,
-faire **un seul** essai, en root, et noter la valeur d'origine avant :
+The probe is read-only. To prove that the LED and the driver live, make **one**
+try, as root, and note the original value before:
 
 ```sh
 adb shell su -c 'cat /sys/class/camera/flash/rear_flash'   # valeur d'origine
@@ -175,315 +172,312 @@ adb shell su -c 'echo 200 > /sys/class/camera/flash/rear_flash'   # 350 mA conti
 adb shell su -c 'echo 0 > /sys/class/camera/flash/rear_flash'
 ```
 
-Sur Exynos 9820, `2001` à `2015` donnent 20 à 300 mA par pas de 20, et `200`
-donne 350 mA. **À confirmer sur x1s** : lire les valeurs d'origine avant
-d'écrire. Si le nœud n'existe pas, la torche ne peut venir que du HAL caméra.
+On the Exynos 9820, `2001` to `2015` give 20 to 300 mA in steps of 20, and `200`
+gives 350 mA. **To confirm on x1s**: read the original values before writing. If
+the node does not exist, the torch can only come from the camera HAL.
 
 ### 2.4 Vibration
 
-| Élément | Valeur | État |
+| Element | Value | State |
 |---|---|---|
-| HAL attendu côté vendor | `vendor.samsung.hardware.vibrator@2.0-service` (HIDL) | probable |
-| HAL côté système Android 17 | `android.hardware.vibrator.IVibrator/default` (AIDL) | certain côté AOSP |
-| Nœuds | `/sys/class/timed_output/vibrator/enable`, `.../intensity`, `.../cp_trigger_index` | certain (HAL Samsung AOSP) |
-| Intensité | 1000 à 10000, écrit `amplitude * 10000` | certain |
-| Effets | `/sys/class/vib_info_class/vib_support_info/functions`, input-FF `sec_vibrator_inputff` | certain |
+| HAL expected on the vendor side | `vendor.samsung.hardware.vibrator@2.0-service` (HIDL) | probable |
+| HAL on the Android 17 side | `android.hardware.vibrator.IVibrator/default` (AIDL) | certain on the AOSP side |
+| Nodes | `/sys/class/timed_output/vibrator/enable`, `.../intensity`, `.../cp_trigger_index` | certain (AOSP Samsung HAL) |
+| Intensity | 1000 to 10000, writes `amplitude * 10000` | certain |
+| Effects | `/sys/class/vib_info_class/vib_support_info/functions`, input-FF `sec_vibrator_inputff` | certain |
 
-Le même problème que l'audio se répète : un HAL HIDL 2.0 en face d'un framework
-qui parle AIDL. Deux issues :
+The same problem as for audio repeats: a HIDL 2.0 HAL facing a framework that
+speaks AIDL. Two outcomes:
 
-- le framework vivo garde un chemin HIDL (probable, comme pour l'empreinte) :
-  la vibration marche sans configuration ;
-- il ne le garde pas : il faut un HAL AIDL, donc du code vendor, hors périmètre.
+- the vivo framework keeps a HIDL path (probable, as for the fingerprint): the
+  vibration works without configuration;
+- it does not keep it: an AIDL HAL is needed, so vendor code, outside the scope.
 
-Aucune propriété ne corrige cela. Ce qui **peut** se régler par configuration :
-l'intensité par défaut et les courbes, dans le HAL Samsung (fichiers vendor) ou
-dans les réglages vivo. À faire seulement après une vibration de base qui
-fonctionne.
+No property fixes that. What **can** be set by configuration: the default
+intensity and the curves, in the Samsung HAL (vendor files) or in the vivo
+settings. To do only after a basic vibration works.
 
-### 2.5 Ce qui restera cassé
+### 2.5 What will stay broken
 
-- **Geste torche vivo** si la ressource n'existe pas : non réparable sans patch
-  du framework.
-- **Retour haptique fin** (effets par usage, `cp_trigger_index`) : dépend du HAL
-  et des identifiants d'effet. La vibration simple est le seul objectif sûr.
-- **Torche si la caméra reste morte** : les deux sont la même chaîne.
+- **vivo torch gesture** if the resource does not exist: not fixable without a
+  framework patch.
+- **Fine haptic feedback** (per-use effects, `cp_trigger_index`): depends on the
+  HAL and on the effect ids. Simple vibration is the only safe goal.
+- **Torch if the camera stays dead**: the two are the same chain.
 
 ---
 
-## 3. Capteurs
+## 3. Sensors
 
-### 3.1 La chaîne
+### 3.1 The chain
 
 ```
 app -> SensorManager (vivo) -> SensorService (vivo)
-     -> android.hardware.sensors (AIDL v3 sur Android 17)
-     -> multihal -> sensors.sensorhub.so -> /dev/shub -> MCU capteur
+     -> android.hardware.sensors (AIDL v3 on Android 17)
+     -> multihal -> sensors.sensorhub.so -> /dev/shub -> sensor MCU
 ```
 
-**Certain** : les capteurs ne sont pas déclarés par une ressource framework,
-contrairement à l'empreinte. `SensorService` interroge le HAL et publie ce qu'il
-trouve. Il n'y a donc **pas** de `config_sensors` à remplir : soit le HAL
-répond, soit il n'y a aucun capteur.
+**Certain**: the sensors are not declared by a framework resource, unlike the
+fingerprint. `SensorService` queries the HAL and publishes what it finds. There is
+therefore **no** `config_sensors` to fill: either the HAL answers, or there is no
+sensor at all.
 
-### 3.2 Fichiers vendor nécessaires
+### 3.2 Vendor files needed
 
-Liste détaillée : [`hw/core/sensors/required-files.txt`](../hw/core/sensors/required-files.txt).
+Detailed list: [`hw/core/sensors/required-files.txt`](../hw/core/sensors/required-files.txt).
 
-| Fichier | Rôle | État |
+| File | Role | State |
 |---|---|---|
-| `/vendor/bin/hw/android.hardware.sensors@2.1-service.multihal` | HAL principal | probable (sibling Samsung) |
-| `/vendor/etc/sensors/hals.conf` | liste des sous-HAL | certain sur les Samsung voisins |
-| `/vendor/lib64/sensors.sensorhub.so` | accéléromètre, gyroscope, lumière, proximité, magnéto | certain (liste x1s) |
-| `/vendor/lib64/sensors.grip.so` | détection de poche | certain (liste x1s) |
-| `/vendor/lib64/sensors.flicker.so` | anti-scintillement caméra | certain (commun exynos990) |
-| `/vendor/firmware/shub.bin` | firmware du hub | nom certain (noyau), présence à tester |
-| `/vendor/bin/hw/android.hardware.contexthub@1.0-service` | hub contextuel | certain côté LineageOS |
+| `/vendor/bin/hw/android.hardware.sensors@2.1-service.multihal` | main HAL | probable (Samsung sibling) |
+| `/vendor/etc/sensors/hals.conf` | list of the sub-HALs | certain on the neighbouring Samsungs |
+| `/vendor/lib64/sensors.sensorhub.so` | accelerometer, gyroscope, light, proximity, magnetometer | certain (x1s list) |
+| `/vendor/lib64/sensors.grip.so` | pocket detection | certain (x1s list) |
+| `/vendor/lib64/sensors.flicker.so` | camera anti-flicker | certain (common exynos990) |
+| `/vendor/firmware/shub.bin` | firmware of the hub | name certain (kernel), presence to test |
+| `/vendor/bin/hw/android.hardware.contexthub@1.0-service` | context hub | certain on the LineageOS side |
 
-Le capteur de lumière n'a pas de fichier à lui : il est dans le hub, exposé par
+The light sensor has no file of its own: it is in the hub, exposed by
 `sensors.sensorhub.so`.
 
-### 3.3 Les cinq capteurs, un par un
+### 3.3 The five sensors, one by one
 
-| Capteur | Chaîne | Ce qui casse | Réparable par configuration |
+| Sensor | Chain | What breaks | Fixable by configuration |
 |---|---|---|---|
-| Accéléromètre | hub, `SENSOR_TYPE_ACCELEROMETER` | HAL absent, ou handshake vidéo qui tombe | non |
-| Gyroscope | même hub | idem | non |
-| Lumière | hub, puis `DisplayPowerController` vivo | capteur présent mais courbes de brillance vivo inadaptées au panneau Samsung | **partiellement** : courbes dans une RRO |
-| Proximité | hub, puis `ProximitySensor` en appel | seuil ou calibration vendor différent | non ; seuil dans le vendor |
-| Magnétomètre | hub, boussole logicielle | calibration absente dans `/persist` | non |
+| Accelerometer | hub, `SENSOR_TYPE_ACCELEROMETER` | HAL absent, or video handshake that fails | no |
+| Gyroscope | same hub | same | no |
+| Light | hub, then the vivo `DisplayPowerController` | sensor present but vivo brightness curves unfit for the Samsung panel | **partly**: curves in a RRO |
+| Proximity | hub, then `ProximitySensor` in a call | threshold or vendor calibration different | no; threshold in the vendor |
+| Magnetometer | hub, software compass | calibration absent in `/persist` | no |
 
-Point important sur la luminosité : même quand le capteur marche, la
-**régulation** peut être mauvaise. vivo applique ses courbes
-(`config_autoBrightnessLcdBacklightValues`, `config_autoBrightnessLevels`) au
-panneau Samsung, qui n'a ni la même échelle ni le même gamma. Le résultat est
-une brillance qui saute ou qui reste trop sombre. La seule correction propre est
-une superposition de ressources (RRO), donc côté framework, pas côté vendor.
+Important point on brightness: even when the sensor works, the **regulation** can
+be bad. vivo applies its curves (`config_autoBrightnessLcdBacklightValues`,
+`config_autoBrightnessLevels`) to the Samsung panel, which has neither the same
+scale nor the same gamma. The result is a brightness that jumps or stays too
+dark. The only clean fix is a resource overlay (RRO), so on the framework side,
+not the vendor side.
 
-### 3.4 Ce qui restera cassé
+### 3.4 What will stay broken
 
-- **Étalonnage usine** : la calibration magnéto et proximité est dans
-  `/persist` du téléphone. Elle survit à un flash de ROM, donc elle peut très
-  bien fonctionner. À vérifier, pas à supposer.
-- **Capteurs vivo sans équivalent** (capteur de couleur, capteur de
-  scintillement pour l'appareil photo) : absents du S20.
-- **AOD et gestes d'écran** qui dépendent de la proximité : dépendent du HAL
-  écran vivo, pas de ce travail.
+- **Factory calibration**: the magnetometer and proximity calibration is in the
+  `/persist` of the phone. It survives a ROM flash, so it can very well work. To
+  check, not to assume.
+- **vivo sensors with no equivalent** (colour sensor, flicker sensor for the
+  camera): absent from the S20.
+- **AOD and screen gestures** that depend on proximity: depend on the vivo
+display HAL, not on this work.
 
 ---
 
-## 4. USB et ADB
+## 4. USB and ADB
 
-### 4.1 La chaîne USB
+### 4.1 The USB chain
 
-| Élément | Valeur | État |
+| Element | Value | State |
 |---|---|---|
-| Contrôleur | DWC3, UDC `10e00000.dwc3` | certain (device tree Exynos 990) |
-| Racine gadget | `/config/usb_gadget/g1` | certain (AOSP) |
-| Fonctions | `mtp.gs0`, `ptp.gs1`, `ffs.adb`, `rndis.gs4` | certain |
-| HAL USB vendor | `android.hardware.usb@1.3-service.samsung` (HIDL) | probable |
-| HAL USB Android 17 | `android.hardware.usb.IUsb/default` (AIDL v3) | certain côté AOSP |
-| Politique du port | `UsbDeviceManager` + HAL USB | certain |
+| Controller | DWC3, UDC `10e00000.dwc3` | certain (Exynos 990 device tree) |
+| Gadget root | `/config/usb_gadget/g1` | certain (AOSP) |
+| Functions | `mtp.gs0`, `ptp.gs1`, `ffs.adb`, `rndis.gs4` | certain |
+| USB HAL on the vendor side | `android.hardware.usb@1.3-service.samsung` (HIDL) | probable |
+| USB HAL on the Android 17 side | `android.hardware.usb.IUsb/default` (AIDL v3) | certain on the AOSP side |
+| Port policy | `UsbDeviceManager` + USB HAL | certain |
 
-`adb` a une propriété utile : **il ne dépend pas du HAL USB**. `adbd` démarre
-si `sys.usb.config` contient `adb` et si la fonction `ffs.adb` est liée au
-contrôleur. On peut donc récupérer des journaux même avec un HAL USB cassé.
+`adb` has a useful property: **it does not depend on the USB HAL**. `adbd` starts
+if `sys.usb.config` holds `adb` and if the `ffs.adb` function is bound to the
+controller. Logs can therefore be collected even with a broken USB HAL.
 
-MTP, lui, dépend de `UsbDeviceManager`, donc du HAL. Sans HAL, le téléphone
-reste en charge seule.
+MTP, on the other hand, depends on `UsbDeviceManager`, so on the HAL. Without a
+HAL, the phone stays in charge-only mode.
 
-### 4.2 Les modes
+### 4.2 The modes
 
-| Mode | Fonctions | Ce qu'il faut |
+| Mode | Functions | What it needs |
 |---|---|---|
-| Charge seule | `none` | rien |
-| Fichiers (MTP) | `mtp` | HAL USB, `com.android.mtp`, `sys.usb.controller` correct |
-| Photo (PTP) | `ptp` | idem |
-| Débogage | `adb` | `adbd`, `ffs.adb`, `ro.adb.secure` cohérent |
-| Fichiers + débogage | `mtp,adb` | les deux |
-| Partage de connexion USB | `rndis` | pilote réseau côté PC |
+| Charge only | `none` | nothing |
+| Files (MTP) | `mtp` | USB HAL, `com.android.mtp`, correct `sys.usb.controller` |
+| Photo (PTP) | `ptp` | same |
+| Debug | `adb` | `adbd`, `ffs.adb`, consistent `ro.adb.secure` |
+| Files + debug | `mtp,adb` | both |
+| USB tethering | `rndis` | network driver on the PC |
 
-### 4.3 Les propriétés de mise au point, et le retour
+### 4.3 The debug properties, and the way back
 
-Elles sont lues **au démarrage** : `ro.*` ne se change pas à chaud. Il faut donc
-les écrire dans le fichier de propriétés au build, puis refaire un build pour
-revenir en arrière.
+They are read **at boot**: `ro.*` cannot be changed at run time. They must
+therefore be written in the properties file at build time, then another build is
+needed to go back.
 
-| Propriété | Mise au point | Usage quotidien | Effet |
+| Property | Debug | Daily use | Effect |
 |---|---|---|---|
-| `ro.debuggable` | `1` | `0` | `adb root`, `adbd` au boot, journaux complets |
-| `ro.adb.secure` | `0` | `1` | `0` : aucune fenêtre d'autorisation. `1` : clé RSA obligatoire |
-| `persist.sys.usb.config` | `mtp,adb` | `mtp` | fonctions demandées au démarrage |
+| `ro.debuggable` | `1` | `0` | `adb root`, `adbd` at boot, full logs |
+| `ro.adb.secure` | `0` | `1` | `0`: no authorisation dialog. `1`: RSA key required |
+| `persist.sys.usb.config` | `mtp,adb` | `mtp` | functions requested at boot |
 
-Fichiers prêts : [`hw/core/props/20-usb-debug.prop`](../hw/core/props/20-usb-debug.prop)
-et [`hw/core/props/30-usb-release.prop`](../hw/core/props/30-usb-release.prop).
+Ready files: [`hw/core/props/20-usb-debug.prop`](../hw/core/props/20-usb-debug.prop)
+and [`hw/core/props/30-usb-release.prop`](../hw/core/props/30-usb-release.prop).
 
-`ro.adb.secure=0` veut dire que **tout** câble USB peut piloter le téléphone
-sans confirmation. C'est acceptable sur un téléphone de test, pas sur un
-téléphone quotidien. Remettre `1` avant de s'en servir tous les jours.
+`ro.adb.secure=0` means that **any** USB cable can drive the phone without
+confirmation. That is acceptable on a test phone, not on a daily phone. Put `1`
+back before using it every day.
 
-`persist.sys.usb.config` est le seul des trois qui se change à chaud :
+`persist.sys.usb.config` is the only one of the three that can be changed at run
+time:
 
 ```sh
 adb shell su -c 'setprop persist.sys.usb.config mtp,adb'
 ```
 
-Débrancher et rebrancher le câble pour appliquer.
+Unplug and replug the cable to apply.
 
-### 4.4 Ce qui restera cassé
+### 4.4 What will stay broken
 
-- **MTP si le HAL USB est HIDL et le framework AIDL** : le mode fichiers peut
-  ne pas s'offrir. Le partage de connexion USB tombe avec.
-- **USB OTG** : dépend du contrôleur et du noyau, pas de ce travail. À tester
-  avec une clé, pas à supposer.
-- **Menu « options USB » vivo** : peut afficher des choix que le vendor ne
-  connaît pas. Aucun correctif par propriété.
+- **MTP if the USB HAL is HIDL and the framework AIDL**: the files mode may not
+  be offered. USB tethering falls with it.
+- **USB OTG**: depends on the controller and the kernel, not on this work. To
+  test with a stick, not to assume.
+- **vivo "USB options" menu**: can show choices the vendor does not know. No fix
+  by property.
 
 ---
 
-## 5. Stabilité et usage quotidien
+## 5. Stability and daily use
 
-### 5.1 SELinux permissif, sans toucher à Knox
+### 5.1 Permissive SELinux, without touching Knox
 
-**Le point Knox d'abord.** Le bit de garantie Knox est écrit par le bootloader
-au déverrouillage. Il est déjà passé. Changer SELinux ne l'écrit pas une
-deuxième fois et ne change rien à Knox. Les applications Knox (Secure Folder,
-Samsung Pay) ne tournent de toute façon pas sur un framework vivo. Le risque
-Knox est donc **déjà consommé**, et permissif n'ajoute rien.
+**The Knox point first.** The Knox warranty bit is written by the bootloader at
+unlock. It has already flipped. Changing SELinux does not write it a second time
+and changes nothing for Knox. The Knox applications (Secure Folder, Samsung Pay)
+do not run on a vivo framework anyway. The Knox risk is therefore **already
+spent**, and permissive adds nothing.
 
-Deux façons d'être permissif :
+Two ways to be permissive:
 
-| Méthode | Portée | Coût |
+| Method | Scope | Cost |
 |---|---|---|
-| `androidboot.selinux=permissive` dans la ligne de commande du noyau | permanent, dès le premier instant | modifier `boot.img`, donc un build et un flash |
-| `su -c setenforce 0` après le boot | jusqu'au prochain redémarrage | root (Magisk), une commande |
+| `androidboot.selinux=permissive` in the kernel command line | permanent, from the first instant | modifying `boot.img`, so a build and a flash |
+| `su -c setenforce 0` after boot | until the next reboot | root (Magisk), one command |
 
-La deuxième suffit pour la mise au point. Elle est aussi plus sûre : un
-redémarrage revient en enforcing, donc un problème oublié ne reste pas caché.
+The second is enough for debugging. It is also safer: a reboot returns to
+enforcing, so a forgotten problem does not stay hidden.
 
-Ce que permissif cache :
+What permissive hides:
 
-- les refus `avc` continuent d'être journalisés, mais ne bloquent plus ;
-- un domaine qui échoue pour une autre raison (fichier absent, mauvais
-  propriétaire) échoue quand même ;
-- un téléphone permissif qui « marche » peut casser en enforcing sans qu'on
-  sache pourquoi.
+- the `avc` denials are still logged, but no longer block;
+- a domain that fails for another reason (missing file, wrong owner) still
+  fails;
+- a permissive phone that "works" can break in enforcing without anyone knowing
+  why.
 
-La bonne séquence : permissif pour démarrer, collecter les `avc: denied`,
-ajouter les règles exactes dans le `vendor_sepolicy`, puis repasser en
-enforcing. Modèle de règles :
-[`hw/core/sepolicy/core_vendor.te`](../hw/core/sepolicy/core_vendor.te). Les
-règles vont dans le vendor, donc côté `ci/` : on ne peut pas les ajouter à
-l'image system repackée sans toucher à `system`.
+The right sequence: permissive to boot, collect the `avc: denied`, add the exact
+rules in `vendor_sepolicy`, then go back to enforcing. Rule template:
+[`hw/core/sepolicy/core_vendor.te`](../hw/core/sepolicy/core_vendor.te). The rules
+go in the vendor, so on the `ci/` side: they cannot be added to the repacked
+system image without touching `system`.
 
-**Ne pas toucher** : `ro.boot.warranty_bit`, `ro.warranty_bit`,
-`ro.boot.verifiedbootstate`, `ro.boot.flash.locked`. Ces valeurs viennent du
-bootloader. Les falsifier ne répare rien et peut faire refuser des services.
+**Do not touch**: `ro.boot.warranty_bit`, `ro.warranty_bit`,
+`ro.boot.verifiedbootstate`, `ro.boot.flash.locked`. Those values come from the
+bootloader. Falsifying them repairs nothing and can make services refuse.
 
-### 5.2 Mémoire : zram et lmkd
+### 5.2 Memory: zram and lmkd
 
-Le S20 a 8 Gio (SM-G980F) ou 12 Gio (SM-G981B). Le système vivo est plus lourd
-que One UI. Trois choses comptent :
+The S20 has 8 GiB (SM-G980F) or 12 GiB (SM-G981B). The vivo system is heavier
+than One UI. Three things count:
 
-1. **zram** : Samsung le configure dans `/vendor/etc/fstab.exynos990`, pas dans
-   une propriété. Il ne faut donc rien « activer » à la main. Le probe lit
-   `/proc/swaps` et `/sys/block/zram0/disksize`. Si zram est absent, c'est un
-   problème de fstab vendor, hors périmètre.
-2. **lmkd** : Android 17 utilise `lmkd` avec PSI, pas l'ancien
-   `/sys/module/lowmemorykiller/parameters/minfree`. Écrire dans ce nœud ne
-   sert à rien sur ce noyau. Les réglages vivent dans `lmkd` et dans
+1. **zram**: Samsung sets it in `/vendor/etc/fstab.exynos990`, not in a property.
+   Nothing must therefore be "enabled" by hand. The probe reads `/proc/swaps` and
+   `/sys/block/zram0/disksize`. If zram is absent, it is a vendor fstab problem,
+   outside the scope.
+2. **lmkd**: Android 17 uses `lmkd` with PSI, not the old
+   `/sys/module/lowmemorykiller/parameters/minfree`. Writing into that node does
+   nothing on this kernel. The settings live in `lmkd` and in
    `persist.device_config.lmkd_native.*`.
-3. **`ro.config.low_ram`** : doit rester `false`. Passer à `true` coupe des
-   fonctionnalités et ne libère pas de mémoire utile.
+3. **`ro.config.low_ram`**: must stay `false`. Setting it to `true` cuts features
+   and frees no useful memory.
 
-Ce qui est sûr à faire : mesurer. `dumpsys meminfo`, `/proc/pressure/memory`,
-et les lignes `lmkd` de `logcat -b events`. Un réglage sans mesure est un
-risque, pas une optimisation.
+What is safe to do: measure. `dumpsys meminfo`, `/proc/pressure/memory`, and the
+`lmkd` lines of `logcat -b events`. A setting without a measure is a risk, not an
+optimisation.
 
-### 5.3 Démarrage
+### 5.3 Boot
 
-Le boot est le premier obstacle. Trois leviers, du moins risqué au plus risqué :
+Boot is the first obstacle. Three levers, from least to most risky:
 
-| Levier | Effet | Risque |
+| Lever | Effect | Risk |
 |---|---|---|
-| Attendre 15 minutes au premier boot | un port fait souvent un redémarrage automatique | aucun |
-| `ro.hw_timeout_multiplier=10` | multiplie les délais d'init : un service lent ne tue pas le boot | faible, aucun effet si tout va bien |
-| permissif au démarrage | enlève les refus SELinux du chemin critique | moyen : cache les erreurs |
+| Wait 15 minutes at the first boot | a port often does one automatic reboot | none |
+| `ro.hw_timeout_multiplier=10` | multiplies the init timeouts: a slow service does not kill the boot | low, no effect if all is well |
+| permissive at boot | removes the SELinux denials from the critical path | medium: hides errors |
 
-Le reste (ordre des services init, montages, `ueventd`) est dans `boot` et dans
-le vendor. Y toucher sans test est le meilleur moyen de ne plus démarrer du
-tout. À éviter.
+The rest (init service order, mounts, `ueventd`) is in `boot` and in the vendor.
+Touching it without a test is the best way to stop booting at all. To avoid.
 
-### 5.4 Performance au quotidien
+### 5.4 Daily performance
 
-Ce qui fait une différence réelle, dans l'ordre :
+What makes a real difference, in order:
 
-1. **120 Hz en FHD.** Le S20 ne fait pas 120 Hz en QHD. Forcer QHD garde 60 Hz
-   et chauffe. Le réglage est dans l'écran vivo, pas dans une propriété.
-2. **zram présent et utilisé.** Vérifié par le probe, pas réglé à la main.
-3. **Pas de dégraissage sauvage.** Retirer des services vivo pour gagner de la
-   mémoire casse souvent plus qu'il n'apporte.
-4. **Éviter les propriétés `debug.sf.*`, `persist.sys.*` de benchmark** : elles
-   changent le compositeur ou les fréquences, et une valeur fausse donne un
-   écran noir ou un reboot.
+1. **120 Hz in FHD.** The S20 does not do 120 Hz in QHD. Forcing QHD keeps 60 Hz
+   and heats up. The setting is in the vivo display, not in a property.
+2. **zram present and used.** Checked by the probe, not set by hand.
+3. **No reckless debloat.** Removing vivo services to gain memory often breaks
+   more than it brings.
+4. **Avoid the `debug.sf.*`, `persist.sys.*` benchmark properties**: they change
+   the compositor or the frequencies, and a wrong value gives a black screen or a
+   reboot.
 
-Aucun de ces points ne demande de toucher au noyau.
+None of those points needs the kernel to be touched.
 
 ---
 
-## 6. Fichiers préparatoires
+## 6. Preparatory files
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| [`hw/core/README.md`](../hw/core/README.md) | index et liste de câblage pour le chat du build |
-| [`hw/core/props/10-core-port.prop`](../hw/core/props/10-core-port.prop) | propriétés sûres, une seule active |
-| [`hw/core/props/20-usb-debug.prop`](../hw/core/props/20-usb-debug.prop) | profil de mise au point USB |
-| [`hw/core/props/30-usb-release.prop`](../hw/core/props/30-usb-release.prop) | valeurs à remettre après la mise au point |
-| [`hw/core/audio/README.md`](../hw/core/audio/README.md) | fichiers audio à vérifier, piège des variantes de politique |
-| [`hw/core/sensors/required-files.txt`](../hw/core/sensors/required-files.txt) | fichiers vendor, un par ligne, avec rôle et état |
-| [`hw/core/torch-vibrator/README.md`](../hw/core/torch-vibrator/README.md) | chaîne torche et vibration, test manuel |
-| [`hw/core/usb/README.md`](../hw/core/usb/README.md) | modes, gadget, propriétés |
-| [`hw/core/stability/README.md`](../hw/core/stability/README.md) | SELinux, zram, lmkd, démarrage |
-| [`hw/core/sepolicy/core_vendor.te`](../hw/core/sepolicy/core_vendor.te) | modèle de règles, à activer seulement après un refus |
-| [`hw/core/probe/core-probe.sh`](../hw/core/probe/core-probe.sh) | script hôte en lecture seule |
-| [`hw/core/probe/core-checklist.md`](../hw/core/probe/core-checklist.md) | plan de test numéroté |
+| [`hw/core/README.md`](../hw/core/README.md) | index and wiring list for the build chat |
+| [`hw/core/props/10-core-port.prop`](../hw/core/props/10-core-port.prop) | safe properties, one active only |
+| [`hw/core/props/20-usb-debug.prop`](../hw/core/props/20-usb-debug.prop) | USB debug profile |
+| [`hw/core/props/30-usb-release.prop`](../hw/core/props/30-usb-release.prop) | values to put back after debugging |
+| [`hw/core/audio/README.md`](../hw/core/audio/README.md) | audio files to check, the policy variant trap |
+| [`hw/core/sensors/required-files.txt`](../hw/core/sensors/required-files.txt) | vendor files, one per line, with role and state |
+| [`hw/core/torch-vibrator/README.md`](../hw/core/torch-vibrator/README.md) | torch and vibration chain, manual test |
+| [`hw/core/usb/README.md`](../hw/core/usb/README.md) | modes, gadget, properties |
+| [`hw/core/stability/README.md`](../hw/core/stability/README.md) | SELinux, zram, lmkd, boot |
+| [`hw/core/sepolicy/core_vendor.te`](../hw/core/sepolicy/core_vendor.te) | rule template, to enable only after a denial |
+| [`hw/core/probe/core-probe.sh`](../hw/core/probe/core-probe.sh) | read-only host script |
+| [`hw/core/probe/core-checklist.md`](../hw/core/probe/core-checklist.md) | numbered test plan |
 
 ---
 
-## 7. Ce qui restera cassé
+## 7. What will stay broken
 
-1. **Son d'appel** tant que la chaîne RIL Samsung + HAL audio Samsung + mode
-   d'appel vivo n'est pas prouvée. C'est le point le plus incertain.
-2. **Dolby, SoundAlive, effets Samsung** : sans client vivo, ils restent
-   dormants.
-3. **Geste torche vivo** si `framework-res.apk` n'a pas la ressource.
-4. **Vibration** si le vendor est HIDL 2.0 et le framework sans chemin HIDL.
-5. **Luminosité automatique** : le capteur peut marcher et la régulation rester
-   mauvaise, faute de courbes adaptées au panneau.
-6. **MTP et partage USB** si le HAL USB ne correspond pas au framework.
-7. **SELinux enforcing** au quotidien : possible seulement après une campagne
-   de collecte d'`avc`. Tant que ce n'est pas fait, le téléphone reste
-   permissif, avec les risques que cela cache.
+1. **Call sound** until the Samsung RIL + Samsung audio HAL + vivo call mode
+   chain is proven. It is the most uncertain point.
+2. **Dolby, SoundAlive, Samsung effects**: without a vivo client, they stay
+   dormant.
+3. **vivo torch gesture** if `framework-res.apk` has not the resource.
+4. **Vibration** if the vendor is HIDL 2.0 and the framework has no HIDL path.
+5. **Automatic brightness**: the sensor can work and the regulation stay bad, for
+   lack of curves fit for the panel.
+6. **MTP and USB tethering** if the USB HAL does not match the framework.
+7. **SELinux enforcing** in daily use: possible only after a campaign of `avc`
+   collection. Until that is done, the phone stays permissive, with the risks it
+   hides.
 
 ---
 
-## 8. Prochaine action
+## 8. Next action
 
-1. Flasher, attendre le premier boot, puis lancer le probe depuis un PC :
+1. Flash, wait for the first boot, then run the probe from a PC:
 
    ```sh
    bash hw/core/probe/core-probe.sh
    ```
 
-2. Lire `00-vintf.txt` en premier. Il donne la réponse aux trois questions qui
-   décident de tout le reste : audio AIDL ou HIDL, capteurs AIDL ou HIDL,
-   vibrateur AIDL ou HIDL.
-3. Si l'audio est AIDL, passer à `03-audio-files.txt` et au test de sonnerie.
-   Si l'audio est HIDL, noter le blocage : le corriger demande une entrée de
-   matrice côté `system`, donc hors de ce périmètre.
-4. Pour la torche, vérifier dans `05-camera-torch.txt` qu'un appareil déclare
-   `FLASH_INFO_AVAILABLE`. Si oui, tester la tuile. Si non, la caméra est le
-   problème, pas la torche.
-5. Remplir le tableau de [`core-checklist.md`](../hw/core/probe/core-checklist.md)
-   avec les résultats réels, puis mettre à jour `docs/STATUS.md`. Aucune ligne
-   ne passe à « Working » sans un contrôle sur SM-G980F ou SM-G981B.
+2. Read `00-vintf.txt` first. It answers the three questions that decide the
+   rest: audio AIDL or HIDL, sensors AIDL or HIDL, vibrator AIDL or HIDL.
+3. If the audio is AIDL, go to `03-audio-files.txt` and to the ringtone test. If
+   the audio is HIDL, note the block: fixing it needs a matrix entry on the
+   `system` side, so outside this scope.
+4. For the torch, check in `05-camera-torch.txt` that a device declares
+   `FLASH_INFO_AVAILABLE`. If yes, test the tile. If no, the camera is the
+   problem, not the torch.
+5. Fill the table of [`core-checklist.md`](../hw/core/probe/core-checklist.md)
+   with the real results, then update `docs/STATUS.md`. No line goes to
+   "Working" without a check on SM-G980F or SM-G981B.
