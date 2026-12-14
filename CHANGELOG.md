@@ -4,6 +4,22 @@ Ce journal suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 entrées sont classées de la plus récente à la plus ancienne. Ce qui a été
 mesuré hors téléphone et ce qui reste non prouvé sont séparés.
 
+## [non publié] — 2026-12-14
+
+### Corrigé
+
+- Le `code 46` sur un `super` correctement écrit était un faux positif. La
+  relecture lisait la partition en blocs de 1 Mio avec `dd … count=` ; une
+  lecture courte compte comme un bloc plein, donc le flux s'arrêtait avant la
+  taille de l'image et le hash portait sur une plage plus courte. Elle lit
+  maintenant les octets 0 … taille de `super.img` − 1 en une seule lecture
+  (`head -c`, qui ne s'arrête pas sur une lecture courte), puis les compare à
+  l'empreinte de l'image. L'installation enchaîne sur `boot` et `dtbo`
+  (`assets/install-logical.sh:112-118`).
+- Le banc de la relecture : `tools/install-test/super-readback.sh`, 10
+  contrôles sur des fichiers, dont une cible tronquée et un flux à lectures
+  courtes.
+
 ## [rom-v1] — 2026-12-13
 
 ### Ajouté
@@ -24,7 +40,7 @@ mesuré hors téléphone et ce qui reste non prouvé sont séparés.
   (`assets/install-logical.sh`, `assets/updater-script`). **Remplacé depuis** :
   l'installateur actuel écrit `super.img` entier, table comprise, puis `boot`,
   puis `dtbo` (`assets/update-binary:98-101`,
-  `assets/install-logical.sh:92-116`).
+  `assets/install-logical.sh:92-120`).
 - Module look, plan B séparé de la ROM : module Magisk avec Lawnchair, deux
   fonds, la police Inter, quatre sons et un profil d'animations, avec retour
   arrière (`hw/look/`, `docs/LOOK.md`).
