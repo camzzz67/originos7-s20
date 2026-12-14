@@ -1,209 +1,208 @@
-# Préflight : la liste unique avant un flash
+# Preflight: the single list before a flash
 
-Un seul outil, `tools/preflight/preflight.sh`, répond à une question : **ce zip
-a-t-il une chance de démarrer sur le S20 ?** Il lit le zip, l'image `super`,
-la table liblp, le `vendor` et le `system` de l'image, et un arbre extrait
-quand on lui en donne un. Chaque contrôle affiche `PASS`, `FAIL` ou `WARN`,
-une raison en une phrase, et la correction exacte. La dernière ligne est la
-seule qui compte :
+One tool, `tools/preflight/preflight.sh`, answers one question: **does that zip
+have a chance to boot on the S20?** It reads the zip, the `super` image, the
+liblp table, the `vendor` and the `system` of the image, and an extracted tree
+when it is given one. Each check shows `PASS`, `FAIL` or `WARN`, a one-sentence
+reason, and the exact fix. The last line is the only one that counts:
 
 ```
 NE PAS FLASHER - 1 contrôle(s) bloquant(s) : C13
 ```
 
-ou
+or
 
 ```
 PRÊT À FLASHER - les 24 contrôles sont verts
 ```
 
-Code de sortie : `0` prêt à flasher, `1` au moins un `FAIL`, `2` mauvaise
-utilisation. Un `FAIL` sur un contrôle bloquant arrête le flash. Rien n'est
-écrit sur un téléphone, et le zip n'est jamais modifié.
+Exit code: `0` ready to flash, `1` at least one `FAIL`, `2` bad usage. A `FAIL`
+on a blocking check stops the flash. Nothing is written on a phone, and the zip
+is never modified.
 
-Ce document ne remplace pas les autres : chaque exigence vient d'un fichier du
-dépôt, cité dans le tableau du §3. Le préflight vérifie que ces fichiers ont
-été appliqués ; il ne redit pas pourquoi.
+This document does not replace the others: each requirement comes from a file of
+the repository, cited in the table of §3. The preflight checks that those files
+were applied; it does not repeat why.
 
 ---
 
-## 1. Lancer
+## 1. Running it
 
 ```sh
-# 1. un zip local
+# 1. a local zip
 bash tools/preflight/preflight.sh OriginOS7-S20.zip
 
-# 2. le zip publié, en quatre parties, sans le télécharger (lecture HTTP par plages)
+# 2. the published zip, in four parts, without downloading it (HTTP range reads)
 bash tools/preflight/preflight.sh \
   --part https://…/OriginOS7-S20.zip.part00 \
   --part https://…/OriginOS7-S20.zip.part01 \
   --part https://…/OriginOS7-S20.zip.part02 \
   --part https://…/OriginOS7-S20.zip.part03
 
-# 3. un arbre extrait, pour les contrôles qui lisent des fichiers
+# 3. an extracted tree, for the checks that read files
 bash tools/preflight/preflight.sh OriginOS7-S20.zip --tree out
 ```
 
-Options :
+Options:
 
-| Option | Effet |
+| Option | Effect |
 |---|---|
-| `--tree DIR` | lit `DIR/system`, `DIR/vendor`, `DIR/product` : niveau du `vendor`, trio de boot, services vivo, jarres patchés, fichiers des fonctions |
-| `--part URL` | une partie du zip publié ; répéter l'option dans l'ordre. Les octets sont lus par plages HTTP, rien n'est écrit sur le disque |
-| `--device NOM` | une ligne de `tools/audit/devices.conf` (défaut : `S20`) |
-| `--conf FICHIER` | un autre fichier de tailles de partitions (`tools/preflight/selftest-devices.conf` pour les tests) |
-| `--min-vendor-sdk N` | SDK minimal du `vendor` (défaut : `33`, `docs/VENDOR-LEVEL.md` §4) |
-| `--min-fcm N` | sans effet : plus aucun contrôle ne lit le `target-level` |
-| `--no-scan` | pas de lecture du contenu de `super.img` : les contrôles de contenu passent en `WARN` |
-| `--list` | affiche le tableau des contrôles avec sa source, sans lire de zip |
+| `--tree DIR` | reads `DIR/system`, `DIR/vendor`, `DIR/product`: vendor level, boot trio, vivo services, patched jars, feature files |
+| `--part URL` | one part of the published zip; repeat the option in order. The bytes are read by HTTP ranges, nothing is written to disk |
+| `--device NAME` | one line of `tools/audit/devices.conf` (default: `S20`) |
+| `--conf FILE` | another partition size file (`tools/preflight/selftest-devices.conf` for the tests) |
+| `--min-vendor-sdk N` | minimum SDK of the `vendor` (default: `33`, `docs/VENDOR-LEVEL.md` §4) |
+| `--min-fcm N` | no effect: no check reads the `target-level` any more |
+| `--no-scan` | no read of the content of `super.img`: the content checks turn to `WARN` |
+| `--list` | shows the table of checks with its source, without reading a zip |
 
-Il faut `bash`, `python3` (3.8 ou plus) et un accès réseau seulement en mode
-`--part`. Aucun autre outil n'est requis. `readelf` (paquet `binutils`) sert
-au seul contrôle `C05` ; sans lui ce contrôle passe en `WARN`.
+It needs `bash`, `python3` (3.8 or more) and network access only in `--part`
+mode. No other tool is required. `readelf` (package `binutils`) serves the
+`C05` check only; without it that check turns to `WARN`.
 
-Le dépôt livre les scripts sans le bit exécutable : appeler avec `bash`.
+The repository ships the scripts without the executable bit: call them with
+`bash`.
 
 ---
 
-## 2. Lire la sortie
+## 2. Reading the output
 
-| Marque | Sens | Bloque le flash |
+| Mark | Meaning | Blocks the flash |
 |---|---|---|
-| `PASS` | le contrôle a été fait, la condition est vraie | non |
-| `FAIL` | la condition est fausse, **ou** elle n'a pas pu être prouvée sur une exigence bloquante | oui, code de sortie 1 |
-| `WARN` | la condition est fausse mais la fonction n'empêche pas le démarrage, **ou** le contrôle n'a pas pu être fait avec les données fournies | non |
+| `PASS` | the check was made, the condition is true | no |
+| `FAIL` | the condition is false, **or** it could not be proven on a blocking requirement | yes, exit code 1 |
+| `WARN` | the condition is false but the feature does not stop the boot, **or** the check could not be made with the data given | no |
 
-Un `WARN` n'est pas une preuve. La ligne finale liste les identifiants
-concernés, par exemple :
+A `WARN` is not a proof. The last line lists the identifiers concerned, for
+example:
 
 ```
 PRÊT À FLASHER - 3 contenu(s) non prouvé(s) : C04, C07, C08
 ```
 
-Trois lectures de ce cas : l'image a le bon niveau `vendor`, la table est
-bonne, mais le préflight n'a pas pu ouvrir les jarres ni comparer le trio.
-Pour fermer ces trois lignes, relancer avec `--tree out`.
+Three readings of that case: the image has the right `vendor` level, the table
+is good, but the preflight could not open the jars or compare the trio. To close
+those three lines, run it again with `--tree out`.
 
 ---
 
-## 3. Le tableau des contrôles
+## 3. The table of checks
 
-La source de chaque exigence est dans la dernière colonne. Le même tableau est
-dans `tools/preflight/checks.tsv`, et `--list` l'affiche : le code refuse de
-lancer un contrôle qui n'y est pas.
+The source of each requirement is in the last column. The same table is in
+`tools/preflight/checks.tsv`, and `--list` shows it: the code refuses to run a
+check that is not in it.
 
-### 3.1 Le zip et l'image (contrôles `Z`)
+### 3.1 The zip and the image (checks `Z`)
 
-| ID | Bloque | Ce qui est décidé | Source de l'exigence |
+| ID | Blocks | What is decided | Source of the requirement |
 |---|---|---|---|
-| Z01 | oui | le zip s'ouvre, chaque entrée apparaît une seule fois | `tools/audit/README.md`, `docs/AUDIT.md` §1 |
-| Z02 | oui | les cinq images de partition, `boot.img`, `dtbo.img`, l'installeur que le script nomme, `images.sha256` et `FLASH-INFO.txt` sont présents et non vides (ou `super.img` et `check-super.sh` pour l'ancien installeur) | `tools/release/verify-zip.sh`, `assets/updater-script` |
-| Z03 | oui | `super.img` tient dans la partition `super` (9 437 184 000 octets) avec la marge du build (52 Mio) | `docs/AUDIT.md` §1, `ci/build12.sh` (`BUDGET`), `tools/audit/devices.conf` |
-| Z04 | oui | `super.img` est une image brute, pas une image sparse | `tools/audit/audit-zip.sh` §3 |
-| Z05 | oui | la géométrie liblp à l'offset 4096 est valide : magie, taille, somme de contrôle | `docs/BOOT-PATCHES.md` §4.1, `docs/AUDIT.md` §2 |
-| Z06 | oui | l'en-tête de métadonnées liblp et la somme de la table sont valides | `docs/AUDIT.md` §2, format liblp d'AOSP |
-| Z07 | oui | la table déclare `system`, `system_ext`, `product`, `vendor` et `odm`, et chaque partition tient dans l'image | `docs/VENDOR-LEVEL.md` §0 |
-| Z08 | oui | les octets des partitions donnent le SHA-256 inscrit dans `images.sha256` | `docs/BOOT-PATCHES.md` §4.1, `tools/release/verify-zip.sh` |
-| Z09 | oui | `boot.img` a la magie Android, et tient dans la partition `boot` (61 865 984 octets) | `docs/AUDIT.md` §2, `tools/audit/devices.conf` |
-| Z10 | oui | `dtbo.img` a la magie DTBO, et tient dans la partition `dtbo` (8 Mio) | `docs/AUDIT.md` §2, `docs/BOOT-DIAG.md` |
-| Z11 | oui | l'installeur n'écrit que `super`, `boot`, `dtbo`, contrôle chaque écriture, vérifie le modèle et la taille avant la première écriture | `docs/AUDIT.md` §2, `assets/updater-script` |
-| Z12 | oui | `FLASH-INFO.txt` et `images.sha256` disent la même taille que les fichiers du zip | `tools/release/verify-zip.sh` |
+| Z01 | yes | the zip opens, each entry appears once only | `tools/audit/README.md`, `docs/AUDIT.md` §1 |
+| Z02 | yes | the five partition images, `boot.img`, `dtbo.img`, the installer the script names, `images.sha256` and `FLASH-INFO.txt` are present and not empty (or `super.img` and `check-super.sh` for the old installer) | `tools/release/verify-zip.sh`, `assets/updater-script` |
+| Z03 | yes | `super.img` fits in the `super` partition (9 437 184 000 bytes) with the build margin (52 MiB) | `docs/AUDIT.md` §1, `ci/build12.sh` (`BUDGET`), `tools/audit/devices.conf` |
+| Z04 | yes | `super.img` is a raw image, not a sparse image | `tools/audit/audit-zip.sh` §3 |
+| Z05 | yes | the liblp geometry at offset 4096 is valid: magic, size, checksum | `docs/BOOT-PATCHES.md` §4.1, `docs/AUDIT.md` §2 |
+| Z06 | yes | the liblp metadata header and the table checksum are valid | `docs/AUDIT.md` §2, AOSP liblp format |
+| Z07 | yes | the table declares `system`, `system_ext`, `product`, `vendor` and `odm`, and each partition fits in the image | `docs/VENDOR-LEVEL.md` §0 |
+| Z08 | yes | the bytes of the partitions give the SHA-256 written in `images.sha256` | `docs/BOOT-PATCHES.md` §4.1, `tools/release/verify-zip.sh` |
+| Z09 | yes | `boot.img` has the Android magic, and fits in the `boot` partition (61 865 984 bytes) | `docs/AUDIT.md` §2, `tools/audit/devices.conf` |
+| Z10 | yes | `dtbo.img` has the DTBO magic, and fits in the `dtbo` partition (8 MiB) | `docs/AUDIT.md` §2, `docs/BOOT-DIAG.md` |
+| Z11 | yes | the installer writes `super`, `boot`, `dtbo` only, checks each write, checks the model and the size before the first write | `docs/AUDIT.md` §2, `assets/updater-script` |
+| Z12 | yes | `FLASH-INFO.txt` and `images.sha256` give the same size as the files of the zip | `tools/release/verify-zip.sh` |
 
-### 3.2 Le contenu qui décide du démarrage (contrôles `C`)
+### 3.2 The content that decides the boot (checks `C`)
 
-| ID | Bloque | Ce qui est décidé | Source de l'exigence |
+| ID | Blocks | What is decided | Source of the requirement |
 |---|---|---|---|
-| C04 | oui | `init`, `libfs_mgr.so`, `libfs_mgr_binder.so` sont dans le `system` | `docs/BOOT-PATCHES.md` §3 |
-| C05 | non | le trio se tient : ELF 64 bits, `SONAME`, bibliothèques réclamées, symboles que `init` demande à `libfs_mgr` | `docs/BOOT-PATCHES.md` §4.3 |
-| C06 | oui | `Vivo3rdAlgoService` n'est plus dans l'image | `docs/BOOT-PATCHES.md` §1 patch 4, `hw/boot/targets/vivo-services.tsv` |
-| C07 | oui | `services.jar` a `LogicalDisplayMapper.updateLogicalDisplaysLocked()V` patché | `docs/BOOT-PATCHES.md` §1 patch 5 et §4.5 |
-| C08 | non | `framework.jar` a `PrebakedSegment.getEffectId()I` patché | `docs/BOOT-PATCHES.md` §1 patch 6 et §4.5 |
-| C09 | non | les fichiers de l'empreinte sont dans `product` | `hw/fingerprint/coloros-fod/install-product.sh` |
-| C10 | non | les fichiers du service d'affichage sont dans `product` | `hw/display/force/install.sh` |
-| C11 | non | les fichiers de la caméra sont dans `product` | `hw/camera/gcam/gcam.conf`, `hw/camera/gcam/install.sh` |
-| C12 | non | les APN sont dans `product` | `hw/network/README.md` |
-| C13 | oui | le `vendor` et l'`odm` du zip sont les images d'usine du `x1s`, sha256 pour sha256 | `tools/preflight/stock-images.conf`, `docs/STOCK-VENDOR-X1S.md` §2 |
-| C14 | oui | `system/etc/selinux/mapping/30.0.cil` et `30.0.compat.cil` sont dans l'image `system` emballée, sha256 pour sha256 | `hw/sepolicy/mapping/README.md` |
+| C04 | yes | `init`, `libfs_mgr.so`, `libfs_mgr_binder.so` are in the `system` | `docs/BOOT-PATCHES.md` §3 |
+| C05 | no | the trio holds together: 64-bit ELF, `SONAME`, libraries required, symbols that `init` asks of `libfs_mgr` | `docs/BOOT-PATCHES.md` §4.3 |
+| C06 | yes | `Vivo3rdAlgoService` is no longer in the image | `docs/BOOT-PATCHES.md` §1 patch 4, `hw/boot/targets/vivo-services.tsv` |
+| C07 | yes | `services.jar` has `LogicalDisplayMapper.updateLogicalDisplaysLocked()V` patched | `docs/BOOT-PATCHES.md` §1 patch 5 and §4.5 |
+| C08 | no | `framework.jar` has `PrebakedSegment.getEffectId()I` patched | `docs/BOOT-PATCHES.md` §1 patch 6 and §4.5 |
+| C09 | no | the fingerprint files are in `product` | `hw/fingerprint/coloros-fod/install-product.sh` |
+| C10 | no | the display service files are in `product` | `hw/display/force/install.sh` |
+| C11 | no | the camera files are in `product` | `hw/camera/gcam/gcam.conf`, `hw/camera/gcam/install.sh` |
+| C12 | no | the APNs are in `product` | `hw/network/README.md` |
+| C13 | yes | the `vendor` and the `odm` of the zip are the factory images of the `x1s`, sha256 for sha256 | `tools/preflight/stock-images.conf`, `docs/STOCK-VENDOR-X1S.md` §2 |
+| C14 | yes | `system/etc/selinux/mapping/30.0.cil` and `30.0.compat.cil` are in the packed `system` image, sha256 for sha256 | `hw/sepolicy/mapping/README.md` |
 
-Pourquoi ces marques :
+Why those marks:
 
-- `C07` bloque : sans ce patch, `system_server` redémarre après l'animation de
-  démarrage (`docs/BOOT-PATCHES.md` §1). C'est une boucle, pas un défaut.
-- `C08` ne bloque pas : sans ce patch la vibration dure trop longtemps ou ne
-  s'arrête pas ; le téléphone démarre.
-- `C09` à `C12` ne bloquent pas : la fonction est absente, le reste démarre.
-- `C05` ne bloque pas : un trio incohérent se voit à `C04` ou au démarrage ;
-  `C05` dit seulement *pourquoi*.
-
----
-
-## 4. Ce que chaque contrôle lit exactement
-
-**Le zip.** Les tailles et les noms viennent du répertoire central du zip. Rien
-n'est extrait sur le disque.
-
-**`super.img`.** Le préflight lit les 4 Kio de la géométrie, puis la première
-zone de métadonnées (deux emplacements de 64 Kio). Il en tire la taille et
-l'offset de chaque partition, sur le secteur de 512 octets. Les contrôles
-`Z05` à `Z07` portent sur ces octets.
-
-**Le contenu des partitions.** Une seule passe sur `super.img`, en flux, sans
-copie : elle calcule le SHA-256 de chaque partition inscrite dans
-`images.sha256`, et cherche des chaînes dans la zone de chaque partition —
-`Vivo3rdAlgoService`, `libfs_mgr_binder.so`, les noms des fichiers de fonction,
-les APN. C'est ce qui permet à `C06` et `C09` à `C12` de répondre sans arbre
-extrait. La passe s'arrête à la fin de la dernière partition : 8,46
-Gio pour le zip publié, environ 30 s mesurées sur la machine de test.
-
-**L'arbre (`--tree`).** `C04` et `C05` lisent les trois fichiers du trio
-(`readelf` pour les symboles). `C06` regarde les deux chemins de
-`Vivo3rdAlgoService`. `C07` et `C08` passent par l'outil du dépôt :
-`hw/boot/verify-boot-kit.sh --tree DIR`, qui relit `.boot-kit/applied.tsv` et
-le DEX. `C09` à `C12` vérifient la présence des fichiers installés.
-
-**Ce que le scan de texte ne sait pas faire.** Certains `build.prop` d'image
-Samsung ne sont pas lisibles comme du texte continu : une partie des lignes
-est dans une zone que le scan ne reconnaît pas. Le préflight le dit alors
-`WARN`, jamais `PASS`.
-
-**Trois contrôles retirés.** `C01`, `C02` et `C03` demandaient un `vendor` de
-niveau 7 au moins. Ils ne sont plus dans `checks.tsv`. Le niveau VINTF n'est
-pas un contrôle de démarrage : la référence `y2s` démarre avec un `vendor` de
-niveau 4 et un système sans matrice de niveau 4 (`docs/STOCK-VENDOR-X1S.md`
-§5). Le refus de `checkvintf` venait d'une matrice de niveau 4 sans attribut
-`level` ; il est traité à la source, dans `hw/vintf/compatibility_matrix.4.xml`,
-et `ci/portprops.sh` refuse désormais un fichier sans `level="4"`.
+- `C07` blocks: without that patch, `system_server` restarts after the boot
+  animation (`docs/BOOT-PATCHES.md` §1). It is a loop, not a defect.
+- `C08` does not block: without that patch the vibration lasts too long or does
+  not stop; the phone boots.
+- `C09` to `C12` do not block: the feature is absent, the rest boots.
+- `C05` does not block: an incoherent trio shows at `C04` or at boot; `C05`
+  says *why* only.
 
 ---
 
-## 5. Les essais réels
+## 4. What each check reads exactly
 
-### 5.1 Le zip publié, `v0.1.0-pre` (code du 12 décembre 2026)
+**The zip.** The sizes and the names come from the central directory of the zip.
+Nothing is extracted to disk.
 
-**Le zip publié n'était plus téléchargeable au moment de l'essai.** Le
-2026-12-12 à 23:18, la release `v0.1.0-pre` existait : quatre parties,
-7 607 841 539 octets au total. À 23:25, une reconstruction automatique
-(`Build Origin OS 7 for S20`) l'a supprimée ; à 23:50 elle n'était toujours
-pas republiée et la copie gofile refuse l'API sans compte premium. Les octets
-publiés n'ont donc pas pu être relus.
+**`super.img`.** The preflight reads the 4 KiB of the geometry, then the first
+metadata area (two slots of 64 KiB). It takes from it the size and the offset of
+each partition, on the 512-byte sector. Checks `Z05` to `Z07` apply to those
+bytes.
 
-Essai de remplacement, avec les octets publiés que l'on a encore
-(`base-v1.0.0`). Un zip de ROM a été reconstruit pour être identique à celui de
-la release sur tout ce qui décide du démarrage :
+**The content of the partitions.** One pass on `super.img`, streamed, without a
+copy: it computes the SHA-256 of each partition written in `images.sha256`, and
+looks for strings in the area of each partition — `Vivo3rdAlgoService`,
+`libfs_mgr_binder.so`, the names of the feature files, the APNs. That is what
+lets `C06` and `C09` to `C12` answer without an extracted tree. The pass stops
+at the end of the last partition: 8.46 GiB for the published zip, about 30 s
+measured on the test machine.
 
-| Partie | Origine |
+**The tree (`--tree`).** `C04` and `C05` read the three files of the trio
+(`readelf` for the symbols). `C06` looks at the two paths of `Vivo3rdAlgoService`.
+`C07` and `C08` go through the tool of the repository:
+`hw/boot/verify-boot-kit.sh --tree DIR`, which reads `.boot-kit/applied.tsv` and
+the DEX again. `C09` to `C12` check the presence of the installed files.
+
+**What the text scan cannot do.** Some `build.prop` of a Samsung image are not
+readable as continuous text: part of the lines is in an area that the scan does
+not recognise. The preflight then says `WARN`, never `PASS`.
+
+**Three checks removed.** `C01`, `C02` and `C03` asked for a `vendor` of level 7
+at least. They are no longer in `checks.tsv`. The VINTF level is not a boot
+check: the `y2s` reference boots with a level 4 `vendor` and a system without a
+level 4 matrix (`docs/STOCK-VENDOR-X1S.md` §5). The refusal of `checkvintf` came
+from a level 4 matrix without a `level` attribute; it is treated at the source,
+in `hw/vintf/compatibility_matrix.4.xml`, and `ci/portprops.sh` now refuses a
+file without `level="4"`.
+
+---
+
+## 5. The real tests
+
+### 5.1 The published zip, `v0.1.0-pre` (code of 12 December 2026)
+
+**The published zip was no longer downloadable at the time of the test.** On
+2026-12-12 at 23:18, the `v0.1.0-pre` release existed: four parts,
+7 607 841 539 bytes in total. At 23:25, an automatic rebuild (`Build Origin OS 7
+for S20`) removed it; at 23:50 it was still not published again and the gofile
+copy refuses the API without a premium account. The published bytes therefore
+could not be read again.
+
+Replacement test, with the published bytes that are still available
+(`base-v1.0.0`). A ROM zip was rebuilt to be identical to the one of the
+release on everything that decides the boot:
+
+| Part | Origin |
 |---|---|
-| `vendor.img`, `odm.img` | octets publiés de `OriginOS7-base-x1s.zip` (`vendor` sha256 `1c08aef3…`) |
-| `boot.img`, `dtbo.img` | octets publiés du même paquet |
-| table liblp de `super.img` | offsets et tailles mesurés dans `docs/VENDOR-LEVEL.md` §0 |
-| `check-super.sh`, `updater-script` | fichiers du dépôt (`assets/`) |
-| `system`, `system_ext`, `product` | remplis de zéros, plus les noms des fichiers de fonction, pour que `C04` et `C09` à `C12` puissent répondre |
+| `vendor.img`, `odm.img` | published bytes of `OriginOS7-base-x1s.zip` (`vendor` sha256 `1c08aef3…`) |
+| `boot.img`, `dtbo.img` | published bytes of the same package |
+| liblp table of `super.img` | offsets and sizes measured in `docs/VENDOR-LEVEL.md` §0 |
+| `check-super.sh`, `updater-script` | repository files (`assets/`) |
+| `system`, `system_ext`, `product` | filled with zeros, plus the names of the feature files, so that `C04` and `C09` to `C12` can answer |
 
 ```sh
 bash tools/preflight/preflight.sh /tmp/ROM-S20-vendor-reel.zip
 ```
 
-Résultat réel :
+Real result:
 
 ```
 PASS  Z03  super.img is 8.74 Gio, 48.0 Mio free in the super partition
@@ -218,28 +217,26 @@ WARN  C03  non prouvé: no ro.vendor.api_level in the vendor bytes
 NE PAS FLASHER - 1 contrôle(s) bloquant(s) : C02
 ```
 
-Cette sortie est celle du code du 12 décembre : `C01` à `C03` existaient
-encore. Depuis, les trois contrôles sont retirés et la matrice de niveau 4 est
-livrée avec `level="4"`. Le même zip ne produit donc plus de ligne `C02` ; il
-reste les `WARN` de contenu, que `--tree` ferme.
+That output is the one of the code of 12 December: `C01` to `C03` still existed.
+Since then, the three checks are removed and the level 4 matrix is shipped with
+`level="4"`. The same zip therefore produces no `C02` line any more; the content
+`WARN` stay, and `--tree` closes them.
 
-Le refus avait une cause précise : `hw/vintf/compatibility_matrix.4.xml`
-n'avait pas d'attribut `level`. `checkDeprecation()` ne garde que les matrices
-dont le niveau est égal à celui du `vendor`
-(`system/libvintf/VintfObject.cpp:1009-1016`) ; le remplissage d'une matrice
-sans niveau se fait plus tard, dans `combine()`
-(`CompatibilityMatrix.cpp:348-352`). L'attribut est maintenant présent, et
-`ci/portprops.sh` refuse un fichier qui le perd.
+The refusal had one precise cause: `hw/vintf/compatibility_matrix.4.xml` had no
+`level` attribute. `checkDeprecation()` keeps only the matrices whose level is
+equal to the one of the `vendor` (`system/libvintf/VintfObject.cpp:1009-1016`);
+filling a matrix without a level happens later, in `combine()`
+(`CompatibilityMatrix.cpp:348-352`). The attribute is now present, and
+`ci/portprops.sh` refuses a file that loses it.
 
-Cet essai a trouvé deux défauts dans le code, corrigés depuis : la somme de
-contrôle des partitions comptait 4 Kio deux fois, et la magie DTBO était lue
-dans le mauvais ordre d'octets. Un zip de test fabriqué n'aurait montré ni l'un
-ni l'autre.
+That test found two defects in the code, fixed since: the checksum of the
+partitions counted 4 KiB twice, and the DTBO magic was read in the wrong byte
+order. A made-up test zip would have shown neither.
 
-### 5.1b Le mode `--part` (zip publié en quatre parties)
+### 5.1b The `--part` mode (published zip in four parts)
 
-Le même zip a été coupé en quatre parties, servi par un serveur local qui
-répond aux requêtes `Range`, puis lu par URL :
+The same zip was cut in four parts, served by a local server that answers
+`Range` requests, then read by URL:
 
 ```sh
 bash tools/preflight/preflight.sh --part http://127.0.0.1:8765/p00 \
@@ -250,19 +247,19 @@ bash tools/preflight/preflight.sh --part http://127.0.0.1:8765/p00 \
 # (même code du 12 décembre ; C02 n'existe plus)
 ```
 
-30 secondes, aucun octet écrit sur le disque.
+30 seconds, no byte written to disk.
 
-### 5.2 Un zip sans `vendor`
+### 5.2 A zip without `vendor`
 
-Fabriqué avec `tools/preflight/make-fixtures.py`, sans la partition `vendor`,
-jugé avec les tailles réelles du S20 (`--device S20`) :
+Made with `tools/preflight/make-fixtures.py`, without the `vendor` partition,
+judged with the real sizes of the S20 (`--device S20`):
 
 ```
 16 PASS, 1 FAIL, 6 WARN
 NE PAS FLASHER - 1 contrôle(s) bloquant(s) : Z07
 ```
 
-La ligne qui refuse :
+The line that refuses:
 
 ```
 FAIL  Z07  the super table has no vendor partition
@@ -270,49 +267,49 @@ FAIL  Z07  the super table has no vendor partition
                a zip without vendor cannot boot
 ```
 
-### 5.3 Les fixtures du test automatique
+### 5.3 The fixtures of the automatic test
 
 ```sh
 bash tools/preflight/selftest.sh
-# chaque ligne dit ok ou FAIL, la dernière les compte
+# each line says ok or FAIL, the last one counts them
 ```
 
-Onze zips fabriqués, tous jugés avec `--device TEST` : bon, sans `vendor`,
-`vendor` d'une autre source, service vivo encore présent, `super` trop gros,
-`boot` absent, `dtbo` sans magie, géométrie liblp cassée, `super` sparse,
-installeur qui écrit sur `modem`, zip tronqué. Le zip « bon » et l'arbre portent
-un `vendor` qui déclare `target-level="4"`, le niveau d'usine du `x1s` : ils
-doivent passer, et c'est le test de non-retour de `C02`. Puis un `vendor` dont
-l'empreinte n'est pas celle des images d'usine (`C13` échoue) et un fichier de
-mappage corrompu (`C14` échoue).
+Eleven made-up zips, all judged with `--device TEST`: good, without `vendor`,
+`vendor` from another source, vivo service still present, `super` too big,
+`boot` missing, `dtbo` without magic, broken liblp geometry, sparse `super`,
+installer that writes on `modem`, truncated zip. The "good" zip and the tree
+carry a `vendor` that declares `target-level="4"`, the factory level of the
+`x1s`: they must pass, and that is the non-regression test of `C02`. Then a
+`vendor` whose hash is not the one of the factory images (`C13` fails) and a
+corrupted mapping file (`C14` fails).
 
 ---
 
-## 6. Ce que le feu vert ne prouve pas
+## 6. What the green light does not prove
 
-1. **Le préflight lit des octets.** Il ne montre pas qu'un noyau prend la main
-   sur le téléphone.
-2. **Un `WARN` n'est pas prouvé.** Les identifiants sont listés en fin de
-   sortie.
-3. **Le contenu est lu par motifs, pas par système de fichiers.** Une valeur
-   lisible est une preuve ; une valeur absente peut seulement vouloir dire que
-   le fichier n'est pas lisible par le scan. Le contrôle le dit.
-4. **SELinux n'est pas vérifié** : un arbre extrait perd les attributs
-   étendus. Voir `docs/BOOT-PATCHES.md` §8.
-5. **Le préflight ne remplace pas `tools/audit/audit-zip.sh`** : celui-ci juge
-   l'installeur ligne par ligne et simule les écritures. Le préflight juge le
-   contenu de l'image. Les deux sont complémentaires, et le préflight reprend
-   les contrôles d'installeur qui décident du démarrage.
+1. **The preflight reads bytes.** It does not show that a kernel takes over on
+   the phone.
+2. **A `WARN` is not proven.** The identifiers are listed at the end of the
+   output.
+3. **The content is read by patterns, not by file system.** A readable value is
+   a proof; an absent value can only mean that the scan cannot read the file.
+   The check says so.
+4. **SELinux is not checked**: an extracted tree loses the extended attributes.
+   See `docs/BOOT-PATCHES.md` §8.
+5. **The preflight does not replace `tools/audit/audit-zip.sh`**: that one
+   judges the installer line by line and simulates the writes. The preflight
+   judges the content of the image. The two are complementary, and the preflight
+   takes the installer checks that decide the boot.
 
 ---
 
-## 7. Fichiers
+## 7. Files
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `preflight.sh` | point d'entrée, vérifie `python3`, lance le moteur |
-| `preflight.py` | les contrôles : zip, liblp, scan, arbre, rapport |
-| `checks.tsv` | le tableau des contrôles et la source de chaque exigence |
-| `make-fixtures.py` | fabrique les zips de test, avec une vraie table liblp |
-| `selftest.sh` | joue les onze zips et les deux arbres, vérifie codes et motifs |
-| `selftest-devices.conf` | la taille des partitions du petit appareil `TEST` |
+| `preflight.sh` | entry point, checks `python3`, runs the engine |
+| `preflight.py` | the checks: zip, liblp, scan, tree, report |
+| `checks.tsv` | the table of checks and the source of each requirement |
+| `make-fixtures.py` | makes the test zips, with a real liblp table |
+| `selftest.sh` | plays the eleven zips and the two trees, checks codes and patterns |
+| `selftest-devices.conf` | the partition sizes of the small `TEST` device |
