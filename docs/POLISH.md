@@ -1,262 +1,260 @@
-# Polissage : les quatre défauts réglés avant le premier démarrage
+# Polish: the four defects fixed before the first boot
 
-État au 2026-12-12. Tout ce qui suit est
-un correctif préparé, pas un résultat observé. Chaque affirmation porte une
-marque :
+State on 2026-12-12. All that follows is a prepared fix, not a seen result. Each
+statement carries a mark:
 
-- **certain** : lu dans une source, un fichier publié, ou un schéma AOSP.
-- **probable** : découle d'un fait certain, pas vu sur cet appareil.
-- **à tester** : demande le téléphone.
+- **certain**: read in a source, a published file, or an AOSP schema.
+- **probable**: follows from a certain fact, not seen on that device.
+- **to test**: asks for the phone.
 
-Fichiers de travail : [`hw/polish/`](../hw/polish/README.md). Ce dossier ne
-touche ni à `ci/`, ni à `assets/`, ni à `hw/boot/`. Il **pilote** le kit de
-démarrage quand un patch existe déjà dedans, il ne le copie pas.
-
----
-
-## 1. Le cadre
-
-Quatre règles ont décidé de chaque choix.
-
-1. **Simulation par défaut.** Chaque script lit d'abord, affiche ce qu'il ferait,
-   et n'écrit qu'avec `--apply`. `--revert` remet l'état d'avant.
-2. **Une trace par écriture.** `<arbre>/.polish/applied.tsv` garde l'action, le
-   chemin, le SHA-256 avant, le SHA-256 après, la sauvegarde et les bits de mode.
-   `verify-polish.sh --tree` relit ces lignes et dit si l'arbre tient encore.
-3. **Pas de propriété inventée.** Une clé dont aucun lecteur n'est nommé est une
-   ligne morte. C'est la règle de [`docs/UI.md`](UI.md) et elle s'applique ici.
-4. **Un défaut par build.** Deux correctifs dans le même flash, et on ne sait
-   plus lequel a cassé quoi.
-
-Le point délicat de ce dossier : `02` ne contient pas de patcheur de DEX. Le
-patcheur existe, il est testé, il est dans `hw/boot/03-framework-smali.sh`. Un
-deuxième patcheur pour `services.jar` est la façon la plus rapide de rendre un
-port non reproductible. `02` ajoute ce qui manquait autour : les préconditions,
-la vérification, l'annulation, et l'avertissement sur la portée du `--revert`.
+Work files: [`hw/polish/`](../hw/polish/README.md). That folder touches neither
+`ci/`, nor `assets/`, nor `hw/boot/`. It **drives** the boot kit when a patch
+exists in it already; it does not copy it.
 
 ---
 
-## 2. Les quatre défauts, en une table
+## 1. The frame
 
-| # | Défaut | Ce qui change | Où | Vérifier | Annuler | Niveau |
+Four rules decided each choice.
+
+1. **Simulation by default.** Each script reads first, shows what it would do,
+   and writes only with `--apply`. `--revert` puts the previous state back.
+2. **One trace per write.** `<tree>/.polish/applied.tsv` keeps the action, the
+   path, the SHA-256 before, the SHA-256 after, the backup and the mode bits.
+   `verify-polish.sh --tree` reads those lines again and says whether the tree
+   still holds.
+3. **No invented property.** A key with no named reader is a dead line. It is
+   the rule of [`docs/UI.md`](UI.md) and it applies here.
+4. **One defect per build.** Two fixes in the same flash, and we no longer know
+   which one broke what.
+
+The delicate point of that folder: `02` holds no DEX patcher. The patcher exists,
+it is tested, it is in `hw/boot/03-framework-smali.sh`. A second patcher for
+`services.jar` is the fastest way to make a port non-reproducible. `02` adds what
+was missing around it: the preconditions, the check, the cancel, and the warning
+on the scope of `--revert`.
+
+---
+
+## 2. The four defects, in one table
+
+| # | Defect | What changes | Where | Check | Cancel | Level |
 |---|---|---|---|---|---|---|
-| 1 | la galerie se fige | retrait du paquet `Vivo3rdAlgoService` | `system/system/app/` (ou `system/app/`) | `check-device.sh gallery` | `01 --revert` | méthode **certaine**, effet **à tester** |
-| 2 | la vibration ne s'arrête pas | `VibratorController.getEffectId()` renvoie `0` | `system/framework/services.jar` | `02 --check`, puis `check-device.sh vibration` | `02 --revert` | **probable** |
-| 3 | l'heure est sous le poinçon | RRO : `config_mainBuiltInDisplayCutout` du S20 | `<arbre>/product/overlay/` | `check-device.sh cutout` | `03 --revert` | valeurs **certaines**, application **à tester** |
-| 4 | luminosité auto générique | courbe lux → nits | `<arbre>/vendor/etc/displays/display_id_4633128672291735937.xml` | `check-device.sh brightness` | `04 --revert` | lecture **certaine**, courbe **provisoire** |
+| 1 | the gallery freezes | removal of the `Vivo3rdAlgoService` package | `system/system/app/` (or `system/app/`) | `check-device.sh gallery` | `01 --revert` | method **certain**, effect **to test** |
+| 2 | the vibration does not stop | `VibratorController.getEffectId()` returns `0` | `system/framework/services.jar` | `02 --check`, then `check-device.sh vibration` | `02 --revert` | **probable** |
+| 3 | the clock is under the punch hole | RRO: `config_mainBuiltInDisplayCutout` of the S20 | `<tree>/product/overlay/` | `check-device.sh cutout` | `03 --revert` | values **certain**, application **to test** |
+| 4 | generic auto brightness | lux → nits curve | `<tree>/vendor/etc/displays/display_id_4633128672291735937.xml` | `check-device.sh brightness` | `04 --revert` | read **certain**, curve **provisional** |
 
 ---
 
-## 3. Défaut 1 — le service d'algorithmes qui fige la galerie
+## 3. Defect 1 — the algorithm service that freezes the gallery
 
-### 3.1 La cause
+### 3.1 The cause
 
-`Vivo3rdAlgoService` (dossier `system/system/app/Vivo3rdAlgoService`, parfois
-`system/app/`) lie des bibliothèques d'algorithmes ISP vivo. Elles n'existent pas
-sur le S20 : le service échoue, boucle au démarrage, et la galerie attend une
-réponse qui n'arrive pas. **Certain** pour la chaîne, vu dans un port publié de
-ce système ([1]).
+`Vivo3rdAlgoService` (folder `system/system/app/Vivo3rdAlgoService`, sometimes
+`system/app/`) binds vivo ISP algorithm libraries. They do not exist on the S20:
+the service fails, loops at boot, and the gallery waits for an answer that does
+not come. **Certain** for the chain, seen in a published port of that system
+([1]).
 
-### 3.2 Les méthodes possibles, comparées
+### 3.2 The possible methods, compared
 
-| Méthode | Ce qu'elle fait vraiment | Verdict |
+| Method | What it really does | Verdict |
 |---|---|---|
-| **Retirer le dossier de l'image** | le paquet n'existe plus ; `bindService` échoue tout de suite, la galerie retombe sur son chemin sans algo | **choisie** |
-| Propriété (`persist.vivo.*`) | il faudrait la clé que lit ce service | **refusée** : aucune clé publique ne la nomme ; l'inventer donne une ligne morte, et le service tourne quand même |
-| Overlay RRO | remplace le **texte** d'une ressource | **refusée** : un RRO ne peut pas arrêter un service, ni retirer un composant |
-| `pm disable-user --user 0` | désactive après démarrage | **refusée** : l'état vit dans `/data`, pas dans l'image ; le premier démarrage n'est donc pas propre, et le code reste sur le disque |
-| APK vide au même nom | le paquet existe, ne fait rien | **refusée** : il faut le signer comme une app système, pour le même résultat qu'un retrait, avec une signature à gérer |
+| **Remove the folder from the image** | the package no longer exists; `bindService` fails at once, the gallery falls back to its path without the algo | **chosen** |
+| Property (`persist.vivo.*`) | the key that this service reads would be needed | **refused**: no public key names it; inventing it gives a dead line, and the service runs anyway |
+| RRO overlay | replaces the **text** of a resource | **refused**: an RRO cannot stop a service, nor remove a component |
+| `pm disable-user --user 0` | disables after boot | **refused**: the state lives in `/data`, not in the image; the first boot is therefore not clean, and the code stays on disk |
+| Empty APK with the same name | the package exists, does nothing | **refused**: it must be signed like a system app, for the same result as a removal, with a signature to manage |
 
-### 3.3 Pourquoi le retrait est la méthode la plus sûre
+### 3.3 Why removal is the safest method
 
-1. **Aucune clé inventée.** La règle du dépôt est explicite : une propriété
-   active doit avoir un lecteur nommé. Ici, il n'y en a pas.
-2. **Le retrait est déjà la méthode d'un port publié**, et il est réversible :
-   le dossier part dans `.polish/backup/`, `--revert` le remet.
-3. **Pas de code résiduel.** Un service désactivé peut être réactivé par une
-   mise à jour d'app ou un `pm enable` ; un service absent ne le peut pas.
-4. **Échec borné.** Si le retrait n'était pas la cause, la galerie se fige
-   encore : on restaure, et on cherche ailleurs. Aucun risque de démarrage.
+1. **No invented key.** The rule of the repository is explicit: an active
+   property must have a named reader. Here, there is none.
+2. **Removal is already the method of a published port**, and it is reversible:
+   the folder goes to `.polish/backup/`, `--revert` puts it back.
+3. **No leftover code.** A disabled service can be turned on again by an app
+   update or a `pm enable`; an absent service cannot.
+4. **Bounded failure.** If removal was not the cause, the gallery still freezes:
+   we restore, and look elsewhere. No boot risk.
 
-Deux effets de bord à surveiller au premier démarrage, et ils sont **à tester** :
+Two side effects to watch at the first boot, and they are **to test**:
 
-- un `<uses-library>` ou une permission système peut nommer le paquet. Un
-  `PackageManager` peut alors loguer une erreur, sans bloquer le boot. La
-  commande de lecture est dans `check-device.sh gallery` :
+- a `<uses-library>` or a system permission can name the package. A
+  `PackageManager` can then log an error, without blocking the boot. The read
+  command is in `check-device.sh gallery`:
   `adb logcat -b all | grep -iE 'Vivo3rdAlgo|algo service'`.
-- si la galerie vivo exige le service, elle peut afficher un écran vide au lieu
-  de basculer. Le retour arrière est alors la bonne réponse, et le défaut est
-  ailleurs.
+- if the vivo gallery requires the service, it can show an empty screen instead
+  of falling back. The rollback is then the right answer, and the defect is
+  elsewhere.
 
-### 3.4 Appliquer, vérifier, annuler
+### 3.4 Apply, check, cancel
 
 ```sh
-# voir, sans écrire
+# see, without writing
 bash hw/polish/01-gallery-algo.sh --tree out
 bash hw/polish/01-gallery-algo.sh --tree out --list
 
-# écrire (le dossier part dans out/.polish/backup/)
+# write (the folder goes to out/.polish/backup/)
 bash hw/polish/01-gallery-algo.sh --tree out --apply
 
-# après le flash : lectures seules
+# after the flash: reads only
 bash hw/polish/check/check-device.sh gallery
 
-# annuler
+# cancel
 bash hw/polish/01-gallery-algo.sh --tree out --revert
 ```
 
-Le script refuse de faire deux fois le même retrait. Si
-`hw/boot/02-vivo-services.sh` a déjà retiré le paquet (il est dans sa liste
-`targets/vivo-services.tsv`), `01` le détecte par `.boot-kit/applied.tsv`, le
-dit, et ne touche à rien. **Un seul état, une seule sauvegarde.**
+The script refuses to do the same removal twice. If `hw/boot/02-vivo-services.sh`
+removed the package already (it is in its `targets/vivo-services.tsv` list), `01`
+detects it by `.boot-kit/applied.tsv`, says so, and touches nothing. **One state,
+one backup.**
 
 ---
 
-## 4. Défaut 2 — la vibration
+## 4. Defect 2 — the vibration
 
-### 4.1 La cause
+### 4.1 The cause
 
-Le framework vivo appelle `com.android.server.vibrator.VibratorController`
-`.getEffectId()I` et envoie le résultat au HAL comme identifiant de forme d'onde.
-Cette méthode **n'existe pas dans AOSP 17** : c'est un ajout vivo. L'identifiant
-est inconnu du HAL Samsung, donc la vibration ne s'arrête pas, ou ne part pas.
-**Probable** : le nom de la méthode vient d'une source communautaire, pas d'une
-lecture de notre `services.jar`.
+The vivo framework calls `com.android.server.vibrator.VibratorController`
+`.getEffectId()I` and sends the result to the HAL as a waveform identifier. That
+method **does not exist in AOSP 17**: it is a vivo addition. The identifier is
+unknown to the Samsung HAL, so the vibration does not stop, or does not start.
+**Probable**: the method name comes from a community source, not from a read of
+our `services.jar`.
 
-### 4.2 Le correctif
+### 4.2 The fix
 
-`getEffectId` renvoie `0`. Le framework retombe sur l'effet générique, que le HAL
-Samsung connaît.
+`getEffectId` returns `0`. The framework falls back to the generic effect, which
+the Samsung HAL knows.
 
-La source propose une autre écriture : insérer `const/4 v3, 0x0` entre l'appel et
-`int-to-long` ([1]). Elle est **refusée** ici : le numéro de registre `v3` change
-à chaque build et à chaque version de baksmali. Faire renvoyer `0` par la méthode
-ne dépend d'aucun numéro.
+The source proposes another form: insert `const/4 v3, 0x0` between the call and
+`int-to-long` ([1]). It is **refused** here: the register number `v3` changes at
+each build and at each baksmali version. Making the method return `0` depends on
+no number.
 
-Le travail réel est fait par `hw/boot/03-framework-smali.sh --target vibration`,
-qui a déjà la chaîne de sécurité complète :
+The real work is done by `hw/boot/03-framework-smali.sh --target vibration`, which
+already has the full safety chain:
 
-1. baksmali décode le DEX, la méthode est choisie ou la liste est affichée ;
-2. smali reconstruit le DEX ;
-3. le DEX neuf est relu par baksmali : magie `dex\n035`+, `VibratorController`
-   présent, instruction présente ;
-4. le jarre est reconstruit, `unzip -t` passe, le nombre d'entrées est identique ;
-5. la méthode est relue **dans le jarre final**, pas dans le fichier temporaire.
+1. baksmali decodes the DEX, the method is chosen or the list is shown;
+2. smali rebuilds the DEX;
+3. the new DEX is read again by baksmali: magic `dex\n035`+, `VibratorController`
+   present, instruction present;
+4. the jar is rebuilt, `unzip -t` passes, the number of entries is identical;
+5. the method is read again **in the final jar**, not in the temporary file.
 
-`02-vibration.sh` ajoute : le refus si l'outil ou le jarre manque, la liste des
-candidats avant toute écriture, la vérification statique après, et l'annulation.
+`02-vibration.sh` adds: the refusal if the tool or the jar is missing, the list of
+candidates before any write, the static check after, and the cancellation.
 
-### 4.3 Vérifier
+### 4.3 Check
 
-Sans téléphone (statique), après `--apply` :
+Without a phone (static), after `--apply`:
 
 ```sh
 bash hw/polish/02-vibration.sh --tree out --check
 ```
 
-Cette commande lance `hw/boot/verify-boot-kit.sh` : elle relit le jarre installé,
-retrouve `getEffectId`, et confirme que sa première instruction renvoie bien la
-valeur constante zéro. Un `FAIL` veut dire que le jarre de l'arbre n'est pas
-celui que le kit a écrit.
+That command runs `hw/boot/verify-boot-kit.sh`: it reads the installed jar again,
+finds `getEffectId`, and confirms that its first instruction returns the constant
+value zero. A `FAIL` means that the jar of the tree is not the one the kit wrote.
 
-Avec le téléphone (lecture seule) :
+With the phone (read only):
 
 ```sh
 bash hw/polish/check/check-device.sh vibration
 ```
 
-Puis trois gestes, résultats attendus dans le rapport : réglage de vibration,
-appui long sur l'écran d'accueil, touche du clavier téléphonique. **Un buzz
-court, puis le silence.** Un buzz qui ne s'arrête pas, ou aucun buzz, est un
-échec.
+Then three gestures, expected results in the report: vibration setting, long
+press on the home screen, key of the dial pad. **A short buzz, then silence.** A
+buzz that does not stop, or no buzz, is a failure.
 
-### 4.4 Annuler
+### 4.4 Cancel
 
 ```sh
 bash hw/polish/02-vibration.sh --tree out --revert
 ```
 
-**Attention, et c'est écrit dans la sortie du script** : l'outil restaure le
-`services.jar` **d'origine**. Si un patch d'affichage (`LogicalDisplayMapper`)
-est enregistré dans le même jarre, il part avec. C'est volontaire : le jarre
-d'origine est la seule version cohérente. Un retour arrière partiel sur un DEX
-reconstruit n'est pas reproductible.
+**Careful, and it is written in the output of the script**: the tool restores the
+**original** `services.jar`. If a display patch (`LogicalDisplayMapper`) is
+recorded in the same jar, it goes with it. It is deliberate: the original jar is
+the only coherent version. A partial rollback on a rebuilt DEX is not
+reproducible.
 
-### 4.5 Ce que ce correctif ne prouve pas
+### 4.5 What that fix does not prove
 
-Le script prouve que l'instruction est dans le DEX. Il ne prouve pas que le
-framework vivo charge ce jarre : signature, `dm-verity`, `dexopt`, cache de
-classes. Il ne prouve pas non plus que `0` suffit pour **ce** HAL. Seuls le
-téléphone et `dumpsys vibrator_manager` le disent.
+The script proves that the instruction is in the DEX. It does not prove that the
+vivo framework loads that jar: signature, `dm-verity`, `dexopt`, class cache. It
+does not prove either that `0` is enough for **that** HAL. Only the phone and
+`dumpsys vibrator_manager` say so.
 
 ---
 
-## 5. Défaut 3 — la découpe et la barre d'état
+## 5. Defect 3 — the cutout and the status bar
 
-### 5.1 La cause
+### 5.1 The cause
 
-La barre d'état vivo est dessinée pour le poinçon d'un téléphone vivo. Le S20 a
-un poinçon **centré en haut** d'un panneau **1440x3200**. La ressource
-`config_mainBuiltInDisplayCutout` du `framework-res` vivo décrit donc le mauvais
-trou : l'heure et les icônes passent dessous. **Certain** dans le principe,
-**à tester** pour l'écart exact.
+The vivo status bar is drawn for the punch hole of a vivo phone. The S20 has a
+punch hole **centred at the top** of a **1440x3200** panel. The
+`config_mainBuiltInDisplayCutout` resource of the vivo `framework-res` therefore
+describes the wrong hole: the clock and the icons go under it. **Certain** in
+principle, **to test** for the exact gap.
 
-### 5.2 Les valeurs, et leur source
+### 5.2 The values, and their source
 
-Elles ne sont pas estimées. Elles viennent de l'arbre de périphérique LineageOS
-de **ce modèle exact**, branche Android 17 :
+They are not estimated. They come from the LineageOS device tree of **that exact
+model**, Android 17 branch:
 
 ```
 android_device_samsung_x1s, lineage-24.0,
 rro_overlays/FrameworkResOverlayDevice/res/values/config.xml
 ```
 
-| Élément | Valeur | Sens |
+| Item | Value | Meaning |
 |---|---|---|
-| `config_mainBuiltInDisplayCutout` | `M 0,0 H -12 V 35 H 12 V 0 H 0 Z @dp` | 24 dp de large, 35 dp de haut, origine au **centre du bord haut** |
-| `config_fillMainBuiltInDisplayCutout` | `false` | le trou est physique ; le peindre en noir dessinerait un second trou logiciel |
-| panneau | 1440x3200 | format natif du S20 |
+| `config_mainBuiltInDisplayCutout` | `M 0,0 H -12 V 35 H 12 V 0 H 0 Z @dp` | 24 dp wide, 35 dp high, origin at the **centre of the top edge** |
+| `config_fillMainBuiltInDisplayCutout` | `false` | the hole is physical; painting it black would draw a second, software hole |
+| panel | 1440x3200 | native format of the S20 |
 
-Origine au centre : c'est pour cela que le trou est centré par construction. Un
-`@left` ou un `@right` en fin de chemin déplace l'origine dans un coin, et le
-trou se retrouve au bord. Ne pas les ajouter.
+Origin at the centre: that is why the hole is centred by construction. A `@left`
+or a `@right` at the end of the path moves the origin to a corner, and the hole
+ends up at the edge. Do not add them.
 
-Échelle : à 560 dpi, 12 dp valent 42 px et 35 dp valent 122,5 px, soit un trou de
-84 px (environ 3,8 mm). À 640 dpi, 96 px (environ 4,3 mm). Le vrai trou du S20
-est rond ; le framework n'a besoin que de sa boîte englobante.
+Scale: at 560 dpi, 12 dp are worth 42 px and 35 dp are worth 122.5 px, that is a
+hole of 84 px (about 3.8 mm). At 640 dpi, 96 px (about 4.3 mm). The real hole of
+the S20 is round; the framework needs only its bounding box.
 
-### 5.3 Ce qui est construit
+### 5.3 What is built
 
-`hw/polish/overlay/cutout/` : un overlay statique qui cible `android`.
+`hw/polish/overlay/cutout/`: a static overlay that targets `android`.
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `AndroidManifest.xml` | `targetPackage="android"`, `isStatic="true"`, priorité 1 |
-| `res/values/config.xml` | les deux ressources du tableau ci-dessus |
+| `AndroidManifest.xml` | `targetPackage="android"`, `isStatic="true"`, priority 1 |
+| `res/values/config.xml` | the two resources of the table above |
 
-Destination : `<arbre>/product/overlay/OriginOS7CutoutOverlay.apk`, mode 0644,
-root:root, label SELinux `product_file` (ou `system_ext_file`). Un overlay
-statique s'applique au démarrage, sans action de l'utilisateur.
+Destination: `<tree>/product/overlay/OriginOS7CutoutOverlay.apk`, mode 0644,
+root:root, SELinux label `product_file` (or `system_ext_file`). A static overlay
+applies at boot, without user action.
 
-### 5.4 Appliquer
+### 5.4 Apply
 
 ```sh
-bash hw/polish/03-cutout.sh --show-values          # afficher, sans écrire
+bash hw/polish/03-cutout.sh --show-values          # show, without writing
 bash hw/polish/03-cutout.sh                         # simulation
-bash hw/polish/03-cutout.sh --tree out --apply      # construire + installer
+bash hw/polish/03-cutout.sh --tree out --apply      # build + install
 ```
 
-Il faut `aapt2`, `zipalign`, `apksigner` et `keytool`, ou un APK déjà construit
-passé avec `--apk`. L'APK est signé avec une clé jetable : un overlay statique
-n'est pas contrôlé contre la clé de la plateforme.
+It needs `aapt2`, `zipalign`, `apksigner` and `keytool`, or an APK already built
+passed with `--apk`. The APK is signed with a throwaway key: a static overlay is
+not checked against the platform key.
 
-### 5.5 Vérifier
+### 5.5 Check
 
 ```sh
 bash hw/polish/check/check-device.sh cutout
 ```
 
-Le rapport donne les trois lignes qui décident :
+The report gives the three lines that decide:
 
 ```sh
 adb shell cmd overlay list | grep -i originos7
@@ -264,56 +262,56 @@ adb shell dumpsys window displays | grep -i -A6 cutout
 adb logcat -b all | grep -iE 'overlay|not overlayable|targetName'
 ```
 
-| Message | Sens | Quoi faire |
+| Message | Meaning | What to do |
 |---|---|---|
-| `enabled` dans la liste | overlay lu | regarder la barre : l'heure doit être à côté du trou |
-| absent de la liste | fichier au mauvais endroit, ou label perdu | vérifier `product/overlay/`, reconstruire avec les `file_contexts` |
-| `not overlayable` | vivo n'ouvre pas la ressource | reste le patch de `framework-res.apk` : autre chantier, hors de ce dossier |
-| `targetName` | la cible déclare un groupe nommé | ajouter `android:targetName="<groupe>"` au manifeste |
+| `enabled` in the list | overlay read | look at the bar: the clock must be next to the hole |
+| absent from the list | file in the wrong place, or lost label | check `product/overlay/`, rebuild with the `file_contexts` |
+| `not overlayable` | vivo does not open the resource | the `framework-res.apk` patch remains: another job, out of that folder |
+| `targetName` | the target declares a named group | add `android:targetName="<group>"` to the manifest |
 
-### 5.6 Ce que cet overlay ne règle pas
+### 5.6 What that overlay does not settle
 
-- **La barre de statut vivo** est dessinée par `SystemUI`, une autre cible
-  d'overlay. Si l'heure reste trop basse ou trop collée, le levier suivant est
-  un RRO sur `com.android.systemui` (`status_bar_height`), et il faut d'abord
-  lire le nom réel de sa ressource sur l'appareil. **À tester**, pas fait ici :
-  empiler deux overlays dans le même build rend le diagnostic impossible.
-- **La densité.** L'arbre LineageOS `x1s` associe 640 dpi à 1440x3200, alors que
-  [`docs/DISPLAY.md`](DISPLAY.md) calcule 560 dpi pour environ 411 dp. Cet écart
-  appartient au chat de l'écran : il n'est pas tranché ici, et le fichier de
-  luminosité livré ne touche volontairement pas à `densityMapping`.
+- **The vivo status bar** is drawn by `SystemUI`, another overlay target. If the
+  clock stays too low or too close, the next lever is an RRO on
+  `com.android.systemui` (`status_bar_height`), and the real name of its resource
+  must be read on the device first. **To test**, not done here: stacking two
+  overlays in the same build makes the diagnosis impossible.
+- **Density.** The LineageOS `x1s` tree pairs 640 dpi with 1440x3200, while
+  [`docs/DISPLAY.md`](DISPLAY.md) computes 560 dpi for about 411 dp. That gap
+  belongs to the display chat: it is not settled here, and the brightness file
+  shipped deliberately does not touch `densityMapping`.
 
-### 5.7 Annuler
+### 5.7 Cancel
 
 ```sh
 bash hw/polish/03-cutout.sh --tree out --revert
 ```
 
-L'overlay est supprimé **seulement** si son SHA-256 est encore celui qui a été
-écrit. Un fichier modifié par quelqu'un d'autre n'est pas supprimé.
+The overlay is deleted **only** if its SHA-256 is still the one that was written.
+A file changed by someone else is not deleted.
 
 ---
 
-## 6. Défaut 4 — la luminosité automatique
+## 6. Defect 4 — auto brightness
 
-### 6.1 La réponse à la question posée
+### 6.1 The answer to the question asked
 
-**Oui, il existe un fichier que le système lit directement, et il ne demande pas
-le framework Samsung.**
+**Yes, there is a file that the system reads directly, and it does not ask for the
+Samsung framework.**
 
-Le service d'affichage AOSP lit une configuration par écran :
+The AOSP display service reads one configuration per screen:
 
 ```
-/vendor/etc/displays/display_id_<identifiant physique>.xml
+/vendor/etc/displays/display_id_<physical identifier>.xml
 ```
 
-lecteur : `com.android.server.display.DisplayDeviceConfig`.
-L'identifiant du S20 est `4633128672291735937` : l'arbre LineageOS `x1s`
-publie un fichier **de ce nom exact** (il n'y contient que le mapping de
-densité). Ce n'est donc pas un nom inventé.
+reader: `com.android.server.display.DisplayDeviceConfig`. The identifier of the
+S20 is `4633128672291735937`: the LineageOS `x1s` tree publishes a file **of that
+exact name** (it holds only the density mapping there). It is therefore not an
+invented name.
 
-Les balises de la courbe sont celles du schéma AOSP
-`services/core/xsd/display-device-config/display-device-config.xsd` (**certain**) :
+The curve tags are the ones of the AOSP schema
+`services/core/xsd/display-device-config/display-device-config.xsd` (**certain**):
 
 ```xml
 <autoBrightness enable="true">
@@ -325,11 +323,11 @@ Les balises de la courbe sont celles du schéma AOSP
 </autoBrightness>
 ```
 
-`lux` est un entier positif, `nits` un décimal, les points doivent être croissants
-en lux. `displayBrightnessMapping` est le nom de balise des versions Android 12 à
-17. La branche `main` d'AOSP la plus récente introduit un autre nom,
-`luxToBrightnessMapping` ; si le journal d'un build ne lit pas notre bloc, c'est
-la première chose à essayer, et la forme est :
+`lux` is a positive integer, `nits` a decimal, the points must be increasing in
+lux. `displayBrightnessMapping` is the tag name of Android 12 to 17. The most
+recent AOSP `main` branch introduces another name, `luxToBrightnessMapping`; if
+the log of a build does not read our block, it is the first thing to try, and the
+shape is:
 
 ```xml
 <autoBrightness enable="true">
@@ -339,146 +337,145 @@ la première chose à essayer, et la forme est :
 </autoBrightness>
 ```
 
-### 6.2 Ce qui est livré
+### 6.2 What is shipped
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `hw/polish/brightness/display_id_4633128672291735937.xml` | 21 points, 0 → 200 000 lux, 2 → 1200 nits, plus les deux délais d'anti-clignotement |
-| `hw/polish/brightness/curve.tsv` | la même table, éditable, avec la provenance et la procédure de calibration |
+| `hw/polish/brightness/display_id_4633128672291735937.xml` | 21 points, 0 → 200 000 lux, 2 → 1200 nits, plus the two anti-flicker delays |
+| `hw/polish/brightness/curve.tsv` | the same table, editable, with the provenance and the calibration procedure |
 
-Le fichier **ne porte pas** de `densityMapping`. Si l'arbre du build en a déjà
-un, `04 --apply` le garde et remplace seulement le bloc `autoBrightness`. Un
-deuxième écrivain pour la densité ferait annuler un correctif par l'autre.
+The file **carries no** `densityMapping`. If the build tree has one already, `04
+--apply` keeps it and replaces the `autoBrightness` block only. A second writer for
+density would make one fix cancel the other.
 
-### 6.3 Ce qui est provisoire, et pourquoi
+### 6.3 What is provisional, and why
 
-La lecture du fichier est **certaine** (schéma AOSP, identifiant de l'arbre
-`x1s`). La **courbe** ne l'est pas : elle n'est pas mesurée.
+The reading of the file is **certain** (AOSP schema, identifier of the `x1s`
+tree). The **curve** is not: it is not measured.
 
-Ce qui ancre la courbe :
+What anchors the curve:
 
-- 2 nits : plancher lisible d'un écran AMOLED ;
-- 400 nits : maximum manuel approximatif du panneau en blanc plein ;
-- 1200 nits : pic publié par Samsung pour ce panneau, en haute luminosité ;
-- la forme (raide entre 400 et 1200 lux) vient des échelles habituelles, pas
-  d'une mesure ici.
+- 2 nits: readable floor of an AMOLED screen;
+- 400 nits: approximate manual maximum of the panel in full white;
+- 1200 nits: peak published by Samsung for that panel, in high brightness;
+- the shape (steep between 400 and 1200 lux) comes from the usual scales, not
+  from a measurement here.
 
-Ce qui n'est pas fait, et qui doit l'être :
+What is not done, and must be:
 
 ```sh
-# après le flash : le service a-t-il lu le fichier ?
+# after the flash: did the service read the file?
 adb shell dumpsys display | grep -iE 'mDisplayBrightnessMapping|nits|autoBrightness'
 adb logcat -b all | grep -iE 'DisplayDeviceConfig|display config'
 ```
 
-`error while reading/parsing display config file` veut dire que le fichier est
-rejeté et que `config.xml` reprend la main : la courbe n'a aucun effet, et le
-démarrage n'est pas en danger. `04 --revert` remet l'état d'avant.
+`error while reading/parsing display config file` means that the file is rejected
+and that `config.xml` takes over: the curve has no effect, and the boot is not in
+danger. `04 --revert` puts the previous state back.
 
-Calibration, si la courbe est lue mais mal réglée : éditer `curve.tsv`, réappliquer
-sur un arbre neuf. La procédure détaillée est en tête du fichier `curve.tsv`.
+Calibration, if the curve is read but badly set: edit `curve.tsv`, apply again on
+a new tree. The detailed procedure is at the top of the `curve.tsv` file.
 
-### 6.4 Plan B, si le fichier est ignoré
+### 6.4 Plan B, if the file is ignored
 
-Une **RRO sur `framework-res`** avec les tableaux AOSP
+An **RRO on `framework-res`** with the AOSP tables
 (`config_autoBrightnessLevels`, `config_autoBrightnessDisplayValuesNits`,
-`config_screenBrightnessNits`). C'est ce que font les constructeurs quand ils
-n'utilisent pas la configuration par écran. Cela demande que vivo marque ces
-ressources *overlayable*, et c'est un autre overlay, donc un autre build.
+`config_screenBrightnessNits`). It is what builders do when they do not use the
+per-screen configuration. It asks that vivo marks those resources *overlayable*,
+and it is another overlay, therefore another build.
 
-Ce qui ne marchera pas, et qui est déjà écrit dans [`docs/DISPLAY.md`](DISPLAY.md) :
-`SemDisplaySolutionManager` et la courbe One UI sont dans le framework Samsung,
-absent ici. Aucun nœud `/sys/lcm/*` n'existe sur ce noyau.
+What will not work, and is written already in [`docs/DISPLAY.md`](DISPLAY.md):
+`SemDisplaySolutionManager` and the One UI curve are in the Samsung framework,
+absent here. No `/sys/lcm/*` node exists on that kernel.
 
-### 6.5 Annuler
+### 6.5 Cancel
 
 ```sh
 bash hw/polish/04-brightness.sh --tree out --revert
 ```
 
-Si le kit avait remplacé un fichier, la sauvegarde revient. S'il l'avait créé,
-le fichier est supprimé. Un fichier modifié depuis n'est pas touché.
+If the kit had replaced a file, the backup comes back. If it had created it, the
+file is deleted. A file changed since is not touched.
 
 ---
 
-## 7. Empreintes
+## 7. Hashes
 
-`hw/polish/SHA256SUMS` couvre chaque fichier livré par ce travail.
+`hw/polish/SHA256SUMS` covers each file shipped by that work.
 
 ```sh
-cd hw/polish && bash verify-polish.sh      # relit SHA256SUMS
-bash verify-polish.sh --tree out           # relit l'état écrit dans un arbre
+cd hw/polish && bash verify-polish.sh      # reads SHA256SUMS again
+bash verify-polish.sh --tree out           # reads the state written in a tree
 ```
 
-Ce que cela prouve : les fichiers sont ceux qui ont été hachés, et un arbre
-contient encore ce que le kit y a mis. Ce que cela ne prouve pas : qu'un
-téléphone démarre, ni qu'un défaut est corrigé à l'écran.
+What that proves: the files are the ones that were hashed, and a tree still holds
+what the kit put in it. What that does not prove: that a phone boots, nor that a
+defect is fixed on the screen.
 
 ---
 
-## 8. Ce qui est prouvé sans téléphone, et ce qui reste incertain
+## 8. What is proven without a phone, and what stays uncertain
 
-### Prouvé sans téléphone
+### Proven without a phone
 
-1. **La liste des correctifs ne touche pas les zones d'un autre chat** : aucune
-   écriture dans `ci/`, `assets/`, `hw/boot/`.
-2. **Les scripts sont en simulation par défaut**, écrivent avec `--apply`,
-   annulent avec `--revert`, et enregistrent chaque écriture avec son SHA-256.
-3. **Le retrait de `Vivo3rdAlgoService` est la méthode d'un port publié** de ce
-   système, et il est réversible.
-4. **Les balises de la courbe de luminosité existent** dans le schéma AOSP
-   `display-device-config.xsd`, et le nom de fichier est celui que l'arbre du
-   même modèle publie.
-5. **Les valeurs de découpe sont celles de l'arbre Android 17 du même modèle**,
-   pas une estimation.
-6. **Le patch vibration conserve la chaîne de vérification du kit** : le DEX neuf
-   est relu, la méthode est retrouvée dans le jarre final, le jarre passe
-   `unzip -t` avec le même nombre d'entrées.
-7. **Les empreintes des fichiers publiés sont vérifiables** et le sont dans la
-   section 7.
+1. **The list of fixes does not touch the areas of another chat**: no write in
+   `ci/`, `assets/`, `hw/boot/`.
+2. **The scripts are in simulation by default**, write with `--apply`, cancel
+   with `--revert`, and record each write with its SHA-256.
+3. **The removal of `Vivo3rdAlgoService` is the method of a published port** of
+   that system, and it is reversible.
+4. **The brightness curve tags exist** in the AOSP schema
+   `display-device-config.xsd`, and the file name is the one the tree of the same
+   model publishes.
+5. **The cutout values are the ones of the Android 17 tree of the same model**,
+   not an estimate.
+6. **The vibration patch keeps the check chain of the kit**: the new DEX is read
+   again, the method is found in the final jar, the jar passes `unzip -t` with the
+   same number of entries.
+7. **The hashes of the published files are verifiable** and are so in section 7.
 
-### Incertain, et qui demande le téléphone
+### Uncertain, and asking for the phone
 
-1. **La galerie cesse-t-elle de se figer** après le retrait ? Si un
-   `<uses-library>` nomme le paquet, une erreur de `PackageManager` apparaîtra
-   au démarrage. Échec borné, mais à constater.
-2. **`getEffectId` existe-t-il sous ce nom** dans le `services.jar` vivo ? Le
-   script s'arrête proprement s'il ne le trouve pas ; il ne devine pas.
-3. **Le jarre patché est-il chargé** par le framework vivo (signature, verity,
-   `dexopt`) ? Rien ne le dit sans flasher.
-4. **`0` suffit-il pour le HAL Samsung** ? À constater au doigt, puis dans
+1. **Does the gallery stop freezing** after the removal? If a `<uses-library>`
+   names the package, a `PackageManager` error will appear at boot. Bounded
+   failure, but to be seen.
+2. **Does `getEffectId` exist under that name** in the vivo `services.jar`? The
+   script stops cleanly if it does not find it; it does not guess.
+3. **Is the patched jar loaded** by the vivo framework (signature, verity,
+   `dexopt`)? Nothing says so without flashing.
+4. **Is `0` enough for the Samsung HAL**? To be seen by hand, then in
    `dumpsys vibrator_manager`.
-5. **Vivo ouvre-t-il `config_mainBuiltInDisplayCutout` à un overlay ?** Si non,
-   `logcat` dira `not overlayable`, et il faudra patcher `framework-res.apk`.
-6. **La barre vivo lit-elle la découpe du framework**, ou ses propres dimensions
-   dans `SystemUI` ? Si elle lit les siennes, l'overlay seul ne suffira pas.
-7. **La courbe est-elle lue**, et avec quel nom de balise, sur Android 17 ?
-   `dumpsys display` et `logcat` répondent ; le plan B est décrit.
-8. **La courbe elle-même** reste provisoire jusqu'à une mesure de lux et de
-   nits sur ce panneau.
-9. **La densité** (560 ou 640 dpi) n'est pas tranchée ici, et n'est pas touchée.
-10. **Aucun démarrage n'a eu lieu.** Aucun de ces quatre correctifs n'est prouvé
-    par un écran allumé.
+5. **Does vivo open `config_mainBuiltInDisplayCutout` to an overlay?** If not,
+   `logcat` will say `not overlayable`, and `framework-res.apk` will have to be
+   patched.
+6. **Does the vivo bar read the framework cutout**, or its own dimensions in
+   `SystemUI`? If it reads its own, the overlay alone will not be enough.
+7. **Is the curve read**, and with which tag name, on Android 17? `dumpsys
+   display` and `logcat` answer; plan B is described.
+8. **The curve itself** stays provisional until a lux and nits measurement on that
+   panel.
+9. **The density** (560 or 640 dpi) is not settled here, and is not touched.
+10. **No boot took place.** None of those four fixes is proven by a lit screen.
 
 ---
 
 ## 9. Sources
 
-1. AndGeek, « 深度解析：OriginOS 6 移植中的常见缺陷修复与底层优化指南 »,
-   2026-07-16 : retrait de `Vivo3rdAlgoService`, `LogicalDisplayMapper` en
-   `return-void`, `VibratorController.getEffectId` et `const/4 v3, 0x0`.
+1. AndGeek, "深度解析：OriginOS 6 移植中的常见缺陷修复与底层优化指南",
+   2026-07-16: removal of `Vivo3rdAlgoService`, `LogicalDisplayMapper` in
+   `return-void`, `VibratorController.getEffectId` and `const/4 v3, 0x0`.
    <https://andgeek.jizhiku.net/archives/338>
-2. LineageOS, arbre de périphérique du Galaxy S20, branche Android 17 :
+2. LineageOS, device tree of the Galaxy S20, Android 17 branch:
    `android_device_samsung_x1s`, `lineage-24.0`,
-   `rro_overlays/FrameworkResOverlayDevice/res/values/config.xml` (découpe),
-   `configs/display/display_id_4633128672291735937.xml` (identifiant d'écran).
-3. AOSP, `services/core/xsd/display-device-config/display-device-config.xsd` :
-   schéma de la configuration par écran, balises `autoBrightness`,
+   `rro_overlays/FrameworkResOverlayDevice/res/values/config.xml` (cutout),
+   `configs/display/display_id_4633128672291735937.xml` (screen identifier).
+3. AOSP, `services/core/xsd/display-device-config/display-device-config.xsd`:
+   schema of the per-screen configuration, tags `autoBrightness`,
    `displayBrightnessMapping`, `displayBrightnessPoint`, `lux`, `nits`.
-4. AOSP, `services/core/java/com/android/server/display/DisplayDeviceConfig.java` :
-   chemin `/vendor/etc/displays/`, lecture du mapping, retour à `config.xml` en
-   cas d'erreur.
-5. [`docs/DISPLAY.md`](DISPLAY.md) : chaîne d'affichage, ce que le `vendor`
-   Samsung décide, ce qui reste cassé.
-6. [`docs/BOOT-PATCHES.md`](BOOT-PATCHES.md) : le patch vibration, sa chaîne de
-   contrôle et ce qu'elle ne prouve pas.
+4. AOSP, `services/core/java/com/android/server/display/DisplayDeviceConfig.java`:
+   path `/vendor/etc/displays/`, reading of the mapping, fallback to `config.xml`
+   on error.
+5. [`docs/DISPLAY.md`](DISPLAY.md): display chain, what the Samsung `vendor`
+   decides, what stays broken.
+6. [`docs/BOOT-PATCHES.md`](BOOT-PATCHES.md): the vibration patch, its check chain
+   and what it does not prove.
