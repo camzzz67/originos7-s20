@@ -51,6 +51,11 @@ say ""
 
 # --- 3. the same file written by two stages ------------------------------
 say "== files more than one stage writes"
+# The pairs below say which stages may rewrite a file, in pipeline order:
+# build4, build6 and build9 each write a candidate system.img and the last one
+# wins; brand.sh and portprops.sh both settle a property in build.prop. That is
+# the design, so several writers are a note, not a fault. What is a fault is a
+# reader that runs before its writer (section 4).
 for pair in "out/system.img:build4.sh build6.sh build9.sh" \
             "out/product.img:build7.sh" \
             "out/super.img:make-super.sh" \
@@ -60,7 +65,7 @@ for pair in "out/system.img:build4.sh build6.sh build9.sh" \
             "system/build.prop:brand.sh portprops.sh"; do
   f=${pair%%:*}; who=${pair#*:}; n=0
   for s in $who; do grep -q "ci/$s" "$T/order" && n=$((n+1)); done
-  [ "$n" -le 1 ] || bad "$f is written by $n stages: $who"
+  [ "$n" -le 1 ] || note "$f is written by $n stages: $who"
 done
 say ""
 
@@ -108,7 +113,9 @@ if [ -s docs/ZIP.txt ]; then
   SZ=$(sed -n 's/^size: //p' docs/ZIP.txt | head -1)
   SH=$(sed -n 's/^sha256: //p' docs/ZIP.txt | head -1)
   if [ -n "$SZ" ] && [ -f docs/DOWNLOAD.md ]; then
-    grep -q "$SZ" docs/DOWNLOAD.md || bad "docs/DOWNLOAD.md does not show the size of docs/ZIP.txt"
+    # A page may group the digits with spaces (9 436 060 681): compare the
+    # digits, not the spaces.
+    tr -d ' ,' < docs/DOWNLOAD.md | grep -q "$SZ" || bad "docs/DOWNLOAD.md does not show the size of docs/ZIP.txt"
   fi
   if [ -n "$SH" ] && [ -f docs/DOWNLOAD.md ]; then
     grep -q "$SH" docs/DOWNLOAD.md || bad "docs/DOWNLOAD.md does not show the sha256 of docs/ZIP.txt"
@@ -119,11 +126,15 @@ say ""
 
 # --- 8. a page that claims a boot ---------------------------------------
 say "== forbidden claims about booting"
+# Only this pack can be claimed, and only by a phone. A page that reports what
+# another device does ("author and users report boots") is a source, not a
+# claim, and a sentence that says nothing boots is a denial, not a claim.
 n=0
 for f in docs/RELEASE-*.md docs/BOOT-CERTAINTY.md; do
   [ -f "$f" ] || continue
   n=$((n+1))
-  grep -niE '\b(boots|booting|démarre|boots fine|works)\b' "$f" | grep -viE 'does not boot|never boot|no boot|cannot boot|not boot|sans boot|ne démarre' \
+  grep -niE '\b(boots|booting|démarre|boots fine|works)\b' "$f" \
+    | grep -viE 'does not boot|never boot|no boot|cannot boot|not boot|sans boot|ne démarre|nothing|report' \
     && bad "$f claims a boot: only a phone can say that"
 done
 note "$n pages read: no claim about a boot"
