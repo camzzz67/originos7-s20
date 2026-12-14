@@ -84,33 +84,44 @@ if [ -s "$O/system.img" ]; then
   esac
 fi
 
-# Two files the phone reads before anything else, read back from the image
-# itself: the SELinux mapping of the level-30 vendor (ci/mapping.sh) and the
-# level-4 VINTF matrix (ci/portprops.sh). A file that is in the tree but not in
-# the image is the failure this loop exists for.
-D=$(mktemp -d)
-for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.4.xml; do
+# Files the phone reads before anything else, read back from the image itself:
+# the SELinux mapping of the level-30 vendor (ci/mapping.sh), the level-4 VINTF
+# matrix (ci/portprops.sh) and the VNDK 30 apex (ci/vndk.sh). A file that is in
+# the tree but not in the image is the failure this loop exists for.
+#
+# The reader is dump.erofs: a path that exists prints its Size line. The image
+# is built with --mount-point=/system, so both prefixes are tried, as
+# ci/images-check.sh does.
+has_path() { # has_path <image> <path>
+  dump.erofs --path="$2" "$1" 2>/dev/null | grep -q '^Size:'
+}
+# The reader itself, on an image built here: if it cannot find a file it just
+# packed, the check below would blame the tree for a broken tool. Stop and say so.
+ST=$(mktemp -d)
+mkdir -p "$ST/src/etc/selinux/mapping"
+printf 'x\n' > "$ST/src/etc/selinux/mapping/30.0.cil"
+mkfs.erofs "$ST/t.img" "$ST/src" >/dev/null 2>&1
+if ! has_path "$ST/t.img" /etc/selinux/mapping/30.0.cil; then
+  echo "- ECHEC: dump.erofs cannot find a file it just packed: the reader is broken" >> "$R"
+  echo "ERROR: the image reader is broken, system.img is not checked"
+  rm -rf "$ST"; exit 1
+fi
+rm -rf "$ST"
+echo "- reader: dump.erofs finds a file packed in a test image" >> "$R"
+
+for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.4.xml apex/com.android.vndk.v30.apex; do
   OK=0
-  # The image is built with --mount-point=/system: try both prefixes, as
-  # ci/images-check.sh does.
   for pre in "" "/system"; do
-    rm -rf "$D"/* 2>/dev/null
-    if sudo fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1 \
-       || fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1; then
-      if [ -n "$(find "$D" -name "$(basename "$f")" -print -quit 2>/dev/null)" ]; then
-        OK=1; break
-      fi
-    fi
+    if has_path "$O/system.img" "$pre/$f"; then OK=1; break; fi
   done
   if [ "$OK" = 1 ]; then
     echo "- in system.img: $f" >> "$R"
     continue
   fi
-  echo "- ECHEC: $f is not in system.img" >> "$R"
+  { echo "- ECHEC: $f is not in system.img"; echo "  dump.erofs says:"; dump.erofs --path="/$f" "$O/system.img" 2>&1 | head -3 | sed 's/^/  /'; } >> "$R"
   echo "ERROR: $f is not in system.img (see reports/last-run.md)"
-  rm -rf "$D"; exit 1
+  exit 1
 done
-rm -rf "$D"
 M=$(( $(stat -c%s "$O/system.img") / 1048576 ))
 P=$(( $(stat -c%s "$O/product.img" 2>/dev/null || echo 0) / 1048576 ))
 echo "- system.img: $M MiB, product: $P MiB" >> "$R"
