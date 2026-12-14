@@ -201,7 +201,7 @@ Le runner utilise Ubuntu, et les paquets `erofs-utils`, `brotli`, `attr`,
 |---|---|
 | Taille de `super` (`BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`) | 9 437 184 000 octets = 9 000 MiB |
 | Somme des cinq partitions (build du 2026-12-12) | 8 660 MiB |
-| Marge | environ 336 MiB |
+| Marge | environ 340 MiB |
 
 Le total est la ligne `partitions sum` du rapport de build. Les tailles sont
 arrondies à 4 Kio avant `lpmake`, et le rapport arrondit à la MiB : la somme du
