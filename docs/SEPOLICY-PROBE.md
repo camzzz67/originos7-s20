@@ -1,54 +1,54 @@
-# SELinux au premier démarrage : la mesure décisive
+# SELinux at the first boot: the decisive measurement
 
-Question : **avec le `vendor` LineageOS 24.0 `x1s`, le système vivo Android 17
-peut-il compiler sa politique SELinux au démarrage ?**
+Question: **with the LineageOS 24.0 `x1s` `vendor`, can the vivo Android 17
+system compile its SELinux policy at boot?**
 
-Réponse : **oui.** Tous les fichiers qu'`init` donne à `secilc` sont présents
-dans le vrai système vivo, dont la pièce qui décidait de tout,
-`/system/etc/selinux/mapping/202604.cil`. La compilation a été faite ici avec
-ces fichiers réels, et elle produit une politique binaire.
+Answer: **yes.** Every file that `init` gives to `secilc` is present in the real
+vivo system, including the part that decided everything,
+`/system/etc/selinux/mapping/202604.cil`. The compilation was run here with
+those real files, and it produces a binary policy.
 
-Rien n'est déduit d'un raisonnement : tout ce qui suit vient des images
-publiées, et la compilation a été lancée ici.
+Nothing is deduced from an argument: everything below comes from the published
+images, and the compilation was started here.
 
-## 0. Les trois images mesurées
+## 0. The three measured images
 
-| Objet | Source | Taille | SHA256 |
+| Item | Source | Size | SHA256 |
 |---|---|---|---|
-| `system` vivo | OTA vivo `17.0.14.9.W10.V000L1` | 9 803 005 952 | `63764f191d1fa43021f262375019478eb30da596ebadb94cf8b3bb05dbad62d3` |
-| `system_ext` vivo | même OTA | 357 175 296 | `5b60383b102257b080bb2acabd0ca552ac8b0452489351912fa512950337f902` |
-| `product` vivo | même OTA | 398 643 200 | `a27190ef81d845c4f196c59241950530cfaa16f8b91b0aca138449415098617c` |
-| `vendor` LineageOS 24.0 | nightly `20261211` | 253 452 288 | `6c2103a13647cba3166ba19744908745ea0db5bb876f116261b48d653195246a` |
-| `odm` Android 11 | `OriginOS7-base-x1s.zip`, `base-v1.0.0` | 540 672 | `3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad` |
+| vivo `system` | vivo OTA `17.0.14.9.W10.V000L1` | 9 803 005 952 | `63764f191d1fa43021f262375019478eb30da596ebadb94cf8b3bb05dbad62d3` |
+| vivo `system_ext` | same OTA | 357 175 296 | `5b60383b102257b080bb2acabd0ca552ac8b0452489351912fa512950337f902` |
+| vivo `product` | same OTA | 398 643 200 | `a27190ef81d845c4f196c59241950530cfaa16f8b91b0aca138449415098617c` |
+| LineageOS 24.0 `vendor` | nightly `20261211` | 253 452 288 | `6c2103a13647cba3166ba19744908745ea0db5bb876f116261b48d653195246a` |
+| Android 11 `odm` | `OriginOS7-base-x1s.zip`, `base-v1.0.0` | 540 672 | `3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad` |
 
-Comment elles ont été obtenues, sans rien déballer de plus que nécessaire :
+How they were obtained, without unpacking more than needed:
 
 ```sh
-# l'OTA vivo : payload.bin est stocké sans compression à l'offset 61 du zip
+# the vivo OTA: payload.bin is stored without compression at offset 61 of the zip
 curl -r 61-12971539666 -o payload.bin \
   https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip
-# payload.bin 12 971 539 606 octets, sha256 f45eab6e4d5cde6cc899faa0f1febcc0b3d7e06c1296d0c36cdd8dc87c223ca1
-payload-dumper-go -p system,system_ext,product payload.bin   # 9,8 Go + 357 Mo + 399 Mo
+# payload.bin 12 971 539 606 bytes, sha256 f45eab6e4d5cde6cc899faa0f1febcc0b3d7e06c1296d0c36cdd8dc87c223ca1
+payload-dumper-go -p system,system_ext,product payload.bin   # 9.8 GB + 357 MB + 399 MB
 
-# le vendor LineageOS
+# the LineageOS vendor
 unzip lineage-24.0-20261211-nightly-x1s-signed.zip vendor.new.dat.br vendor.transfer.list
 brotli -d vendor.new.dat.br && sdat2img vendor.transfer.list vendor.new.dat vendor.img
 
-# les fichiers de politique, seuls, avec erofs-utils
+# the policy files only, with erofs-utils
 fsck.erofs --extract=sysx --path=/system/etc/selinux system.img
 fsck.erofs --extract=vendx --path=/etc/selinux vendor.img
 fsck.erofs --extract=odmx --path=/etc/selinux odm.img
 ```
 
-Piège rencontré : dans l'image `system` vivo, `/etc` est un **lien
-symbolique** vers `/system/etc`. `fsck.erofs --path=/etc/selinux` échoue
-(`failed to lookup`). Le chemin à lire est `/system/etc/selinux`.
+Trap met: in the vivo `system` image, `/etc` is a **symbolic link** to
+`/system/etc`. `fsck.erofs --path=/etc/selinux` fails (`failed to lookup`). The
+path to read is `/system/etc/selinux`.
 
-## 1. Ce qui est présent, valeur par valeur
+## 1. What is present, value by value
 
-### 1.1 `/system/etc/selinux` du système vivo
+### 1.1 `/system/etc/selinux` of the vivo system
 
-| Fichier | Octets | SHA256 |
+| File | Bytes | SHA256 |
 |---|---|---|
 | `plat_sepolicy.cil` | 3 306 141 | `6192f5c5d84fda7027b53d64db536d10ae1cee31c52ba38ed3d673b75c14dcbd` |
 | `plat_sepolicy_and_mapping.sha256` | 65 | `fd73d5f61b57c5a5b40a747d391d4b9a61007122def418a45fbd5d94350523e6` |
@@ -70,41 +70,41 @@ symbolique** vers `/system/etc`. `fsck.erofs --path=/etc/selinux` échoue
 | `plat_hwservice_contexts` | 8 865 | — |
 | `vivodebug_plat_sepolicy.cil` | 3 449 505 | — |
 
-Les versions de mappage présentes : **`202404`, `202504`, `202604`, `31.0`,
-`32.0`, `33.0`, `34.0`**. Il n'y a **pas** de `202604.compat.cil` ; `init`
-teste ce fichier et l'ignore quand il manque, sans erreur.
+The mapping versions present: **`202404`, `202504`, `202604`, `31.0`, `32.0`,
+`33.0`, `34.0`**. There is **no** `202604.compat.cil`; `init` tests that file
+and ignores it when it is missing, without an error.
 
-Valeurs brutes qui comptent :
+Raw values that count:
 
 ```
 /system/etc/selinux/plat_sepolicy_and_mapping.sha256
 0756670a58b2a62b3484b82538f32dc3a96d94e51018d69b029daafa5dddc29f
 
-/system/bin/secilc   403 848 octets, mode 0700
+/system/bin/secilc   403 848 bytes, mode 0700
 ```
 
-**`/system/etc/selinux/plat_sepolicy_vers.txt` n'existe pas.** Ce n'est pas une
-anomalie : le seul exemplaire qu'`init` lit est
-`/vendor/etc/selinux/plat_sepolicy_vers.txt`
-(`system/core/init/selinux.cpp`, `GetVendorMappingVersion()`). Le système vivo
-ne pose pas ce fichier, et `init` ne le cherche pas là.
+**`/system/etc/selinux/plat_sepolicy_vers.txt` does not exist.** That is not an
+anomaly: the only copy `init` reads is
+`/vendor/etc/selinux/plat_sepolicy_vers.txt` (`system/core/init/selinux.cpp`,
+`GetVendorMappingVersion()`). The vivo system does not write that file, and
+`init` does not look for it there.
 
-### 1.2 `system_ext` et `product` vivo
+### 1.2 vivo `system_ext` and `product`
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---|
 | `system_ext_sepolicy.cil` | 923 920 |
 | `system_ext_sepolicy_and_mapping.sha256` = `962eb95a6750c6b22bc06b24b93bdbf082bccd63ba905b46930bba1b97d7980a` | 65 |
 | `system_ext/mapping/202604.cil` | 28 390 |
-| `product_sepolicy.cil` | 1 (un saut de ligne) |
+| `product_sepolicy.cil` | 1 (one newline) |
 | `product/mapping/202604.cil` | 1 |
 
-L'`product` vivo ne porte aucune politique et pas de fichier d'empreinte
-`product_sepolicy_and_mapping.sha256`.
+The vivo `product` carries no policy and no `product_sepolicy_and_mapping.sha256`
+hash file.
 
-### 1.3 `/vendor/etc/selinux` du `vendor` LineageOS 24.0
+### 1.3 `/vendor/etc/selinux` of the LineageOS 24.0 `vendor`
 
-| Fichier | Octets | Valeur / SHA256 |
+| File | Bytes | Value / SHA256 |
 |---|---|---|
 | `plat_sepolicy_vers.txt` | 7 | **`202604`** |
 | `genfs_labels_version.txt` | 7 | `202604` |
@@ -115,188 +115,184 @@ L'`product` vivo ne porte aucune politique et pas de fichier d'empreinte
 | `precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256` | 65 | `265b8dffa67596afc5835589bd0e982c41c7c3cd4dc001381722850bae0363bb` |
 | `precompiled_sepolicy.product_sepolicy_and_mapping.sha256` | 65 | `75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070` |
 
-### 1.4 L'`odm` Android 11, et pourquoi il est lu en premier
+### 1.4 The Android 11 `odm`, and why it is read first
 
-`odm.img` ne contient que dix fichiers et une politique précompilée :
+`odm.img` holds only ten files and one precompiled policy:
 
-| Fichier | Octets | SHA256 |
+| File | Bytes | SHA256 |
 |---|---|---|
 | `etc/selinux/precompiled_sepolicy` | 994 310 | `d39d98c3051408c417fc69bb1f77122297a254cd081b1f5dfc080d6eda588609` |
 | `etc/selinux/precompiled_sepolicy.plat_sepolicy_and_mapping.sha256` | 65 | `da13f4f748fa13de69ccba12eb00c59f83fb7a3e5311ecef2126c8233e699488` |
 | `etc/selinux/precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256` | 65 | `cdb5ba6a8a2a5d276451126ced611cd57ef786d0529d28509577c5e040903d62` |
 | `etc/selinux/precompiled_sepolicy.product_sepolicy_and_mapping.sha256` | 65 | `38acb15d02d5ac0f2a2789602e9df950c380d2799b4bdb59394e4eeabdd3a662` |
 
-Contenu des trois fichiers d'empreinte :
+Content of the three hash files:
 
 ```
 plat       ce604792a5d11583da397cdeed1a82a7ca4871b12b626997ca4d7032b0e74078
-product    e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855   (sha256 de rien)
+product    e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855   (sha256 of nothing)
 system_ext 91879628b93e72ae66d7341f1fae021985e5c6759f98cb8193d7a85fd1fe779d
 ```
 
-Le `build.prop` de cet `odm` dit `ro.odm.build.version.sdk=30`, release `11`,
-empreinte `samsung/x1sxxx/x1s:11/RP1A.200720.012/G981BXXSNHYB1:user/release-keys`.
+The `build.prop` of that `odm` says `ro.odm.build.version.sdk=30`, release `11`,
+fingerprint `samsung/x1sxxx/x1s:11/RP1A.200720.012/G981BXXSNHYB1:user/release-keys`.
 
-Deux points mesurés, et une correction de `docs/SEPOLICY.md` :
+Two measured points, and one correction to `docs/SEPOLICY.md`:
 
-- cet `odm` **ne contient pas** `odm_sepolicy.cil`, ni `odm_file_contexts`, ni
-  `plat_sepolicy_vers.txt`. Sa politique est uniquement la précompilée. `init`
-  teste `odm_sepolicy.cil` et l'ignore quand il manque : rien à compiler côté
-  `odm`.
-- `init` lit `/odm/etc/selinux/precompiled_sepolicy` **avant**
+- that `odm` **does not contain** `odm_sepolicy.cil`, nor `odm_file_contexts`,
+  nor `plat_sepolicy_vers.txt`. Its policy is only the precompiled one. `init`
+  tests `odm_sepolicy.cil` and ignores it when it is missing: nothing to compile
+  on the `odm` side.
+- `init` reads `/odm/etc/selinux/precompiled_sepolicy` **before**
   `/vendor/etc/selinux/precompiled_sepolicy` (`FindPrecompiledSplitPolicy()`,
-  `access()` sur les deux chemins dans cet ordre). C'est le seul effet de
-  l'`odm` sur SELinux.
+  `access()` on both paths in that order). That is the only effect of the `odm`
+  on SELinux.
 
-Pourquoi cette précompilée ne peut pas être chargée : `init` la garde seulement
-si les empreintes du système égales à celles écrites à côté d'elle. Ici :
+Why that precompiled policy cannot be loaded: `init` keeps it only if the system
+hashes equal the ones written next to it. Here:
 
-| Partie | Système vivo | À côté de la précompilée (odm Android 11) |
+| Part | vivo system | Next to the precompiled policy (Android 11 odm) |
 |---|---|---|
 | `plat` | `0756670a…c29f` | `ce604792…4078` |
 | `system_ext` | `962eb95a…980a` | `91879628…779d` |
-| `product` | fichier absent | `e3b0c442…b855` |
+| `product` | file absent | `e3b0c442…b855` |
 
-Les trois diffèrent, et le `product` fait même échouer la comparaison
-(`init` renvoie une erreur quand le fichier annexe existe sans son homologue
-système). `init` journalise l'écart puis compile. La précompilée de l'`odm` est
-donc un faux départ sans conséquence, pas un blocage.
+All three differ, and the `product` one even makes the comparison fail (`init`
+returns an error when the side file exists without its system counterpart).
+`init` logs the difference then compiles. The `odm` precompiled policy is
+therefore a false start with no consequence, not a block.
 
-## 2. Verdict : oui, `secilc` peut produire la politique
+## 2. Verdict: yes, `secilc` can produce the policy
 
-La liste exacte qu'`init` passe à `secilc` dans ce port, et l'état mesuré :
+The exact list `init` passes to `secilc` in this port, and the measured state:
 
-| Argument d'`init` | Fichier | État |
+| Argument of `init` | File | State |
 |---|---|---|
-| politique plateforme | `/system/etc/selinux/plat_sepolicy.cil` | présent, 3 306 141 o |
-| mappage du `vendor` | `/system/etc/selinux/mapping/202604.cil` | **présent, 234 191 o** |
-| mappage `plat` `.compat` | `/system/etc/selinux/mapping/202604.compat.cil` | absent → ignoré par `init` |
-| `system_ext` | `/system_ext/etc/selinux/system_ext_sepolicy.cil` | présent, 923 920 o |
-| mappage `system_ext` | `/system_ext/etc/selinux/mapping/202604.cil` | présent, 28 390 o |
-| `product` | `/product/etc/selinux/product_sepolicy.cil` | présent, vide |
-| mappage `product` | `/product/etc/selinux/mapping/202604.cil` | présent, vide |
-| interfaces publiques versionnées | `/vendor/etc/selinux/plat_pub_versioned.cil` | présent, 594 560 o |
-| politique `vendor` | `/vendor/etc/selinux/vendor_sepolicy.cil` | présent, 423 637 o |
-| `odm` | `/odm/etc/selinux/odm_sepolicy.cil` | absent → ignoré par `init` |
-| étiquettes genfs | `/system/etc/selinux/plat_sepolicy_genfs_202604.cil` | présent |
-| le compilateur | `/system/bin/secilc` | présent, 403 848 o |
+| platform policy | `/system/etc/selinux/plat_sepolicy.cil` | present, 3 306 141 B |
+| mapping of the `vendor` | `/system/etc/selinux/mapping/202604.cil` | **present, 234 191 B** |
+| `plat` `.compat` mapping | `/system/etc/selinux/mapping/202604.compat.cil` | absent -> ignored by `init` |
+| `system_ext` | `/system_ext/etc/selinux/system_ext_sepolicy.cil` | present, 923 920 B |
+| `system_ext` mapping | `/system_ext/etc/selinux/mapping/202604.cil` | present, 28 390 B |
+| `product` | `/product/etc/selinux/product_sepolicy.cil` | present, empty |
+| `product` mapping | `/product/etc/selinux/mapping/202604.cil` | present, empty |
+| versioned public interfaces | `/vendor/etc/selinux/plat_pub_versioned.cil` | present, 594 560 B |
+| `vendor` policy | `/vendor/etc/selinux/vendor_sepolicy.cil` | present, 423 637 B |
+| `odm` | `/odm/etc/selinux/odm_sepolicy.cil` | absent -> ignored by `init` |
+| genfs labels | `/system/etc/selinux/plat_sepolicy_genfs_202604.cil` | present |
+| the compiler | `/system/bin/secilc` | present, 403 848 B |
 
-Compilation réelle, avec la même ligne d'options qu'`init`
-(`-m -M true -G -N`) :
+Real compilation, with the same option line as `init` (`-m -M true -G -N`):
 
 ```sh
 secilc -m -M true -G -N -c 33 -o policy \
   plat_sepolicy.cil mapping/202604.cil \
   system_ext_sepolicy.cil mapping/202604.cil product_sepolicy.cil mapping/202604.cil \
   plat_pub_versioned.cil vendor_sepolicy.cil plat_sepolicy_genfs_202604.cil
-# EXIT=0, politique de 1 139 690 octets
+# EXIT=0, policy of 1 139 690 bytes
 ```
 
-Résultat : **aucune erreur, aucun type inconnu, aucune règle refusée.** La
-politique `vendor` de Lineage et la plateforme vivo se compilent ensemble.
+Result: **no error, no unknown type, no refused rule.** The Lineage `vendor`
+policy and the vivo platform compile together.
 
-Deux écarts de banc d'essai, qui ne changent pas la conclusion :
+Two bench differences, which do not change the conclusion:
 
-1. Le `secilc` de Debian (libsepol 3.12) **ne sait pas** lire `(nlmsg …)`,
-   l'extension `allowxperm` d'Android 17 (`app_neverallows.te`,
-   `auditctl.te`). La compilation ci-dessus utilise donc `secilc` construit
-   depuis `platform/external/selinux` (libsepol AOSP, qui connaît `nlmsg`).
-2. Cette libsepol ne connaît pas encore le `(policycap functionfs_seclabel)`
-   du système vivo. Une ligne retirée pour le test (`cil_verify` refuse un nom
-   de *capability* inconnu de la bibliothèque). Ce n'est pas un type, pas une
-   règle : cela ne peut pas créer ni masquer un conflit entre `vendor` et
-   plateforme.
+1. The Debian `secilc` (libsepol 3.12) **cannot** read `(nlmsg …)`, the
+   `allowxperm` extension of Android 17 (`app_neverallows.te`, `auditctl.te`).
+   The compilation above therefore uses a `secilc` built from
+   `platform/external/selinux` (AOSP libsepol, which knows `nlmsg`).
+2. That libsepol does not know the `(policycap functionfs_seclabel)` of the vivo
+   system yet. One line removed for the test (`cil_verify` refuses a *capability*
+   name unknown to the library). It is not a type, not a rule: it cannot create
+   or hide a conflict between `vendor` and platform.
 
-L'`init` réel du téléphone n'a aucun de ces deux problèmes : son `secilc` est
-celui de l'image vivo, compilé avec la même libsepol que sa politique.
+The real `init` of the phone has neither of those two problems: its `secilc` is
+the one of the vivo image, built with the same libsepol as its policy.
 
-## 3. Si une pièce manquait : les options, classées
+## 3. If a part were missing: the options, ranked
 
-Aucune ne manque ici. L'ordre reste utile le jour où le système change.
+None is missing here. The order stays useful the day the system changes.
 
-### Option 1 — retirer la politique précompilée de l'`odm` (sans risque)
+### Option 1 — remove the precompiled policy of the `odm` (no risk)
 
-Supprimer `odm/etc/selinux/precompiled_sepolicy` et ses trois `.sha256`.
+Delete `odm/etc/selinux/precompiled_sepolicy` and its three `.sha256` files.
 
-- Ce que ça casse : rien à l'exécution. `init` saute l'`odm` et va au `vendor`,
-  dont la précompilée est elle aussi refusée par les empreintes, puis compile.
-- Pour un premier démarrage : acceptable, et même propre. Cela supprime une
-  ligne d'erreur et une ambiguïté. Ici c'est inutile (les empreintes la
-  rejettent déjà), donc à garder pour un autre jour.
-- À ne pas faire en revanche : supprimer seulement un `.sha256`. `init` renvoie
-  alors une erreur de lecture, toujours sans conséquence, mais le diagnostic
-  devient faux.
+- What it breaks: nothing at run time. `init` skips the `odm` and goes to the
+  `vendor`, whose precompiled policy is also refused by the hashes, then
+  compiles.
+- For a first boot: acceptable, and even clean. It removes one error line and
+  one ambiguity. Here it is useless (the hashes already reject it), so keep it
+  for another day.
+- What not to do, on the other hand: delete only one `.sha256`. `init` then
+  returns a read error, still with no consequence, but the diagnostic becomes
+  false.
 
-### Option 2 — copier `mapping/202604.cil` depuis un système LineageOS 24.0 (dangereux)
+### Option 2 — copy `mapping/202604.cil` from a LineageOS 24.0 system (dangerous)
 
-- Ce que ça casse : le mappage n'est pas un fichier neutre. Il est calculé à
-  partir de la politique plateforme : il associe les anciens noms de types à
-  ceux de la plateforme. Le mappage de Lineage décrit les types de Lineage, pas
-  ceux de vivo. Au mieux `secilc` refuse (`type in mapping not defined`), au
-  pire il compile et la politique `vendor` s'applique aux mauvais types.
-- Pour un premier démarrage : non. C'est la fausse bonne idée de ce dossier :
-  elle a l'air de compléter une pièce manquante alors qu'elle en casse une
-  présente.
+- What it breaks: the mapping is not a neutral file. It is computed from the
+  platform policy: it links the old type names to the ones of the platform. The
+  Lineage mapping describes the Lineage types, not the vivo ones. At best
+  `secilc` refuses (`type in mapping not defined`), at worst it compiles and the
+  `vendor` policy applies to the wrong types.
+- For a first boot: no. It is the false good idea of this file: it looks like it
+  fills a missing part while it breaks a present one.
 
-### Option 3 — changer la version déclarée dans le `vendor` (inutile ici)
+### Option 3 — change the version declared in the `vendor` (useless here)
 
-Écrire `202504` dans `/vendor/etc/selinux/plat_sepolicy_vers.txt` pour prendre
-le mappage `202504` du système.
+Write `202504` in `/vendor/etc/selinux/plat_sepolicy_vers.txt` to take the
+`202504` mapping of the system.
 
-- Ce que ça casse : `plat_pub_versioned.cil` du `vendor` est bâti pour
-  `202604`. `init` le passe quand même, et les types de la version 202604 que
-  la politique `vendor` référence n'existent pas dans le mappage 202504 →
-  échec de compilation, donc panique d'`init`. `genfs_labels_version.txt`
-  resterait en plus sur `202604` : `init` prendrait
-  `plat_sepolicy_genfs_202604.cil` avec un mappage 202504, donc des étiquettes
-  d'une révision plus récente que la politique compilée.
-- Pour un premier démarrage : non. C'est bon seulement si le `vendor` est
-  reconstruit pour la version choisie.
+- What it breaks: `plat_pub_versioned.cil` of the `vendor` is built for
+  `202604`. `init` passes it anyway, and the version 202604 types the `vendor`
+  policy refers to do not exist in the 202504 mapping -> compilation failure,
+  so an `init` panic. `genfs_labels_version.txt` would also stay on `202604`:
+  `init` would take `plat_sepolicy_genfs_202604.cil` with a 202504 mapping, so
+  labels of a newer revision than the compiled policy.
+- For a first boot: no. It is good only if the `vendor` is rebuilt for the
+  chosen version.
 
-## 4. `probe.sh` : la réponse en une ligne
+## 4. `probe.sh`: the answer in one line
 
-`hw/sepolicy/probe/probe.sh` applique les tests d'`init`, dans son ordre, et
-n'écrit qu'une ligne : `OK` ou `MANQUE: <fichier>`.
+`hw/sepolicy/probe/probe.sh` applies the tests of `init`, in its order, and
+writes one line only: `OK` or `MANQUE: <file>`.
 
 ```sh
-# sur un arbre (system/, vendor/, odm/)
+# on a tree (system/, vendor/, odm/)
 sh hw/sepolicy/probe/probe.sh --root work/vivo/root
 
-# directement sur les images, avec erofs-utils dans PATH
+# directly on the images, with erofs-utils in PATH
 sh hw/sepolicy/probe/probe.sh --img work/vivo/out
 
-# la même, avec le détail sur stderr
+# the same, with the detail on stderr
 sh hw/sepolicy/probe/probe.sh --root work/vivo/root -v
 ```
 
-Résultats mesurés sur les fichiers réels de cette page :
+Results measured on the real files of this page:
 
-| Cas | Sortie |
+| Case | Output |
 |---|---|
-| système vivo + `vendor` Lineage 24.0 + `odm` Android 11 | `OK` |
-| le même sans `mapping/202604.cil` | `MANQUE: system/etc/selinux/mapping/202604.cil` |
-| le même sans `vendor/etc/selinux/plat_sepolicy_vers.txt` | `MANQUE: vendor/etc/selinux/plat_sepolicy_vers.txt` |
+| vivo system + Lineage 24.0 `vendor` + Android 11 `odm` | `OK` |
+| the same without `mapping/202604.cil` | `MANQUE: system/etc/selinux/mapping/202604.cil` |
+| the same without `vendor/etc/selinux/plat_sepolicy_vers.txt` | `MANQUE: vendor/etc/selinux/plat_sepolicy_vers.txt` |
 
-Codes de sortie : `0` OK, `1` MANQUE, `2` l'outil n'a pas pu regarder (usage,
-image absente, `erofs-utils` absent). Un `2` n'est pas un verdict.
+Exit codes: `0` OK, `1` MANQUE, `2` the tool could not look (usage, missing
+image, missing `erofs-utils`). A `2` is not a verdict.
 
-Ce qu'il ne fait pas : il ne compile pas. Il vérifie les fichiers et les
-empreintes, pas les conflits de types. La compilation du §2 est la preuve que
-ces fichiers compilent ; `probe.sh` dit si on a encore le droit d'essayer.
+What it does not do: it does not compile. It checks the files and the hashes,
+not the type conflicts. The compilation of section 2 is the proof that those
+files compile; `probe.sh` says whether we may still try.
 
-Préflight : `probe.sh` n'est pas branché sur `tools/preflight/`. Cette tâche
-était limitée à `hw/sepolicy/probe/` et à ce document. Le branchement est une
-ligne dans `tools/preflight/checks.tsv` plus un appel, à faire dans une tâche
-séparée.
+Preflight: `probe.sh` is not wired into `tools/preflight/`. That task was
+limited to `hw/sepolicy/probe/` and to this document. The wiring is one line in
+`tools/preflight/checks.tsv` plus one call, to be done in a separate task.
 
-## 5. Ce qui n'est pas vérifié
+## 5. What is not verified
 
-- **Aucun démarrage réel.** La politique compile ; le noyau peut encore la
-  refuser (version de politique du noyau), et un service peut être refusé à
-  l'exécution. Le premier `dmesg` reste la seule preuve.
-- La `policycap functionfs_seclabel` n'a pas été compilée (absente de la
-  libsepol utilisée ici).
-- Le `-c` d'`init` est une constante de sa compilation, que je ne peux pas
-  lire dans les fichiers. La compilation passe de `-c 30` à `-c 33` ; au-delà,
-  c'est la libsepol du banc qui refuse, pas la politique.
-- `system_dlkm` et `vendor_dlkm` n'ont pas de politique propre ; non regardés.
+- **No real boot.** The policy compiles; the kernel may still refuse it (kernel
+  policy version), and a service may be refused at run time. The first `dmesg`
+  remains the only proof.
+- The `policycap functionfs_seclabel` was not compiled (absent from the libsepol
+  used here).
+- The `-c` of `init` is a constant of its own build, which cannot be read in the
+  files. The compilation goes from `-c 30` to `-c 33`; above that, it is the
+  libsepol of the bench that refuses, not the policy.
+- `system_dlkm` and `vendor_dlkm` have no policy of their own; not looked at.

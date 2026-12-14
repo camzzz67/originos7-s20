@@ -36,9 +36,9 @@ ones.
 Limit of that measurement, on 13 December: the files stored with the EROFS
 "compact layout" are LZ4 compressed and could not be decompressed then
 (`erofs-utils` was not available). Their **size** was measured, their **content**
-not. The content was read later, and [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md)
-carries those readings. The command that finished the work, on a machine with
-`erofs-utils`:
+not. The content was read later, and [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) and
+[`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) carry those readings. The command that
+finished the work, on a machine with `erofs-utils`:
 
 ```sh
 fsck.erofs --extract=work/x/lvend work/vendor/vendor.img
@@ -140,7 +140,10 @@ fill them:
 
 1. `/system/etc/selinux/mapping/202604.cil` must exist. It is the version that
    `plat_sepolicy_vers.txt` asks for. An Android 17 system built on the same
-   AOSP revision provides it; an older system does not.
+   AOSP revision provides it; an older system does not. It is present in the
+   vivo system: 234 191 bytes, sha256
+   `34f9db1571f43aab25ee785130fb2a080c99a49bd87a8a8a4f5c574969b5365e`
+   (`SEPOLICY-PROBE.md` section 1.1).
 2. `plat_sepolicy.cil` must accept, with `plat_pub_versioned.cil`, the types the
    `vendor` refers to.
 
@@ -154,15 +157,17 @@ fill them:
 Permissive mode covers only the second failure. On the first it changes nothing:
 with no policy loaded, there is no refusal to allow.
 
-### 3.4 The `odm`: look at it before the `vendor`
+### 3.4 The `odm`: read before the `vendor`
 
 `init` reads `/odm/etc/selinux/precompiled_sepolicy` **before** the one of the
-`vendor`. The `odm` of this port is still the Android 11 image, and it holds
-`precompiled_sepolicy` and `odm_sepolicy.cil` (`docs/VENDOR.md` section 1). With
-the new `vendor`, `init` will therefore go through the `odm` first, whose version
-does not match, then compile `odm_sepolicy.cil` (Android 11) with the Android 17
-platform. That is the most likely candidate for a compilation failure.
-`01-state.sh --odm odm.img` reports it.
+`vendor`. The `odm` of this port is still the Android 11 image, and it holds a
+precompiled policy (`docs/VENDOR.md` section 1). `init` compares its three
+hashes with the ones of the vivo system, logs the difference, and compiles.
+
+The `odm` holds no `odm_sepolicy.cil`: `init` tests that file and skips it when
+it is missing, so there is nothing to compile on the `odm` side, and the Android
+11 policy is never loaded (`SEPOLICY-PROBE.md` section 1.4). The `odm` has one
+effect only: `init` looks at it first.
 
 ## 4. The fix: permissive on the `vendor` only
 
@@ -335,12 +340,12 @@ there.
 | Point | Why | How to settle it |
 |---|---|---|
 | the platform policy version of the vivo system | its image is not published | `adb shell cat /system/etc/selinux/plat_policy_vers.txt`, and `ls /system/etc/selinux/mapping/` |
-| the presence of `mapping/202604.cil` | it is the condition of section 3.3 | same command |
+| the presence of `mapping/202604.cil` | it is the condition of section 3.3 | same command; measured since: present, see `SEPOLICY-PROBE.md` |
 | does `init` really compile? | deduced from the hashes, not observed | `dmesg` must show `Compiling SELinux policy` or `init: /system/bin/secilc` |
-| the content of `vendor_sepolicy.cil` | measured since, see `SEPOLICY-VENDOR.md` | `fsck.erofs -x` then `head` |
+| the content of `vendor_sepolicy.cil` | read later, see `SEPOLICY-PROBE.md` section 1.3 | `fsck.erofs -x` then `head` |
 | the domain names of the `vendor` | they are in that CIL | `grep typepermissive`/`grep typeattributeset` after extraction |
 | the effect of the permissive block | no policy was compiled at the time of this page | a boot, then `dmesg | grep avc` |
-| the behaviour of the Android 11 `odm` | not measured | `dmesg` at boot, or empty `odm/etc/selinux` |
+| the behaviour of the Android 11 `odm` | measured since: its policy is never loaded, see `SEPOLICY-PROBE.md` section 1.4 | `dmesg` at boot, or empty `odm/etc/selinux` |
 
 None of those points is settled by one line in this repository: the phone is
 needed, or the image of the vivo system.
