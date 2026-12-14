@@ -2020,7 +2020,7 @@ installer writes `/dev/block/mapper/vendor` (or `by-name/vendor`), or nothing.
 
 ### 21.3 The selftest, without a phone
 
-`sh hw/vendor/selftest-rebuild.sh` builds two small base images (one ext4 with
+`bash hw/vendor/selftest-rebuild.sh` builds two small base images (one ext4 with
 `mke2fs -d`, one EROFS with `mkfs.erofs`), a manifest, a fragment and a fake
 `secilc`, then runs the real script nine times. **36 checks, 0 failure, run
 here.** What it covers:
