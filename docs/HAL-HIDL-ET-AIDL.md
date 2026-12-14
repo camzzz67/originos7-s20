@@ -1,46 +1,45 @@
-# Les autres HAL du vendor face à Android 17
+# The other vendor HALs against Android 17
 
-Question : notre `vendor` (Android 11, `G981BXXSNHYB1`) déclare ses HAL en
-HIDL. Android 17 les accepte-t-il encore, ou faut-il de l'AIDL ?
+Question: our `vendor` (Android 11, `G981BXXSNHYB1`) declares its HALs in HIDL.
+Does Android 17 still take them, or is AIDL needed?
 
-**Résultat mesuré :** AOSP 17 n'a supprimé aucun paquet HIDL. Ce qui a changé
-est la **matrice de compatibilité framework niveau 7** : elle ne réclame plus
-l'HIDL pour `power`, `vibrator`, `light`, `memtrack`, `health`, et pour `radio`
-elle ne garde que `ISap`. Pour les autres, elle **exige toujours l'HIDL** :
-audio 6.0, caméra 2.4-7, capteurs 2.0-2.1, keymaster 4.0, gatekeeper 1.0,
-bluetooth 1.0-1, wifi 1.3-6, thermal 2.0, usb 1.0-3, drm 1.3-4, cas 1.1-2.
+**Measured result:** AOSP 17 removed no HIDL package. What changed is the
+**framework compatibility matrix, level 7**: it no longer asks for HIDL for
+`power`, `vibrator`, `light`, `memtrack`, `health`, and for `radio` it keeps
+`ISap` only. For the others, it **still requires HIDL**: audio 6.0, camera 2.4-7,
+sensors 2.0-2.1, keymaster 4.0, gatekeeper 1.0, bluetooth 1.0-1, wifi 1.3-6,
+thermal 2.0, usb 1.0-3, drm 1.3-4, cas 1.1-2.
 
-C'est le **système vivo** qui tourne sur le téléphone. Ses modules Wi-Fi et
-Bluetooth sont des APEX, extraits et mesurés ici. Le Wi-Fi natif est en AIDL,
-mais son service Java garde aussi le chemin HIDL. La conclusion « Wi-Fi ne
-marchera pas » écrite dans la version précédente de ce document était **trop
-forte** : elle s'appuyait sur l'absence de `.so`, et un client HIDL en Java n'a
-pas besoin de `.so` par interface.
+It is the **vivo system** that runs on the phone. Its Wi-Fi and Bluetooth modules
+are APEX, extracted and measured here. The native Wi-Fi is in AIDL, but its Java
+service keeps the HIDL path too. The conclusion "Wi-Fi will not work" written in
+the previous version of this document was **too strong**: it rested on the
+absence of `.so`, and a HIDL client in Java needs no `.so` per interface.
 
-Mesures faites ici :
+Measurements made here:
 
-| Objet | Source | Taille |
+| Object | Source | Size |
 |---|---|---:|
-| manifeste du `vendor` | `vendor.img` de `base-v1.0.0`, extrait par `fsck.erofs` | `manifest.xml` 17 795 o, + 35 fragments |
-| HAL déclarées | les 36 fichiers XML, lus par `ElementTree` | **92 entrées** |
-| matrice framework 7 | `hardware/interfaces/compatibility_matrices/compatibility_matrix.7.xml` (branche `main`) | 799 lignes |
-| `/system/lib64` du système vivo | payload `PD2609`, lu par HTTP Range | 1 254 entrées |
-| APEX Wi-Fi | `system/apex/com.android.wifi.apex` | 53 755 904 o |
-| service Wi-Fi Java | `service-wifi.jar` dans cet APEX | 6 521 401 o |
-| APEX Bluetooth | `system/apex/com.android.bt.apex` | 41 205 760 o |
-| APEX téléphonie | `system/apex/com.android.telephonycore.apex` | 4 296 704 o |
+| manifest of the `vendor` | `vendor.img` of `base-v1.0.0`, extracted by `fsck.erofs` | `manifest.xml` 17 795 B, + 35 fragments |
+| declared HAL | the 36 XML files, read by `ElementTree` | **92 entries** |
+| framework matrix 7 | `hardware/interfaces/compatibility_matrices/compatibility_matrix.7.xml` (branch `main`) | 799 lines |
+| `/system/lib64` of the vivo system | `PD2609` payload, read by HTTP Range | 1 254 entries |
+| Wi-Fi APEX | `system/apex/com.android.wifi.apex` | 53 755 904 B |
+| Wi-Fi Java service | `service-wifi.jar` in that APEX | 6 521 401 B |
+| Bluetooth APEX | `system/apex/com.android.bt.apex` | 41 205 760 B |
+| telephony APEX | `system/apex/com.android.telephonycore.apex` | 4 296 704 B |
 
-Comment les APEX ont été lus : ces fichiers sont compressés dans l'image
-EROFS du système vivo. Une image creuse de 9 488 829 479 o a été remplie par
-les seules plages utiles, puis `fsck.erofs` 1.9.4 (Alpine edge, `--path=`) a
-extrait le fichier, décompressé. L'APEX est une archive ZIP dont la charge est
-`apex_payload.img`, une ext4 lue par `debugfs`.
+How the APEX were read: those files are compressed in the EROFS image of the
+vivo system. A sparse image of 9 488 829 479 B was filled by the useful ranges
+only, then `fsck.erofs` 1.9.4 (Alpine edge, `--path=`) extracted the file,
+decompressed. The APEX is a ZIP archive whose load is `apex_payload.img`, an ext4
+read by `debugfs`.
 
-## 1. Ce que le vendor déclare
+## 1. What the vendor declares
 
-48 entrées `<hal>` dans `manifest.xml`, 92 au total avec les fragments.
+48 `<hal>` entries in `manifest.xml`, 92 in total with the fragments.
 
-| HAL | `format` | Version | Interface | Fichier |
+| HAL | `format` | Version | Interface | File |
 |---|---|---|---|---|
 | `android.hardware.audio` | hidl | 6.0 | `IDevicesFactory` | `manifest.xml` |
 | `android.hardware.audio.effect` | hidl | 6.0 | `IEffectsFactory` | `manifest.xml` |
@@ -49,57 +48,57 @@ extrait le fichier, décompressé. L'APEX est une archive ZIP dont la charge est
 | `android.hardware.keymaster` | hidl | 4.0 | `IKeymasterDevice` | `manifest.xml` |
 | `android.hardware.gatekeeper` | hidl | 1.0 | `IGatekeeper` | `manifest.xml` |
 | `android.hardware.radio` | hidl | 1.5 | `IRadio` `/slot1`, `/slot2` | `vendor.samsung.hardware.radio_manifest_2_30.xml` |
-| `android.hardware.radio` | hidl | 1.2 | `ISap` `/slot1`, `/slot2` | idem |
-| `android.hardware.radio.config` | hidl | 1.1 | `IRadioConfig` | idem |
+| `android.hardware.radio` | hidl | 1.2 | `ISap` `/slot1`, `/slot2` | same |
+| `android.hardware.radio.config` | hidl | 1.1 | `IRadioConfig` | same |
 | `android.hardware.bluetooth` | hidl | 1.0 | `IBluetoothHci` | `manifest.xml` |
 | `android.hardware.wifi` | hidl | 1.4 | `IWifi` | `android.hardware.wifi@1.0-service.xml` |
 | `android.hardware.wifi.hostapd` | hidl | 1.2 | `IHostapd` | `android.hardware.wifi.hostapd.xml` |
 | `android.hardware.wifi.supplicant` | hidl | 1.3 | `ISupplicant` | `manifest.xml` |
 | `android.hardware.power` | **aidl** | — | `IPower/default` | `power-samsung.xml` |
-| `android.hardware.thermal` | hidl | 1.0 et 2.0 | `IThermal` | `vendor.samsung.hardware.thermal@1.0-manifest.xml` |
+| `android.hardware.thermal` | hidl | 1.0 and 2.0 | `IThermal` | `vendor.samsung.hardware.thermal@1.0-manifest.xml` |
 | `android.hardware.vibrator` | **aidl** | — | `IVibrator/default` | `vendor.samsung.hardware.vibrator-default.xml` |
 | `vendor.samsung.hardware.vibrator` | hidl | 2.2 | `ISehVibrator` | `manifest.xml` |
 | `android.hardware.light` | **aidl** | — | `ILights/default` | `lights-default-sec.xml` |
 | `android.hardware.memtrack` | hidl | 1.0 | `IMemtrack` | `manifest.xml` |
-| `android.hardware.health` | hidl | 2.0 et 2.1 | `IHealth` | `manifest.xml` + `android.hardware.health@2.1-samsung.xml` |
+| `android.hardware.health` | hidl | 2.0 and 2.1 | `IHealth` | `manifest.xml` + `android.hardware.health@2.1-samsung.xml` |
 | `android.hardware.usb` | hidl | 1.3 | `IUsb` | `android.hardware.usb@1.3-service.coral.xml` |
 | `android.hardware.drm` | hidl | 1.0, 1.3 | `IDrmFactory`, `ICryptoFactory` | `manifest.xml` + 2 fragments |
 | `android.hardware.cas` | hidl | 1.2 | `IMediaCasService` | `android.hardware.cas@1.2-service-lazy.xml` |
 | `android.hardware.soundtrigger` | hidl | 2.0 | `ISoundTriggerHw` | `manifest.xml` |
 
-## 2. HAL par HAL : l'HIDL du vendor passe-t-il ?
+## 2. HAL by HAL: does the HIDL of the vendor pass?
 
-Le fichier de matrice est
+The matrix file is
 `hardware/interfaces/compatibility_matrices/compatibility_matrix.7.xml`.
 
-| HAL | Ligne de matrice | Verdict |
+| HAL | Matrix line | Verdict |
 |---|---|---|
-| audio | `:10-13` hidl 6.0 et 7.0-1 | accepté |
-| camera.provider | `:176-178` hidl 2.4-7 | accepté |
-| sensors | `:632-635` hidl 1.0, 2.0-1 | accepté |
-| keymaster | `:370-373` hidl 3.0, 4.0-1 | accepté |
-| gatekeeper | `:242-244` hidl 1.0 | accepté |
-| radio | `:506-560` aidl ; `:574-581` hidl `ISap` 1.2 seul | `IRadio` HIDL retiré |
-| bluetooth | `:136-138` hidl 1.0-1 | accepté |
-| wifi | `:768-770` hidl 1.3-6 | accepté par AOSP |
-| power | `:491-493` aidl seul | HIDL retiré |
-| thermal | `:673-675` hidl 2.0 seul | accepté |
-| vibrator | `:736-746` aidl seul | HIDL retiré |
-| light | `:405-411` aidl seul | HIDL retiré |
-| memtrack | `:444-450` aidl seul | HIDL retiré |
-| health | `:315-321` aidl seul | HIDL retiré de la matrice |
-| usb | `:713-715` hidl 1.0-3 | accepté |
-| drm | `:223-225` hidl 1.3-4 | accepté |
-| cas | `:192-194` hidl 1.1-2 | accepté |
-| soundtrigger | `:641-643` hidl 2.3 | nous avons 2.0 |
+| audio | `:10-13` hidl 6.0 and 7.0-1 | accepted |
+| camera.provider | `:176-178` hidl 2.4-7 | accepted |
+| sensors | `:632-635` hidl 1.0, 2.0-1 | accepted |
+| keymaster | `:370-373` hidl 3.0, 4.0-1 | accepted |
+| gatekeeper | `:242-244` hidl 1.0 | accepted |
+| radio | `:506-560` aidl; `:574-581` hidl `ISap` 1.2 only | HIDL `IRadio` removed |
+| bluetooth | `:136-138` hidl 1.0-1 | accepted |
+| wifi | `:768-770` hidl 1.3-6 | accepted by AOSP |
+| power | `:491-493` aidl only | HIDL removed |
+| thermal | `:673-675` hidl 2.0 only | accepted |
+| vibrator | `:736-746` aidl only | HIDL removed |
+| light | `:405-411` aidl only | HIDL removed |
+| memtrack | `:444-450` aidl only | HIDL removed |
+| health | `:315-321` aidl only | HIDL removed from the matrix |
+| usb | `:713-715` hidl 1.0-3 | accepted |
+| drm | `:223-225` hidl 1.3-4 | accepted |
+| cas | `:192-194` hidl 1.1-2 | accepted |
+| soundtrigger | `:641-643` hidl 2.3 | we have 2.0 |
 
-## 3. Le Wi-Fi : le natif est AIDL, le service Java garde l'HIDL
+## 3. Wi-Fi: the native part is AIDL, the Java service keeps HIDL
 
-### 3.1 La partie native de l'APEX
+### 3.1 The native part of the APEX
 
-`com.android.wifi.apex`, 53 755 904 o, charge ext4 de 53 563 392 o. `/lib64` :
+`com.android.wifi.apex`, 53 755 904 B, ext4 load of 53 563 392 B. `/lib64`:
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `android.hardware.wifi.common-V2-ndk.so` | 51 584 |
 | `android.hardware.wifi.supplicant-V5-ndk.so` | 681 544 |
@@ -107,24 +106,23 @@ Le fichier de matrice est
 | `libservice-wifi-jni.so` | 35 376 |
 | `libvivowifi-service.so` | 763 496 |
 
-`/bin/wpa_supplicant_mainline` : 3 603 568 o. Aucun `wifi@1.x.so`. Symboles
-`aidl7android8hardware4wifi…supplicant` dans la bibliothèque et le démon. La
-**partie native** est donc AIDL seulement.
+`/bin/wpa_supplicant_mainline`: 3 603 568 B. No `wifi@1.x.so`. Symbols
+`aidl7android8hardware4wifi…supplicant` in the library and the daemon. The
+**native part** is therefore AIDL only.
 
-### 3.2 La partie Java, elle, a encore les deux chemins
+### 3.2 The Java part still has both paths
 
-`/javalib` de l'APEX :
+`/javalib` of the APEX:
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `vivo-service-wifi.jar` | 22 405 720 |
 | `service-wifi.jar` | 6 521 401 |
 | `framework-wifi.jar` | 1 731 865 |
 
-`service-wifi.jar` contient `classes.dex` (6 517 844 o). Classes lues dans le
-dex :
+`service-wifi.jar` holds `classes.dex` (6 517 844 B). Classes read in the dex:
 
-| Classe HIDL | Classe AIDL |
+| HIDL class | AIDL class |
 |---|---|
 | `WifiHalHidlImpl` | `HostapdHalAidlImpl` |
 | `WifiChipHidlImpl` | `SupplicantStaIfaceHalAidlMainlineImpl` |
@@ -135,7 +133,7 @@ dex :
 | `HostapdHalHidlImpl` | |
 | `SupplicantStaIfaceHalHidlImpl` | |
 
-Chaînes du même dex, qui montrent le choix à l'exécution :
+Strings of the same dex, which show the choice at run time:
 
 ```
 HIDL service available for the Wifi Vendor HAL.
@@ -148,38 +146,38 @@ HIDL service declared:
 AIDL service declared: 
 ```
 
-Le dex porte aussi les descripteurs `android/hardware/wifi/V1_0` à `V1_6`.
-`/system/framework` contient `android.hidl.base-V1.0-java.jar` (12 906 o) et
-`android.hidl.manager-V1.0-java.jar` (29 978 o), et **pas** de
-`android.hardware.wifi-V1_4-java.jar` : les stubs Java de `IWifi` sont donc
-dans le service lui-même.
+The dex also holds the descriptors `android/hardware/wifi/V1_0` to `V1_6`.
+`/system/framework` holds `android.hidl.base-V1.0-java.jar` (12 906 B) and
+`android.hidl.manager-V1.0-java.jar` (29 978 B), and **no**
+`android.hardware.wifi-V1_4-java.jar`: the Java stubs of `IWifi` are therefore
+in the service itself.
 
-### 3.3 Ce qui devrait être vrai pour que le secours marche
+### 3.3 What should be true for the fallback to work
 
-1. Le service HIDL du vendor démarre : `android.hardware.wifi@1.4-service`
-   doit tourner comme démon `vendor`, et `hwservicemanager` doit l'enregistrer.
-2. La version servie doit tomber dans la plage acceptée : 1.3 à 6 d'après
-   `cm7.xml:768-770`, et nous avons 1.4.
-3. SELinux doit autoriser le domaine du service Wi-Fi système à joindre
-   `hal_wifi_default`. Nos `vendor_hwservice_contexts` viennent de Samsung et
-   la politique vivo connaît `hal_wifi` : plausible, non vérifié.
-4. Le supplicant doit être le bon. Vivo lance son propre
-   `wpa_supplicant_mainline` en AIDL ; pour l'HIDL, c'est le binaire du vendor
-   `android.hardware.wifi.supplicant@1.3-service` qui doit servir. Deux
-   supplicants sur la même puce, c'est le risque réel : le code prévient
-   « Got zero HIDL supplicant ifaces. Stopping supplicant HIDL startup ».
-5. Le hostapd HIDL 1.2 doit servir pour le partage de connexion, distinct du
-   Wi-Fi client.
+1. The HIDL service of the vendor starts: `android.hardware.wifi@1.4-service`
+   must run as a `vendor` daemon, and `hwservicemanager` must register it.
+2. The served version must fall in the accepted range: 1.3 to 6 according to
+   `cm7.xml:768-770`, and we have 1.4.
+3. SELinux must let the domain of the system Wi-Fi service reach
+   `hal_wifi_default`. Our `vendor_hwservice_contexts` come from Samsung and the
+   vivo policy knows `hal_wifi`: plausible, not checked.
+4. The supplicant must be the right one. Vivo starts its own
+   `wpa_supplicant_mainline` in AIDL; for HIDL, the binary of the vendor
+   `android.hardware.wifi.supplicant@1.3-service` must serve. Two supplicants on
+   the same chip is the real risk: the code warns "Got zero HIDL supplicant
+   ifaces. Stopping supplicant HIDL startup".
+5. The hostapd HIDL 1.2 must serve for tethering, distinct from the client
+   Wi-Fi.
 
-**Plausible** : oui, le code de liaison existe et journalise explicitement le
-cas HIDL. **Prouvé** : non.
+**Plausible**: yes, the binding code exists and logs the HIDL case explicitly.
+**Proven**: no.
 
-## 4. Bluetooth, extrait et mesuré
+## 4. Bluetooth, extracted and measured
 
-`com.android.bt.apex`, 41 205 760 o, charge de 41 005 056 o. Dossiers `app/`,
-`etc/`, `javalib/`, `lib64/`. Pas de `bin/`.
+`com.android.bt.apex`, 41 205 760 B, load of 41 005 056 B. Folders `app/`,
+`etc/`, `javalib/`, `lib64/`. No `bin/`.
 
-| Fichier `/lib64` | Octets |
+| File `/lib64` | Bytes |
 |---|---:|
 | `libbluetooth_jni.so` | 17 327 448 |
 | `libaudioprocess.so` | 829 408 |
@@ -188,88 +186,86 @@ cas HIDL. **Prouvé** : non.
 | `liblc3.so` | 162 112 |
 | `libbmr.so` | 152 752 |
 
-Pas de `bluetooth@1.x.so`, mais **54 chaînes `HIDL::IBluetoothHci`** dans
+No `bluetooth@1.x.so`, but **54 strings `HIDL::IBluetoothHci`** in
 `libbluetooth_jni.so` (`initialize::client`, `initialize::passthrough`,
-`close::server`, `getHashChain::passthrough`). Les stubs sont liés en statique.
-La pile référence aussi `bluetooth.audio@2.0` et `@2.1`, qui correspondent aux
-fragments 2.1 de notre vendor.
+`close::server`, `getHashChain::passthrough`). The stubs are linked statically.
+The stack also names `bluetooth.audio@2.0` and `@2.1`, which match the 2.1
+fragments of our vendor.
 
-## 5. Téléphonie et données cellulaires
+## 5. Telephony and mobile data
 
-`com.android.telephonycore.apex`, 4 296 704 o, ne contient que `etc/`,
-`javalib/`, `priv-app/` : pas de `lib64/`, pas de `bin/`.
+`com.android.telephonycore.apex`, 4 296 704 B, holds `etc/`, `javalib/`,
+`priv-app/` only: no `lib64/`, no `bin/`.
 
-Dans `/system/lib64` : `radio@1.5.so` (1 428 288), `radio@1.6.so` (1 656 496),
-`radio.config@1.1.so` (235 440), et `android.hardware.radio-V5-ndk.so`
-(51 408, AIDL types communs). Dans `/system/framework` :
-`telephony-common.jar` 7 123 533 o — **non lu**.
+In `/system/lib64`: `radio@1.5.so` (1 428 288), `radio@1.6.so` (1 656 496),
+`radio.config@1.1.so` (235 440), and `android.hardware.radio-V5-ndk.so`
+(51 408, common AIDL types). In `/system/framework`: `telephony-common.jar`
+7 123 533 B — **not read**.
 
-La matrice AOSP niveau 7 exige l'AIDL `radio.network`, `radio.data`,
+The AOSP matrix level 7 requires the AIDL `radio.network`, `radio.data`,
 `radio.sim`, `radio.messaging`, `radio.config`, `radio.modem`
-(`cm7.xml:506-560`) et ne garde en HIDL que `ISap` (`:574-581`). Notre vendor
-ne déclare aucun de ces services AIDL.
+(`cm7.xml:506-560`) and keeps `ISap` only in HIDL (`:574-581`). Our vendor
+declares none of those AIDL services.
 
-Les données cellulaires ne passent **pas** par le chemin du Wi-Fi : elles
-passent par le RIL, donc par `android.hardware.radio`. Les deux sont
-indépendants. Conséquence pratique : si le Wi-Fi échoue **et** que le RIL AIDL
-manque, il n'y a **aucun accès Internet**, ni en Wi-Fi, ni en données mobiles.
+Mobile data does **not** go through the Wi-Fi path: it goes through the RIL, and
+therefore through `android.hardware.radio`. The two are independent. Practical
+consequence: if the Wi-Fi fails **and** the AIDL RIL is missing, there is **no
+Internet access** at all, neither in Wi-Fi nor in mobile data.
 
-## 6. Ce que la référence `y2s` dit du Wi-Fi
+## 6. What the `y2s` reference says of the Wi-Fi
 
-Recherche faite sur XDA, Telegram, sites de téléchargement, YouTube et TikTok.
+Search made on XDA, Telegram, download sites, YouTube and TikTok.
 
-- **Aucun fil XDA** pour ce port OriginOS 7 S20/S20+. Les fils S20 trouvés
-  concernent d'autres ROM (ColorOS 16, ExtremeROM).
-- **Aucune vidéo YouTube** de cet auteur sur ce port.
-- **Aucun message Telegram lisible** : l'auteur écrit « put in my tg ports »
-  mais ne publie pas le nom du canal. `t.me/redminote11tech` est un canal russe
-  sans rapport.
-- Les seules déclarations de l'auteur sont des légendes TikTok
-  ([@redminote11.tech](https://www.tiktok.com/@redminote11.tech)) :
-  « OriginOS 7 ported for s20+ / Y2S, put in my tg ports » et « yes the
-  ultrasonic fingerprint works ». **Wi-Fi n'est jamais cité**, ni en bien ni en
-  mal. Les commentaires TikTok sont derrière une connexion.
+- **No XDA thread** for that OriginOS 7 S20/S20+ port. The S20 threads found
+  cover other ROMs (ColorOS 16, ExtremeROM).
+- **No YouTube video** of that author on that port.
+- **No readable Telegram message**: the author writes "put in my tg ports" but
+  does not publish the name of the channel. `t.me/redminote11tech` is a Russian
+  channel out of scope.
+- The only statements of the author are TikTok captions
+  ([@redminote11.tech](https://www.tiktok.com/@redminote11.tech)):
+  "OriginOS 7 ported for s20+ / Y2S, put in my tg ports" and "yes the
+  ultrasonic fingerprint works". **Wi-Fi is never named**, neither good nor bad.
+  The TikTok comments are behind a login.
 
-Donc la référence **ne prouve rien sur le Wi-Fi**. Une ROM qui démarre avec
-l'écran n'est pas une ROM dont le Wi-Fi fonctionne. Le seul indice indirect est
-le port ColorOS 16 du même modèle, d'un autre auteur, qui liste « Wifi » et
-« Mobile data » comme fonctionnels — ROM et auteur différents, donc non
-transposable.
+So the reference **proves nothing about the Wi-Fi**. A ROM that boots with the
+screen is not a ROM whose Wi-Fi works. The only indirect clue is the ColorOS 16
+port of the same model, from another author, which lists "Wifi" and "Mobile
+data" as working — different ROM and author, so not transposable.
 
-## 7. Verdict final
+## 7. Final verdict
 
-**Wi-Fi : incertain, plus probablement oui que non.** Le service Java de vivo
-garde les classes HIDL et la journalisation « HIDL service available for the
-Wifi Vendor HAL ». La matrice Android 17 exige encore l'HIDL wifi 1.3-6, et
-notre vendor sert 1.4. Ce qui reste à prouver : que le service vendor démarre,
-que SELinux laisse passer, et que le supplicant HIDL prenne la main sur celui
-de vivo.
+**Wi-Fi: uncertain, more probably yes than no.** The Java service of vivo keeps
+the HIDL classes and the logging "HIDL service available for the Wifi Vendor
+HAL". The Android 17 matrix still requires the HIDL wifi 1.3-6, and our vendor
+serves 1.4. What remains to prove: that the vendor service starts, that SELinux
+lets it through, and that the HIDL supplicant takes over the one of vivo.
 
-**Données cellulaires : plutôt non.** Le RIL d'Android 17 attend l'AIDL et
-notre vendor n'offre que `IRadio@1.5` HIDL.
+**Mobile data: rather no.** The Android 17 RIL waits for AIDL and our vendor
+offers HIDL `IRadio@1.5` only.
 
-**Ce que cela veut dire pour l'utilisateur :** si les deux échouent, le
-téléphone n'a **aucun Internet**. Il reste un appareil hors ligne : appareil
-photo, écran, appel d'urgence selon le modem. C'est la promesse honnête à
-faire aujourd'hui. Il faut tester le Wi-Fi en premier, avant d'annoncer le port.
+**What that means for the user:** if both fail, the phone has **no Internet**. It
+stays an offline device: camera, screen, emergency call depending on the modem.
+That is the honest promise to make today. The Wi-Fi must be tested first, before
+the port is announced.
 
-**Bluetooth : marchera**, 54 symboles `HIDL::IBluetoothHci` dans la pile, même
-version 1.0 que le vendor.
+**Bluetooth: will work**, 54 symbols `HIDL::IBluetoothHci` in the stack, same
+version 1.0 as the vendor.
 
-**Le reste :** audio 6.0, caméra 2.6/3.x, capteurs 2.0-2.1, keymaster 4.0,
-gatekeeper 1.0, drm 1.3-1.4 : matrice et client présents. `memtrack@1.0` HIDL
-et `soundtrigger@2.0` : non servis. `usb@1.3`, `cas@1.2`, `thermal@2.0`,
-`ISehCameraProvider@4.0` : incertains.
+**The rest:** audio 6.0, camera 2.6/3.x, sensors 2.0-2.1, keymaster 4.0,
+gatekeeper 1.0, drm 1.3-1.4: matrix and client present. HIDL `memtrack@1.0` and
+`soundtrigger@2.0`: not served. `usb@1.3`, `cas@1.2`, `thermal@2.0`,
+`ISehCameraProvider@4.0`: uncertain.
 
-## 8. Ce que je n'ai pas pu vérifier
+## 8. What I could not check
 
-- Rien n'est observé à l'exécution : tout ce qui suit est lu dans les fichiers.
-- Le `classes.dex` de `service-wifi.jar` n'a pas été décompilé : je lis des
-  chaînes et des noms de classes, pas la condition exacte du choix AIDL/HIDL.
-- La politique SELinux vivo pour `hal_wifi` : non lue.
-- `telephony-common.jar` (7 123 533 o) : non extrait, donc le RIL de vivo n'est
-  pas mesuré.
-- La matrice de compatibilité de vivo (`compatibility_matrix.7.xml`,
-  103 664 o) : extraction échouée.
-- Le canal Telegram de l'auteur : nom inconnu, donc son avis sur le Wi-Fi
-  reste hors d'atteinte.
+- Nothing is observed at run time: all the rest is read in the files.
+- The `classes.dex` of `service-wifi.jar` was not decompiled: I read strings and
+  class names, not the exact condition of the AIDL/HIDL choice.
+- The vivo SELinux policy for `hal_wifi`: not read.
+- `telephony-common.jar` (7 123 533 B): not extracted, so the vivo RIL is not
+  measured.
+- The compatibility matrix of vivo (`compatibility_matrix.7.xml`, 103 664 B):
+  extraction failed.
+- The Telegram channel of the author: unknown name, so his opinion on the Wi-Fi
+  stays out of reach.
