@@ -1,0 +1,39 @@
+name: Can CI build v2?
+# Runs once on the push that adds this file. It frees the disk the way
+# build.yml does, prints the free bytes, and starts build.yml only when the
+# disk can hold the whole build. Then it deletes itself.
+on:
+  push:
+    paths: ['.github/workflows/ci-v2-probe.yml']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk, as build.yml does
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost || true
+          df -h / | tail -1
+      - name: Dispatch the build only when the disk can hold it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FREE=$(df -B1 --output=avail / | tail -1 | tr -d ' ')
+          NEED=40600000000
+          echo "free=$FREE needed=$NEED"
+          if [ "$FREE" -ge "$NEED" ]; then
+            gh workflow run build.yml --ref main -f publish=0 -f tag=rom-v2 && echo "dispatched build.yml"
+          else
+            echo "CI cannot build: free $FREE bytes, needed $NEED bytes, short $((NEED - FREE)) bytes"
+          fi
+      - name: Remove this probe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          P=.github/workflows/ci-v2-probe.yml
+          SHA=$(gh api "repos/camzzz67/originos7-s20/contents/$P?ref=main" --jq .sha)
+          gh api -X DELETE "repos/camzzz67/originos7-s20/contents/$P" -f message="chore: drop the CI probe" -f sha="$SHA" -f branch=main
