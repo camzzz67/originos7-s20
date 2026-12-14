@@ -11,7 +11,7 @@
 #   * the permissions it requests are exactly the list in opencamera.conf, and
 #     the privapp allowlist holds exactly the signature|privileged ones;
 #   * no other app in the trees answers the three camera intents at the same or
-#     a higher priority.
+#     a higher priority, except the co-handlers named in OC_ACCEPTED_HANDLERS.
 #
 # It removes nothing and replaces nothing.
 #
@@ -223,6 +223,10 @@ for extra in "$SYS/../../product/product" "$SYS/../../product" "$SYS/../../syste
   [ -d "$extra/priv-app" ] || [ -d "$extra/app" ] || continue
   SCAN_ARGS+=(--more "$extra")
 done
+# GCam is installed in product by ci/build7.sh and declares the same three
+# actions at priority 0. Its package is named in opencamera.conf, because the
+# build carries both camera apps on purpose; any other camera app still fails.
+for p in ${OC_ACCEPTED_HANDLERS:-}; do SCAN_ARGS+=(--accept "$p"); done
 python3 "$HERE/scan-intents.py" "${SCAN_ARGS[@]}" \
   || fail "another app answers the camera intents (see the OTHER lines above)"
 
@@ -243,7 +247,11 @@ else
   note "- allowlist: none needed: 0 of the $(printf '%s\n' $OC_PERMISSIONS | wc -l | tr -d ' ') requested permissions is signature|privileged (CAMERA is a runtime permission)"
 fi
 note "- system tree after install: ${TREE_MIB:-?} MiB; the image limit and its 40 MiB margin are checked by ci/build12.sh"
-note "- intents: IMAGE_CAPTURE, STILL_IMAGE_CAMERA, VIDEO_CAPTURE answered by this package alone (scan-intents.py)"
+if [ -n "${OC_ACCEPTED_HANDLERS// /}" ]; then
+  note "- intents: IMAGE_CAPTURE, STILL_IMAGE_CAMERA, VIDEO_CAPTURE answered by this package and by the accepted co-handler(s) $OC_ACCEPTED_HANDLERS: Android shows a chooser (scan-intents.py)"
+else
+  note "- intents: IMAGE_CAPTURE, STILL_IMAGE_CAMERA, VIDEO_CAPTURE answered by this package alone (scan-intents.py)"
+fi
 note "- vivo camera: not removed, not replaced by this stage"
 note "- date: $(date -Iseconds)"
 

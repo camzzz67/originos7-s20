@@ -1,9 +1,9 @@
 # The vital minimum of the first boot
 
 State on 2026-12-13. Goal: know **which pieces of the vivo system must be there
-for the boot chain to pass**, and which ones can be missing. No S20 has booted a
-rebuilt image: this document separates what is **read** in a file from what is
-**deduced** from the behaviour of `init`.
+for the boot chain to pass**, and which ones can be missing. Every line here
+comes from a file, not from a phone: this document separates what is **read** in
+a file from what is **deduced** from the behaviour of `init`.
 
 Tools and lists: [`hw/vivo/boot-min/`](../hw/vivo/boot-min/). The cuts already
 applied are in

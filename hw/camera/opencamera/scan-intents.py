@@ -14,13 +14,18 @@ It reads the binary manifest of every .apk under the trees, keeps the activities
 whose intent filter declares one of the actions, and prints them. It fails when:
   * the app we ship does not declare one of the actions;
   * another package declares one of the actions with a priority equal to or
-    higher than ours.
+    higher than ours, and that package is not named by --accept.
+
+A package named by --accept is a known co-handler: the build carries two camera
+apps on purpose (GCam and Open Camera), and Android then shows a chooser. The
+line `ACCEPTED handler:` names it. Any other package is still a fault.
 
 Usage:
   python3 hw/camera/opencamera/scan-intents.py --system TREE [--more TREE ...]
-      --package net.sourceforge.opencamera
+      --package net.sourceforge.opencamera [--accept PACKAGE ...]
 
-Exit: 0 only our app answers, 1 a fault, 2 bad usage.
+Exit: 0 only our app, or our app and the accepted co-handlers, answer the three
+intents; 1 a fault; 2 bad usage.
 """
 
 import argparse
@@ -64,8 +69,12 @@ def main():
                     help="another tree to read (product, system_ext, odm)")
     ap.add_argument("--package", required=True,
                     help="the package we ship")
+    ap.add_argument("--accept", action="append", default=[],
+                    help="another package allowed to answer the same intents; "
+                         "the build then shows a chooser, by decision")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
+    accepted = [p for p in args.accept if p and p != args.package]
 
     trees = [args.system] + args.more
     for t in trees:
@@ -114,6 +123,7 @@ def main():
                component.split(".")[-1] if component else "?"))
 
     bad = 0
+    taken = 0
     for action in ACTIONS:
         if action not in ours:
             print("FAIL action: %s is not declared by %s" % (action, args.package),
@@ -124,6 +134,12 @@ def main():
             continue
         mine = ours.get(action)
         if mine is None or priority >= mine:
+            if package in accepted:
+                print("ACCEPTED handler: %s answers %s at priority %s, ours is %s (%s)"
+                      % (package, action.replace("android.media.action.", ""),
+                         priority, mine, path))
+                taken += 1
+                continue
             print("FAIL handler: %s answers %s at priority %s, ours is %s (%s)" %
                   (package, action.replace("android.media.action.", ""),
                    priority, mine, path), file=sys.stderr)
@@ -132,6 +148,11 @@ def main():
     if bad:
         print("INTENTS FAIL (%d fault(s))" % bad)
         return 1
+    if taken:
+        print("INTENTS PASS: %s answers the three camera intents; %d line(s) of "
+              "accepted co-handler(s) %s: Android shows a chooser"
+              % (args.package, taken, " ".join(accepted)))
+        return 0
     print("INTENTS PASS: %s is the only app that answers the three camera intents"
           % args.package)
     return 0

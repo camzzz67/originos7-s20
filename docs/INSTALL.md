@@ -57,8 +57,9 @@ then `sha256sum /external_sd/OriginOS7-S20.zip`. It must be exactly the
 - The `boot` area (the one that starts the phone) and the `dtbo` area (the one
   that sets the screen and the touch). `boot` gets the kernel built by this
   repository (`kernel/`, pinned hash), `dtbo` gets the one from ArtisanROM.
-- The whole old `super`: the zip writes a new image of 9 382 658 048 bytes over
-  it, sub-area table included. The five sub-areas start from zero: `system`,
+- The whole old `super`: the zip writes a new image over it, sub-area table
+  included (the last build wrote 9 382 658 048 bytes; `docs/ZIP.txt` gives the
+  number of the zip you download). The five sub-areas start from zero: `system`,
   `system_ext` and `product` get the vivo system, `vendor` and `odm` the Samsung
   layer.
 - The existing root: the `boot` area is rewritten, so Magisk and KernelSU are
@@ -245,9 +246,9 @@ not the ones from before.
 
 This is the case where the `super` area is unreadable, empty, or at the wrong
 sizes, and where the ROM zip refuses to install. The repository ships a file
-for it (`tools/restore/`): `OriginOS7-restore-super-x1s.zip`, 69 622 bytes:
-https://gofile.io/d/kGb6kGYi — sha256
-`7ea78178791d2817442d6e79d2ec9746275451086cb420b4e860a12f1ea4d03d`.
+for it (`tools/restore/`): `OriginOS7-restore-super-x1s.zip`:
+https://gofile.io/d/kGb6kGYi. `docs/DOWNLOAD.md` gives its size and its
+sha256: check both before you flash.
 
 It is also the way back when an installation stops in the middle: this file
 puts the `super` table back as the phone had it, with its five sub-areas at

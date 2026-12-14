@@ -74,7 +74,9 @@ fi
 # layout 1 only. ci/test-layout-check.sh proves the warning fires on layout 3
 # and stays quiet otherwise.
 if [ -s "$O/system.img" ]; then
-  LAYOUT=$(bash "$(dirname "$0")/layout-check.sh" "$O/system.img" "$S" 2>>"$R")
+  # The stage runs from the root of the repository, like out/ and work/, so the
+  # name of the checker is the one ci/wiring-check.sh can see.
+  LAYOUT=$(bash ci/layout-check.sh "$O/system.img" "$S" 2>>"$R")
   LRC=$?
   { echo "- inode data layouts, read back with dump.erofs:"; echo "$LAYOUT" | sed 's/^/  /'; } >> "$R"
   case "$LRC" in
