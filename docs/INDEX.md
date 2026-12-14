@@ -28,7 +28,7 @@ Notes:
 | [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **English**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
 | [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **English**, **reference**. The verdict lines stay in French, as the script prints them. |
 | [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: the numbers are rewritten by `tools/release/update-docs.sh`. Do not edit by hand, and do not translate it: the script writes it again. |
-| [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **French**, **reference**. |
+| [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **English**, **reference**. The tool outputs and verdict labels stay in French, as the scripts print them. |
 | [`AUDIT.md`](AUDIT.md) | installer audit: what the zip writes | **English**, **reference**. Its verdict is PASS on the script and REFUS on the published zip: risks R1 and R2 are still open. |
 
 ## 2. Diagnosis
@@ -86,7 +86,7 @@ Notes:
 | [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
 | [`ROOT.md`](ROOT.md) | the four root methods: Magisk, APatch, KernelSU-Next, ReSukiSU | **English**, **reference**. The app versions it names are the ones `hw/root/root.conf` checks. |
 | [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **English**, **reference**. It gives the exit codes of `fetch-vivo.sh` and `extract-ota.py`. |
-| [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **French**, **reference**. |
+| [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **English**, **reference**. Proven versus assumed, the three cut lists, and what stays undecidable without a phone. |
 | [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **English**, **reference**. Counters before and after, and what stays uncertain without a phone. |
 | [`REFERENCE-IMAGE.md`](REFERENCE-IMAGE.md) | what the `y2s` system image really holds, measured | **English**, **reference**. It corrects the brief: one `system` image, and no camera app. |
 | [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **English**, **reference**. |
@@ -122,7 +122,7 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 12 are done. In English now: `SOURCES.md`,
+Lots 1 to 13 are done. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
@@ -132,13 +132,12 @@ Lots 1 to 12 are done. In English now: `SOURCES.md`,
 `VENDOR-BOOT-SERVICES.md`, `VIVO-IMAGE.md`, `TELEPHONIE.md`, `BRANCHES.md`,
 `BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md`,
 `REFERENCE-VENDOR-VINTF.md`, `TESTING.md`, `STOCK-VENDOR-X1S.md`,
-`HAL-HIDL-ET-AIDL.md`, `VIVO-SERVICES.md`, `ROOT-MAGISK.md`, `PREFLIGHT.md` and
-`VENDOR-INIT.md`.
+`HAL-HIDL-ET-AIDL.md`, `VIVO-SERVICES.md`, `ROOT-MAGISK.md`, `PREFLIGHT.md`,
+`VENDOR-INIT.md`, `VIVO-BOOT-MIN.md` and `PC-TEST.md`.
 
-The queue for the next lots, shortest first: `VIVO-BOOT-MIN.md` (18.8 kB),
-`PC-TEST.md` (21.3 kB), `POLISH.md` (21.3 kB), `VNDK-APEX.md` (22.6 kB),
-`BOOT-PATCHES.md` (36.5 kB), `VENDOR-GAPS.md` (45.3 kB). The three longest
-pages take a round each.
+The queue for the next lots, shortest first: `POLISH.md` (21.3 kB),
+`VNDK-APEX.md` (22.6 kB), `BOOT-PATCHES.md` (36.5 kB), `VENDOR-GAPS.md`
+(45.3 kB). The three longest pages take a round each.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
@@ -147,10 +146,10 @@ release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
 docs/GAPPS-MAGISK.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
-docs/NETWORK.md, docs/PC-TEST.md, docs/POLISH.md,
-docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md, docs/VENDOR-GAPS.md,
-docs/VIVO-BOOT-MIN.md, docs/VNDK-APEX.md.
+docs/NETWORK.md, docs/POLISH.md, docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md,
+docs/VENDOR-GAPS.md, docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `SOURCES.md`, `DOWNLOAD.md`,
-`READ-IMAGES.md`) are left untouched until that work lands.
+`READ-IMAGES.md`, `FIRST-BOOT-CHECK.md`) are left untouched until that work
+lands.
