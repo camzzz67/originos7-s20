@@ -1,165 +1,239 @@
-# Sources and measurements
+# Sources et mesures
 
-Every input of the port, with its origin, its size and the tool used. Values
-come from `reports/last-run.md` (CI run of 2026-12-12) or from the source
-archive, as noted.
+Chaque entrée du port, avec son origine, sa taille, son empreinte et l'outil qui
+l'a lue. Les valeurs viennent de `reports/last-run.md` (CI du 2026-12-12), de
+`hw/vivo/fetch-vivo.sh` et des fichiers nommés, jamais d'une fiche de firmware.
 
-## 1. Source phone and firmware
+## 1. Le firmware vivo
 
-| Item | Value |
+| Élément | Valeur |
 |---|---|
-| Phone | vivo X500 |
-| System | OriginOS 7, Android 17 |
+| Téléphone | vivo X500 |
+| Nom de modèle | `PD2609` |
+| Système | OriginOS 7, Android 17 (SDK 37) |
 | Build | `17.0.14.9.W10.V000L1` |
-| Model name | `PD2609` |
-| OTA size | about 12 570 MiB (12.3 GiB) |
-| OTA URL | `https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip` |
+| Date du build | 2026-09-19 (`ro.system.build.fingerprint`, `…/260919185055`) |
+| Fichier OTA | zip A/B, **13 180 678 179 octets** (12 570 MiB) |
+| Page de téléchargement | aucune page publique vivo ; le lien direct du serveur de mise à jour est recopié dans `.github/workflows/build.yml:86` et `.github/workflows/build-content.yml:32` |
+| Lien OTA | `https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip` |
+| SHA256 du zip OTA | **inconnu** : non mesuré, aucun fichier de référence ne le donne |
+| SHA256 de `payload.bin` | `f45eab6e4d5cde6cc899faa0f1febcc0b3d7e06c1296d0c36cdd8dc87c223ca1` |
+| `payload.bin` | 12 971 539 606 octets, entrée **stockée** (méthode 0), données à l'offset 61 |
+| En-tête du payload | `CrAU`, version 2, manifeste 36 153 o, signature 267 o, données à 36 444 |
 
-The OTA is an A/B package with a `payload.bin`. It holds `system`, `product`
-and `system_ext` as erofs images. `payload-dumper-go` extracts these three
-partitions; the whole file is not unpacked.
+Le zip contient `system`, `system_ext`, `product` et `odm`. Mesures sur le
+payload :
 
-The vivo link is temporary. Copy it when you start a build. The file is not
-stored in this repository.
-
-Source sizes before the port:
-
-| Image | Size |
-|---|---|
-| `system` (stock vivo) | 9 348 MiB |
-| `product` | about 373 MiB |
-| `system_ext` | about 341 MiB |
-
-The stock `system` is larger than the whole S20 `super` budget. Two debloat
-passes and the final trim bring it to 6 974 MiB. See section 5.
-
-## 2. Hardware layer: ArtisanROM Aether 4.0.2 (`x1s`)
-
-ArtisanROM provides everything that talks to the Exynos 990 hardware: vendor
-partition, odm, kernel, device tree overlays and the TWRP base.
-
-| Item | Value |
-|---|---|
-| Version | ArtisanROM Aether 4.0.2, x1s build of 2026-10-17 |
-| ROM zip | `ArtisanROM_OFFICIAL_4.0.2_20261017_x1s-sign.zip` |
-| ROM zip size | 6 686 271 094 bytes (6.23 GiB) |
-| ROM zip SHA256 | `2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4` |
-| ROM zip link | <https://pixeldrain.com/u/rdFK8ZWq> |
-| Release page | <https://github.com/ArtisanROM/ArtisanROM/releases/tag/v4.0.2> |
-
-Parts used by the port:
-
-| Part | Size | Use |
+| Partition | Taille | Opérations |
 |---|---|---|
-| `vendor.img` | 1 019 MiB in the pack | Samsung hardware HALs and firmware |
-| `odm.img` | below 1 MiB | Samsung ODM |
-| `boot.img` | 64 MiB | kernel |
-| `dtbo.img` | 8 MiB | device tree overlays for `x1s` |
-| `META-INF/com/google/android/update-binary` | — | TWRP installer used in the port zip |
+| `system` | 9 803 005 952 o | 293 |
+| `system_ext` | 357 175 296 o | 11 |
+| `product` | 398 643 200 o | 12 |
+| `odm` | 47 099 904 o | 2 |
 
-`vendor` and `odm` are sparse data (`vendor.new.dat.br` +
-`vendor.transfer.list`). `boot.img` and `dtbo.img` are plain images. The
-installer writes `vendor` and `odm` with `block_image_update`, and the three
-erofs images with `package_extract_file`.
+Le lien vivo est temporaire. Le copier au début d'un build. Le fichier n'est pas
+stocké dans ce dépôt.
 
-Measurements after conversion, in the build:
+**Comment ces valeurs ont été lues.** `hw/vivo/fetch-vivo.sh` lit la fin du zip,
+son répertoire central, puis l'entrée `payload.bin` par plages HTTP de 64 Mio.
+Il vérifie l'en-tête, la taille et le SHA-256 ci-dessus ; un autre octet arrête
+le script et garde le fichier sous `.part`. `hw/vivo/extract-ota.py` reconstruit
+une partition et compare le SHA-256 de **chaque** opération au
+`data_sha256_hash` du manifeste. Détail : [`VIVO-IMAGE.md`](VIVO-IMAGE.md).
 
-| Partition | Size in the build |
+```sh
+bash hw/vivo/fetch-vivo.sh --ota-url '<lien OTA>' --out work/ota
+python3 hw/vivo/extract-ota.py --payload work/ota/payload.bin --partition system \
+        --out work/x/system.img
+```
+
+## 2. Le TWRP requis pour `x1s`
+
+| Élément | Valeur |
 |---|---|
-| `system` | 7 313 661 952 bytes (6 974 MiB) |
-| `product` | 587 452 416 bytes (560 MiB) |
-| `system_ext` | 357 175 296 bytes (341 MiB) |
-| `vendor` | 1 072 431 104 bytes (1 022 MiB) |
-| `odm` | 540 672 bytes (below 1 MiB) |
+| Recovery requis | TWRP ArtisanROM **3.7.1_12** pour `x1s` |
+| Version relevée | `3.7.1_12`, lue sur l'appareil (`ro.twrp.version`) |
+| Fichier d'origine | `recovery.img`, entrée du pack Odin, slot **AP** |
+| Taille de `recovery.img` | 69 009 408 octets |
+| SHA256 de `recovery.img` | **inconnu** : non mesuré |
+| `vbmeta.img` du pack | 9 936 octets, sha256 **inconnu** : non mesuré |
+| Pack Odin | `ArtisanROM_SM-G980F_SM-G981B_20260202.tar`, 69 021 696 octets, SHA256 `654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d` |
+| Où le prendre | <https://pixeldrain.com/u/J9kMZ5zY>, page de release <https://github.com/ArtisanROM/ArtisanROM/releases/tag/v4.0.2> |
+| ROM ArtisanROM source | `ArtisanROM_OFFICIAL_4.0.2_20261017_x1s-sign.zip`, 6 686 271 094 octets, SHA256 `2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4` |
 
-`vendor` is 1 019 MiB in the pack and 1 022 MiB after conversion from sparse
-to raw. Earlier documents round it to 1 023 MiB. This is expected.
+**Ce qui a été vérifié.** La taille et le SHA-256 du pack Odin, et son contenu
+lu par `tar -tvf` : `recovery.img` et `vbmeta.img` seulement. La version
+`3.7.1_12` vient de l'appareil, pas d'un fichier du dépôt : le pack ne contient
+aucun fichier de version.
 
-### Odin pack
+**Ce qui est inconnu.** Le SHA-256 de `recovery.img` et celui de `vbmeta.img`.
+Ils ne peuvent pas être recalculés ici : les deux images ne sont pas dans le
+dépôt. Après téléchargement, les obtenir avec :
 
-| Item | Value |
+```sh
+sha256sum ArtisanROM_SM-G980F_SM-G981B_20260202.tar
+tar -xOf ArtisanROM_SM-G980F_SM-G981B_20260202.tar recovery.img | sha256sum
+tar -xOf ArtisanROM_SM-G980F_SM-G981B_20260202.tar vbmeta.img | sha256sum
+```
+
+Étapes Odin : [`odin/README.md`](../odin/README.md).
+
+## 3. Les prérequis exacts
+
+Relevés sur l'appareil le 14 décembre 2026, et dans les fichiers nommés.
+
+| Prérequis | Valeur | Preuve |
+|---|---|---|
+| Modèle | SM-G981B, appareil `x1s` | `ro.product.model`, `ro.product.device` |
+| Bootloader | `G981BXXSNHYB1`, Android 13 | `ro.bootloader` ; `vendor/build.prop` porte le même nom (ligne 14) |
+| Compteur de version | `RP SWREV: B:23` | écran de download ; retour en arrière impossible |
+| CSC | `BOG` | `ro.csc.sales_code` |
+| Bootloader déverrouillé | OEM unlock activé, `KG state` différent de `Prenormal` | écran de download |
+| `vbmeta` | vérification désactivée par le `vbmeta.img` du pack Odin | `odin/README.md` |
+| Recovery | TWRP 3.7.1_12 pour `x1s`, `ro.twrp.boot=1` | §2 |
+| Partition `super` | 9 432 989 696 octets (8 996 MiB) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`, `tools/audit/devices.conf` |
+| Partition `boot` | **61 865 984 octets**, mesurée sur l'appareil | `/proc/partitions` dans TWRP |
+| Image `boot` du build | 67 108 864 octets | `docs/BASE.md` §1, `boot.img` du zip |
+| `data` | formaté depuis TWRP avant le premier démarrage | `docs/INSTALL-FR.md` |
+| Batterie | au-dessus de 50 % | `odin/README.md` |
+| Sauvegarde | `boot` et `dtbo` sur la carte microSD | `docs/BASE.md` §2 |
+
+**L'écart sur `boot` n'est pas tranché ici.** L'image du build fait
+67 108 864 octets, la partition mesurée sur l'appareil 61 865 984. Une image
+plus grande que sa partition ne s'écrit pas : TWRP s'arrête, et `boot` reste
+l'image précédente. `tools/audit/devices.conf` porte encore 67 108 864 pour
+`boot`, donc les contrôles `Z09` et `C04` jugent avec cette valeur. Tant que
+l'écart existe, une image `boot` de 67 108 864 octets ne peut pas être écrite
+sur cet appareil. C'est un chantier séparé ; aucun chiffre n'est corrigé ici.
+
+Ordre d'installation : base ArtisanROM, table `super` si elle est abîmée, puis
+le zip de ROM. Détail et cas de reprise : [`BASE.md`](BASE.md).
+
+## 4. La couche matérielle : ArtisanROM Aether 4.0.2 (`x1s`)
+
+ArtisanROM fournit tout ce qui parle au matériel Exynos 990 : `vendor`, `odm`,
+noyau, overlays du device tree et la base TWRP.
+
+| Élément | Valeur |
 |---|---|
-| File | `ArtisanROM_SM-G980F_SM-G981B_20260202.tar` |
-| Size | 69 021 696 bytes (65.8 MiB) |
+| Version | ArtisanROM Aether 4.0.2, build `x1s` du 2026-10-17 |
+| Zip de ROM | `ArtisanROM_OFFICIAL_4.0.2_20261017_x1s-sign.zip` |
+| Taille | 6 686 271 094 octets (6,23 Gio) |
+| SHA256 | `2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4` |
+| Lien | <https://pixeldrain.com/u/rdFK8ZWq> |
+| Page de release | <https://github.com/ArtisanROM/ArtisanROM/releases/tag/v4.0.2> |
+
+Parties utilisées par le port :
+
+| Partie | Taille | Usage |
+|---|---|---|
+| `vendor.img` | 1 019 MiB dans le pack | HAL et firmware Samsung |
+| `odm.img` | moins de 1 MiB | ODM Samsung |
+| `boot.img` | 64 MiB | noyau |
+| `dtbo.img` | 8 MiB | overlays du device tree pour `x1s` |
+| `META-INF/com/google/android/update-binary` | — | installeur TWRP du zip du port |
+
+`vendor` et `odm` sont des données sparse (`vendor.new.dat.br` +
+`vendor.transfer.list`). `boot.img` et `dtbo.img` sont des images brutes.
+L'installeur écrit `vendor` et `odm` avec `block_image_update`.
+
+Mesures après conversion, dans le build :
+
+| Partition | Taille dans le build |
+|---|---|
+| `system` | 7 313 661 952 octets (6 974 MiB) |
+| `product` | 587 452 416 octets (560 MiB) |
+| `system_ext` | 357 175 296 octets (341 MiB) |
+| `vendor` | 1 072 431 104 octets (1 022 MiB) |
+| `odm` | 540 672 octets (moins de 1 MiB) |
+
+`vendor` fait 1 019 MiB dans le pack et 1 022 MiB après conversion du sparse en
+brut. Les pages plus anciennes arrondissent à 1 023 MiB.
+
+### Le pack Odin
+
+| Élément | Valeur |
+|---|---|
+| Fichier | `ArtisanROM_SM-G980F_SM-G981B_20260202.tar` |
+| Taille | 69 021 696 octets (65,8 MiB) |
 | SHA256 | `654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d` |
-| Link | <https://pixeldrain.com/u/J9kMZ5zY> |
-| Source | ArtisanROM 4.0.2 release page |
-| Slot | AP in Odin |
+| Lien | <https://pixeldrain.com/u/J9kMZ5zY> |
+| Source | page de release ArtisanROM 4.0.2 |
+| Slot | AP dans Odin |
 
-Contents, read with `tar -tvf`:
+Contenu, lu par `tar -tvf` :
 
-| File | Size | Role |
+| Fichier | Taille | Rôle |
 |---|---|---|
-| `recovery.img` | 69 009 408 bytes | TWRP for `x1s` |
-| `vbmeta.img` | 9 936 bytes | `vbmeta` with verification disabled |
+| `recovery.img` | 69 009 408 octets | TWRP pour `x1s` |
+| `vbmeta.img` | 9 936 octets | `vbmeta` sans vérification |
 
-The pack gives a stock S20 a working TWRP and the correct `vbmeta`. It does not
-contain `vendor`, `boot`, `dtbo` or the system: those come from the ArtisanROM
-ROM zip above and from the port zip. Install steps: [odin/README.md](../odin/README.md).
+Le pack ne contient ni `vendor`, ni `boot`, ni `dtbo`, ni le système : ils
+viennent du zip de ROM ArtisanROM ci-dessus et du zip du port.
 
-## 3. Tools
+## 5. Outils
 
-| Tool | Package / source | Use |
+| Outil | Paquet ou source | Usage |
 |---|---|---|
-| `payload-dumper-go` | `github.com/ssut/payload-dumper-go` | extract `system`, `product`, `system_ext` from the vivo OTA |
-| `fsck.erofs` | `erofs-utils` | read the erofs images, check them |
-| `mkfs.erofs` | `erofs-utils` | rebuild the erofs images with `-zlz4hc`, `--mount-point`, `--file-contexts` |
-| `lpmake` | `Rprop/aosp15_partition_tools` | build `super.img` and the empty `super` metadata |
-| `lpunpack` | `Rprop/aosp15_partition_tools` | split a `super.img` when needed |
-| `brotli` | `brotli` | unpack `*.new.dat.br` |
-| `sdat2img` | `xpirt/sdat2img` | convert `vendor` and `odm` sparse data to raw images |
-| `getfattr` | `attr` | read `security.selinux` values |
-| `mount -t erofs -o loop,ro` | kernel | mount an image to check labels (extraction loses xattrs) |
-| `zip`, `unzip` | `zip` | assemble and check the TWRP zip |
-| `curl` | `curl` | download inputs, upload the zip |
-| GitHub Actions | `.github/workflows/build.yml` | build runner, report, release |
+| `payload-dumper-go` | `github.com/ssut/payload-dumper-go` | extraire `system`, `product`, `system_ext` de l'OTA vivo |
+| `fsck.erofs` | `erofs-utils` | lire et vérifier les images erofs |
+| `mkfs.erofs` | `erofs-utils` | reconstruire les images erofs avec `-zlz4hc`, `--mount-point`, `--file-contexts` |
+| `lpmake` | `Rprop/aosp15_partition_tools` | construire `super.img` et les métadonnées vides de `super` |
+| `lpunpack` | `Rprop/aosp15_partition_tools` | découper un `super.img` |
+| `brotli` | paquet `brotli` | déballer les `*.new.dat.br` |
+| `sdat2img` | `xpirt/sdat2img` | convertir `vendor` et `odm` du sparse en image brute |
+| `getfattr` | paquet `attr` | lire les valeurs `security.selinux` |
+| `mount -t erofs -o loop,ro` | noyau | monter une image pour vérifier les labels (l'extraction perd les xattrs) |
+| `zip`, `unzip` | paquet `zip` | assembler et vérifier le zip TWRP |
+| `curl` | paquet `curl` | télécharger les entrées, publier le zip |
+| GitHub Actions | `.github/workflows/build.yml` | runner du build, rapport, release |
 
-`lpmake` and `lpunpack` are static builds from
+`lpmake` et `lpunpack` sont des binaires statiques de
 `https://raw.githubusercontent.com/Rprop/aosp15_partition_tools/main/linux_glibc_x86_64/lpmake`.
-`payload-dumper-go` is installed with Go 1.22 or later.
+`payload-dumper-go` demande Go 1.22 ou plus récent.
 
-The runner uses Ubuntu, `erofs-utils`, `brotli`, `attr`,
-`android-sdk-libsparse-utils` and `policycoreutils` from the distribution
-packages.
+Le runner utilise Ubuntu, et les paquets `erofs-utils`, `brotli`, `attr`,
+`android-sdk-libsparse-utils` et `policycoreutils`.
 
-## 4. Partition budget of the S20
+## 6. Budget des partitions du S20
 
-| Item | Value |
+| Élément | Valeur |
 |---|---|
-| `super` size (`BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`) | 9 432 989 696 bytes = 8 996 MiB |
-| Total of the five partitions (2026-12-12 build) | 8 660 MiB |
-| Headroom | about 336 MiB |
+| Taille de `super` (`BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`) | 9 432 989 696 octets = 8 996 MiB |
+| Somme des cinq partitions (build du 2026-12-12) | 8 660 MiB |
+| Marge | environ 336 MiB |
 
-The total is the `partitions sum` line of the build report. Sizes are rounded
-to 4 KiB before `lpmake`, and the report rounds each value to the MiB, so the
-sum of the table can differ from the total by a few MiB. The build of
-2026-12-13 reports 9 331 261 440 bytes, 8 898 MiB, and leaves 49 MiB free after
-the 48 MiB margin (`reports/last-run.md`, sections 17, 18 and 23).
+Le total est la ligne `partitions sum` du rapport de build. Les tailles sont
+arrondies à 4 Kio avant `lpmake`, et le rapport arrondit à la MiB : la somme du
+tableau peut différer du total de quelques MiB. Le build du 2026-12-13 annonce
+9 331 261 440 octets, 8 898 MiB, et laisse 49 MiB libres après la marge de
+48 MiB (`reports/last-run.md`, sections 17, 18 et 23).
 
-`super.img` is written at the full 8 996 MiB, then cut to 8 948 MiB. The size
-and the SHA256 of the zip belong to the build: `tools/release/update-docs.sh`
-rewrites them in [`DOWNLOAD.md`](DOWNLOAD.md).
+`super.img` est écrit à la taille pleine de 8 996 MiB, puis coupé à 8 948 MiB.
+La taille et le SHA-256 du zip appartiennent au build :
+`tools/release/update-docs.sh` les réécrit dans [`DOWNLOAD.md`](DOWNLOAD.md).
 
-## 5. Size reduction
+## 7. Réduction de taille
 
-The stock vivo `system` is 9 348 MiB. The budget for all five partitions is
-8 996 MiB, so at least 2.2 GiB must go. The build removes vivo apps in two
-passes (`ci/build6.sh`, `ci/build9.sh`) and compresses with
+Le `system` vivo d'origine fait 9 348 MiB. Le budget des cinq partitions est de
+8 996 MiB : au moins 2,2 Gio doivent partir. Le build retire les applications
+vivo en deux passes (`ci/build6.sh`, `ci/build9.sh`) et compresse avec
 `mkfs.erofs -zlz4hc`.
 
-Removed packages: every package with `vivo`, `jovi`, `bbk` or `iqoo` in its
-name, plus LiveWallpaperBoxRes, GameCube, NightPearlUI, HiBoard, VoiceWakeup,
-VivoThemeRes and BBKAppStore. The full list is in `ci/debloat.txt`.
+Applications retirées : toute application dont le nom contient `vivo`, `jovi`,
+`bbk` ou `iqoo`, plus LiveWallpaperBoxRes, GameCube, NightPearlUI, HiBoard,
+VoiceWakeup, VivoThemeRes et BBKAppStore. La liste complète est dans
+`ci/debloat.txt`.
 
-Result: `system` goes from 9 348 MiB to 6 974 MiB in the 2026-12-13 build
-(7 313 661 952 bytes), after the two debloat passes and the final trim.
+Résultat : `system` passe de 9 348 MiB à 6 974 MiB dans le build du 2026-12-13
+(7 313 661 952 octets), après les deux passes et la coupe finale.
 
-## 6. What is not in this repository
+## 8. Ce qui n'est pas dans ce dépôt
 
-- The vivo OTA and its partitions.
-- The ArtisanROM ROM zip and the Odin pack binaries.
-- Any `boot.img`, `dtbo.img`, `vendor.img` or `super.img`.
+- L'OTA vivo et ses partitions.
+- Le zip de ROM ArtisanROM et les binaires du pack Odin.
+- Tout `boot.img`, `dtbo.img`, `vendor.img` ou `super.img`.
 
-The repository holds the scripts, the documentation and the measurements. The
-download links above point to the official hosts. No vivo or Samsung
-proprietary file is redistributed here.
+Le dépôt garde les scripts, la documentation et les mesures. Les liens
+ci-dessus pointent vers les hébergeurs officiels. Aucun fichier propriétaire
+vivo ou Samsung n'est redistribué ici.
