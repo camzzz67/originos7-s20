@@ -37,7 +37,8 @@ Notes:
 |---|---|---|
 | [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. It now carries section 12, the SELinux policy of the first boot. |
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report it shows keeps the French labels the script prints |
-| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/boot-diag/`. Kept for the measurement history. Section 7 names the three scripts with their size, line count and sha256; the full listings are in `tools/boot-diag/`. |
+| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/boot-diag/`. Kept for the measurement history. The kernel and EROFS measurements, the limits and the script hashes are in its appendix. |
+| [`DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`](DIAGNOSTIC-PREMIER-BOOT-KERNEL.md) | appendix: kernel, EROFS LZ4, pstore, what stays unchecked, scripts by hash | **English**, appendix of `DIAGNOSTIC-PREMIER-BOOT.md`. The three scripts themselves are in `tools/boot-diag/`, pinned by sha256. |
 | [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. Its menu names stay in French, as the interface shows them. |
 | [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
 | [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **English**, **reference**. Its summary block stays in French, as `tools/verify/all.sh` prints it. |
@@ -125,7 +126,8 @@ At the root:
 **The queue is empty.** Lot 16 translated nine pages: `CAMERA.md`, `DISPLAY.md`,
 `LOOK.md`, `UI.md`, `NETWORK.md`, `CORE.md`, `GAPPS-MAGISK.md`,
 `REFERENCE-PORT-S20PLUS.md` and `VENDOR-GAPS.md`. Lot 17 translated
-`DIAGNOSTIC-PREMIER-BOOT.md`, the last page of the queue.
+`DIAGNOSTIC-PREMIER-BOOT.md`, the last page of the queue, with its appendix
+`DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`.
 
 No page of the documentation waits for a translation any more. Outside the
 queue, these pages keep their language on purpose:
