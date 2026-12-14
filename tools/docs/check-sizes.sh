@@ -1,0 +1,114 @@
+#!/bin/sh
+# check-sizes.sh - one partition size, one image size, everywhere.
+#   9 437 184 000  the super partition of the S20 (SM-G981B, x1s)
+#   9 382 658 048  super.img in the zip, so 54 525 952 bytes (52 MiB) stay free
+# Fails when the old value 9 432 989 696 is back, when a code constant disagrees,
+# when the build no longer cuts the image to 9 382 658 048, when a document
+# gives the image size as the partition size, or when check-super.sh carries a
+# written number. reports/ holds dated logs and is not read.
+# Usage: sh tools/docs/check-sizes.sh [OriginOS7-S20.zip]
+set -u
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO=$(CDPATH= cd -- "$HERE/../.." && pwd)
+cd "$REPO" || exit 2
+ZIP=${1:-}
+P=9437184000
+I=9382658048
+M=$(( 52 * 1024 * 1024 ))
+OLD=9432989696
+PASS=0
+FAIL=0
+ok() { PASS=$((PASS + 1)); printf '  [ OK ]  %s\n' "$*"; }
+bad() { FAIL=$((FAIL + 1)); printf '  [FAIL]  %s\n' "$*"; }
+
+printf '\n1. The two values\n'
+[ "$(( P - I ))" = "$M" ] && ok "partition $P = image $I + $M" \
+  || bad "partition $P minus image $I is $(( P - I )), margin is $M"
+h=$(git ls-files | grep -v '^reports/' | grep -v '^tools/docs/check-sizes.sh$' \
+    | xargs grep -n -E "9 ?432 ?989 ?696|$OLD" 2>/dev/null)
+[ -z "$h" ] && ok "no file outside reports/ says $OLD" \
+  || { printf '%s\n' "$h" | head -5; bad "the old value $OLD is back"; }
+
+printf '\n2. The code constants\n'
+c() { # file sed-expr label want
+  v=$(sed -n "$2" "$1" 2>/dev/null | grep . | head -1)
+  [ "$v" = "$4" ] && ok "$3 = $4 ($1)" || bad "$3 is '${v:-nothing}' in $1, want $4"
+}
+c ci/build12.sh 's/^BUDGET=\([0-9]*\)$/\1/p' BUDGET "$P"
+c ci/build12.sh 's/^MARGIN=\$(( \([0-9]*\) \* 1024 \* 1024 ))$/\1/p' "MARGIN MiB" 52
+c ci/make-super.sh 's/^DEVICE="\${SUPER_DEVICE:-\([0-9]*\)}"$/\1/p' DEVICE "$P"
+c ci/make-super.sh 's/^MARGIN="\${SUPER_MARGIN:-\$(( \([0-9]*\) \* 1024 \* 1024 ))}"$/\1/p' "margin MiB" 52
+c ci/measure.sh 's/^GROUP=\([0-9]*\).*$/\1/p' GROUP "$P"
+c ci/build2.sh 's/^SUPER_GROUP=\([0-9]*\)$/\1/p' SUPER_GROUP "$P"
+c ci/images-fit.sh 's/^DEVICE=\([0-9]*\)$/\1/p' DEVICE "$P"
+c tools/release/pack-coherence.sh 's/^BUDGET=\([0-9]*\)$/\1/p' BUDGET "$P"
+c tools/install-test/check-release-zip.sh 's/^LIMIT=\([0-9]*\)$/\1/p' LIMIT "$P"
+c tools/restore/build-restore-zip.sh 's/^DEVICE=\([0-9]*\)$/\1/p' DEVICE "$P"
+c tools/restore/make-empty-super.py 's/.*"--device", type=int, default=\([0-9]*\)).*/\1/p' device "$P"
+c tools/restore/make-stock-super.py 's/.*"--device", type=int, default=\([0-9]*\)).*/\1/p' device "$P"
+for f in tools/boot-diag/diag-avant-flash.sh tools/boot-diag/diag-apres-flash.sh tools/boot-diag/analyze-diag.sh; do
+  c "$f" 's/^SUPER_BUDGET=\([0-9]*\)$/\1/p' SUPER_BUDGET "$P"
+done
+c tools/audit/devices.conf 's/.*super=\([0-9]*\).*/\1/p' super "$P"
+c tools/audit/devices.conf 's/.*min_free=\([0-9]*\).*/\1/p' min_free "$M"
+
+printf '\n3. The image the build cuts\n'
+grep -q '^TARGET=\$(( BUDGET - MARGIN ))$' ci/build12.sh && ok "TARGET = BUDGET - MARGIN" \
+  || bad "ci/build12.sh has no TARGET=\$(( BUDGET - MARGIN ))"
+[ "$(( P - M ))" = "$I" ] && ok "BUDGET - MARGIN = $I, the image size" \
+  || bad "BUDGET - MARGIN = $(( P - M )), not $I"
+grep -q '^LIMIT=\$(( DEVICE - MARGIN ))$' ci/make-super.sh && ok "make-super: LIMIT = DEVICE - MARGIN" \
+  || bad "ci/make-super.sh has no LIMIT=\$(( DEVICE - MARGIN ))"
+grep -q 'holds \$BUDGET octets; the image holds \$SSZ octets' ci/build12.sh \
+  && ok "FLASH-INFO.txt takes both sizes from the build" \
+  || bad "FLASH-INFO.txt no longer writes BUDGET and SSZ"
+
+printf '\n4. The documents\n'
+p=$(git ls-files '*.md' | grep -v '^reports/' | xargs grep -nE 'partition[^0-9]{0,3}9 ?382 ?658 ?048' 2>/dev/null)
+[ -z "$p" ] && ok "no document gives the image size as the partition size" \
+  || { printf '%s\n' "$p" | head -5; bad "a line gives $I as the partition size"; }
+for f in docs/IMAGES.md TESTING.md RELEASE.md RECOVERY.md docs/INSTALL.md docs/INSTALL-FR.md; do
+  grep -qE "9 ?437 ?184 ?000" "$f" && ok "$f gives the partition size" \
+    || bad "$f does not give the partition size $P"
+done
+grep -qi 'taille de la partition' docs/IMAGES.md && grep -qi "taille de l'image" docs/IMAGES.md \
+  && ok "docs/IMAGES.md names both sizes" || bad "docs/IMAGES.md does not name both sizes"
+
+printf '\n5. assets/check-super.sh\n'
+grep -q '^EXPECTED=EXPECTED_BYTES$' assets/check-super.sh && ok "EXPECTED is a placeholder" \
+  || bad "no EXPECTED=EXPECTED_BYTES placeholder"
+grep -qE '(^|[^0-9])[0-9]{9,}([^0-9]|$)' assets/check-super.sh && bad "it carries a written number" \
+  || ok "no written size in it"
+grep -q 'blockdev --getsize64' assets/check-super.sh && ok "reads the real size (blockdev)" \
+  || bad "does not read the partition size"
+grep -q '/sys/class/block' assets/check-super.sh && ok "falls back to /sys/class/block" \
+  || bad "no /sys/class/block fallback"
+grep -q '"\$REAL" -lt "\$EXPECTED"' assets/check-super.sh && ok "refuses partition < image" \
+  || bad "does not compare the partition with the image"
+
+printf '\n6. The zip\n'
+if [ -z "$ZIP" ]; then
+  printf '  [skip]  no zip: sh tools/docs/check-sizes.sh OriginOS7-S20.zip\n'
+elif [ ! -f "$ZIP" ]; then bad "no file at $ZIP"
+else
+  F=$(unzip -p "$ZIP" FLASH-INFO.txt 2>/dev/null)
+  [ -z "$F" ] && bad "no FLASH-INFO.txt in $ZIP"
+  if [ -n "$F" ]; then
+    printf '%s' "$F" | grep -q "holds $P octets" && ok "FLASH-INFO: partition $P" \
+      || bad "FLASH-INFO does not give the partition size $P"
+    printf '%s' "$F" | grep -q "holds $I octets" && ok "FLASH-INFO: image $I" \
+      || bad "FLASH-INFO does not give the image size $I"
+    printf '%s' "$F" | grep -q "$OLD" && bad "FLASH-INFO still says $OLD" \
+      || ok "FLASH-INFO has no old value"
+  fi
+  S=$(unzip -p "$ZIP" check-super.sh 2>/dev/null)
+  E=$(printf '%s\n' "$S" | sed -n 's/^EXPECTED=\([0-9][0-9]*\)$/\1/p' | head -1)
+  [ "$E" = "$I" ] && ok "check-super.sh in the zip expects $I" \
+    || bad "check-super.sh in the zip expects '${E:-nothing}', want $I"
+  printf '%s\n' "$S" | grep -q "$P" && bad "check-super.sh in the zip writes the partition size" \
+    || ok "check-super.sh in the zip writes no partition size"
+fi
+
+printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
+[ "$FAIL" -eq 0 ] || exit 1
+exit 0
