@@ -109,10 +109,12 @@ if [ -n "${SSZ:-}" ] && [ "$SSZ" -gt 0 ]; then
   unzip -p "$Z" super.img | dd of="$REAL" bs=4194304 conv=fsync,notrunc 2>>"$LOG" \
     || die 45 "the write of super.img failed (code 45)"
 
-  blocks=$(( (SSZ + 1048575) / 1048576 ))
-  GOT=$(dd if="$REAL" bs=1048576 count="$blocks" 2>/dev/null \
-        | head -c "$SSZ" | sha256sum | cut -d' ' -f1)
-  [ "$GOT" = "$WANT" ] || die 46 "super: read back $GOT, want $WANT (code 46)"
+  # Read-back. One reader, at the size of the image in the zip, from offset 0:
+  # head keeps asking until it has $SSZ bytes, so a short read from the
+  # partition cannot make the range shorter than the bytes just written.
+  GOT=$(head -c "$SSZ" "$REAL" 2>/dev/null | sha256sum | cut -d' ' -f1)
+  [ "$GOT" = "$WANT" ] \
+    || die 46 "super: read back $GOT, want $WANT over the first $SSZ bytes (code 46)"
   say "read back ok: super, $SSZ bytes"
   say "done: super written in one pass, the five partitions are in its table"
   exit 0
