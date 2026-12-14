@@ -50,10 +50,10 @@ Notes:
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
 | [`FEATURES.md`](FEATURES.md) | the same table, feature by feature, with what is missing for each | **English**. Older list, kept: `ETAT-DES-FONCTIONS.md` stays the reference. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. Read it for the history of the estimates. |
-| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **French**, **reference**. |
+| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **French**, **reference**. Its §92 is contradicted by `REFERENCE-IMAGE.md` §3: no camera app in the reference system. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. It corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
-| [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **French**, **reference**. |
+| [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. The HIDL path is in AOSP `main`, and the vivo system still carries the four composer clients. |
 | [`DISPLAY.md`](DISPLAY.md) | 120 Hz, brightness, colours, AOD | **French**, **reference**. |
 | [`UI.md`](UI.md) | interface: "About", blur, animations | **French**, **reference**. |
 | [`CORE.md`](CORE.md) | sound, sensors, torch, vibration, USB | **French**, **reference**. |
@@ -74,7 +74,7 @@ Notes:
 | [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **French**, **reference**. |
 | [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **English**, **reference**. It lists the nine entries and what stays unproven. |
 | [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
-| [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **French**, **reference**. |
+| [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **English**, **reference**. Its verdict: the `target-level` is a symptom, not the cause. |
 | [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **French**, **reference**. |
 | [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **English**, **reference**. The boot is `enforcing`; the `vendor` precompiled policy is refused by hash and `init` compiles. |
 | [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **English**, **partial duplicate** of `SEPOLICY.md`: same subject, finer measurements. |
@@ -82,12 +82,13 @@ Notes:
 | [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **English**, **reference**. |
 | [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **English**, **reference**. |
 | [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **English**, **reference**. |
-| [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **French**, **reference**. |
+| [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **English**, **reference**. It gives the two methods and the false name `PreakedSegment`. |
 | [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
 | [`ROOT.md`](ROOT.md) | the four root methods: Magisk, APatch, KernelSU-Next, ReSukiSU | **English**, **reference**. The app versions it names are the ones `hw/root/root.conf` checks. |
 | [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **English**, **reference**. It gives the exit codes of `fetch-vivo.sh` and `extract-ota.py`. |
 | [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **French**, **reference**. |
 | [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **French**, **reference**. |
+| [`REFERENCE-IMAGE.md`](REFERENCE-IMAGE.md) | what the `y2s` system image really holds, measured | **English**, **reference**. It corrects the brief: one `system` image, and no camera app. |
 | [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **English**, **reference**. |
 | [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
 | [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. Held by another task. |
@@ -121,33 +122,33 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 8 are done, plus two root pages. In English now: `SOURCES.md`,
+Lots 1 to 9 are done, plus two root pages. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
 `RECOVERY.md`, `RELEASE.md`, `PROMPTS.md`, `DIAG.md`, `PRODUCT.md`,
 `SYSTEM-EXT.md`, `VERIFY.md`, `AUDIT.md`, `FLASH-MODE.md`, `FEASIBILITY.md`,
 `FLASH-MODE-PROCEDURE.md`, `ROOT.md`, `PARTITIONS.md`, `RESTORE-PARTITIONS.md`,
-`VENDOR-BOOT-SERVICES.md`, `VIVO-IMAGE.md`, `TELEPHONIE.md`, `BRANCHES.md` and
-`BASE.md`.
+`VENDOR-BOOT-SERVICES.md`, `VIVO-IMAGE.md`, `TELEPHONIE.md`, `BRANCHES.md`,
+`BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md` and
+`REFERENCE-VENDOR-VINTF.md`.
 
-The queue for the next lots, shortest first: `REFERENCE-IMAGE.md` (9.2 kB),
-`FRAMEWORK-PATCH.md` (9.8 kB), `AFFICHAGE-HIDL.md` (11.0 kB),
-`REFERENCE-VENDOR-VINTF.md` (11.8 kB), then the pages below.
+The queue for the next lots, shortest first: `TESTING.md` (11.2 kB),
+`STOCK-VENDOR-X1S.md` (12.8 kB), `HAL-HIDL-ET-AIDL.md` (13.9 kB),
+`VIVO-SERVICES.md` (14.6 kB), `ROOT-MAGISK.md` (15.3 kB), then the pages below.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
-docs/AFFICHAGE-HIDL.md, docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md,
-docs/CORE.md, docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
-docs/FRAMEWORK-PATCH.md, docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md,
-docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md, docs/PC-TEST.md,
-docs/POLISH.md, docs/PREFLIGHT.md, docs/REFERENCE-IMAGE.md,
-docs/REFERENCE-PORT-S20PLUS.md, docs/REFERENCE-VENDOR-VINTF.md,
-docs/ROOT-MAGISK.md, docs/STOCK-VENDOR-X1S.md, docs/TESTING.md, docs/UI.md,
-docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md,
-docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
+docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md, docs/CORE.md,
+docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
+docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/IMAGES.md, docs/KERNEL.md,
+docs/LOOK.md, docs/NETWORK.md, docs/PC-TEST.md, docs/POLISH.md,
+docs/PREFLIGHT.md, docs/REFERENCE-PORT-S20PLUS.md, docs/ROOT-MAGISK.md,
+docs/STOCK-VENDOR-X1S.md, docs/TESTING.md, docs/UI.md, docs/VENDOR-GAPS.md,
+docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md, docs/VIVO-SERVICES.md,
+docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `SOURCES.md`, `DOWNLOAD.md`,
