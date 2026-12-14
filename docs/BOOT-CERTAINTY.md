@@ -1,244 +1,327 @@
-# Boot certainty: what working ports do, and what this build still misses
+# Boot certainty: measured facts, and what this build still misses
 
-Status: 2026-12-14. No image from this repository has booted on an SM-G981B.
-Nothing in this page changes that fact. It compares this build with public ports
-that their authors and users report as booting, and keeps only the differences
-that can be checked in this repository.
+Status: 2026-12-14, second pass. No image from this repository has booted on an
+SM-G981B. Nothing in this page changes that fact. This version replaces the
+first ranking with measurements taken from the release `v3` zip itself.
 
-Two rules apply to every line below. A public report is a report, not a proof:
-where the source is a forum post, the page says so. A missing item is named
-only when a tool or a file in this repository can show whether it is missing.
+## 0. What was measured, and how
+
+The `v3` zip is 9 436 060 681 bytes. It is not a GitHub release asset; its
+release page gives a link and a SHA256. The file was read in place with HTTP
+range requests, never downloaded whole, and never written to a phone or to a
+partition.
+
+| Step | What was read | Result |
+|---|---|---|
+| 1 | ZIP64 central directory at byte 9 436 059 958 | 9 entries; `super.img` is stored (method 0), data at byte 18 666, 9 382 658 048 bytes. The zip is `zip -0`. |
+| 2 | `super.img`, first 4 MiB | liblp geometry at 4 096, metadata at 12 288, version 10.0, table checksum valid. `system`: start 1 048 576, size 5 524 946 944. |
+| 3 | The `system` byte range, 5 524 946 944 bytes | EROFS, magic `e2e1f5e0` at 1 024; SHA256 `56aafaa21fa0c0c5dece695a43bdc8ac53d6a9e0c0a5e00a47beedfa44b97b3f`. |
+| 4 | `/apex` of that image | 36 entries. **No `com.android.vndk.*`. 0 matches for `vndk`.** |
+| 5 | The `boot.img` of the zip, 44 994 560 bytes | Header v2, page 2 048; SHA256 `3521f615…` — the pin. Ramdisk 693 594 bytes, 12 entries, `init` and `fstab.exynos990`; no `prop.default`. |
+| 6 | `/etc/selinux/mapping` of the same image | `202404`, `202504`, `202604`, `31.0` to `34.0`. **No `30.0.cil` and no `30.0.compat.cil`.** |
+| 7 | The `vendor.img` of `base-v1.0.0` | EROFS; `/etc/selinux/vendor_sepolicy.cil` 1 470 342 bytes, sha256 `2575ead5…`. |
+
+Tools: `fsck.erofs` 1.7.1 and `dump.erofs` from the Ubuntu package, plus
+Python 3 and `readelf`. No build was run.
 
 ## 1. Sources
 
 | # | Source | Date | Device | System | Vendor | Claim |
 |---|---|---|---|---|---|---|
-| S1 | [ColorOS 16.0.5 port for Galaxy S20 series](https://xdaforums.com/t/rom-port-16-coloros-16-0-5-port-for-galaxy-s20-series.4805175) | 2026-10-15, edited 2026-10-28 | `x1s`, `y2s`, `z3s` (SM-G98xB) | ColorOS 16.0.5, base OnePlus Ace 3 Pro (`corvette`), Android 16 | ArtisanROM vendor and kernel; the thread does not state the vendor API level | Author: "It boots". Users report `x1s` and `y2s` boots in the thread. Not independently verified here. |
-| S2 | [OriginOS 5 port for Galaxy A50](https://xdaforums.com/t/rom-beta-a50-originos-5-android-15-port.4796857) | 2026-08-01 | SM-A505F/FN/FM/GN/G/U/W, Exynos 9610 | OriginOS 5, Android 15 / SDK 35 | Samsung A50 vendor; the thread does not state its API level | Author publishes it as a port that boots; users report boots and list bugs. |
-| S3 | [OriginOS 5 for Galaxy A21s](https://xdaforums.com/t/shared-originos-5-0-for-samsung-galaxy-a21s.4796748) | 2026-07-31 | SM-A217x | OriginOS 5; the thread does not state the Android version | Not stated: the thread requires a vivo repartitioner, the Atlas kernel and a vbmeta disabler | Author lists "Permissiver (from HyperOS, it works)" as a requirement. Semi-daily driver, RILD and camera broken. |
-| S4 | [OriginOS 6 GSI port for Galaxy A24](https://xdaforums.com/t/rom-originos-6-a24-ninine-new-chapter-vol-1-originos-6-gsi-port-for-samsung-galaxy-a24-sm-a245f.4800573) | 2026-09-04 | SM-A245F confirmed | OriginOS 6, Android 16 | Stock A245F base firmware `A245FXXS9DYG1` | Author: confirmed on SM-A245F, patched vbmeta required. This vendor is newer than ours. |
-| S5 | [Running AOSP 17 on a Galaxy A53](https://gist.github.com/josephspurrier/63596ccb610df093683b22e2563c6abf) | 2026-09-14 | SM-A536E | AOSP 17, `CP2A.260605.012`, SDK 37 | Samsung vendor `SP1A.210812.016`, Android 12, API 31, untouched | Author: `system-a17-min.img` "boots Enforcing with zero `permissive=1` denials"; three size-preserving byte patches are the whole code change. Self-published, not independently verified here. |
-| S6 | [DOOGEE S55 root-cause report](https://github.com/GodsQuantum/doogee-s55-android-11/blob/main/docs/ROOT-CAUSE-HEALTHD-VENDOR-2026-10.md) | 2026-10-10 | DOOGEE S55 | Android 11 / LineageOS 18.1 GSI, later crDroid 11 | Oreo vendor, VNDK 26 | Author: the GSI runs with enforcing SELinux against the old vendor after linker and namespace repairs. Distant hardware, but a recent system on a much older vendor. |
-| S7 | `y2s` reference port, this repository ([REFERENCE-PORT-S20PLUS.md](REFERENCE-PORT-S20PLUS.md)) | 2026-12-07 | `y2s` (SM-G986B) | OriginOS 7, Android 17 | Factory Samsung `G986BXXSNHYB1`, Android 11, VNDK 30 | Published as booting by its porter. No boot log, no `logcat`, no `pstore` was supplied. Measured here byte by byte. |
+| S1 | [ColorOS 16.0.5 port for Galaxy S20 series](https://xdaforums.com/t/rom-port-16-coloros-16-0-5-port-for-galaxy-s20-series.4805175) | 2026-10-15 | `x1s`, `y2s`, `z3s` | ColorOS 16.0.5, base OnePlus Ace 3 Pro, Android 16 | ArtisanROM vendor and kernel; vendor API level not stated | Author and users report boots. Not verified here. |
+| S2 | [OriginOS 5 port for Galaxy A50](https://xdaforums.com/t/rom-beta-a50-originos-5-android-15-port.4796857) | 2026-08-01 | SM-A505x | OriginOS 5, Android 15 | Samsung A50 vendor; API level not stated | Author and users report boots. |
+| S3 | [OriginOS 5 for Galaxy A21s](https://xdaforums.com/t/shared-originos-5-0-for-samsung-galaxy-a21s.4796748) | 2026-07-31 | SM-A217x | OriginOS 5; Android version not stated | Not stated; a vivo repartitioner, Atlas kernel and vbmeta disabler are required | Lists "Permissiver" as a requirement. |
+| S4 | [OriginOS 6 GSI port for Galaxy A24](https://xdaforums.com/t/rom-originos-6-a24-ninine-new-chapter-vol-1-originos-6-gsi-port-for-samsung-galaxy-a24-sm-a245f.4800573) | 2026-09-04 | SM-A245F | OriginOS 6, Android 16 | Stock `A245FXXS9DYG1` | Confirmed by author; patched vbmeta required. |
+| S5 | [Running AOSP 17 on a Galaxy A53](https://gist.github.com/josephspurrier/63596ccb610df093683b22e2563c6abf) | 2026-09-14 | SM-A536E | AOSP 17, `CP2A.260605.012`, SDK 37 | Samsung Android 12, API 31 | Boots enforcing after three byte patches. Self-published. |
+| S6 | [DOOGEE S55 root-cause report](https://github.com/GodsQuantum/doogee-s55-android-11/blob/main/docs/ROOT-CAUSE-HEALTHD-VENDOR-2026-10.md) | 2026-10-10 | DOOGEE S55 | Android 11 GSI | Oreo vendor, VNDK 26 | Enforcing against an old vendor after linker repairs. |
+| S7 | `y2s` reference port, this repository | 2026-12-07 | `y2s` | OriginOS 7, Android 17 | Factory `G986BXXSNHYB1`, Android 11, VNDK 30 | Published as booting; no boot log supplied. |
 
-The strongest comparison is **S1**: an Android 16 system with an OnePlus base,
-on an Exynos 990 S20, with a Samsung vendor of the same generation as ours. It
-is not OriginOS, but the hardware, the vendor and the boot chain are the same.
-**S5** is the strongest technical report: it names every patch and the vendor
-API level.
+## 2. Two hard gates are absent from the `v3` system: the 30.0 mapping and the VNDK APEX
 
-## 2. What the sources do beyond this build
+### 2.1 The SELinux mapping for the factory vendor is absent
 
-### 2.1 SELinux
+The `vendor` declares `plat_sepolicy_vers.txt` = `30.0`. Android 17 `init`
+builds `/system/etc/selinux/mapping/30.0.cil` before it calls `secilc` and
+stops with `Unable to open SELinux policy` when the file is missing. In the
+`v3` system image, `etc/selinux/mapping` holds:
 
-| Source | What it says | What it means here |
-|---|---|---|
-| S3 | Permissiver is a listed requirement. | At least one vivo system on an older Samsung vendor only reached a usable state with SELinux permissive. This is the only source that states a permissive requirement outright. |
-| S5 | Boots **enforcing**. One byte of `plat_sepolicy.cil` is changed: a colliding `genfscon` line becomes a CIL comment. | On that device the enforcing policy needed one collision fix, not a permissive mode. Our policy compile is measured and succeeds against the vivo platform with `mapping/30.0.cil` ([STOCK-VENDOR-X1S.md](STOCK-VENDOR-X1S.md) §4.1), so that specific collision is not present in our inputs. |
-| S1, S2, S4 | No SELinux mode stated. | These pages cannot be used to argue for or against permissive. |
-| S7 | Port keeps the factory vendor policy, no permissive flag in `cmdline`, no precompiled policy loaded. | Same structure as ours. The port is published as booting, but no log proves it. |
+```
+202404.cil  202404.compat.cil  202504.cil  202504.compat.cil
+202604.cil  31.0.cil  31.0.compat.cil  32.0.cil  32.0.compat.cil
+33.0.cil  33.0.compat.cil  34.0.cil  34.0.compat.cil
+```
 
-Our state: `init` compiles the policy on the device. `mapping/30.0.cil`
-(123 876 bytes, sha256 `006abf97…2b58fd`) and `30.0.compat.cil` are installed by
-`ci/mapping.sh`; `reports/last-run.md` §21b records both files in the tree. The
-`odm` precompiled policy is rejected by hash, so it is never loaded.
+`30.0.cil` is **ABSENT**, and so is `30.0.compat.cil`. The `system_ext`
+mapping directory holds the same versions and no 30.0 either. This is the
+first cause in the boot chain: without it, `init` does not reach the second
+stage. The file exists in the current build tree (`hw/sepolicy/mapping/`,
+123 876 bytes, sha256 `006abf97…2b58fd`) and the build installs it, but the
+packed `v3` `system` predates that stage.
 
-Our gap: runtime denials are not addressed. `hw/sepolicy/02-vendor-permissive.sh`
-exists and can mark vendor domains permissive in `vendor_sepolicy.cil`, but
-`.github/workflows/build.yml` does not call it. The shipped image is enforcing.
+### 2.2 The VNDK 30 APEX is absent
 
-### 2.2 APEX and VNDK
+**No. It is absent.**
 
-| Source | Detail |
-|---|---|
-| S5 | The AOSP 17 GSI ships its own VNDK APEX set; the vendor is left untouched at API 31. |
-| S1 | Android 16 system on the S20 vendor. The thread does not enumerate APEX. The fact that it boots implies the VNDK its vendor needs is present, but the mechanism is not documented there. |
-| S7 | Reference system carries five VNDK APEX: v30, v31, v32, v33, v34. Measured in [STOCK-VENDOR-X1S.md](STOCK-VENDOR-X1S.md) §7. |
-| S3 | A-only, system-as-root device; its vendor generation differs, so its APEX layout does not transfer. |
+Evidence, in the order it was read:
 
-Our state: the vivo system has 36 APEX and **no** `com.android.vndk.*`.
-`ci/vndk.sh` fetches `com.android.vndk.v30.apex` (114 761 728 bytes, sha256
-`af0c5575…6eb97b`) and places it in `/system/apex` before `ci/build9.sh` packs
-the image. Only v30 is added; the vendor declares `<vendor-ndk><version>30</version>`
-and `ro.vndk.version=30`, so v30 is the one its 48 HALs need. The last recorded
-run shows the fetch starting (§16b); it does not record the read-back. Preflight
-**C15** reads the APEX from the packed image and compares the sha256, so a
-missing or altered file should fail preflight, not boot.
+1. `super.img` in the zip is 9 382 658 048 bytes, the SHA256 of the release
+   page (`35b917fd…`), stored uncompressed.
+2. Its liblp table names `system` at byte 1 048 576 of `super`, size
+   5 524 946 944. That range was copied out and checked: EROFS, SHA256
+   `56aafaa2…`.
+3. `/apex` in that image holds **36** entries: `adbd`, `adservices`,
+   `apex.cts.shim`, `appsearch`, `art`, `bt`, `configinfrastructure`,
+   `conscrypt`, `crashrecovery`, `devicelock`, `extservices`, `healthfitness`,
+   `i18n`, `ipsec`, `media`, `media.swcodec`, `mediaprovider`,
+   `neuralnetworks`, `npumanager`, `ondevicepersonalization`, `os.statsd`,
+   `permission`, `profiling`, `resolv`, `rkpd`, `runtime`, `scheduling`,
+   `sdkext`, `telephonycore`, `tethering`, `tzdata`, `uprobestats`, `uwb`,
+   `virt`, `webapp`, `wifi`.
+4. There is no `com.android.vndk.v30.apex`, no v31 to v34, and no `vndk`
+   string in any file name of `/apex`. A file that is absent has no size and
+   no SHA256 to report.
 
-### 2.3 `init`: system against vendor
+Why `ci/vndk.sh` is not visible in this zip:
 
-S7 is the measured answer for this device family: the port keeps the Samsung
-Android 11 `init` in the boot ramdisk (`cbc52ccc…`, API 30) and the vivo
-`/system/bin/init` in the system image. There is no `init.rc` in the ramdisk;
-the ramdisk holds `init`, `fstab.exynos990` and `prop.default` only
-([REFERENCE-PORT-S20PLUS.md](REFERENCE-PORT-S20PLUS.md) §3). S5 likewise keeps
-the Samsung boot chain and changes only the system image.
+- `docs/RELEASE-V3.md` §3 and §5 say the zip replaces only `boot.img`,
+  `images.sha256` and `FLASH-INFO.txt`, and that `super.img` "was not rebuilt:
+  it is the image of the first build".
+- The `system` partition here is 5 524 946 944 bytes. The build that ran the
+  VNDK stage produced a `system` image of 7 313 661 952 bytes
+  (`reports/last-run.md` §17). Two different images: the APEX was added to the
+  later one, not to the one packed in `v3`.
+- The `ci-report` preflight line `PASS C15` was produced at 21:01 on the newer
+  `out/OriginOS7-S20.zip`, after the `v3` upload. It is not a statement about
+  the `v3` bytes.
 
-Our state: the same structure. `ci/build16.sh` takes the ArtisanROM `boot.img`
-and `dtbo.img`, `hw/boot/05-ramdisk-fstab.sh` edits the ramdisk, and the flat
-tree carries `system/bin/init` from the vivo system.
+Consequence: the `v3` zip has never contained the VNDK 30 APEX or the 30.0
+mapping. The stages are correct in the current build tree; the published zip
+predates them.
 
-Consequence: the "replace `system/bin/init` and both `libfs_mgr` with the `x1s`
-copies" plan in [BOOT-PATCHES.md](BOOT-PATCHES.md) §3 is **not supported by any
-source above**. S7 boots with the vivo system `init`; replacing it would mix an
-Android 11 private library with an Android 17 second stage, which AOSP documents
-as unstable. This item moves from "probable fix" to "do not do without a log
-that names it".
+## 3. Point 4: `libhidlbase`, `libhwbinder`, and `hwservicemanager`
 
-### 2.4 `fstab`
+Measured in the same `system` image and in `vendor.img` of `base-v1.0.0`.
 
-S7 changes exactly two rows of the ArtisanROM fstab: adds `system /system ext4`
-before the `erofs` row, and sets `product` to `nofail`. It does not ship
-`system_ext`, and its `product` is optional.
+| File | Partition | Bytes | SHA256 | SONAME |
+|---|---|---|---|---|
+| `lib64/libhidlbase.so` | `system` | 710 992 | `651ff47305a2554c44962cb6fe1a442b4595ea0a45cea0082036fb44adb1cee5` | `libhidlbase.so` |
+| `lib64/libhwbinder.so` | `system` | 35 336 | `b73a5e3724b8b05d8a3b7ea968fb9e0c216f751230a5c04785f0211b27367114` | `libhwbinder.so` |
+| `lib64/libhidlbase.so` | `system_ext` | — | — | **ABSENT** (244 entries, none is this one) |
+| `lib64/libhwbinder.so` | `system_ext` | — | — | **ABSENT** |
+| `lib64/libhidlbase.so` | `vendor` | — | — | **ABSENT** |
+| `lib64/libhwbinder.so` | `vendor` | 10 824 | `d286de72a01d95c552cb699a6e0bcc50b953ff0cd744635ce614353f260e60cc` | `libhwbinder.so` |
 
-Our state: both changes are applied by `hw/boot/05-ramdisk-fstab.sh`, called
-from `.github/workflows/build.yml`. `ci/images-check.sh` §3 reopens the produced
-`boot.img` and fails when the `ext4` row is missing, when `product` is not
-`nofail`, or when `prop.default` lacks `ro.sf.lcd_density=600`.
+`hwservicemanager` is **not** in `/system/bin` as a file. It is a symlink:
 
-Remaining difference: we write a 357 175 296-byte `system_ext` (measured in
-`reports/last-run.md` §17) but the fstab has no `system_ext` row. S7 does not
-write one either, so this is not a proven boot gate; it is an unused partition.
-The choice is to mount it or to merge it, not to leave it written and unmounted.
+```
+/system/bin/hwservicemanager -> /system/system_ext/bin/hwservicemanager
+```
 
-### 2.5 `framework.jar` and `services.jar`
+The real binary is in the `system_ext` image:
 
-| Source | Detail |
-|---|---|
-| S2 | "A fair amount of framework-level surgery" is claimed, without file or method names. Not reusable. |
-| S1 | Credits "boot patches and build tools" to a third party. The patches are not published in the thread. Not reusable. |
-| S5 | No framework patch is used for boot; the three boot edits are in vbmeta and `plat_sepolicy.cil`, plus `/efs`. |
-
-Our state: [BOOT-PATCHES.md](BOOT-PATCHES.md) §1 lists two byte-level patches
-(`LogicalDisplayMapper.updateLogicalDisplaysLocked()` → `return-void`, and
-`PrebakedSegment.getEffectId()` → `0`). The tools are present in `hw/boot/`, but
-the build does not run them. Both targets act after the display stack is up:
-they cannot turn a black screen into a boot. They stay post-boot work.
-
-### 2.6 `hwservicemanager`, `health`, `radio`, `SurfaceFlinger`
-
-| Item | Source | Finding | Our state |
+| File | Bytes | SHA256 | NEEDED (first entries) |
 |---|---|---|---|
-| HIDL lookup under Android 17 | S5 | A17 `libhidlbase` routes HIDL lookups through the AIDL servicemanager; one Samsung daemon (`multiclientd`) needed its old `libhidlbase` through `LD_LIBRARY_PATH`. | `hwservicemanager` is present. No vendor daemon has been shown to fail this way; this is a check, not a patch. |
-| `health` | S5, S7 | A17's framework matrix requires AIDL `health`; the Samsung vendor serves HIDL 2.0/2.1. | Boot does not wait for `health`; `BatteryService` degrades. Not a first-boot gate. |
-| `radio` | S5, S7 | A17's matrix keeps only HIDL `ISap`; Samsung `IRadio` 1.5 is not declared. | No telephony, no IMS. Not a first-boot gate. |
-| `SurfaceFlinger` / composer | S7, [AFFICHAGE-HIDL.md](AFFICHAGE-HIDL.md) | AOSP `main` still creates `HidlComposer` when no AIDL composer is declared; the S20 vendor declares HIDL `composer@2.3`. | Accepted path exists. With VNDK 30 present, the composer HAL can link; without it, no display. |
-| `vendor_init`, `neverallow`, `property_contexts` | none | No source names a `vendor_init` or `neverallow` change as a boot fix. | Policy compile is measured to succeed. Adding rules before a denial log exists would be guessing. |
+| `system_ext/bin/hwservicemanager` | 136 760 | `ccab06c03a8fad963d727aefbaee5a57cee528c2719a45a3c38560e953ea0ab3` | `libhidlbase.so`, `libbase.so`, `libutils.so`, `libcutils.so`, `libvintf.so`, `libcrypto.so`, `android.hidl.token@1.0.so` |
 
-## 3. Point-by-point comparison
+The runtime dependencies of `libhidlbase.so` are all present in
+`/system/lib64`: `libbase.so` (235 016), `libcutils.so` (118 744),
+`libutils.so` (168 816), `libvndksupport.so` (51 512), `libc++.so` (1 152 760).
 
-| Item | In this build | Missing | Applicable to us |
+Vendor HALs link the system copy by SONAME. Examples:
+
+- `vendor/bin/hw/android.hardware.health@2.1-service-samsung` NEEDED
+  `libhidlbase.so`, `libbase.so`, `libcutils.so`, `libutils.so`,
+  `liblog.so`, plus `android.hardware.health@2.1.so`.
+- `vendor/bin/hw/android.hardware.graphics.composer@2.3-service` NEEDED
+  `libhidlbase.so`, `libbinder.so`, `libfmq.so`, `libhardware.so`,
+  `libhwc2on1adapter.so`, and composer 2.1 to 2.3.
+
+Does the A53 case apply here?
+
+**Not as a general fix, and not as the same failure.** The A53 gist needed to
+point one Samsung daemon (`multiclientd`) at the firmware's old `libhidlbase`
+because that daemon could not find its HIDL service. In this image:
+
+- the `vendor` partition has **no** `libhidlbase.so` of its own, so no vendor
+  daemon carries a private copy to redirect;
+- the only `libhidlbase.so` is the Android 17 one in `/system/lib64`, and its
+  strings still name `/system/bin/hwservicemanager`,
+  `/system/system_ext/bin/hwservicemanager` and
+  "Cannot list all services without hwservicemanager". It has not dropped the
+  hwservicemanager path.
+
+So an `LD_LIBRARY_PATH` shim of the A53 kind has no target here, and should not
+be added. The real defect is elsewhere and is measured in §4.
+
+## 4. New measured finding: `system_ext` is not mounted by the `v3` fstab
+
+The `v3` `boot.img` ramdisk carries this `fstab.exynos990` (2 917 bytes):
+
+```
+system   /system   erofs   ro wait,logical,first_stage_mount
+system   /system   ext4    ro wait,logical,first_stage_mount
+system   /system   f2fs    ro wait,logical,first_stage_mount
+product  /product  erofs   ro wait,logical,first_stage_mount
+product  /product  ext4    ro wait,logical,first_stage_mount
+product  /product  f2fs    ro wait,logical,first_stage_mount
+vendor   /vendor   erofs   ro wait,logical,first_stage_mount
+odm      /odm      erofs   ro wait,logical,first_stage_mount
+```
+
+There is **no `system_ext` row**, and `product` is `wait`, not `nofail`.
+`prop.default` is absent, so there is no `ro.sf.lcd_density=600` either.
+
+This matters because every `hwservicemanager` in this ROM is in the
+`system_ext` image. `fs_mgr` mounts what the fstab lists; a partition without a
+row is not mounted. The symlink target is `/system/system_ext/bin/...`; neither
+`/system_ext` nor `/system/system_ext` is mounted by these rows.
+
+The current build's fstab stage is not the cause. `.github/workflows/build.yml`
+runs `hw/boot/05-ramdisk-fstab.sh` on the pinned image and adds a `system_ext`
+row and `product nofail`. The packed `v3` `boot.img` has SHA256 `3521f615…`,
+the pin itself, and its ramdisk shows none of those edits. The zip therefore
+does not carry the fstab work described in the build log.
+
+## 5. Point 1: is a permissive first boot possible here?
+
+**Not with the artifacts as they stand, and not by a property.**
+
+How the mode is chosen, measured:
+
+1. The `v3` `boot.img` cmdline is
+   `androidboot.hardware=exynos990 loop.max_part=7`. It has **no** SELinux
+   flag.
+2. Android 17 `system/core/init/selinux.cpp` (`android17-release`) reads the
+   mode from the kernel cmdline or bootconfig:
+   `GetKernelCmdline("androidboot.selinux", &value) && value == "permissive"`
+   (lines 105-108). The `v3` image uses header v2 and has no bootconfig.
+3. A property cannot change the mode later: `init` loads the policy before the
+   property service exists, and only a policy `typepermissive` statement or a
+   root `setenforce 0` can change it afterwards. Neither is available before
+   the first boot.
+
+`hw/sepolicy/02-vendor-permissive.sh` was run read-only on the real vendor
+tree:
+
+```
+cil          : vendor/etc/selinux/vendor_sepolicy.cil
+cil bytes    : 1470342
+state        : no permissive block
+--- 1. domains
+WARN  no domain found. The vendor CIL declares no domain of its own: pass --domain NAME
+```
+
+So the script, in its automatic mode, would append **nothing**: Samsung's
+vendor CIL declares no `domain` type of its own; the HAL domains are declared
+by the platform policy. Marking a vendor HAL permissive needs explicit
+`--domain` names plus the platform CIL files for the name check, and then a
+rebuilt `vendor.img`. It would still leave `system_server` and `zygote`
+enforcing.
+
+Decision:
+
+- **Full permissive** needs a new `boot.img` with the exact cmdline flag
+  `androidboot.selinux=permissive` added to the header cmdline field (512
+  bytes at offset 64, currently holding the two flags above). This was not
+  built, by instruction.
+- **Vendor-only permissive** needs a rebuilt `vendor.img` with explicit
+  `(typepermissive …)` statements for chosen HAL domains. This was not built
+  either.
+- Permissive would not fix §4 or §2. It is not the first lever any more.
+
+## 6. Comparison, updated with measurements
+
+| Item | Measured state of `v3` | Missing | Applicable |
 |---|---|---|---|
-| SELinux mapping `30.0.cil` + `.compat.cil` | Installed by `ci/mapping.sh`, recorded in `reports/last-run.md` §21b | Nothing | Yes, done. Without it `init` stops with `Unable to open SELinux policy`. |
-| Precompiled `odm` policy | Rejected by hash, `init` compiles | Nothing | Yes, done. No need to delete the file: it is never accepted. |
-| Policy compile against the vivo platform | Measured success, 1 534 334-byte output with the real mapping | Runtime denials after load | Yes. Compile is not the same as run. |
-| Permissive at first boot | Script exists, **not called by the build** | Enforcing in the shipped image | Yes. S3 is the direct precedent. |
-| VNDK 30 APEX | `ci/vndk.sh` + preflight C15 | Read-back not recorded in the last run | Yes. Without it the vendor HALs do not link. |
-| VNDK 31–34 APEX | Not added | Not needed by a VNDK 30 vendor | No. Copying them adds signed files with no user. |
-| `system/bin/init` replacement | Not done | Nothing | No. S7 contradicts it. |
-| `fstab` `system ext4` + `product nofail` | Applied by `05-ramdisk-fstab.sh`, checked by `images-check.sh` | Nothing | Yes, done. |
-| `system_ext` mount | 357 MiB written, no fstab row | Mount or merge decision | Partly. Not a proven gate; S7 ships none. |
-| Framework byte patches | Tools only, not applied | Two patches | Post-boot only. |
-| vivo services cut at boot | 18 services, 9 packages ([VIVO-BOOT-MIN.md](VIVO-BOOT-MIN.md)) | Nothing | Yes, done. |
-| HIDL client path for Samsung daemons | Not checked | Evidence, then a shim if needed | Only if a log names it. |
-| `health` AIDL | Not provided | Out of reach without a vendor rebuild | No. Not a gate. |
-| `radio` AIDL | Not provided | Out of reach | No. Not a gate. |
-| VINTF `target-level` 4 | Left as is | Nothing | No. S7 and S5 both boot with a vendor far below the framework level. |
+| SELinux mapping `30.0.cil` | **Absent** from `etc/selinux/mapping`; only 31.0 and newer | The 123 876-byte file (sha `006abf97…`) | Yes. `init` stops without it. |
+| VNDK 30 APEX | **Absent**; `/apex` holds 36 files, 0 with `vndk` | The 114 761 728-byte APEX (sha `af0c5575…`) | Yes. Vendor HALs cannot link without it. |
+| `libhidlbase` / `libhwbinder` | Present in `/system/lib64`, SONAME exact; absent in `system_ext/lib64`; `vendor` has only `libhwbinder.so` | Nothing | The A53 shim does not apply. |
+| `hwservicemanager` | Real binary only in `system_ext/bin`; `/system/bin` is a symlink | A mounted `system_ext` (and a path the symlink can reach) | Yes. Top blocker after the mapping. |
+| `system_ext` mount | No fstab row at all | A `system_ext` row, and `product nofail` | Yes. |
+| `product` | `wait`, not `nofail` | `nofail` | Yes, small. |
+| `prop.default` | Absent | Density 600 | Cosmetic for boot, not a gate. |
+| Permissive | Cmdline has no flag; auto domain list empty | New `boot.img` or rebuilt `vendor.img` | Not available now. |
+| VINTF level 4 | Unchanged | Nothing | Not a gate (S5, S7). |
+| Framework patches | Not applied | Two patches | Post-boot only. |
 
-## 4. Short list, ranked by real chance of a first boot
+## 7. Short list, ranked by the measurements
 
-### 1. Boot permissive, at least for vendor domains
+### 1. Install the 30.0 SELinux mapping in the packed `system`
 
-- **Without it:** `init` loads a complete enforcing policy built from a 2021
-  Samsung vendor policy and a 2026 vivo platform policy. The first denial in a
-  `critical` service or in a vendor HAL that `system_server` waits for stops the
-  boot. There is no `logcat` before `init` finishes, so the failure looks like a
-  black screen.
-- **Why first:** it is the only difference for which a public port of the same
-  family states a requirement (S3), and it is reversible.
-- **How to check:** `adb shell getenforce` after a boot attempt; `dmesg | grep
-  avc` in TWRP; count `permissive=0` lines. The boot diagnostic already
-  classifies several denials as blocking ([BOOT-DIAG.md](BOOT-DIAG.md)).
-- **Cost:** one stage in `build.yml` calling the existing
-  `hw/sepolicy/02-vendor-permissive.sh --img` on the vendor image, plus a
-  preflight that reads the marker back. Low. The kernel `cmdline`
-  `androidboot.selinux=permissive` would cover the platform domains too, but it
-  needs a `boot.img` rebuild and is therefore a separate, larger change.
+- **Without it:** Android 17 `init` asks for
+  `/system/etc/selinux/mapping/30.0.cil`, does not find it, and stops with
+  `Unable to open SELinux policy`. No second stage, no `logcat`, no display.
+  This is the first failure in the chain, before every other item.
+- **How to check:** list `etc/selinux/mapping` of the packed `system.img`, or
+  read the file with `fsck.erofs`. Measured here: absent.
+- **Cost:** add the file already kept in `hw/sepolicy/mapping/` and rebuild
+  `super.img`. `ci/mapping.sh` already does this on the current tree; the `v3`
+  zip predates it.
 
-### 2. VNDK 30 APEX present in the packed `system.img`
+### 2. Mount `system_ext` in the boot fstab
 
-- **Without it:** the 48 vendor HALs do not link. No composer, no audio, no
-  sensors. The framework can start and then die service by service; the screen
-  stays black.
-- **How to check:** preflight C15, or
-  `fsck.erofs --extract --path=/system/apex/com.android.vndk.v30.apex` and
-  `sha256sum` against `af0c5575…6eb97b`. The last run logs the fetch but not the
-  read-back.
-- **Cost:** already written. Only the verification result is missing. Low.
+- **Without it:** `hwservicemanager` is unreachable, because the only copy is
+  in the `system_ext` image and the `/system/bin` entry is a symlink. Every
+  HIDL HAL of the vendor then fails to find its manager, and the display HAL
+  is among them. The 244 libraries of `system_ext/lib64` are also absent.
+- **How to check:** `adb shell ls -l /system_ext /system/system_ext` and
+  `ls -l /system/bin/hwservicemanager`; before a flash, read the ramdisk
+  fstab. `tools/device/read-images.sh` does not cover the fstab; the check is
+  the `fstab.exynos990` read shown in §4.
+- **Cost:** one `system_ext` row in the ramdisk fstab, plus a decision on the
+  mount point the symlink names. It needs a new `boot.img`. Not done here.
 
-### 3. `system_ext` mounted, or merged into `system`
+### 3. Put the VNDK 30 APEX in the packed `system`
 
-- **Without it:** 357 MiB of permissions, init scripts and apps are present but
-  unreachable. The visible effect is missing permissions and services that
-  never start, not a guaranteed black screen.
-- **Why not higher:** S7 ships no `system_ext` and is published as booting; the
-  framework survives its absence on this device family.
-- **How to check:** `adb shell ls /system_ext` and `dumpsys package` after a
-  boot; before that, confirm the fstab has no row (it does not).
-- **Cost:** one fstab row in the ramdisk edit, or a merge in `ci/build9.sh`.
-  Medium, because a wrong merge changes paths the vivo framework expects.
+- **Without it:** the vendor HALs (health, composer, audio, radio) cannot
+  resolve `libhidlbase.so` in the vendor namespace: the file exists in
+  `/system/lib64`, but the VNDK APEX is what exposes it to vendor binaries.
+  The framework can start and then lose service after service.
+- **How to check:** `/apex` listing (done: absent), or preflight C15 on the
+  packed image. Note: C15 PASS applies to the newer build, not to `v3`.
+- **Cost:** rebuild `super.img`. The file and its SHA256 are already pinned in
+  `ci/vndk.sh`.
 
-### 4. HIDL client path for Samsung vendor daemons
+### 4. `product` in `nofail`
 
-- **Without it:** the specific failure seen in S5 is a Samsung daemon that
-  cannot find its HIDL service because A17's `libhidlbase` asks the AIDL
-  servicemanager. On our vendor the same pattern would hit `imsd`,
-  `multiclientd` or a Samsung radio bridge, not the core HALs.
-- **How to check:** search the vendor binaries for `ISeh` service names, then
-  `lshal` after a boot. No patch before that.
-- **Cost:** low if needed (an `LD_LIBRARY_PATH` shim or a private copy of the
-  matching `libhidlbase`), zero if not.
+- **Without it:** the first stage waits for `/product`; a failed or slow mount
+  stalls before the second stage. `product` is 392 167 424 bytes here.
+- **How to check:** the fstab row, read above.
+- **Cost:** one flag, in the same ramdisk edit as item 2.
 
-### 5. Framework byte patches (`services.jar`, `framework.jar`)
+### 5. Permissive first boot
 
-- **Without them:** a soft reboot after the boot animation, or a vibration that
-  never stops. Not a black screen.
-- **How to check:** only after `sys.boot_completed=1`.
-- **Cost:** low (`hw/boot/03-framework-smali.sh` exists), but it must not be
-  mixed into the first-boot change set: it would hide the real result.
+- **Without it:** a runtime denial in a critical vendor domain can stop a
+  service. With it, the same denial is logged and ignored, but nothing else is
+  fixed.
+- **How to check:** `getenforce`, `dmesg | grep avc` after a boot attempt.
+- **Cost:** high now: a new `boot.img` (`androidboot.selinux=permissive`) or a
+  rebuilt `vendor.img` with explicit domains. Both are blocked by the current
+  artifacts and by the no-build rule.
 
-### 6. `health` and `radio`
+### 6. Framework byte patches
 
-- **Without them:** no battery reporting, no calls, no mobile data. The system
-  can still reach `boot_completed`.
-- **Cost:** high and out of scope for a first boot: it needs an AIDL vendor HAL
-  or a compatibility layer, not a file copy.
+- **Without them:** a soft reboot after the animation, or a stuck vibration.
+- **Cost:** low, but after `sys.boot_completed=1`. They cannot fix items 1-3.
 
-## 5. What not to add
+## 8. What not to add
 
-- **A VINTF matrix for level 4.** S7 has none and is published as booting; S5
-  leaves the vendor at API 31 and boots AOSP 17. The level is a check, not a
-  gate.
-- **The five VNDK APEX of the reference.** Only v30 matches this vendor.
-- **The `x1s` `init` and `libfs_mgr` in the system image.** S7 keeps the vivo
-  `init`; the proposed transplant mixes private libraries across API levels.
-- **A precompiled policy.** `init` rejects the `odm` one by hash and compiles;
-  a host-built policy cannot be proven to match the phone's `secilc` and `-c`
-  value.
-- **SELinux rules copied from a log of another device.** Only rules derived from
-  our own `dmesg` belong in `hw/core/sepolicy/`.
+- **The A53 `libhidlbase` shim.** Measured: the vendor has no second
+  `libhidlbase`, and the system copy still names `hwservicemanager`.
+- **A VINTF matrix for level 4.** S5 and S7 boot without one.
+- **VNDK 31 to 34.** This vendor declares VNDK 30.
+- **A host-built precompiled policy.** `init` compiles; the `odm` precompiled
+  hash differs and is rejected.
+- **SELinux rules copied from another device.** Only our own `dmesg` rules
+  belong in `hw/core/sepolicy/`.
 
-## 6. Limits of this comparison
+## 9. Limits
 
-- S1, S2, S3, S4 and S7 are forum or repository claims. None was checked on a
-  phone here; S7 in particular has no boot log.
-- S1 is the closest configuration (Android 16, Exynos 990, Samsung vendor) but
-  its thread does not name the vendor API level or the boot patches.
-- S5 is the most detailed, but it is a self-published gist and its device is a
-  Galaxy A53 with an Android 12 vendor, one API level above ours.
-- No public source was found for an OriginOS 7 (Android 17 / SDK 37) system on
-  an Android 11 vendor. Our configuration is therefore one step beyond every
-  source in this table, not equal to one.
-- The ranking is an order of verification cost and precedent, not a prediction.
-  The first item to try is the one that is cheapest to reverse and has a
-  published precedent; it is not a promise that the phone will boot.
+- One release (`v3`, 9 436 060 681 bytes, SHA256 `1778061b…`) was read. A
+  future zip can differ, and this page must be re-measured against it.
+- The fstab conclusion assumes `fs_mgr` mounts only what the fstab lists. That
+  is its contract; it was not observed on a phone.
+- The vendor's HIDL clients were inspected with `readelf`, not run. The link
+  failure without a VNDK is inferred from the VNDK contract, not from a boot.
+- No phone was used. No `boot.img`, `super.img`, zip or partition was written
+  or rebuilt. The ranking is an order of measured causes, not a promise.
