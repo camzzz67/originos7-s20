@@ -1,63 +1,62 @@
-# Diagnostic d'un démarrage depuis l'ordinateur
+# Diagnosing a boot from the computer
 
-Un seul script, `tools/diag/diag.sh`, répond à une question : **pourquoi ça
-démarre, ou pourquoi ça ne démarre pas ?** Il attend le téléphone, dit dans quel
-cas il le trouve, ramasse toutes les preuves en une passe, et écrit **un seul
-fichier texte** dont la conclusion est en tête : ce qui a marché, ce qui a
-échoué, et la première cause probable.
+One script, `tools/diag/diag.sh`, answers one question: **why does it boot, or
+why does it not boot?** It waits for the phone, says in which case it finds it,
+collects all the evidence in one pass, and writes **one text file** whose
+conclusion is at the top: what worked, what failed, and the first likely cause.
 
-Il tourne sur un PC avec `adb` et un câble USB. Rien n'est écrit, flashé,
-formaté, monté ni redémarré sur le téléphone. Le fichier ne contient aucun
-identifiant personnel : ils sont remplacés par `[MASQUE]`.
+It runs on a PC with `adb` and a USB cable. Nothing is written, flashed,
+formatted, mounted or rebooted on the phone. The file holds no personal
+identifier: they are replaced by `[MASQUE]`.
 
-## 1. La commande
+## 1. The command
 
 ```sh
 cd originos7-s20
 sh tools/diag/diag.sh --wait 900
 ```
 
-- Linux et macOS : `sh` suffit, le droit d'exécution n'est pas nécessaire.
-- Windows : lancer la même ligne dans **Git Bash**, ou dans WSL. `adb` doit être
-  dans le `PATH` (Platform-Tools Android).
-- `--wait 900` attend 15 minutes. C'est le temps utile après un flash : le
-  premier démarrage peut rester longtemps sur le logo avant que `adb` réponde.
+- Linux and macOS: `sh` is enough, the execute permission is not needed.
+- Windows: run the same line in **Git Bash**, or in WSL. `adb` must be in the
+  `PATH` (Android Platform-Tools).
+- `--wait 900` waits 15 minutes. That is the useful time after a flash: the
+  first boot can stay on the logo for a long time before `adb` answers.
 
-Options :
+Options:
 
-| Option | Effet |
+| Option | Effect |
 |---|---|
-| `--wait N` | attendre N secondes (défaut : 90) |
-| `--out DIR` | écrire ailleurs que `tools/diag/runs/` |
-| `--serial N` | choisir un téléphone quand plusieurs sont branchés |
-| `--adb CHEMIN` | utiliser un autre binaire `adb` |
-| `--dry-run` | montrer ce qui serait collecté, sans contacter le téléphone |
+| `--wait N` | wait N seconds (default: 90) |
+| `--out DIR` | write somewhere other than `tools/diag/runs/` |
+| `--serial N` | choose a phone when several are plugged in |
+| `--adb PATH` | use another `adb` binary |
+| `--dry-run` | show what would be collected, without contacting the phone |
 
-Si le téléphone est en TWRP et que le PC ne voit pas `adb` en mode système,
-lancer la même commande : elle détecte le recovery toute seule.
+If the phone is in TWRP and the PC does not see `adb` in system mode, run the
+same command: it detects the recovery on its own.
 
-## 2. Les trois cas réels
+## 2. The three real cases
 
-Le script dit son cas sur la ligne `Cas detecte` et dans la conclusion. Il ne
-devine pas : il lit la propriété qui tranche.
+The script says its case on the `Cas detecte` line and in the conclusion. It does
+not guess: it reads the property that settles it.
 
-| Cas | Comment il le reconnaît | Ce qui change |
+| Case | How it recognises it | What changes |
 |---|---|---|
-| `TELEPHONE DEMARRE` | `sys.boot_completed=1` | collecte complète, section 2 remplie, pas de lecture directe |
-| `BLOQUE SUR LE LOGO` | `adb` répond, `sys.boot_completed` vide ou `0` | mêmes preuves, plus l'attente de reconnexion (le téléphone perd `adb` à chaque cycle) |
-| `EN RECOVERY` | `ro.twrp.boot=1` ou `ro.boot.mode=recovery` | journal du flash, `last_kmsg`, et lecture directe des partitions |
+| `TELEPHONE DEMARRE` | `sys.boot_completed=1` | full collection, section 2 filled, no direct read |
+| `BLOQUE SUR LE LOGO` | `adb` answers, `sys.boot_completed` empty or `0` | same evidence, plus the reconnection wait (the phone loses `adb` at each cycle) |
+| `EN RECOVERY` | `ro.twrp.boot=1` or `ro.boot.mode=recovery` | flash log, `last_kmsg`, and a direct read of the partitions |
 
-Cinq cas d'arrêt sont aussi nommés, avec leur action : `AUCUN APPAREIL`,
+Five stop cases are named too, with their action: `AUCUN APPAREIL`,
 `DEBOGAGE USB NON AUTORISE`, `APPAREIL HORS LIGNE`, `MODE DOWNLOAD`,
 `MODE SIDELOAD`.
 
-## 3. Le fichier produit
+## 3. The file produced
 
-Un seul fichier : `tools/diag/runs/diag-<date>.txt` (ignoré par Git). Le
-`--out` change le dossier. Le script n'écrit aucun autre fichier, et il efface
-son dossier de travail à la fin.
+One file only: `tools/diag/runs/diag-<date>.txt` (ignored by Git). `--out`
+changes the folder. The script writes no other file, and it deletes its work
+folder at the end.
 
-Il commence ainsi :
+It starts like this, as the script writes it:
 
 ```
 ORIGINOS7 - DIAGNOSTIC DE DEMARRAGE
@@ -80,80 +79,79 @@ Preuve                  : section 4 : avb_slot_verify: Error verifying vbmeta ..
 Prochaine action        : Reflashe le vbmeta du pack ArtisanROM ...
 ```
 
-Puis les preuves, dans cet ordre :
+Then the evidence, in this order:
 
-| Section | Contenu |
+| Section | Content |
 |---|---|
-| 1 | propriétés utiles et `getprop` complet |
-| 2 | version du système installé : Android, build, empreintes, niveau du `vendor`, API level, VNDK |
-| 3 | `super` et les partitions : taille de chaque partition, montages, géométrie liblp |
-| 4 | noyau : `uname`, `cmdline`, `dmesg`, tampon kernel de `logcat`, `last_kmsg`, pstore |
-| 5 | `logcat`, tampon `system` |
-| 6 | `logcat`, tampon `crash`, et les événements de démarrage |
-| 7 | mode SELinux et refus `avc: denied` |
-| 8 | services qui ont échoué ou qui bouclent |
-| 9 | paquets installés |
-| 10 | recovery : `recovery.log`, `last_log`, `last_install` (cas recovery) |
-| 11 | lecture directe des partitions (cas recovery) |
-| annexe | les commandes `adb shell` envoyées, une par ligne |
+| 1 | useful properties and the full `getprop` |
+| 2 | version of the installed system: Android, build, hashes, `vendor` level, API level, VNDK |
+| 3 | `super` and the partitions: size of each partition, mounts, liblp geometry |
+| 4 | kernel: `uname`, `cmdline`, `dmesg`, kernel buffer of `logcat`, `last_kmsg`, pstore |
+| 5 | `logcat`, `system` buffer |
+| 6 | `logcat`, `crash` buffer, and the boot events |
+| 7 | SELinux mode and `avc: denied` refusals |
+| 8 | services that failed or that loop |
+| 9 | installed packages |
+| 10 | recovery: `recovery.log`, `last_log`, `last_install` (recovery case) |
+| 11 | direct read of the partitions (recovery case) |
+| annex | the `adb shell` commands sent, one per line |
 
-Chaque section est plafonnée : 2 Mio pour `logcat` et le noyau, 1 Mio pour le
-reste.
+Every section is capped: 2 MiB for `logcat` and the kernel, 1 MiB for the rest.
 
-## 4. Lire la conclusion
+## 4. Reading the conclusion
 
-Trois lignes suffisent :
+Three lines are enough:
 
-1. `Cas detecte` : démarré, logo, recovery.
-2. `Premiere cause probable` : la première explication trouvée dans les preuves.
-3. `Prochaine action` : la commande ou l'écran à faire ensuite.
+1. `Cas detecte`: booted, logo, recovery.
+2. `Premiere cause probable`: the first explanation found in the evidence.
+3. `Prochaine action`: the command or the screen to do next.
 
-`Niveau` reprend les quatre niveaux du reste du dépôt : `BLOQUANT` (suffit à
-empêcher le démarrage), `PROBABLE`, `A VERIFIER`, `INFO`.
+`Niveau` uses the four levels of the rest of the repository: `BLOQUANT` (enough
+to stop the boot), `PROBABLE`, `A VERIFIER`, `INFO`.
 
-`Preuve` donne la première ligne du journal qui montre le motif, avec le nom de
-la section.
+`Preuve` gives the first log line that shows the pattern, with the name of the
+section.
 
-## 5. Le cas TWRP : lecture directe
+## 5. The TWRP case: direct read
 
-Quand le téléphone reste en recovery, `tools/diag/partition-read.sh` lit les
-partitions **sans écrire** : chaque `dd` va vers le PC, jamais vers le
-téléphone. La section 11 montre :
+When the phone stays in recovery, `tools/diag/partition-read.sh` reads the
+partitions **without writing**: every `dd` goes to the PC, never to the phone.
+Section 11 shows:
 
-- l'en-tête de `boot` (magie Android, texte du ramdisk) ;
-- la recherche des chaînes `androidboot.*`, `init.rc`, `fstab`, `selinux`,
-  `verity` dans les 4 premiers Mio de `boot` ;
-- l'en-tête de `dtbo` (magie attendue `d7 b7 ab 1e`) ;
-- l'en-tête de `vbmeta` (magie `AVB0`) et ses premiers 256 octets ;
-- la géométrie liblp de `super` à l'offset 4096 (magie `gDla`) ;
-- le journal persistant : `/proc/last_kmsg`, pstore, `/cache/recovery/last_log`,
-  `last_install`, `/persist`, la sauvegarde `boot`/`dtbo` sur `/sdcard`.
+- the header of `boot` (Android magic, ramdisk text);
+- the search for the strings `androidboot.*`, `init.rc`, `fstab`, `selinux`,
+  `verity` in the first 4 MiB of `boot`;
+- the header of `dtbo` (expected magic `d7 b7 ab 1e`);
+- the header of `vbmeta` (magic `AVB0`) and its first 256 bytes;
+- the liblp geometry of `super` at offset 4096 (magic `gDla`);
+- the persistent log: `/proc/last_kmsg`, pstore, `/cache/recovery/last_log`,
+  `last_install`, `/persist`, the `boot`/`dtbo` backup on `/sdcard`.
 
-Il s'utilise aussi seul, depuis le PC, téléphone en TWRP :
+It can also be used alone, from the PC, with the phone in TWRP:
 
 ```sh
 sh tools/diag/partition-read.sh
 ```
 
-Limite : le ramdisk de `boot` est souvent compressé. La recherche de chaînes
-ne trouve alors rien, et le script le dit au lieu de conclure. `last_kmsg` et
-`/cache/recovery/last_log` restent les preuves les plus fortes de ce cas.
+Limit: the ramdisk of `boot` is often compressed. The string search then finds
+nothing, and the script says so instead of concluding. `last_kmsg` and
+`/cache/recovery/last_log` stay the strongest evidence of that case.
 
-## 6. Ce qui est masqué
+## 6. What is masked
 
-Avant toute écriture, chaque ligne passe par le même filtre. Il remplace par
-`[MASQUE]` :
+Before any write, every line goes through the same filter. It replaces with
+`[MASQUE]`:
 
-- le numéro de série complet (propriétés, `getprop`, `net.hostname`) ;
-- l'IMEI, le MEID et l'ICCID ;
-- l'adresse MAC et le SSID Wi-Fi ;
-- l'adresse IP et l'adresse e-mail ;
-- le numéro de téléphone ;
-- l'Android ID ;
-- les mots de passe, secrets et jetons lus dans une propriété.
+- the full serial number (properties, `getprop`, `net.hostname`);
+- the IMEI, the MEID and the ICCID;
+- the MAC address and the Wi-Fi SSID;
+- the IP address and the e-mail address;
+- the phone number;
+- the Android ID;
+- the passwords, secrets and tokens read in a property.
 
-Le nombre de remplacements est affiché à la fin de la collecte. Le numéro de
-série n'apparaît nulle part, même tronqué.
+The number of replacements is shown at the end of the collection. The serial
+number appears nowhere, even truncated.
 
 ## 7. `--dry-run`
 
@@ -161,50 +159,50 @@ série n'apparaît nulle part, même tronqué.
 sh tools/diag/diag.sh --dry-run
 ```
 
-Il n'appelle pas `adb`, ne crée aucun dossier et n'écrit rien. Il affiche les
-trois cas, les commandes exactes qui seraient envoyées, la lecture directe du
-cas recovery, la liste des données masquées et le chemin du fichier qui serait
-écrit. C'est le moyen de vérifier l'outil avant de le donner au propriétaire.
+It does not call `adb`, creates no folder and writes nothing. It shows the three
+cases, the exact commands that would be sent, the direct read of the recovery
+case, the list of masked data and the path of the file that would be written.
+That is how to check the tool before you give it to the owner.
 
-## 8. Test sans téléphone
+## 8. Test without a phone
 
 ```sh
 cd tools/diag
 sh selftest.sh
 ```
 
-Le test construit un faux `adb` et sept faux téléphones dans un dossier
-temporaire : démarré, logo avec refus AVB, logo avec un service en boucle,
-recovery avec un flash en échec, recovery avec refus AVB, débogage non autorisé,
-aucun appareil. Il vérifie 69 points :
+The test builds a fake `adb` and seven fake phones in a temporary folder: booted,
+logo with an AVB refusal, logo with a service in a loop, recovery with a failed
+flash, recovery with an AVB refusal, debugging not authorised, no device. It
+checks 69 points:
 
-- le cas détecté et la cause nommée pour chacun ;
-- le rapport unique et sa conclusion en tête ;
-- le masquage : numéro de série, IMEI, e-mail, MAC, IP, téléphone, Android ID ;
-- qu'aucune commande envoyée ne peut écrire : pas de `push`, `reboot`, `mkfs`,
-  `wipe`, `format`, `dd of=`, `logcat -c`, `rm`, `mkdir` ;
-- que `--dry-run` n'appelle pas `adb` et n'écrit rien.
+- the case detected and the cause named for each one;
+- the single report and its conclusion at the top;
+- the masking: serial number, IMEI, e-mail, MAC, IP, phone, Android ID;
+- that no command sent can write: no `push`, `reboot`, `mkfs`, `wipe`, `format`,
+  `dd of=`, `logcat -c`, `rm`, `mkdir`;
+- that `--dry-run` does not call `adb` and writes nothing.
 
-`KEEP=1 sh selftest.sh` garde le dossier de travail.
+`KEEP=1 sh selftest.sh` keeps the work folder.
 
-## 9. Limites
+## 9. Limits
 
-- Le téléphone doit exposer `adb` au moins quelques secondes. Si `adbd` ne
-  démarre jamais, le script écrit `AUCUN APPAREIL` : c'est le cas recovery qui
-  prend le relais, après `Volume Haut` + `Power`.
-- Sans root, `dmesg` peut être refusé dans Android. Le script lit alors
-  `logcat -b kernel`, qui contient la même chose quand le tampon n'est pas
-  encore écrasé. La section dit ce qui a été refusé.
-- La cause probable est une aide, pas une preuve. Un motif peut apparaître pour
-  une raison sans rapport avec le blocage : croiser avec ce que l'écran montre.
-- La lecture directe ne décompresse pas le ramdisk. Un ramdisk compressé ne
-  laisse pas voir ses fichiers d'`init` par recherche de chaînes.
-- Le script ne répare rien. Il ne remplace pas `docs/BOOT-DIAG.md` (version TWRP
-  sans PC) ni `tools/preflight` (vérification du zip avant flash).
+- The phone must expose `adb` for at least a few seconds. If `adbd` never
+  starts, the script writes `AUCUN APPAREIL`: the recovery case then takes over,
+  after `Volume Up` + `Power`.
+- Without root, `dmesg` may be refused in Android. The script then reads
+  `logcat -b kernel`, which holds the same content when the buffer is not yet
+  overwritten. The section says what was refused.
+- The likely cause is a help, not a proof. A pattern can appear for a reason
+  unrelated to the block: compare with what the screen shows.
+- The direct read does not decompress the ramdisk. A compressed ramdisk does not
+  show its `init` files to a string search.
+- The script repairs nothing. It does not replace `docs/BOOT-DIAG.md` (TWRP
+  version, without a PC) or `tools/preflight` (zip check before the flash).
 
-## Voir aussi
+## See also
 
-- Tester le premier démarrage, retour arrière : [TESTING.md](TESTING.md)
-- Diagnostic sans ordinateur : [BOOT-DIAG.md](BOOT-DIAG.md)
-- Tester et flasher par USB : [PC-TEST.md](PC-TEST.md)
-- Limites du port : [FEASIBILITY.md](FEASIBILITY.md)
+- Test the first boot, rollback: [TESTING.md](TESTING.md)
+- Diagnosis without a computer: [BOOT-DIAG.md](BOOT-DIAG.md)
+- Test and flash over USB: [PC-TEST.md](PC-TEST.md)
+- Limits of the port: [FEASIBILITY.md](FEASIBILITY.md)

@@ -1,146 +1,144 @@
-# Journal des demandes
+# Log of the requests
 
-Carnet de bord du projet : chaque demande de Matt, ce qu'elle visait, ce
-qu'elle a donné. Du plus ancien au plus récent. Les heures sont en UTC.
+Project diary: every request from Matt, what it aimed at, what it gave. From the
+oldest to the newest. Times are in UTC.
 
-## 1. Cadrage du projet
+## 1. Project framing
 
-**Demande.** Créer un dépôt propre pour porter OriginOS 7 (vivo X500) sur
-Samsung Galaxy S20 `x1s`, avec un README bilingue, le branding `Origin OS 7 for
-S20 by camzzz | TikTok: flobrg59`, et `ro.product.model=S20`.
+**Request.** Create a clean repository to port OriginOS 7 (vivo X500) to the
+Samsung Galaxy S20 `x1s`, with a bilingual README, the branding
+`Origin OS 7 for S20 by camzzz | TikTok: flobrg59`, and
+`ro.product.model=S20`.
 
-**But.** Poser les bases : structure du dépôt, documentation, périmètre
-(SM-G980F / SM-G981B uniquement).
+**Goal.** Lay the base: repository structure, documentation, scope (SM-G980F /
+SM-G981B only).
 
-**Résultat.** Dépôt `originos7-s20` créé, README EN/FR/ZH, LICENSE MIT,
-`docs/` (base, méthode, flash, suivi, firmware, branding, build sans PC),
-boutons de langue. Aucune image produite à ce stade.
+**Result.** `originos7-s20` repository created, README EN/FR/ZH, MIT LICENSE,
+`docs/` (base, method, flash, tracking, firmware, branding, build without a PC),
+language buttons. No image produced at that stage.
 
-## 2. Analyse des sources
+## 2. Source analysis
 
-**Demande.** Vérifier ce que contient vraiment l'OTA vivo et le zip ArtisanROM,
-et dire si le portage est possible.
+**Request.** Check what the vivo OTA and the ArtisanROM zip really contain, and
+say whether the port is possible.
 
-**But.** Connaître les tailles et le format avant de promettre quoi que ce soit.
+**Goal.** Know the sizes and the format before promising anything.
 
-**Résultat.** L'OTA (`17.0.14.9.W10.V000L1`) fait ~12 570 Mo et contient un
-`payload.bin` A/B avec `system`, `product`, `system_ext` en erofs. ArtisanROM
-Aether 4.0.2 fournit `vendor` (1 019 Mo), `odm`, `boot` (64 Mo) et `dtbo`
-(8 Mo). Constat bloquant : `system` vivo fait 9 348 Mo, le budget `super` du S20
-est de 9 000 Mio. Il faut dégraisser.
+**Result.** The OTA (`17.0.14.9.W10.V000L1`) is about 12 570 MB and holds an A/B
+`payload.bin` with `system`, `product`, `system_ext` in erofs. ArtisanROM Aether
+4.0.2 provides `vendor` (1 019 MB), `odm`, `boot` (64 MB) and `dtbo` (8 MB).
+Blocking finding: the vivo `system` is 9 348 MB, the `super` budget of the S20 is
+9 000 MiB. It has to be cut down.
 
-## 3. Premier pipeline de build
+## 3. First build pipeline
 
-**Demande.** Construire les images et un zip flashable, sans PC, dans le cloud.
+**Request.** Build the images and a flashable zip, without a PC, in the cloud.
 
-**But.** Obtenir un `super.img` qui tienne dans le budget.
+**Goal.** Get a `super.img` that fits the budget.
 
-**Résultat.** Scripts `ci/build2.sh` à `ci/build13.sh` et workflow GitHub
-Actions. Plusieurs itérations : extraction erofs, dégraissage, `mkfs.erofs`,
-`lpmake`, assemblage du zip. Le premier `system.img` reconstruit fait 9 348 Mo,
-puis 7 249, puis 6 922 Mo après deux passes de dégraissage.
+**Result.** Scripts `ci/build2.sh` to `ci/build13.sh` and a GitHub Actions
+workflow. Several iterations: erofs extraction, bloat removal, `mkfs.erofs`,
+`lpmake`, zip assembly. The first rebuilt `system.img` is 9 348 MB, then 7 249,
+then 6 922 MB after two bloat removal passes.
 
-## 4. Réduction des tailles
+## 4. Size reduction
 
-**Demande.** Faire tenir `system` dans le budget sans casser le système.
+**Request.** Make `system` fit the budget without breaking the system.
 
-**But.** Retirer les paquets vivo inutiles sans toucher au framework.
+**Goal.** Remove the useless vivo packages without touching the framework.
 
-**Résultat.** `ci/debloat.txt` + listes dans `build6.sh` et `build9.sh` :
-paquets contenant `vivo`, `jovi`, `bbk`, `iqoo`, plus LiveWallpaperBoxRes,
-GameCube, NightPearlUI, HiBoard, VoiceWakeup, VivoThemeRes, BBKAppStore.
-Total des cinq partitions : 8 660 Mio sur 9 000.
+**Result.** `ci/debloat.txt` plus lists in `build6.sh` and `build9.sh`: packages
+containing `vivo`, `jovi`, `bbk`, `iqoo`, plus LiveWallpaperBoxRes, GameCube,
+NightPearlUI, HiBoard, VoiceWakeup, VivoThemeRes, BBKAppStore. Total of the five
+partitions: 8 660 MiB out of 9 000.
 
-## 5. `super.img` et zip TWRP
+## 5. `super.img` and TWRP zip
 
-**Demande.** Produire une ROM flashable, pas seulement des images.
+**Request.** Produce a flashable ROM, not only images.
 
-**But.** Un zip qui s'installe dans TWRP et écrit toutes les partitions.
+**Goal.** A zip that installs in TWRP and writes all the partitions.
 
-**Résultat.** `lpmake` construit `super.img` (9 000 Mio). `build12.sh` assemble
-le zip avec le `update-binary` d'Artisan, `update_dynamic_partitions`, les
-images erofs brutes pour system/product/system_ext et les sdat d'origine pour
-vendor/odm. `img2sdat` est abandonné (modules Python absents sur le runner).
+**Result.** `lpmake` builds `super.img` (9 000 MiB). `build12.sh` assembles the
+zip with the Artisan `update-binary`, `update_dynamic_partitions`, the raw erofs
+images for system/product/system_ext and the original sdat for vendor/odm.
+`img2sdat` is dropped (missing Python modules on the runner).
 
-## 6. Publication de la release
+## 6. Release publication
 
-**Demande.** Mettre la ROM dans les releases GitHub et documenter taille et
-SHA256.
+**Request.** Put the ROM in the GitHub releases and document size and SHA256.
 
-**But.** Une page de téléchargement publique.
+**Goal.** A public download page.
 
-**Résultat.** Release `v0.1.0-pre` avec 4 parties de 1 900 Mo + `sha256.txt`.
-GitHub plafonne un fichier de release à 2 Go, donc le zip complet ne peut pas y
-être en un seul morceau.
+**Result.** Release `v0.1.0-pre` with 4 parts of 1 900 MB + `sha256.txt`. GitHub
+caps a release file at 2 GB, so the full zip cannot be there in one piece.
 
-## 7. Objectif resserré par Matt
+## 7. Goal tightened by Matt
 
-**Demande.** « Faire le repo complet, la ROM dans les releases, juste flasher
-le zip et reboot system et avoir Origin OS 7. » Pas de recollage, pas d'images
-une par une. Trois chantiers : un seul fichier, prouver les labels SELinux,
-rédduire le risque du premier boot.
+**Request.** "Make the complete repo, the ROM in the releases, just flash the
+zip and reboot system and have Origin OS 7." No gluing, no images one by one.
+Three pieces of work: one file, prove the SELinux labels, reduce the risk of the
+first boot.
 
-**But.** Rendre la ROM utilisable par une personne qui ne veut rien comprendre
-au portage.
+**Goal.** Make the ROM usable by a person who does not want to understand the
+port at all.
 
-**Résultat.**
-- Zip unique hébergé sur gofile (GitHub refuse un asset de 7 Go).
-- `assets/updater-script` : contrôle modèle, sauvegarde `boot`/`dtbo` dans
-  `/sdcard/OriginOS7-backup/` avant écriture.
-- `docs/INSTALL.md` : installation et retour arrière complets.
-- Première preuve des labels par montage noyau.
+**Result.**
+- Single zip hosted on gofile (GitHub refuses a 7 GB asset).
+- `assets/updater-script`: model check, backup of `boot`/`dtbo` into
+  `/sdcard/OriginOS7-backup/` before writing.
+- `docs/INSTALL.md`: complete installation and rollback.
+- First proof of the labels by kernel mount.
 
-## 8. Découverte du défaut des labels
+## 8. Discovery of the label defect
 
-**Demande.** Prouver les labels SELinux autrement que par `getfattr`, et
-corriger s'ils sont faux.
+**Request.** Prove the SELinux labels other than with `getfattr`, and fix them if
+they are wrong.
 
-**But.** Sans labels corrects, le zip flashe puis laisse un écran noir.
+**Goal.** Without correct labels, the zip flashes and then leaves a black screen.
 
-**Résultat.** Le montage noyau montre que **tous** les fichiers sortent en
-`u:object_r:system_file:s0`, y compris `bin/app_process64`. Cause : les chemins
-de `plat_file_contexts` étaient réécrits sans le préfixe `/system/`, donc
-chaque règle précise ratait et la règle générale s'appliquait.
+**Result.** The kernel mount shows that **all** files come out as
+`u:object_r:system_file:s0`, `bin/app_process64` included. Cause: the paths of
+`plat_file_contexts` were rewritten without the `/system/` prefix, so every
+precise rule missed and the general rule applied.
 
-## 9. Correction et nouvelle image
+## 9. Fix and new image
 
-**Demande.** Corriger et relivrer.
+**Request.** Fix and ship again.
 
-**But.** Avoir `zygote_exec` sur `app_process64`, `toolbox_exec` sur `toybox`,
-`file_contexts_file` sur `plat_file_contexts`.
+**Goal.** Have `zygote_exec` on `app_process64`, `toolbox_exec` on `toybox`,
+`file_contexts_file` on `plat_file_contexts`.
 
-**Résultat.** `build9.sh` utilise `--file-contexts` avec les chemins d'origine
-et `--mount-point=/system`. Nouveau run : les trois types spécifiques sortent
-correctement, plus `system_file` sur les jars et les props. Zip reconstruit,
-nouveau lien gofile, README/INSTALL/STATUS/CHANGELOG/RELEASE_NOTES mis à jour.
+**Result.** `build9.sh` uses `--file-contexts` with the original paths and
+`--mount-point=/system`. New run: the three specific types come out correctly,
+plus `system_file` on the jars and the props. Zip rebuilt, new gofile link,
+README/INSTALL/STATUS/CHANGELOG/RELEASE_NOTES updated.
 
-## 10. Contrôle de complétude du zip
+## 10. Completeness check of the zip
 
-**Demande.** Vérifier que rien ne manque dans le zip.
+**Request.** Check that nothing is missing in the zip.
 
-**But.** Éviter un zip incomplet qui flashe à moitié.
+**Goal.** Avoid an incomplete zip that flashes halfway.
 
-**Résultat.** `build12.sh` liste les 13 fichiers obligatoires et refuse de créer
-le zip si un seul est absent ou vide. `build13.sh` contrôle aussi les labels de
-`product.img`. `build7.sh` reconstruit `product.img` avec ses contextes
-(`product_file_contexts`, sinon règle générale `system_file`).
+**Result.** `build12.sh` lists the 13 mandatory files and refuses to create the
+zip if one of them is missing or empty. `build13.sh` also checks the labels of
+`product.img`. `build7.sh` rebuilds `product.img` with its contexts
+(`product_file_contexts`, otherwise the general `system_file` rule).
 
-## 11. Pack de reprise
+## 11. Handoff pack
 
-**Demande.** Préparer un pack pour un autre agent IA sur la machine de Matt,
-avec le S20 branché en TWRP.
+**Request.** Prepare a pack for another AI agent on Matt's machine, with the S20
+plugged in TWRP.
 
-**But.** Que l'agent suivant puisse continuer sans rien redemander.
+**Goal.** So the next agent can go on without asking anything again.
 
-**Résultat.** `docs/HANDOFF.md`, ce journal, `handoff/GET-THE-ROM.txt`, et
-`handoff/OriginOS7-S20-handoff.zip` construit par le workflow `handoff.yml`
-(le dépôt sans binaires, avec les rapports et les scripts). Section
-« Continue on your machine » dans le README.
+**Result.** `docs/HANDOFF.md`, this log, `handoff/GET-THE-ROM.txt`, and
+`handoff/OriginOS7-S20-handoff.zip` built by the `handoff.yml` workflow (the
+repository without binaries, with the reports and the scripts). A "Continue on
+your machine" section in the README.
 
-## 12. Ce que ces demandes n'ont pas donné
+## 12. What those requests did not give
 
-- Aucune fonction mesurée sur un téléphone (écran, Wi-Fi, appels, caméra…).
-- Le portage peut encore échouer sur VINTF, HAL caméra, IMS ou empreinte.
+- No feature measured on a phone (screen, Wi-Fi, calls, camera…).
+- The port can still fail on VINTF, camera HAL, IMS or fingerprint.
 
-Ces points sont dans `docs/STATUS.md` et dans la section 10 de
-`docs/HANDOFF.md`.
+Those points are in `docs/STATUS.md` and in section 10 of `docs/HANDOFF.md`.
