@@ -1,0 +1,390 @@
+name: Polish build (cutout overlay, smali chain)
+
+# Proves the two things hw/polish could not prove without a toolchain:
+#   1. the cutout overlay of hw/polish/overlay/cutout/ compiles with aapt2,
+#      signs, and passes the overlay checks of this repository
+#      (hw/fingerprint/verify/check-overlay.sh);
+#   2. the vibration chain of hw/boot/lib/smali-patch.py works end to end on a
+#      services.jar built here: decompile, patch, rebuild, re-read the DEX.
+#
+# Every check fails the job loudly: a step that does not pass stops the run.
+# The artifacts are attached to the run, with their SHA-256 in the summary.
+#
+# Nothing here touches a phone. What a run proves is in hw/polish/README.md.
+
+on:
+  push:
+    paths:
+      - "hw/polish/**"
+      - "hw/fingerprint/verify/check-overlay.sh"
+      - "hw/fingerprint/verify/arsc.py"
+      - ".github/workflows/polish-build.yml"
+  pull_request:
+    paths:
+      - "hw/polish/**"
+      - "hw/fingerprint/verify/check-overlay.sh"
+      - "hw/fingerprint/verify/arsc.py"
+      - ".github/workflows/polish-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polish-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
+  SMALI_TAG: 3.0.10
+
+jobs:
+  overlay:
+    name: cutout overlay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (android.jar, aapt2, zipalign, apksigner)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip
+          curl -fsSL -o /tmp/cmdline-tools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_SDK_ROOT/cmdline-tools"
+          mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" \
+            "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_JAR=$ANDROID_SDK_ROOT/platforms/android-34/android.jar" >> "$GITHUB_ENV"
+          echo "$ANDROID_SDK_ROOT/build-tools/34.0.0" >> "$GITHUB_PATH"
+          test -f "$ANDROID_SDK_ROOT/platforms/android-34/android.jar"
+
+      - name: Build the overlay with the script that ships
+        run: |
+          set -o pipefail
+          mkdir -p out
+          bash hw/polish/03-cutout.sh --build-only --out out/polish --sdk "$ANDROID_SDK_ROOT" \
+            2>&1 | tee out/build-overlay.txt
+          test -s out/polish/OriginOS7CutoutOverlay.apk
+
+      - name: Check the overlay with the kit checks
+        run: |
+          set -o pipefail
+          mkdir -p out/polish/check
+          bash hw/fingerprint/verify/check-overlay.sh \
+            --apk out/polish/OriginOS7CutoutOverlay.apk \
+            --android-jar "$ANDROID_JAR" \
+            --sdk "$ANDROID_SDK_ROOT" \
+            --out out/polish/check \
+            --package org.originos7.cutout.overlay \
+            --resource string/config_mainBuiltInDisplayCutout \
+            --expect "M 0,0 H -12 V 35 H 12 V 0 H 0 Z @dp" \
+            2>&1 | tee out/check-overlay.txt
+
+      - name: Verdict (a CHECK FAIL stops the run)
+        run: |
+          if grep -q 'CHECK FAIL' out/check-overlay.txt; then
+            echo "::error title=Overlay check failed::A check did not pass. Read the CHECK FAIL lines."
+            grep 'CHECK FAIL' out/check-overlay.txt
+            exit 1
+          fi
+          grep -q '^RESULT: the overlay is valid' out/check-overlay.txt || {
+            echo "::error title=Overlay check did not finish::No RESULT line in the output."
+            exit 1
+          }
+          grep -q 'ok: apksigner verify' out/check-overlay.txt || {
+            echo "::error title=Not signed::The APK is not signed."
+            exit 1
+          }
+          grep -q 'ok: targetPackage android' out/check-overlay.txt || {
+            echo "::error title=Wrong target::targetPackage is not android."
+            exit 1
+          }
+          grep -q 'ok: isStatic true' out/check-overlay.txt || {
+            echo "::error title=Not static::The overlay would not apply at boot."
+            exit 1
+          }
+          grep -q 'ok: string/config_mainBuiltInDisplayCutout present' out/check-overlay.txt || {
+            echo "::error title=No resource::The target resource is not in the APK."
+            exit 1
+          }
+          echo "ok: signing, target, static and resource all passed"
+
+      - name: The manifest must say android and static
+        run: |
+          aapt2 dump xmltree --file AndroidManifest.xml out/polish/OriginOS7CutoutOverlay.apk \
+            | tee out/manifest.txt
+          grep -q 'targetPackage' out/manifest.txt || { echo "::error::no targetPackage in the manifest"; exit 1; }
+          grep -q 'isStatic' out/manifest.txt || { echo "::error::no isStatic in the manifest"; exit 1; }
+
+      - name: Hashes and summary
+        run: |
+          APK=out/polish/OriginOS7CutoutOverlay.apk
+          SUM=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c '%s' "$APK")
+          {
+            echo "### Cutout overlay"
+            echo
+            echo '```'
+            sha256sum "$APK"
+            echo '```'
+            echo
+            echo "- file: \`$APK\`"
+            echo "- size: $SIZE bytes"
+            echo "- target: \`android\`, static overlay"
+            echo "- resource: \`string/config_mainBuiltInDisplayCutout\`"
+            echo "- value: \`M 0,0 H -12 V 35 H 12 V 0 H 0 Z @dp\`"
+            echo "- built by: \`hw/polish/03-cutout.sh --build-only\`"
+            echo
+            echo "Every check of \`hw/fingerprint/verify/check-overlay.sh\` passed: signing,"
+            echo "package name, no permission, targetPackage android, isStatic, resource and value."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "APK_SHA256=$SUM" >> "$GITHUB_ENV"
+          # A notice is readable without a token, unlike the raw log.
+          echo "::notice title=Artifact sha256 (cutout overlay)::$SUM  OriginOS7CutoutOverlay.apk  $SIZE bytes"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polish-cutout-overlay
+          path: |
+            out/polish/OriginOS7CutoutOverlay.apk
+            out/build-overlay.txt
+            out/check-overlay.txt
+            out/manifest.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  vibration:
+    name: vibration patch chain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (d8)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip
+          curl -fsSL -o /tmp/cmdline-tools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_SDK_ROOT/cmdline-tools"
+          mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" \
+            "platforms;android-34" "build-tools;34.0.0"
+          echo "$ANDROID_SDK_ROOT/build-tools/34.0.0" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
+          command -v d8
+
+      - name: Build a test services.jar with the vivo-like method
+        run: |
+          mkdir -p test/src/com/android/server/vibrator test/classes test/dex
+          cat > test/src/com/android/server/vibrator/VibratorController.java <<'JAVA'
+          package com.android.server.vibrator;
+
+          /** Stand-in for the vivo class: the method AOSP does not have. */
+          public final class VibratorController {
+              public int getEffectId() {
+                  return 42;
+              }
+          }
+          JAVA
+          javac -d test/classes $(find test/src -name '*.java')
+          ( cd test/classes && jar cf ../classes.jar . )
+          d8 --min-api 34 --output test/dex test/classes.jar
+          test -s test/dex/classes.dex
+          mkdir -p test/tree/system/framework
+          ( cd test/dex && zip -q -X "$GITHUB_WORKSPACE/test/tree/system/framework/services.jar" classes.dex )
+          cp test/tree/system/framework/services.jar test/services.before.jar
+          unzip -tq test/tree/system/framework/services.jar
+          sha256sum test/services.before.jar
+
+      - name: baksmali and smali, and prove they run here
+        run: |
+          BASE="https://github.com/baksmali/smali/releases/download/$SMALI_TAG"
+          curl -fsSL -o /tmp/baksmali.jar "$BASE/baksmali-$SMALI_TAG-fat.jar" || {
+            echo "::error title=baksmali download failed:: $BASE/baksmali-$SMALI_TAG-fat.jar"
+            exit 1
+          }
+          curl -fsSL -o /tmp/smali.jar "$BASE/smali-$SMALI_TAG-fat.jar" || {
+            echo "::error title=smali download failed:: $BASE/smali-$SMALI_TAG-fat.jar"
+            exit 1
+          }
+          test -s /tmp/baksmali.jar
+          test -s /tmp/smali.jar
+          unzip -p /tmp/baksmali.jar META-INF/MANIFEST.MF | grep -i 'Main-Class'
+          unzip -p /tmp/smali.jar META-INF/MANIFEST.MF | grep -i 'Main-Class'
+          # The syntax the driver calls, tried on the test DEX first.
+          mkdir -p test/smoke
+          unzip -p test/tree/system/framework/services.jar classes.dex > test/smoke/in.dex
+          java -jar /tmp/baksmali.jar d --use-locals test/smoke/in.dex -o test/smoke/smali \
+            || { echo "::error title=baksmali d failed::The CLI does not accept 'd --use-locals <dex> -o <dir>'."; exit 1; }
+          test -f test/smoke/smali/com/android/server/vibrator/VibratorController.smali || {
+            echo "::error title=No smali::baksmali did not write the class."
+            exit 1
+          }
+          java -jar /tmp/smali.jar a test/smoke/smali -o test/smoke/out.dex \
+            || { echo "::error title=smali a failed::The CLI does not accept 'a <dir> -o <dex>'."; exit 1; }
+          test -s test/smoke/out.dex
+          java -jar /tmp/baksmali.jar d --use-locals test/smoke/out.dex -o test/smoke/back
+          grep -q 'getEffectId' test/smoke/back/com/android/server/vibrator/VibratorController.smali || {
+            echo "::error title=Round trip lost the method::The DEX built by smali no longer has the method."
+            exit 1
+          }
+          echo "BAKSMALI_JAR=/tmp/baksmali.jar" >> "$GITHUB_ENV"
+          echo "SMALI_JAR=/tmp/smali.jar" >> "$GITHUB_ENV"
+          echo "ok: baksmali and smali decode and re-encode the test DEX"
+
+      - name: Apply the patch through the shipped driver
+        run: |
+          set -o pipefail
+          set +e
+          bash hw/polish/02-vibration.sh --tree test/tree --apply \
+            --baksmali "$BAKSMALI_JAR" --smali "$SMALI_JAR" 2>&1 | tee test/apply.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" != "0" ]; then
+            # The raw log needs a token to read; the annotation does not.
+            msg=$(tail -40 test/apply.txt | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-3000)
+            echo "::error title=02-vibration apply stopped (rc=$rc)::$msg"
+            exit 1
+          fi
+          grep -q 'PATCHED getEffectId' test/apply.txt || {
+            echo "::error title=Not patched::The driver did not report a patched method."
+            exit 1
+          }
+
+      - name: Verify the patched jar
+        run: |
+          # 02 --check runs verify-boot-kit.sh. That script checks a whole ROM:
+          # here the tree is one jar, so it rightly fails the boot triplet and
+          # reports the radio as missing. What must pass is the record and the
+          # patched jar, and no failure may touch the patch itself.
+          set -o pipefail
+          set +e
+          bash hw/polish/02-vibration.sh --tree test/tree --check \
+            --baksmali "$BAKSMALI_JAR" 2>&1 | tee test/check.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          grep -q 'vibration: getEffectId patched' test/check.txt || {
+            msg=$(tail -40 test/check.txt | sed ':a;N;$!ba;s/\n/%0A/g' | cut -c1-3000)
+            echo "::error title=Instruction absent (rc=$rc)::The rebuilt DEX does not return the effect id 0.%0A$msg"
+            exit 1
+          }
+          grep -q 'services.jar matches its recorded hash' test/check.txt || {
+            echo "::error title=Hash mismatch::The installed jar is not the one the record names."
+            exit 1
+          }
+          if grep '^FAIL' test/check.txt | grep -qiE 'smali|vibration|services\.jar'; then
+            msg=$(grep '^FAIL' test/check.txt | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=The patch itself fails:: $msg"
+            exit 1
+          fi
+          echo "ok: the record and the patched jar pass (rc=$rc, expected 1 on a one-jar tree)"
+
+      - name: Read the patched method back
+        run: |
+          unzip -p test/tree/system/framework/services.jar classes.dex > test/patched.dex
+          java -jar "$BAKSMALI_JAR" d --use-locals test/patched.dex -o test/patched-smali
+          sed -n '/getEffectId/,/end method/p' \
+            test/patched-smali/com/android/server/vibrator/VibratorController.smali | tee test/method.txt
+          grep -q 'return v' test/method.txt || {
+            echo "::error title=No return::The method does not return a register value."
+            exit 1
+          }
+          grep -qE 'const(/4|/16)? v[0-9]+, 0x0' test/method.txt || {
+            echo "::error title=Not zero::The method does not return 0."
+            exit 1
+          }
+          unzip -tq test/tree/system/framework/services.jar
+          echo "ok: getEffectId returns 0 in the rebuilt jar, and the jar is a valid zip"
+
+      - name: Refuse a jar without the method
+        run: |
+          mkdir -p test/neg/src/com/android/server/vibrator test/neg/classes test/neg/dex test/neg/tree/system/framework
+          cat > test/neg/src/com/android/server/vibrator/VibratorController.java <<'JAVA'
+          package com.android.server.vibrator;
+
+          /** No getEffectId: the patch must refuse, not guess another method. */
+          public final class VibratorController {
+              public void ping() {
+              }
+          }
+          JAVA
+          javac -d test/neg/classes $(find test/neg/src -name '*.java')
+          ( cd test/neg/classes && jar cf ../classes.jar . )
+          d8 --min-api 34 --output test/neg/dex test/neg/classes.jar
+          test -s test/neg/dex/classes.dex
+          ( cd test/neg/dex && zip -q -X "$GITHUB_WORKSPACE/test/neg/tree/system/framework/services.jar" classes.dex )
+          set +e
+          bash hw/polish/02-vibration.sh --tree test/neg/tree --apply \
+            --baksmali "$BAKSMALI_JAR" --smali "$SMALI_JAR" > test/neg/apply.txt 2>&1
+          rc=$?
+          set -e
+          cat test/neg/apply.txt
+          [ "$rc" != "0" ] || {
+            echo "::error title=The chain did not refuse::A jar without getEffectId must make the chain stop."
+            exit 1
+          }
+          grep -qiE 'no method|method .* not found|matches no' test/neg/apply.txt || {
+            msg=$(tail -6 test/neg/apply.txt | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=Unclear refusal::Stopped with rc=$rc but no clear message.%0A$msg"
+            exit 1
+          }
+          echo "ok: the chain refuses a jar without getEffectId, rc=$rc"
+
+      - name: Hashes and summary
+        run: |
+          SUM=$(sha256sum test/tree/system/framework/services.jar | cut -d' ' -f1)
+          BEFORE=$(sha256sum test/services.before.jar | cut -d' ' -f1)
+          {
+            echo
+            echo "### Vibration patch chain"
+            echo
+            echo "Synthetic test jar, built in this run. It is not a ROM file."
+            echo
+            echo '```'
+            sha256sum test/services.before.jar test/tree/system/framework/services.jar
+            echo '```'
+            echo
+            echo "- toolchain: baksmali/smali $SMALI_TAG, d8 from build-tools 34.0.0, JDK 17"
+            echo "- patched: \`VibratorController.getEffectId()I\` returns \`0\`"
+            echo "- checks: smali round trip, driver patch, driver check, record and"
+            echo "  installed hash, method read back from the rebuilt DEX, and a jar"
+            echo "  without the method makes the chain stop"
+            echo
+            echo "What this proves: the chain decompiles, patches, rebuilds and re-reads,"
+            echo "and it refuses a jar it cannot patch."
+            echo "What it cannot prove: that this DEX loads on the vivo framework, or that"
+            echo "the Samsung HAL vibrates on id 0. That needs the phone."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "JAR_SHA256=$SUM" >> "$GITHUB_ENV"
+          echo "JAR_BEFORE_SHA256=$BEFORE" >> "$GITHUB_ENV"
+          echo "::notice title=Artifact sha256 (patched test services.jar)::$SUM  services.jar  before patch: $BEFORE"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polish-vibration-test-jar
+          path: |
+            test/tree/system/framework/services.jar
+            test/services.before.jar
+            test/apply.txt
+            test/check.txt
+            test/method.txt
+            test/neg/apply.txt
+          if-no-files-found: error
+          retention-days: 30
