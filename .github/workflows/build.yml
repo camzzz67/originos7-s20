@@ -98,8 +98,8 @@ jobs:
           # The bench of the super builder: five small images, a table read back,
           # and one image that must be refused. It writes nothing in out/.
           bash ci/super-selftest.sh || exit 1
-          # The EROFS layout reader, and its self-test on layout 1 only.
-          bash ci/layout-check.sh || exit 1
+          # The EROFS layout reader, on the image build9 just wrote, and its
+          # self-test on layout 1 only.
           bash ci/test-layout-check.sh || exit 1
           bash ci/build2.sh
           # build2 truncates last-run.md, so the kernel section goes in after it.
@@ -130,6 +130,8 @@ jobs:
           bash ci/look.sh || exit 1
           bash ci/fit.sh || exit 1
           bash ci/build9.sh || exit 1
+          LT=work/vivo/root/system/system; [ -d "$LT" ] || LT=work/vivo/root/system
+          bash ci/layout-check.sh out/system.img "$LT" || exit 1
           # build15 (factory vendor and odm) and build16 (boot/dtbo) write
           # files build12 reads: both before the pack.
           bash ci/build15.sh || exit 1
