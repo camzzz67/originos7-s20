@@ -101,12 +101,12 @@ jobs:
           # The EROFS layout reader, on the image build9 just wrote, and its
           # self-test on layout 1 only.
           bash ci/test-layout-check.sh || exit 1
-          bash ci/build2.sh
+          bash ci/build2.sh || exit 1
           # build2 truncates last-run.md, so the kernel section goes in after it.
           if [ -s reports/kernel.txt ]; then
             { echo ""; echo "## 0. Kernel of the pack"; echo ""; sed 's/^/  /' reports/kernel.txt; } >> reports/last-run.md
           fi
-          bash ci/build4.sh
+          bash ci/build4.sh || exit 1
           # Gated: this stage neutralises the vivo services and refuses a
           # system image with one still active. Without `|| exit 1` the run went
           # on and shipped the zip after the stage said ECHEC.
@@ -115,9 +115,9 @@ jobs:
           # service that is not in ci/vivo-allowlist.txt is commented out, and
           # a remaining active one stops the run.
           bash ci/vivo-neutralize.sh || exit 1
-          bash ci/build6.sh
-          bash ci/brand.sh
-          bash ci/build7.sh
+          bash ci/build6.sh || exit 1
+          bash ci/brand.sh || exit 1
+          bash ci/build7.sh || exit 1
           bash ci/mapping.sh || exit 1
           bash ci/vndk.sh || exit 1
           # The port properties and the level-4 matrix, then the cut list, all
@@ -158,12 +158,12 @@ jobs:
           # when its key is set, and the four manager APKs. Nothing is written
           # into the ROM.
           bash ci/root.sh || exit 1
-          bash ci/build17.sh
-          bash ci/build13.sh
+          bash ci/build17.sh || exit 1
+          bash ci/build13.sh || exit 1
           # Check 3 of this stage is the fstab/density guard of the packed
           # boot.img: it must stop the run, not warn.
           bash ci/images-check.sh || exit 1
-          bash ci/measure.sh || true
+          bash ci/measure.sh || exit 1
           # The zip announces its own size and SHA256 before it is published:
           # tools/release/verify-zip.sh compares the two, and refuses a doc that
           # still carries the previous build.
