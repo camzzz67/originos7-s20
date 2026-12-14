@@ -1,133 +1,136 @@
-# Ce que le système de référence contient vraiment
+# What the reference system really holds
 
-Mesuré le 2026-12-14 sur l'archive du port S20+ publié par redminote11tech, et
-sur rien d'autre. Chaque chiffre de cette page vient d'un fichier lu ; aucun
-n'est repris d'un ancien chat. Là où la mesure n'a pas pu aller, c'est écrit.
+Measured on 2026-12-14 on the archive of the S20+ port published by
+redminote11tech, and on nothing else. Every figure of this page comes from a file
+that was read; none is taken from an older chat. Where the measurement could not
+reach, it is written.
 
-## 0. L'archive
+## 0. The archive
 
 | | |
 |---|---|
-| Lien | <https://pixeldrain.com/u/Ue82KWZf> |
-| Nom | `OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip` |
-| Taille | 5 920 663 078 octets |
+| Link | <https://pixeldrain.com/u/Ue82KWZf> |
+| Name | `OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip` |
+| Size | 5 920 663 078 bytes |
 | SHA256 | `fa4b7f4ccb4f55ad0094588c01babb159315d6ab31ed7f9d7846a7f363cb21e1` |
-| Octets lus deux fois | le `sha256sum` du fichier assemblé, et le `hash_sha256` de l'API pixeldrain : identiques |
+| Bytes read twice | the `sha256sum` of the assembled file, and the `hash_sha256` of the pixeldrain API: identical |
 
-Téléchargé en huit plages parallèles avec `curl -r`, puis assemblé ; l'empreinte
-couvre le fichier entier, pas une plage.
+Downloaded in eight parallel ranges with `curl -r`, then assembled; the hash
+covers the whole file, not a range.
 
-## 1. Ce que l'archive contient
+## 1. What the archive holds
 
-| Chemin | Taille | Nature |
+| Path | Size | Nature |
 |---|---|---|
-| `images/boot.img` | 61 865 984 | image `boot` |
-| `images/system.img.gz` | 4 486 410 610 | gzip de `system.img` |
-| `images/vendor.img.gz` | 909 534 871 | gzip de `vendor.img` |
-| `extras/apks/` | 13 APK | Play Store, Firefox, Open Camera, Fossify (téléphone, contacts, SMS), BBKCalculator, BBKWeather, VivoGallery |
-| `extras/libs/` | les `.so` de BBKWeather et VivoGallery | |
+| `images/boot.img` | 61 865 984 | `boot` image |
+| `images/system.img.gz` | 4 486 410 610 | gzip of `system.img` |
+| `images/vendor.img.gz` | 909 534 871 | gzip of `vendor.img` |
+| `extras/apks/` | 13 APK | Play Store, Firefox, Open Camera, Fossify (phone, contacts, SMS), BBKCalculator, BBKWeather, VivoGallery |
+| `extras/libs/` | the `.so` of BBKWeather and VivoGallery | |
 
-**Correction de la consigne :** l'archive ne contient **pas** `system_ext.img`
-ni `product.img`. `system_ext/` et `product/` sont deux **dossiers à
-l'intérieur** de `system.img`. Le port ne découpe pas le système en cinq
-partitions logiques ; il en met une seule, plus `vendor` et `boot`.
+**Correction of the brief:** the archive does **not** hold `system_ext.img` nor
+`product.img`. `system_ext/` and `product/` are two **folders inside**
+`system.img`. The port does not cut the system into five logical partitions; it
+puts one only, plus `vendor` and `boot`.
 
-## 2. Les trois images, mesurées
+## 2. The three images, measured
 
-| Image | Octets | Lecture |
+| Image | Bytes | Read |
 |---|---|---|
-| `system.img` | 7 585 669 120 | ext4, volume `system`, 1 851 970 blocs de 4 096 |
-| `system.img`, blocs libres | 5 293 blocs = 21 680 128 (20,7 MiB) | **0,29 % libre** : l'image est pleine |
-| `vendor.img` | 1 054 269 440 | EROFS, LZ4, non lu ici (voir §7) |
-| `boot.img` | 61 865 984 | image `boot` du port |
+| `system.img` | 7 585 669 120 | ext4, volume `system`, 1 851 970 blocks of 4 096 |
+| `system.img`, free blocks | 5 293 blocks = 21 680 128 (20.7 MiB) | **0.29 % free**: the image is full |
+| `vendor.img` | 1 054 269 440 | EROFS, LZ4, not read here (see §7) |
+| `boot.img` | 61 865 984 | `boot` image of the port |
 
-Le système fait donc 7,06 GiB et il ne reste que 20,7 MiB. Une coupe de 237 MiB
-n'est pas un confort sur cette image : c'est la seule marge.
+The system is therefore 7.06 GiB and 20.7 MiB only are left. A cut of 237 MiB is
+not a comfort on that image: it is the only margin.
 
-Répartition réelle des dossiers, mesurée en extrayant les fichiers :
+Real spread of the folders, measured by extracting the files:
 
-| Dossier | Octets | MiB |
+| Folder | Bytes | MiB |
 |---|---|---|
-| `system/app` | 1 219 345 622 | 1 162,9 |
-| `system/priv-app` | 802 940 445 | 765,7 |
-| `system/system_ext` | 198 187 941 | 189,0 |
-| `system/product` | 856 461 417 | 816,8 |
-| `system/custom` | 486 293 687 | 463,8 |
-| **total des cinq** | **3 563 229 112** | **3 397,6** |
+| `system/app` | 1 219 345 622 | 1 162.9 |
+| `system/priv-app` | 802 940 445 | 765.7 |
+| `system/system_ext` | 198 187 941 | 189.0 |
+| `system/product` | 856 461 417 | 816.8 |
+| `system/custom` | 486 293 687 | 463.8 |
+| **total of the five** | **3 563 229 112** | **3 397.6** |
 
-Les 3,6 GiB et quelques qui manquent pour atteindre 7,06 GiB sont le framework,
-les bibliothèques, les polices, les `apex` et les ressources : rien qui se coupe.
+The 3.6 GiB and a little that are missing to reach 7.06 GiB are the framework, the
+libraries, the fonts, the `apex` and the resources: nothing that can be cut.
 
-Le système contient **222 dossiers de paquets** dans `app`, `priv-app`,
-`system_ext/app`, `system_ext/priv-app`, `product/app`, `product/priv-app` :
-2 474 888 388 octets (2 360,2 MiB) en tout.
+The system holds **222 package folders** in `app`, `priv-app`, `system_ext/app`,
+`system_ext/priv-app`, `product/app`, `product/priv-app`: 2 474 888 388 bytes
+(2 360.2 MiB) in all.
 
-`build.prop` dit : `ro.build.version.sdk=37`, `ro.build.version.release=17`,
+`build.prop` says: `ro.build.version.sdk=37`, `ro.build.version.release=17`,
 `ro.vivo.os.version=17.0`, `ro.vivo.os.build.display.id=OriginOS 7`.
 
-## 3. La caméra : il n'y a aucune app caméra
+## 3. The camera: there is no camera app
 
-Les 273 APK du système ont été ouverts, leur `AndroidManifest.xml` (XML binaire)
-analysé, et chaque `intent-filter` comparé aux six actions caméra.
+The 273 APK of the system were opened, their `AndroidManifest.xml` (binary XML)
+parsed, and each `intent-filter` compared with the six camera actions.
 
-| Action | Paquets qui la déclarent dans un filtre |
+| Action | Packages that declare it in a filter |
 |---|---|
-| `android.media.action.STILL_IMAGE_CAMERA` | **aucun** |
-| `android.media.action.STILL_IMAGE_CAMERA_SECURE` | **aucun** |
-| `android.intent.action.VIDEO_CAPTURE` | **aucun** |
-| `android.media.action.IMAGE_CAPTURE` | aucun filtre caméra ; la chaîne apparaît seulement dans `AiWidgetGenerate` et `EmergencyInfo` |
+| `android.media.action.STILL_IMAGE_CAMERA` | **none** |
+| `android.media.action.STILL_IMAGE_CAMERA_SECURE` | **none** |
+| `android.intent.action.VIDEO_CAPTURE` | **none** |
+| `android.media.action.IMAGE_CAPTURE` | no camera filter; the string appears in `AiWidgetGenerate` and `EmergencyInfo` only |
 
-Autrement dit :
+In other words:
 
-- `/system/app/AlphaCamera` **n'existe pas** dans ce système, et aucun dossier
-  ne porte ce nom ailleurs ;
-- il n'y a **aucun GCam** : ni `product/app/GCam`, ni paquet `com.google.android.GoogleCamera` ;
-- il n'y a **aucune app photo vivo** : le port a déjà retiré l'app caméra ;
-- `FloatingCamera` (7,7 MiB, `priv-app`) n'est pas une app photo : ses filtres
-  sont `BOOT_COMPLETED`, trois actions SIM et `com.android.camera.ACTION_LIVE_EFFECT_VALID`.
+- `/system/app/AlphaCamera` **does not exist** in that system, and no folder
+  carries that name elsewhere;
+- there is **no GCam**: neither `product/app/GCam`, nor package
+  `com.google.android.GoogleCamera`;
+- there is **no vivo photo app**: the port already removed the camera app;
+- `FloatingCamera` (7.7 MiB, `priv-app`) is not a photo app: its filters are
+  `BOOT_COMPLETED`, three SIM actions and
+  `com.android.camera.ACTION_LIVE_EFFECT_VALID`.
 
-Conclusion mesurée : sur ce système, une app photo ajoutée par le port ne prend
-la place d'aucune autre. Il n'y a pas de conflit de priorités entre AlphaCamera,
-GCam et Open Camera, parce qu'il n'y a ni AlphaCamera ni GCam.
+Measured conclusion: on that system, a photo app added by the port takes the place
+of no other one. There is no priority conflict between AlphaCamera, GCam and Open
+Camera, because there is neither AlphaCamera nor GCam.
 
-`docs/CAMERA.md` §92 écrit que `/system/app/AlphaCamera` existe encore. La
-mesure le contredit. La caméra était tranchée, donc cette page n'a pas été
-modifiée ; c'est signalé ici.
+`docs/CAMERA.md` §92 says that `/system/app/AlphaCamera` still exists. The
+measurement contradicts it. The camera question was settled, so that page was not
+modified; it is reported here.
 
-## 4. Le dégraissage : ce qui existe sous les noms écrits
+## 4. Bloat removal: what exists under the written names
 
-`ci/fit.txt` sort du `system` quatre dossiers. Mesure :
+`ci/fit.txt` cuts four folders out of `system`. Measurement:
 
-| Chemin | Dans le système de référence | Taille réelle |
+| Path | In the reference system | Real size |
 |---|---|---|
-| `custom/app/JoviCopilot` | **présent** | 237,2 MiB (248 719 966 octets) |
-| `custom/priv-app/Baidu` | absent | — |
-| `custom/app/vivogame` | absent | — |
-| `custom/app/IqooSecure` | absent | — |
+| `custom/app/JoviCopilot` | **present** | 237.2 MiB (248 719 966 bytes) |
+| `custom/priv-app/Baidu` | missing | — |
+| `custom/app/vivogame` | missing | — |
+| `custom/app/IqooSecure` | missing | — |
 
-La taille de `JoviCopilot` dans `ci/fit.txt` (237 MiB) est donc juste. Les trois
-autres dossiers n'existent pas dans ce port : son auteur les a déjà retirés.
-Absent d'un port déjà dégraissé ne prouve pas absent de l'OTA vivo dont notre
-arbre vient, donc ces lignes restent dans `ci/fit.txt` : elles ne coupent rien
-si le dossier manque, et elles coupent si l'arbre réel le porte.
+The size of `JoviCopilot` in `ci/fit.txt` (237 MiB) is therefore right. The three
+other folders do not exist in that port: its author removed them already. Absent
+from an already cut port does not prove absent from the vivo OTA our tree comes
+from, so those lines stay in `ci/fit.txt`: they cut nothing when the folder is
+missing, and they cut when the real tree carries it.
 
-`hw/vivo/targets/packages-off.tsv` : sur onze chemins, **trois existent** dans
-ce système.
+`hw/vivo/targets/packages-off.tsv`: of eleven paths, **three exist** in that
+system.
 
-| Chemin | Taille réelle |
+| Path | Real size |
 |---|---|
-| `system/app/IqooPowerSaving` | 8,5 MiB |
-| `system/app/vivoDemoVideo` | 6,7 MiB |
-| `system/app/com.vivo.quickpay` | 0,6 MiB |
-| `system/priv-app/VivoBrowser`, `system/app/Vivo3rdAlgoService`, `VivoUnionApk`, `VivoGptAgent`, `vivogamespace`, `vivoPay`, `Goodix9916_thp_RawCheck`, `Goodix9916_thp_SensorCheck` | absents de ce port |
+| `system/app/IqooPowerSaving` | 8.5 MiB |
+| `system/app/vivoDemoVideo` | 6.7 MiB |
+| `system/app/com.vivo.quickpay` | 0.6 MiB |
+| `system/priv-app/VivoBrowser`, `system/app/Vivo3rdAlgoService`, `VivoUnionApk`, `VivoGptAgent`, `vivogamespace`, `vivoPay`, `Goodix9916_thp_RawCheck`, `Goodix9916_thp_SensorCheck` | missing from that port |
 
-Quand le navigateur est là, ce port le nomme `priv-app/BrowserActivity`, pas
-`VivoBrowser` : le nom de l'application n'est pas le nom du dossier.
+When the browser is there, that port names it `priv-app/BrowserActivity`, not
+`VivoBrowser`: the name of the application is not the name of the folder.
 
-## 5. Les 22 services neutralisés
+## 5. The 22 neutralised services
 
-Vingt des vingt-deux fichiers `.rc` sont là, au chemin attendu
-`/system/etc/init/<nom>.rc` :
+Twenty of the twenty-two `.rc` files are there, at the expected path
+`/system/etc/init/<name>.rc`:
 
     aisealhostservice customcenter hidservice roundphone virtual_camera.hal
     anywherecontrol bbk_atrace blank_screen catselog dcdiming mediavivocodec
@@ -136,57 +139,59 @@ Vingt des vingt-deux fichiers `.rc` sont là, au chemin attendu
     vendor.vivo.hardware.nativecamera.provider@1.0-service vivocameraserver
     vivonrtservice vspr
 
-Deux sont **absents** : `vivoperfservice.rc` et `vspflinger.rc`. Le script les
-cherche, ne les trouve pas, et le dit : il ne casse rien en les neutralisant.
+Two are **missing**: `vivoperfservice.rc` and `vspflinger.rc`. The script looks
+for them, does not find them, and says so: it breaks nothing by neutralising
+them.
 
-## 6. `health` et `radio` : requis, pas fournis par le framework
+## 6. `health` and `radio`: required, not provided by the framework
 
-| Fichier | `android.hardware.health` | `android.hardware.radio.*` |
+| File | `android.hardware.health` | `android.hardware.radio.*` |
 |---|---|---|
 | `system/etc/vintf/compatibility_matrix.202504.xml` | 1 | 9 (`config`, `data`, `ims`, `ims.media`, `messaging`, `modem`, `network`, `sap`, …) |
-| `system/etc/vintf/compatibility_matrix.202604.xml` | 1 | 10 (`sim` en plus) |
-| `system/etc/vintf/manifest.xml` (2 119 octets) | 0 | 0 |
+| `system/etc/vintf/compatibility_matrix.202604.xml` | 1 | 10 (`sim` in top) |
+| `system/etc/vintf/manifest.xml` (2 119 bytes) | 0 | 0 |
 | `system/etc/vintf/manifest/*.xml` | 0 | 0 |
 
-Les deux sont donc **exigés** par la matrice de compatibilité du système, et
-**aucun fragment du framework** ne les déclare : ils doivent venir du `vendor`.
-C'est ce que la matrice supposait, et la mesure le confirme côté système.
+Both are therefore **required** by the compatibility matrix of the system, and
+**no fragment of the framework** declares them: they must come from the `vendor`.
+That is what the matrix assumed, and the measurement confirms it on the system
+side.
 
-## 7. Le `vendor`, et ce qui reste hors de portée
+## 7. The `vendor`, and what stays out of reach
 
-`vendor.img` est en **EROFS** (LZ4). Cette machine n'a ni `fsck.erofs`, ni
-`dump.erofs`, ni `extract.erofs`, ni `7z`, ni `bsdtar`, et n'a pas les droits
-pour monter une image. Donc :
+`vendor.img` is in **EROFS** (LZ4). That machine has no `fsck.erofs`, no
+`dump.erofs`, no `extract.erofs`, no `7z`, no `bsdtar`, and no right to mount an
+image. So:
 
-- **non mesuré** : les services HIDL `gatekeeper` et `keymaster` du `vendor` de
-  ce pack, et donc le secours HIDL sur lequel repose le montage de `/data` ;
-- **non mesuré** : le `vendor` Samsung d'ArtisanROM, qui est celui que la ROM
-  utilise. Il n'est pas dans cette archive ; celui-ci est le `vendor` vivo.
+- **not measured**: the HIDL services `gatekeeper` and `keymaster` of the `vendor`
+  of that pack, and therefore the HIDL fallback the mount of `/data` rests on;
+- **not measured**: the Samsung `vendor` of ArtisanROM, which is the one the ROM
+  uses. It is not in that archive; this one is the vivo `vendor`.
 
-Ce qui est mesuré pour `/data` s'arrête donc à ceci : le système exige
-`android.hardware.health` et `android.hardware.radio` par sa matrice, et ne les
-fournit pas lui-même.
+What is measured for `/data` therefore stops at this: the system requires
+`android.hardware.health` and `android.hardware.radio` through its matrix, and
+does not provide them itself.
 
-## 8. Le look, vu dans le vrai `build.prop`
+## 8. The look, seen in the real `build.prop`
 
-`ro.surface_flinger.supports_background_blur=1` est **déjà** dans le
-`build.prop` du système de référence : vivo l'active lui-même. La ligne de
-`hw/ui/props/10-anim.prop` ne l'ajoute donc pas, elle le confirme, et
-`ci/look.sh` la réécrit avec la même valeur.
+`ro.surface_flinger.supports_background_blur=1` is **already** in the `build.prop`
+of the reference system: vivo enables it itself. The line of
+`hw/ui/props/10-anim.prop` therefore does not add it, it confirms it, and
+`ci/look.sh` writes it again with the same value.
 
-`ro.vivo.os.version=17.0` et `ro.vivo.os.build.display.id=OriginOS 7` sont les
-deux marqueurs que `hw/look/apply-look.sh` demande : sur un arbre réel, il
-reconnaît le système et écrit les réglages. Dans le rehearsal, l'arbre factice
-ne les a pas, et `ci/look.sh` le dit (`SKIP settings (REHEARSE)`).
+`ro.vivo.os.version=17.0` and `ro.vivo.os.build.display.id=OriginOS 7` are the two
+markers that `hw/look/apply-look.sh` asks for: on a real tree, it recognises the
+system and writes the settings. In the rehearsal, the fake tree does not hold
+them, and `ci/look.sh` says so (`SKIP settings (REHEARSE)`).
 
-## 9. Ce que cette mesure ne dit pas
+## 9. What that measurement does not say
 
-- Elle ne dit rien des cinq partitions de notre build : notre zip écrit
-  `system`, `system_ext`, `product`, `vendor`, `odm` à partir de l'OTA PD2609 ;
-  ce port en fait une seule image `system`. Les tailles de nos images erofs ne
-  se déduisent pas de celles-ci.
-- Elle ne dit rien du démarrage : aucun de ces fichiers ne prouve qu'une ROM
-  démarre sur un S20.
-- Elle ne remplace pas `ci/rehearse.sh`, qui construit un arbre factice : ce
-  rehearsal ne peut pas tourner sur cette archive sans les droits root, les
-  outils erofs et l'OTA source.
+- It says nothing of the five partitions of our build: our zip writes `system`,
+  `system_ext`, `product`, `vendor`, `odm` from the PD2609 OTA; that port makes
+  one `system` image only. The sizes of our erofs images cannot be deduced from
+  those.
+- It says nothing of the boot: none of those files proves that a ROM boots on an
+  S20.
+- It does not replace `ci/rehearse.sh`, which builds a fake tree: that rehearsal
+  cannot run on that archive without root rights, the erofs tools and the source
+  OTA.
