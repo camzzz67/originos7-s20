@@ -25,7 +25,11 @@
 #   bash ci/vivo-neutralize.sh --dry-run  # read the tree, write nothing, gate
 #   bash ci/vivo-neutralize.sh --selftest # fake tree of 7 .rc files, before/after
 set -uo pipefail
-W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"
+W="${WORK:-$PWD/work}"
+# The journal of this stage. A real run writes it where it always has; a test
+# run points REPORT_FILE into its own temporary directory, so the work tree
+# stays clean (tools/verify/all.sh does that for every test it starts).
+R="${REPORT_FILE:-$PWD/reports/last-run.md}"
 ROOT="$W/vivo/root"
 PY="$PWD/ci/lib/vivo_neutralize.py"
 ALLOW="${VIVO_ALLOWLIST:-$PWD/ci/vivo-allowlist.txt}"

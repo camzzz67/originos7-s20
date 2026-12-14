@@ -23,7 +23,10 @@
 #     (a built zip, a fitted tree) is NON-EXECUTABLE, never a failure;
 #   - each test gets its own temporary directory, a timeout, and a git status
 #     check before and after. A test that changes a tracked file (or leaves an
-#     untracked one) in the work tree is a failure;
+#     untracked one) in the work tree is a failure, with no exception. A test
+#     that keeps a dated journal reads REPORT_FILE, which this script points
+#     into that temporary directory; a real build leaves it unset and writes
+#     reports/last-run.md as before;
 #   - nothing is written outside the temporary directory.
 #
 # Usage:
@@ -70,7 +73,7 @@ esac
 
 # --- temporary directory: the only place this script writes -----------------
 TMP=$(mktemp -d 2>/dev/null || echo "/tmp/originos7-verify-$$")
-mkdir -p "$TMP/logs" || { echo "cannot create a temporary directory" >&2; exit 2; }
+mkdir -p "$TMP/logs" "$TMP/reports" || { echo "cannot create a temporary directory" >&2; exit 2; }
 trap 'rm -rf "$TMP"' 0 1 2 15
 
 LOGS="$TMP/logs"
@@ -263,12 +266,15 @@ while IFS= read -r line; do
     mkdir -p "$TMP/case-$i"
     run_timeout "$TIMEOUT" env VERIFY_ROOT="$ROOT" VERIFY_TEST="$p" \
       VERIFY_ARG="$arg" VERIFY_TMP="$TMP/case-$i" ORIGINOS_FIXTURE=1 \
+      REPORT_FILE="$TMP/reports/last-run.md" \
       "$interp" "$casefile" > "$log" 2>&1
   elif [ -n "$arg" ]; then
-    run_timeout "$TIMEOUT" sh -c 'cd "$0" || exit 97; exec "$1" "$2" "$3"' \
+    run_timeout "$TIMEOUT" env REPORT_FILE="$TMP/reports/last-run.md" \
+      sh -c 'cd "$0" || exit 97; exec "$1" "$2" "$3"' \
       "$ROOT" "$interp" "$p" "$arg" > "$log" 2>&1
   else
-    run_timeout "$TIMEOUT" sh -c 'cd "$0" || exit 97; exec "$1" "$2"' \
+    run_timeout "$TIMEOUT" env REPORT_FILE="$TMP/reports/last-run.md" \
+      sh -c 'cd "$0" || exit 97; exec "$1" "$2"' \
       "$ROOT" "$interp" "$p" > "$log" 2>&1
   fi
   rc=$?
@@ -287,7 +293,7 @@ while IFS= read -r line; do
 
   if [ -n "$dirty" ]; then
     KO=$((KO + 1))
-    reason="le test a laissé des fichiers modifiés dans l’arbre : $(printf '%s' "$dirty" | head -3 | tr '\n' ' ' | cut -c1-160)"
+    reason="le test a laissé des fichiers modifiés dans l’arbre : $(printf '%s' "$dirty" | head -3 | tr '\n' ' ' | cut -c1-120) (un journal va dans REPORT_FILE)"
     printf 'ÉCHEC  %-46s %3ss  %s\n' "$p" "$dur" "$reason"
     FAILED="$FAILED$p|$reason
 "
