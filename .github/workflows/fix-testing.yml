@@ -1,0 +1,28 @@
+name: Fix the expected log lines
+# TESTING.md still quoted the boot.img of 67 108 864 bytes, and it skipped the
+# line check-super.sh prints when the partition is big enough. Both patches are
+# committed only when the page then holds the two lines the installer prints.
+on:
+  push:
+    paths: ['.github/workflows/fix-testing.yml']
+permissions:
+  contents: write
+concurrency:
+  group: fix-testing
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch and prove
+        run: |
+          sed -i 's/read back ok: boot, 67108864 bytes/read back ok: boot, 44994560 bytes/' TESTING.md
+          sed -i '/^super size check: partition 9437184000 bytes, image 9382658048 bytes$/a super size check: ok, 52 MiB stay free' TESTING.md
+          grep -n 'read back ok: boot\|super size check' TESTING.md
+          grep -q 'read back ok: boot, 44994560 bytes' TESTING.md || { echo 'boot line not patched'; exit 1; }
+          grep -q 'super size check: ok, 52 MiB stay free' TESTING.md || { echo 'ok line not added'; exit 1; }
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git commit -am 'docs: the expected log lines of the v3 zip' || exit 0
+          git push
