@@ -1,0 +1,8 @@
+probe2
+
+#define A 0x00000001
+#define B            \
+    (C | \
+     D)
+
+python -c "print('\n'.join(['a']))"
