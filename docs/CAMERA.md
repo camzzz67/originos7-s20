@@ -1,130 +1,130 @@
-# Caméra : ce que le système vivo demande, et ce qu'on peut espérer
+# Camera: what the vivo system asks for, and what we can hope for
 
-Question : la caméra du S20 peut-elle fonctionner avec le système vivo et le
-vendor Samsung ? C'est la fonction que le propriétaire utilise le plus.
+Question: can the S20 camera work with the vivo system and the Samsung vendor?
+It is the feature the owner uses most.
 
-**Réponse courte : incertain, plutôt non pour la voie vivo, plutôt oui pour la
-voie Android standard.** Le `cameraserver` de vivo est modifié : il est lié en
-dur à des bibliothèques vivo dont le service vit dans la partition vendor de
-vivo, absente chez nous. Le chemin standard (`android.hardware.camera.provider`
-HIDL 2.4 à 2.7) est toujours compilé dans ce même binaire, et notre vendor
-déclare 2.6. Rien ne le prouve à l'exécution.
+**Short answer: uncertain, rather no for the vivo path, rather yes for the
+standard Android path.** The vivo `cameraserver` is modified: it is hard-linked
+to vivo libraries whose service lives in the vivo vendor partition, which we do
+not have. The standard path (`android.hardware.camera.provider` HIDL 2.4 to 2.7)
+is still compiled into that same binary, and our vendor declares 2.6. Nothing
+proves it at run time.
 
-Mesures : `/system/bin/cameraserver` et `/system/lib64` du payload `PD2609`,
-lus par HTTP Range. Le binaire est compressé dans l'image EROFS ; il a été
-extrait par `fsck.erofs` 1.9.4 (`--nid`) : **4 498 312 o**.
+Measures: `/system/bin/cameraserver` and `/system/lib64` of the `PD2609`
+payload, read by HTTP Range. The binary is compressed in the EROFS image; it was
+extracted by `fsck.erofs` 1.9.4 (`--nid`): **4 498 312 B**.
 
-## 0. Ce qui est livré : Open Camera 1.57
+## 0. What ships: Open Camera 1.57
 
-Le build pose **une** application caméra : Open Camera, de Mark Harman, sous
-GPLv3, qui parle au matériel par l'API Camera2 standard.
+The build installs **one** camera application: Open Camera, by Mark Harman,
+GPLv3, which talks to the hardware through the standard Camera2 API.
 
-| Fait | Valeur |
+| Fact | Value |
 |---|---|
-| Paquet | `net.sourceforge.opencamera` |
+| Package | `net.sourceforge.opencamera` |
 | Version | 1.57, `versionCode` 97 |
-| Licence | GPLv3 ; source <https://sourceforge.net/p/opencamera/code/> |
-| Page de l'éditeur | <https://f-droid.org/packages/net.sourceforge.opencamera/> |
-| APK téléchargé | <https://f-droid.org/repo/net.sourceforge.opencamera_97.apk> |
-| Taille | 5 187 066 o |
-| SHA-256 de l'APK | `4a9c6d8c98d536e8858bb15c15aa405124e4190a23fe641e6e53cbeb35a930d9` |
-| SHA-256 du certificat signataire | `438991c968e8d308ca34078d37511c90c502d596baf9f0d0c5fbd1c9bf67df6d` |
-| `minSdk` / `targetSdk` | 23 / 36 (Android 17 est le SDK 37 : la plage passe) |
-| Code natif | aucun : Java pur, donc aucune ABI à choisir |
-| Permissions demandées | 8, toutes de runtime ou déclarées par l'appli |
-| Allowlist `privapp-permissions` | aucune : 0 des 8 est `signature` ou `signature|privileged` |
+| Licence | GPLv3; source <https://sourceforge.net/p/opencamera/code/> |
+| Publisher page | <https://f-droid.org/packages/net.sourceforge.opencamera/> |
+| APK downloaded | <https://f-droid.org/repo/net.sourceforge.opencamera_97.apk> |
+| Size | 5 187 066 B |
+| SHA-256 of the APK | `4a9c6d8c98d536e8858bb15c15aa405124e4190a23fe641e6e53cbeb35a930d9` |
+| SHA-256 of the signing certificate | `438991c968e8d308ca34078d37511c90c502d596baf9f0d0c5fbd1c9bf67df6d` |
+| `minSdk` / `targetSdk` | 23 / 36 (Android 17 is SDK 37: the range passes) |
+| Native code | none: pure Java, so no ABI to choose |
+| Permissions requested | 8, all runtime or declared by the app |
+| `privapp-permissions` allowlist | none: 0 of the 8 is `signature` or `signature|privileged` |
 
-D'où viennent les deux empreintes : l'index signé de F-Droid (`index-v1.jar`)
-donne le SHA-256 de l'APK, et son index des signataires (`signer-index.json`)
-donne, paquet par paquet, le certificat qui a signé l'APK. Les deux valeurs sont
-figées dans [`hw/camera/opencamera/opencamera.conf`](../hw/camera/opencamera/opencamera.conf) ;
-[`apkcheck.py`](../hw/camera/opencamera/apkcheck.py) relit l'APK (manifeste
-binaire, permissions, filtres d'intention, certificat) et refuse tout autre
-fichier avant l'écriture.
+Where the two fingerprints come from: the signed F-Droid index (`index-v1.jar`)
+gives the SHA-256 of the APK, and its signer index (`signer-index.json`) gives,
+package by package, the certificate that signed the APK. Both values are pinned
+in [`hw/camera/opencamera/opencamera.conf`](../hw/camera/opencamera/opencamera.conf);
+[`apkcheck.py`](../hw/camera/opencamera/apkcheck.py) reads the APK again (binary
+manifest, permissions, intent filters, certificate) and refuses any other file
+before writing.
 
-### 0.1 Où il va, et quand
+### 0.1 Where it goes, and when
 
-`ci/build9.sh` appelle `hw/camera/opencamera/install.sh` avant la dernière image
-`system`, donc avant le `mkfs.erofs` qui la fige :
+`ci/build9.sh` calls `hw/camera/opencamera/install.sh` before the last `system`
+image, so before the `mkfs.erofs` that freezes it:
 
-- `/system/priv-app/OpenCamera/OpenCamera.apk`, `root:root`, mode 0644 ;
-- aucune allowlist : l'APK ne demande aucune permission privilégiée. `CAMERA`
-est une permission de runtime ; une entrée d'allowlist ne donnerait rien et
-déclencherait un avertissement au démarrage ;
-- le label SELinux vient de `plat_file_contexts` (`/system/priv-app(/.*)?`),
-comme pour les autres applis ;
-- coût : 5,2 Mo dans l'image. `ci/build12.sh` garde 40 Mio libres sous la taille
-de la partition `system` et refuse le zip au-delà.
+- `/system/priv-app/OpenCamera/OpenCamera.apk`, `root:root`, mode 0644;
+- no allowlist: the APK requests no privileged permission. `CAMERA` is a runtime
+  permission; an allowlist entry would give nothing and would raise a warning at
+  boot;
+- the SELinux label comes from `plat_file_contexts` (`/system/priv-app(/.*)?`),
+  as for the other apps;
+- cost: 5.2 MB in the image. `ci/build12.sh` keeps 40 MiB free below the size of
+  the `system` partition and refuses the zip beyond that.
 
-### 0.2 Les trois intentions, et comment c'est mesuré
+### 0.2 The three intents, and how it is measured
 
-`IMAGE_CAPTURE`, `STILL_IMAGE_CAMERA` et `VIDEO_CAPTURE` vont à l'appli qui les
-déclare. La ROM ne pose ni rôle `RoleManager`, ni activité préférée, ni overlay
-qui nomme une appli caméra : le mécanisme disponible est la résolution
-d'intention. Open Camera déclare les trois, à la priorité 0.
+`IMAGE_CAPTURE`, `STILL_IMAGE_CAMERA` and `VIDEO_CAPTURE` go to the app that
+declares them. The ROM installs no `RoleManager` role, no preferred activity, no
+overlay naming a camera app: the mechanism available is intent resolution. Open
+Camera declares all three, at priority 0.
 
-[`scan-intents.py`](../hw/camera/opencamera/scan-intents.py) lit le manifeste de
-chaque APK de l'arbre et fait échouer le build si un autre paquet déclare une
-des trois intentions à une priorité égale ou plus haute : dans ce cas Android
-demanderait à l'utilisateur au lieu d'ouvrir une caméra. La ligne
-`FAIL handler:` nomme le paquet et le fichier ; retirer cet autre paquet ou
-accepter le choix est une décision du propriétaire, pas du script.
+[`scan-intents.py`](../hw/camera/opencamera/scan-intents.py) reads the manifest of
+each APK of the tree and fails the build if another package declares one of the
+three intents at an equal or higher priority: in that case Android would ask the
+user instead of opening a camera. The `FAIL handler:` line names the package and
+the file; removing that other package or accepting the choice is a decision of
+the owner, not of the script.
 
-### 0.3 Ce qui dépend du HAL Samsung, et ce qui ne dépend pas de vivo
+### 0.3 What depends on the Samsung HAL, and what does not depend on vivo
 
-- **Dépend du HAL Samsung :** tout ce qui ouvre un capteur. L'appli appelle
-l'API Camera2, `cameraserver` joint le fournisseur HIDL
-`android.hardware.camera.provider@2.6` que notre `vendor` déclare, et c'est le
-service Samsung qui pilote les objectifs. Les modes (photo, vidéo, torche), les
-résolutions et l'accès aux objectifs secondaires dépendent de ce que ce
-fournisseur expose.
-- **Ne dépend pas de vivo :** l'appli elle-même. Elle n'appelle aucun service
-vivo, ne charge aucune bibliothèque vivo, et n'utilise ni
-`vivocameraserver` ni `vendor.vivo.hardware.camera.*`.
-- **Reste le point ouvert de la §4 :** le `cameraserver` de vivo est patché, et
-son énumération des fournisseurs standard est ce qu'il faut lire au premier
-journal (`tools/diag/diag.sh`, bloc `hals`).
+- **Depends on the Samsung HAL:** everything that opens a sensor. The app calls
+the Camera2 API, `cameraserver` reaches the HIDL provider
+`android.hardware.camera.provider@2.6` that our `vendor` declares, and the
+Samsung service drives the lenses. The modes (photo, video, torch), the
+resolutions and the access to the secondary lenses depend on what that provider
+exposes.
+- **Does not depend on vivo:** the app itself. It calls no vivo service, loads no
+vivo library, and uses neither `vivocameraserver` nor
+`vendor.vivo.hardware.camera.*`.
+- **The open point of §4 stays:** the vivo `cameraserver` is patched, and its
+enumeration of the standard providers is what to read in the first log
+(`tools/diag/diag.sh`, block `hals`).
 
-### 0.4 L'appli caméra vivo
+### 0.4 The vivo camera app
 
-Ce kit ne supprime rien et ne remplace rien : autre paquet, autre dossier, aucun
-fichier de l'appli vivo n'est écrasé. Quand `/system/app/VivoCamera` ou
-`/system/app/AlphaCamera` existe encore, `install.sh` l'écrit dans le journal et
-n'y touche pas.
+This kit removes nothing and replaces nothing: other package, other folder, no
+file of the vivo app is overwritten. When `/system/app/VivoCamera` or
+`/system/app/AlphaCamera` still exists, `install.sh` writes it to the log and
+leaves it alone.
 
-Ce qui retire `VivoCamera`, c'est le dégraissage par nom de `ci/build6.sh`
-(`*vivo*`), antérieur à ce travail et inchangé ici. Le dossier pèse 540 Mio dans
-l'arbre (`reports/last-run.md` §11, mesure du 2026-12-13). Le garder en plus de
-l'appli caméra est donc une question de place, à trancher par le propriétaire :
-ce n'est pas un effet de cette page.
+What removes `VivoCamera` is the debloat by name of `ci/build6.sh` (`*vivo*`),
+older than this work and unchanged here. The folder weighs 540 MiB in the tree
+(`reports/last-run.md` §11, measure of 2026-12-13). Keeping it in addition to the
+camera app is therefore a question of room, to be settled by the owner: it is
+not an effect of this page.
 
-## 1. Ce que `cameraserver` demande
+## 1. What `cameraserver` requests
 
-Bibliothèques liées, lues par `readelf -d` (liste choisie) :
+Linked libraries, read by `readelf -d` (selected list):
 
-| Bibliothèque | Rôle |
+| Library | Role |
 |---|---|
-| `libcamera_client.so` | API camera2 côté client |
-| `libcamera_metadata.so` | métadonnées de caméra |
-| `libcameracompatbilityinfo.so` | table de compatibilité vivo |
-| `camera_platform_flags_c_lib.so` | drapeaux de plateforme |
-| `android.hardware.camera.device@3.3.so` | client HIDL device 3.3 |
-| `android.hardware.camera.device@3.5.so` | client HIDL device 3.5 |
-| `android.hardware.camera.device@3.6.so` | client HIDL device 3.6 |
-| `android.hardware.camera.device@3.7.so` | client HIDL device 3.7 |
-| `vendor.vivo.hardware.vivocameraprovider-V1-ndk.so` | client AIDL vivo |
-| `vendor.vivo.hardware.camera.provider@1.0.so` | client HIDL vivo |
-| `vendor.vivo.hardware.camera.vivodevice@1.0.so` | client HIDL vivo |
-| `vendor.vivo.hardware.camera.vif-V1-ndk.so` | client AIDL vivo |
-| `vendor.mediatek.hardware.camera.atms@1.0.so` | client MediaTek |
-| `libvivocameraservice.so` | code vivo du serveur caméra |
+| `libcamera_client.so` | camera2 API, client side |
+| `libcamera_metadata.so` | camera metadata |
+| `libcameracompatbilityinfo.so` | vivo compatibility table |
+| `camera_platform_flags_c_lib.so` | platform flags |
+| `android.hardware.camera.device@3.3.so` | HIDL device client 3.3 |
+| `android.hardware.camera.device@3.5.so` | HIDL device client 3.5 |
+| `android.hardware.camera.device@3.6.so` | HIDL device client 3.6 |
+| `android.hardware.camera.device@3.7.so` | HIDL device client 3.7 |
+| `vendor.vivo.hardware.vivocameraprovider-V1-ndk.so` | vivo AIDL client |
+| `vendor.vivo.hardware.camera.provider@1.0.so` | vivo HIDL client |
+| `vendor.vivo.hardware.camera.vivodevice@1.0.so` | vivo HIDL client |
+| `vendor.vivo.hardware.camera.vif-V1-ndk.so` | vivo AIDL client |
+| `vendor.mediatek.hardware.camera.atms@1.0.so` | MediaTek client |
+| `libvivocameraservice.so` | vivo code of the camera server |
 
-Le binaire est donc **lié en dur** à la pile vivo : ce n'est pas un réglage,
-c'est du code.
+So the binary is **hard-linked** to the vivo stack: it is not a setting, it is
+code.
 
-Chaînes d'interface trouvées dans le binaire, avec leur nombre d'occurrences :
+Interface strings found in the binary, with their number of occurrences:
 
-| Chaîne | Occurrences |
+| String | Occurrences |
 |---|---:|
 | `android.hardware.camera.provider@2.4` | 4 |
 | `android.hardware.camera.provider@2.5` | 2 |
@@ -133,19 +133,19 @@ Chaînes d'interface trouvées dans le binaire, avec leur nombre d'occurrences :
 | `android.hardware.camera.provider.ICameraProvider` (AIDL) | 1 |
 | `android.hardware.camera.provider.ICameraProviderCallback` (AIDL) | 1 |
 | `android.hardware.camera.device.ICameraDevice` (AIDL) | 1 |
-| `V3_7` (négociation de version HIDL device) | 5 |
+| `V3_7` (HIDL device version negotiation) | 5 |
 | `V3_5` / `V3_4` / `V3_2` | 17 / 13 / 20 |
 
-**Conclusion de cette partie : les deux chemins sont présents.** Le binaire
-cherche un fournisseur HIDL `android.hardware.camera.provider@2.4` à `2.7`, et
-il connaît aussi l'AIDL `ICameraProvider`. Il lie directement les clients
-`camera.device@3.3` à `3.7`.
+**Conclusion of this part: both paths are present.** The binary looks for a HIDL
+provider `android.hardware.camera.provider@2.4` to `2.7`, and it also knows the
+AIDL `ICameraProvider`. It links the `camera.device@3.3` to `3.7` clients
+directly.
 
-## 2. Ce que le système porte
+## 2. What the system carries
 
-`/system/lib64` :
+`/system/lib64`:
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `android.hardware.camera.device@3.7.so` | 301 608 |
 | `android.hardware.camera.device@3.6.so` | 268 624 |
@@ -164,13 +164,12 @@ il connaît aussi l'AIDL `ICameraProvider`. Il lie directement les clients
 | `libcameracompatbilityinfo.so` | 35 608 |
 | `libvivocameraservice.so` | 946 176 |
 
-**Aucun `android.hardware.camera.provider@2.x.so` dans `/system/lib64`** : le
-client du fournisseur est compilé dans `cameraserver`, pas dans une
-bibliothèque séparée.
+**No `android.hardware.camera.provider@2.x.so` in `/system/lib64`**: the client of
+the provider is compiled into `cameraserver`, not into a separate library.
 
-`/system_ext/lib64` (246 entrées) porte la pile vivo :
+`/system_ext/lib64` (246 entries) carries the vivo stack:
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `vendor.vivo.hardware.camera.provider@1.0.so` | 218 552 |
 | `vendor.vivo.hardware.camera.vivoreprocess@1.0.so` | 202 224 |
@@ -180,114 +179,113 @@ bibliothèque séparée.
 | `vendor.vivo.hardware.nativecamera.provider@1.0.so` | 118 704 |
 | `vendor.mediatek.hardware.camera.atms@1.0.so` | 102 304 |
 
-Face au vendor Samsung : notre manifeste déclare
-`android.hardware.camera.provider` **HIDL 2.6** (`ICameraProvider`), dans la
-plage 2.4-2.7 que le binaire connaît. Les clients device 3.5, 3.6 et 3.7 sont
-présents, donc la négociation `V3_7` est possible.
+Against the Samsung vendor: our manifest declares
+`android.hardware.camera.provider` **HIDL 2.6** (`ICameraProvider`), in the
+2.4-2.7 range the binary knows. The device clients 3.5, 3.6 and 3.7 are present,
+so the `V3_7` negotiation is possible.
 
-## 3. Le fournisseur attendu par vivo
+## 3. The provider vivo expects
 
-Déclarations du système vivo :
+Declarations of the vivo system:
 
-| Où | Ce qui est déclaré |
+| Where | What is declared |
 |---|---|
-| `/system/etc/vintf/manifest.xml` (2 718 o) | `vendor.vivo.hardware.camera.provider` HIDL `@1.0::IVivoCameraProvider/default`, `camera.vop`, `camera3rd.provider`, `nativecamera.provider`, `osccamera.provider`, `cameralog` |
-| `/system/etc/init/cameraserver.rc` | `service cameraserver /system/bin/cameraserver`, interface AIDL `android.frameworks.cameraservice.service.ICameraService/default` |
-| `/system/etc/init/vivocameraserver.rc` | `service vivocameraserver /system/bin/vivocameraserver`, interface AIDL `android.frameworks.vivocameraservice.service.IVivoCameraService/default` |
-| `/system/etc/init/vendor.vivo.hardware.nativecamera.provider@1.0-service.rc` | `/system/bin/hw/vendor.vivo.hardware.nativecamera.provider@1.0-service`, `disabled`, démarré par `persist.sys.nativecamera=1` |
+| `/system/etc/vintf/manifest.xml` (2 718 B) | `vendor.vivo.hardware.camera.provider` HIDL `@1.0::IVivoCameraProvider/default`, `camera.vop`, `camera3rd.provider`, `nativecamera.provider`, `osccamera.provider`, `cameralog` |
+| `/system/etc/init/cameraserver.rc` | `service cameraserver /system/bin/cameraserver`, AIDL interface `android.frameworks.cameraservice.service.ICameraService/default` |
+| `/system/etc/init/vivocameraserver.rc` | `service vivocameraserver /system/bin/vivocameraserver`, AIDL interface `android.frameworks.vivocameraservice.service.IVivoCameraService/default` |
+| `/system/etc/init/vendor.vivo.hardware.nativecamera.provider@1.0-service.rc` | `/system/bin/hw/vendor.vivo.hardware.nativecamera.provider@1.0-service`, `disabled`, started by `persist.sys.nativecamera=1` |
 | `/system/etc/init/virtual_camera.hal.rc` | `android.hardware.camera.provider.ICameraProvider/virtual/0` (AIDL) |
 | `/system/etc/init/vendor.vivo.hardware.camera.cameralog@1.0-service.rc` | service `hal_cameralog_default` |
 
-Deux faits en découlent :
+Two facts follow:
 
-1. Le nom vivo est **câblé en dur** : `cameraserver` ne peut pas démarrer sans
-   `vendor.vivo.hardware.camera.provider@1.0.so` (lien `NEEDED`). Ce n'est pas
-   un fichier de configuration à corriger.
-2. Le **service** de ce fournisseur, sur un téléphone vivo, est dans la
-   partition vendor de vivo. Notre vendor est celui de Samsung : il ne contient
-   ni `vendor.vivo.hardware.camera.provider@1.0-service`, ni
-   `vendor.vivo.hardware.camera.vif`, ni `vivodevice` côté service.
+1. The vivo name is **hard-wired**: `cameraserver` cannot start without
+   `vendor.vivo.hardware.camera.provider@1.0.so` (`NEEDED` link). It is not a
+   configuration file to fix.
+2. The **service** of that provider, on a vivo phone, is in the vivo vendor
+   partition. Our vendor is the Samsung one: it holds neither
+   `vendor.vivo.hardware.camera.provider@1.0-service`, nor
+   `vendor.vivo.hardware.camera.vif`, nor `vivodevice` on the service side.
 
-Bonne nouvelle : les bibliothèques clientes sont dans `system_ext/lib64`, donc
-`cameraserver` **démarre** ; c'est la découverte du fournisseur vivo qui
-échouera.
+Good news: the client libraries are in `system_ext/lib64`, so `cameraserver`
+**starts**; it is the discovery of the vivo provider that will fail.
 
-## 4. Verdict et conditions
+## 4. Verdict and conditions
 
-**Incertain.** La caméra peut fonctionner par la voie Android standard, pas par
-la voie vivo.
+**Uncertain.** The camera can work through the standard Android path, not
+through the vivo path.
 
-| Chemin | Pronostic | Raison |
+| Path | Forecast | Reason |
 |---|---|---|
-| Fournisseur vivo (`IVivoCameraProvider`) | ne marchera pas | service absent du vendor Samsung, client lié en dur |
-| Fournisseur HIDL 2.6 Samsung | incertain, possible | notre vendor le déclare ; le binaire connaît 2.4-2.7 et lie device 3.7 |
-| Fournisseur AIDL (`ICameraProvider`) | ne marchera pas | notre vendor n'en déclare aucun |
-| Application photo vivo | ne marchera pas | elle attend `vivocameraserver` et les services vivo |
+| vivo provider (`IVivoCameraProvider`) | will not work | service absent from the Samsung vendor, client hard-linked |
+| Samsung HIDL 2.6 provider | uncertain, possible | our vendor declares it; the binary knows 2.4-2.7 and links device 3.7 |
+| AIDL provider (`ICameraProvider`) | will not work | our vendor declares none |
+| vivo photo app | will not work | it waits for `vivocameraserver` and the vivo services |
 
-Conditions pour que la voie standard marche :
+Conditions for the standard path to work:
 
-1. `android.hardware.camera.provider@2.6-service` démarre côté vendor et sert
-   l'instance attendue (`internal/0` ou `legacy/0`).
-2. SELinux autorise `cameraserver` à joindre `hal_camera_default`, et le
-   domaine du service vendor à ouvrir `/dev/video*`.
-3. Le `cameraserver` de vivo énumère encore les fournisseurs système quand le
-   fournisseur vivo manque. C'est le point non prouvé : le code est patché.
-4. Une application photo existe : GCam (voir l'annexe), car l'app vivo
-   n'aura pas ses services.
+1. `android.hardware.camera.provider@2.6-service` starts on the vendor side and
+   serves the expected instance (`internal/0` or `legacy/0`).
+2. SELinux lets `cameraserver` reach `hal_camera_default`, and the vendor service
+   domain open `/dev/video*`.
+3. The vivo `cameraserver` still enumerates the system providers when the vivo
+   provider is missing. That is the unproven point: the code is patched.
+4. A photo app exists: GCam (see the annex), because the vivo app will not have
+   its services.
 
-Le port de référence `y2s` a la même limite : même système vivo, même genre de
-vendor Samsung, et son auteur ne cite jamais la caméra. Le seul indice voisin
-est le port ColorOS 16 d'un autre auteur, qui liste « Camera » comme
-fonctionnel — autre ROM, autre auteur.
+The `y2s` reference port has the same limit: same vivo system, same kind of
+Samsung vendor, and its author never mentions the camera. The only nearby clue
+is the ColorOS 16 port of another author, which lists "Camera" as working —
+another ROM, another author.
 
-## 5. Correction possible par fichier
+## 5. Possible fix by file
 
-**Il n'y en a pas pour le fournisseur.** Le manque est un binaire vendor
-(`vendor.vivo.hardware.camera.provider@1.0-service`), pas un XML.
+**There is none for the provider.** The gap is a vendor binary
+(`vendor.vivo.hardware.camera.provider@1.0-service`), not a XML.
 
-Deux pistes à tester, sans garantie :
+Two leads to test, with no guarantee:
 
-- Propriété `persist.sys.nativecamera=1` : elle démarre
+- Property `persist.sys.nativecamera=1`: it starts
   `/system/bin/hw/vendor.vivo.hardware.nativecamera.provider@1.0-service`,
-  présent dans le système vivo. À poser dans `vendor/build.prop` ou par
-  `setprop` au démarrage. C'est un fournisseur vivo « natif », pas le
-  fournisseur principal ; il peut servir de test.
-- Ne pas retirer `system_ext/lib64/vendor.vivo.hardware.camera.*.so` : sans
-  elles, `cameraserver` ne se charge même pas.
+  present in the vivo system. To set in `vendor/build.prop` or by `setprop` at
+  boot. It is a "native" vivo provider, not the main provider; it can serve as a
+  test.
+- Do not remove `system_ext/lib64/vendor.vivo.hardware.camera.*.so`: without
+  them, `cameraserver` does not even load.
 
 ---
 
-# Annexe : GCam LMC8.4 sur le S20 (x1s)
+# Annex: GCam LMC8.4 on the S20 (x1s)
 
-État au 2026-12-12. Cette annexe décrit le montage et les contrôles à faire.
-Elle ne dit pas que la caméra marche.
+State at 2026-12-12. This annex describes the setup and the checks to run. It
+does not say that the camera works.
 
-Fichiers : [`hw/camera/`](../hw/camera/README.md), en particulier
-[`EXPECTED.md`](../hw/camera/EXPECTED.md), le fichier de réglages
-[`LMC8.4_R15_S20.xml`](../hw/camera/gcam/configs/LMC8.4_R15_S20.xml) et le
-vérificateur [`verify-camera.py`](../hw/camera/verify/verify-camera.py).
+Files: [`hw/camera/`](../hw/camera/README.md), in particular
+[`EXPECTED.md`](../hw/camera/EXPECTED.md), the settings file
+[`LMC8.4_R15_S20.xml`](../hw/camera/gcam/configs/LMC8.4_R15_S20.xml) and the
+checker [`verify-camera.py`](../hw/camera/verify/verify-camera.py).
 
-L'analyse détaillée de la voie vivo, du HAL Samsung et des restrictions est
-conservée dans l'historique Git de ce fichier :
+The detailed analysis of the vivo path, of the Samsung HAL and of the
+restrictions is kept in the Git history of this file:
 <https://github.com/camzzz67/originos7-s20/commits/main/docs/CAMERA.md>.
 
-## A.0 Au premier lancement : importer le XML à la main
+## A.0 At first start: import the XML by hand
 
-**LMC8.4 n'applique pas un fichier de réglages tout seul.** Le premier
-démarrage copie le fichier dans `/sdcard/LMC8.4/LMC8.4_R15_S20.xml`, mais
-l'app ne le lit pas. Il faut faire ce geste une fois :
+**LMC8.4 does not apply a settings file by itself.** The first boot copies the
+file to `/sdcard/LMC8.4/LMC8.4_R15_S20.xml`, but the app does not read it. The
+gesture must be done once:
 
-1. Ouvrir GCam.
-2. Double-appuyer sur la zone vide entre le déclencheur et la galerie. Sur
-   certains builds, maintenir cette zone appuyée.
-3. Choisir `LMC8.4_R15_S20.xml`, puis `Import` (ou `Restore`). L'app redémarre.
-4. Contrôler la rangée de zoom : elle doit montrer `0,6x`, `1x` et `3x`.
+1. Open GCam.
+2. Double-tap the empty area between the shutter and the gallery. On some
+   builds, press and hold that area.
+3. Choose `LMC8.4_R15_S20.xml`, then `Import` (or `Restore`). The app restarts.
+4. Check the zoom row: it must show `0.6x`, `1x` and `3x`.
 
-Si la rangée montre seulement `1x`, les identifiants sont faux ou l'ID 52 est
-caché par le provider. Sans cette étape, l'app est installée mais les réglages
-ne sont pas appliqués. Ce n'est pas automatisable sans modifier l'APK.
+If the row shows only `1x`, the identifiers are wrong or ID 52 is hidden by the
+provider. Without that step, the app is installed but the settings are not
+applied. It is not automatable without modifying the APK.
 
-Avant l'import, vérifier que le fichier est là :
+Before the import, check that the file is there:
 
 ```bash
 adb shell ls -l /sdcard/LMC8.4/
@@ -295,41 +293,41 @@ adb shell sha256sum /sdcard/LMC8.4/LMC8.4_R15_S20.xml
 sha256sum hw/camera/gcam/configs/LMC8.4_R15_S20.xml
 ```
 
-Les deux empreintes doivent être égales. Si le fichier manque, lire
-`adb logcat -s GCamBoot` et `adb shell cat /sdcard/LMC8.4/.gcam-first-boot.log`.
+The two fingerprints must be equal. If the file is missing, read
+`adb logcat -s GCamBoot` and `adb shell cat /sdcard/LMC8.4/.gcam-first-boot.log`.
 
-## A.1 Où GCam lit ses réglages
+## A.1 Where GCam reads its settings
 
-LMC8.4 lit **`/sdcard/LMC8.4/`**, à la racine du stockage interne. Ce n'est pas
-`/sdcard/GCam/Configs/` : ce dossier appartient aux anciens ports Arnova. Le
-chemin est dans l'APK (`/LMC8.4/`, `/storage/emulated/0/LMC8.4/`) et sur la
-page des configs R15 de Hasli.
+LMC8.4 reads **`/sdcard/LMC8.4/`**, at the root of the internal storage. It is
+not `/sdcard/GCam/Configs/`: that folder belongs to the older Arnova ports. The
+path is in the APK (`/LMC8.4/`, `/storage/emulated/0/LMC8.4/`) and on the Hasli
+R15 configs page.
 
-Le fichier est un dump `SharedPreferences` : `<map>`, puis des
-`<string name="pref_...">valeur</string>`. Chaque clé est vérifiée contre l'APK
-par `apkcheck.py` ; une faute de frappe fait échouer l'installation.
+The file is a `SharedPreferences` dump: `<map>`, then
+`<string name="pref_...">value</string>`. Each key is checked against the APK by
+`apkcheck.py`; a typo makes the installation fail.
 
-## A.2 Ce que pose `install.sh`
+## A.2 What `install.sh` installs
 
-L'installeur vérifie l'APK (taille, SHA256, paquet), puis pose :
+The installer checks the APK (size, SHA256, package), then installs:
 
-| Source | Destination dans `product` |
+| Source | Destination in `product` |
 |---|---|
 | `cache/LMC8.4_R15_ruler.apk` | `/product/app/GCam/LMC8.4_R15_ruler.apk` |
 | `configs/LMC8.4_R15_S20.xml` | `/product/etc/gcam/LMC8.4_R15_S20.xml` |
 | `product/bin/gcam-first-boot.sh` | `/product/bin/gcam-first-boot.sh` |
 | `product/etc/init/gcam-first-boot.rc` | `/product/etc/init/gcam-first-boot.rc` |
 
-Modes 0644 pour les fichiers de données, 0755 pour le script, owner `0:0`.
-L'installeur échoue si un fichier, une empreinte ou une clé manque.
+Modes 0644 for the data files, 0755 for the script, owner `0:0`. The installer
+fails if a file, a fingerprint or a key is missing.
 
-Le service de premier démarrage copie le XML de `/product/etc/gcam/` vers
-`/sdcard/LMC8.4/`, après `sys.boot_completed=1`. Il est idempotent.
+The first-boot service copies the XML from `/product/etc/gcam/` to
+`/sdcard/LMC8.4/`, after `sys.boot_completed=1`. It is idempotent.
 
-## A.3 La ligne exacte pour le chat du build
+## A.3 The exact line for the build chat
 
-`ci/build7.sh` appelle déjà `install.sh` avant le `mkfs.erofs` de product.
-Il reste à compiler la politique SELinux. Donner ces lignes au chat du build :
+`ci/build7.sh` already calls `install.sh` before the `mkfs.erofs` of product.
+The SELinux policy still has to be compiled. Give these lines to the build chat:
 
 ```bash
 P="$W/vivo/root/product"; [ -d "$P/app" ] || P="$P/product"
@@ -343,25 +341,25 @@ ls -Z "$P/app/GCam/LMC8.4_R15_ruler.apk" \
      "$P/etc/init/gcam-first-boot.rc"
 ```
 
-Sans la compilation de `hw/camera/gcam/sepolicy/gcam_config.te` dans la
-politique vendor, init refuse le service de premier démarrage. La copie init
-reste possible, et `verify-camera.py --push-config` peut pousser le fichier
-par adb. C'est le seul câblage manquant.
+Without the compilation of `hw/camera/gcam/sepolicy/gcam_config.te` into the
+vendor policy, init refuses the first-boot service. The init copy stays
+possible, and `verify-camera.py --push-config` can push the file over adb. It is
+the only missing wiring.
 
-## A.4 Ce qui est attendu, ce qui reste incertain
+## A.4 What is expected, what stays uncertain
 
-| Fonction | Attendu | Incertain |
+| Feature | Expected | Uncertain |
 |---|---|---|
-| Principal | photo 12 MP, HDR+ | netteté, exposition |
-| Ultra grand-angle | photo par l'ID 2 | champ réel |
-| Téléobjectif | photo par l'ID 52, ou 3x par recadrage | l'ID 52 peut être caché |
-| Avant | photo 10 MP, ID 1 | risque élevé sur ce vendor |
-| Torche | LED allumée et éteinte | dépend du HAL |
-| Vidéo | 1080p30, 4K30 | 4K60 et stabilisation |
+| Main | 12 MP photo, HDR+ | sharpness, exposure |
+| Ultra wide | photo through ID 2 | real field of view |
+| Telephoto | photo through ID 52, or 3x by cropping | ID 52 may be hidden |
+| Front | 10 MP photo, ID 1 | high risk on this vendor |
+| Torch | LED on and off | depends on the HAL |
+| Video | 1080p30, 4K30 | 4K60 and stabilisation |
 
-Détail complet : [`hw/camera/EXPECTED.md`](../hw/camera/EXPECTED.md).
+Full detail: [`hw/camera/EXPECTED.md`](../hw/camera/EXPECTED.md).
 
-## A.5 Vérifier sur le téléphone
+## A.5 Check on the phone
 
 ```bash
 adb devices
@@ -371,22 +369,22 @@ adb shell dumpsys media.camera | head -40
 python3 hw/camera/verify/verify-camera.py --capture all
 ```
 
-Le vérificateur écrit `camera-report/<date>/` : IDs, focales, résolutions,
-liste des objectifs, et un JPEG par objectif dans `proof/`. Une photo ne compte
-que si un JPEG plus récent que le marqueur apparaît, est tiré vers le PC, fait
-plus de 50 kB, et a une taille JPEG lisible.
+The checker writes `camera-report/<date>/`: IDs, focal lengths, resolutions, list
+of the lenses, and one JPEG per lens in `proof/`. A photo counts only if a JPEG
+newer than the marker appears, is pulled to the PC, is larger than 50 kB, and has
+a readable JPEG size.
 
-Puis, à la main :
+Then, by hand:
 
-1. Torche : l'allumer et l'éteindre depuis les réglages rapides.
-2. Vidéo : 10 s en 1080p30 et 10 s en 4K30, puis lire les fichiers.
-3. Téléobjectif : comparer la photo `3x` avec la principale à l'œil. Un bouton
-   `3x` ne prouve pas que l'optique a été utilisée.
+1. Torch: turn it on and off from the quick settings.
+2. Video: 10 s in 1080p30 and 10 s in 4K30, then read the files.
+3. Telephoto: compare the `3x` photo with the main one by eye. A `3x` button does
+   not prove that the optic was used.
 
-## A.6 Limites
+## A.6 Limits
 
-- L'import du XML est manuel ; le premier démarrage ne peut pas le faire.
-- L'ID 52 peut être caché ; le 3x peut être un recadrage.
-- La caméra avant peut manquer.
-- 4K60 et la stabilisation ne sont pas garantis.
-- La torche dépend du HAL.
+- The XML import is manual; the first boot cannot do it.
+- ID 52 may be hidden; the 3x may be a crop.
+- The front camera may be missing.
+- 4K60 and stabilisation are not guaranteed.
+- The torch depends on the HAL.
