@@ -39,6 +39,12 @@ Before the zip is packed, the build reads the config out of the produced
 `<tag>/ikconfig.txt` and to `report.txt`: they prove the file that ships, not
 the file of the tree.
 
+The `boot` partition of `x1s` holds 61 865 984 bytes (59 MiB), so the build
+stops with exit 8 and `verify-boot.py` prints `FAIL` when `boot.img` is bigger.
+The limit is `BOOT_MAX`, default `61865984`. `report.txt` records the image
+size, the limit and the space left. Source of the number:
+[../hw/partitions/device-layout.tsv](../hw/partitions/device-layout.tsv).
+
 ## Patches
 
 Each patch is a plain `git diff` against the branch `KERNEL_REF` (default

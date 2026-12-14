@@ -35,6 +35,24 @@ rebuild system ..... mkfs.erofs -zlz4hc
 download Artisan ... vendor, odm, boot, dtbo
 ```
 
+## Kernel first
+
+The zip of the ROM carries the kernel built here, not the one of ArtisanROM.
+Two steps before the ROM build:
+
+1. **Actions > Build S20 kernel (Exynos 990) > Run workflow**, inputs
+   `model=x1s`, `oc=none`, `uv=0`.
+2. Download the artifact, take `boot.img`, and pin it:
+
+   ```bash
+   bash ci/kernel-boot.sh --pin kernel/out/<tag>/boot.img
+   ```
+
+`ci/kernel-boot.sh` downloads the artifact of the last green run and refuses a
+`boot.img` whose size or sha256 differs from the pin. `ci/build12.sh` refuses
+any `boot.img` bigger than the `boot` partition of the phone: **61 865 984
+bytes** (59 MiB). See [IMAGES.md](IMAGES.md) section 6.
+
 ## Local build
 
 Needs 60 GB free, Linux, and the same tools:

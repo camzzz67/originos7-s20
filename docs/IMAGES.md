@@ -67,10 +67,80 @@ reconstruit l'image de l'arbre. Le log du run montre la première branche
 
 | | |
 |---|---|
-| Entrée | `work/art/boot.img` (noyau compilé par `kernel/build-kernel.sh`, récupéré par `ci/kernel-boot.sh`) ou `work/dl/artisan/boot.img` |
-| Ligne | `ci/build12.sh:59` : `BOOT="${KERNEL_BOOT:-$A/boot.img}"` |
-| Produite | `boot` **67 108 864 octets**, sha256 `cf8493570e209a8f0e19e01796bbfc2982c184eee8344a93794269e64d59e082` ; `dtbo` **8 388 608 octets**, sha256 `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` |
-| Marqueurs | le log dit `boot.img: from …/work/dl/artisan` et l'étape 19 lit dans l'image la `fstab` et `ro.sf.lcd_density` |
+| Entrée | `kernel/out/<tag>/boot.img`, le noyau compilé ici, récupéré par `ci/kernel-boot.sh` (artefact du dernier run vert de `kernel.yml`) ou, à défaut, `work/dl/artisan/boot.img` |
+| Ligne | `ci/build12.sh:44` : `BOOT="${KERNEL_BOOT:-$A/boot.img}"` |
+| Produite | `boot` **44 994 560 octets**, sha256 `3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652` ; `dtbo` **8 388 608 octets**, sha256 `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` |
+| Limite | partition `boot` : **61 865 984 octets** (59 MiB) ; marge **16 871 424 octets** |
+| Marqueurs | `verify-boot.py` : en-tête v2, pages 2048, section noyau identique à `Image`, ramdisk gzip, `dtb.img` à une entrée, `max-freq` attendu dans le DTB de base |
+
+## 6.1 La partition `boot` fait 59 MiB, pas 64
+
+La taille utile de `boot` sur cet appareil :
+
+| Source | Valeur |
+|---|---|
+| `blockdev --getsize64 /dev/block/by-name/boot` sur le SM-G981B, firmware `G981BXXSNHYB1` | **61 865 984 octets** |
+| `BOARD_BOOTIMAGE_PARTITION_SIZE` de `android_device_samsung_universal9830-common/BoardConfigCommon.mk`, branches `lineage-23.0` et `lineage-23.2` | **61 865 984 octets** |
+| `boot.img` publié par LineageOS pour `x1s` (2026-12-04) : `content-length` | **61 865 984 octets** (l'image est calée sur la partition) |
+
+Les deux sources donnent le même octet. Le bootloader du S20 lit l'en-tête `ANDROID!`
+puis charge le noyau ; rien n'oblige l'image à remplir la partition. Une image
+**plus petite** passe. Une image plus grande n'est pas écrite du tout :
+
+```
+dd if=boot.img of=/dev/block/by-name/boot
+  No space left on device
+  59+0 records out
+```
+
+59 Mo de 64 : les 5 Mo restants n'existent pas sur la partition, et le `boot`
+précédent reste en place. C'est exactement ce qui s'est produit avec le pack qui
+portait le `boot.img` d'ArtisanROM.
+
+## 6.2 Ce que contenait le `boot.img` de 64 MiB
+
+Le fichier de `work/dl/artisan/boot.img` fait 67 108 864 octets (64 MiB). Son
+en-tête v2, lu avec `struct.unpack_from('<10I', …)`, donne :
+
+| Champ | Valeur |
+|---|---|
+| `kernel_size` | 43 888 656 octets |
+| `ramdisk_size` | 693 377 octets |
+| `page_size` | 2048 |
+| `header_version` | 2 |
+| `dtb_size` | 0 |
+| octets utiles (en-tête + noyau + ramdisk) | 44 587 008 |
+
+Après les données utiles, le fichier porte la chaîne `SEANDROIDENFORCE` à
+44 929 024, un pied `AVB0` à 44 933 120, puis **des zéros jusqu'à 67 108 864**,
+fermés par le pied `AVBf` dans les derniers 64 octets. Sur les 22,5 Mo de la fin,
+un seul bloc de 64 Kio n'est pas nul : celui du pied AVB. Autrement dit, le
+noyau ne pèse pas 64 MiB ; le fichier est **calé sur une partition de 64 MiB**,
+la taille de `boot` des révisions antérieures, et signé par AVB pour cette
+taille.
+
+Deux conséquences :
+
+- couper les zéros ne suffit pas : le pied `AVBf` est le dernier bloc du
+  fichier et décrit l'image entière ; le tronquer laisse une signature fausse ;
+- notre image n'a pas ce problème : `mkbootimg` écrit l'en-tête, le noyau, le
+  ramdisk et le DTB, puis s'arrête. Elle fait 45 Mo, sans remplissage, sans AVB.
+
+## 6.3 Ce qui n'a pas eu besoin d'être réduit
+
+L'ordre demandé était : recompression, retrait de `debug_config` et des modules,
+puis dégraissage. Mesures faites avant de toucher au noyau :
+
+| Levier | Effet mesuré | Décision |
+|---|---|---|
+| Noyau gzip ou lz4 dans `boot.img` | changerait le contrat de chargement : en en-tête v2 il n'y a pas de champ de compression, et le bootloader charge `kernel` tel quel à `0x00008000` | **non fait** : inutile ici, risqué |
+| Retrait de `CONFIG_SEC_DEBUG_*`, pstore, ramoops | quelques centaines de Kio ; ce sont les traces de `last_kmsg` qui servent à diagnostiquer un échec | **non fait** : le gain ne paie pas la perte |
+| Dégraissage du noyau (pilotes inutilisés) | non mesuré ; risque de casser un HAL du `vendor` ArtisanROM | **non fait** |
+| Build dédié « rev 23 » | la partition ne change pas de taille entre `lineage-23.0` et `lineage-23.2` | **inutile** |
+| Noyau compilé ici, non calé sur la partition | **44 994 560 octets**, soit 16 871 424 octets sous la limite | **retenu** |
+
+La marge de 16 871 424 octets absorbe aussi la variante `ROOT_DRIVER=ksunext`
+(le pilote KernelSU-Next est déjà dans l'arbre et se compile dans le noyau).
 
 ## 7. Ce qui était faux
 

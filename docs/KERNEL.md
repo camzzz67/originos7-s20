@@ -142,6 +142,32 @@ adb shell cat /sys/devices/system/cpu/cpufreq/policy6/scaling_available_frequenc
 Si `max freq` affiche 2834000 mais que `scaling_cur_freq` plafonne plus bas
 sous charge, le blocage est en aval (ACPM, thermique, OCP), pas dans le DTS.
 
+### 1.5 Le plafond de la partition `boot`
+
+La partition `boot` du `x1s` fait **61 865 984 octets** (59 MiB), pas 64 MiB :
+
+| Source | Valeur |
+|---|---|
+| `blockdev --getsize64 /dev/block/by-name/boot`, SM-G981B, `G981BXXSNHYB1` | 61 865 984 |
+| `BOARD_BOOTIMAGE_PARTITION_SIZE`, `android_device_samsung_universal9830-common/BoardConfigCommon.mk`, `lineage-23.0` et `lineage-23.2` | 61 865 984 |
+| `boot.img` publié par LineageOS pour `x1s` | 61 865 984 |
+
+Une image plus grande n'est pas écrite : `dd` s'arrête à 59 Mo de 64 avec
+`No space left on device`, et l'ancien `boot` reste en place. Le contrôle est
+dans le build, à quatre endroits :
+
+| Fichier | Contrôle |
+|---|---|
+| `kernel/verify-boot.py` | `--max-boot-bytes` (défaut 61 865 984) : `FAIL` et sortie 1 |
+| `kernel/build-kernel.sh` | même contrôle, puis sortie 8 avant d'écrire le zip ; `BOOT_MAX` dans `report.txt` |
+| `ci/kernel-boot.sh` | refuse le `boot.img` récupéré s'il dépasse la limite (sortie 3) |
+| `ci/build12.sh` | refuse de mettre un tel `boot.img` dans le zip de ROM |
+
+Le noyau compilé ici donne **44 994 560 octets**, donc 16 871 424 octets de
+marge. Aucune recompression n'est nécessaire, et il n'y a pas de build
+« rev 23 » à faire : la taille de `boot` est la même sur les deux branches
+LineageOS de la révision courante.
+
 ## 2. L'overclock : où sont les tables
 
 ### 2.1 Les quatre couches, de la source au silicium
@@ -420,14 +446,34 @@ Erreurs trouvées et corrigées pendant ces runs :
 Reproduire : **Actions > Build S20 kernel (Exynos 990) > Run workflow**, puis
 `oc=none` / `uv=0` et `oc=2834` / `uv=0`.
 
-## 7. Ce qui reste à tester sur l'appareil
+### 6.1 Le run du 14 décembre 2026 : `boot.img` sous la limite de la partition
 
-Les deux `boot.img` sont prouvés valides hors téléphone (en-tête, noyau,
-ramdisk, DTB). Rien de plus.
+Un run de plus, sur `main` à `b51b9d83`, inputs `kernel_ref=bpf111`,
+`model=x1s`, `oc=none`, `uv=0`, avec le contrôle de taille en place :
 
-1. Flasher `ArtisanKRNL-x1s-stock-20261212-1837.zip` (noyau stock).
-   Attendu : `uname -r` finit par `-stock`. Si le téléphone ne démarre pas, le
-   problème est dans la chaîne de build ou le repack, pas dans l'overclock.
+| | |
+|---|---|
+| Run | [49376770166](https://github.com/camzzz67/originos7-s20/actions/runs/49376770166) |
+| Résultat | **succès** |
+| Durée du job | 15 min 13 s, dont 12 min 20 s de compilation |
+| `Image` | 43 954 192 octets |
+| `boot.img` | **44 994 560 octets** |
+| `boot.img` SHA256 | `3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652` |
+| Limite de la partition `boot` | 61 865 984 octets |
+| Marge | **16 871 424 octets** |
+| `verify-boot.py` | tout PASS, dont `boot.img fits the boot partition` |
+| Zip | `ArtisanKRNL-x1s-stock-20261214-1950.zip` 21 532 166 octets, sha256 `7f15359fccbd4ae4c5eb5f0985238615fc0a46c5816433c013232da84d1e92bb` |
+| Artefact | `kernel-x1s-none-uv0` |
+
+Le même fichier est épinglé dans `kernel/boot-pinned.txt` : c'est ce `boot.img`
+que `ci/kernel-boot.sh` récupère et que `ci/build12.sh` met dans le zip de ROM.
+Tout autre fichier est refusé (sortie 2), et un fichier plus gros que la
+partition est refusé aussi (sortie 3).
+
+## 7. Ce qui reste à essayer sur l'appareil
+
+1. Flasher `ArtisanKRNL-x1s-stock-20261214-1950.zip` (noyau stock, 44,99 Mo).
+   Attendu : `uname -r` finit par `-stock`.
 2. Flasher `ArtisanKRNL-x1s-stock-oc2834-20261212-1850.zip`. Attendu :
    `dmesg | grep "CPUFREQ of domain2"` montre 2 834 000 kHz. Puis mesurer sous
    charge (`scaling_cur_freq` ne suffit pas).
