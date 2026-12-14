@@ -27,7 +27,7 @@ On a stock phone, flash this pack first. It writes TWRP and a disabled `vbmeta`.
 - SHA256: `654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d`
 - Odin slot: **AP**
 
-Steps: [odin/README.md](https://github.com/florojidfj/originos7-s20/blob/main/odin/README.md).
+Steps: [odin/README.md](https://github.com/camzzz67/originos7-s20/blob/main/odin/README.md).
 
 ## What it is
 

@@ -17,7 +17,7 @@ mkdir -p "$O" "$W/dl" "$W/base"
 
 TAG="base-v1.0.0"
 NAME="OriginOS7-base-x1s.zip"
-URL="https://github.com/florojidfj/originos7-s20/releases/download/$TAG/$NAME"
+URL="https://github.com/camzzz67/originos7-s20/releases/download/$TAG/$NAME"
 ZIP_BYTES=938658219
 
 # name bytes sha256, measured on the base zip (docs/STOCK-VENDOR-X1S.md 2).

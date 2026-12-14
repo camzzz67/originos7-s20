@@ -20,7 +20,7 @@ Pas de recollage de morceaux, pas d'image à flasher une par une.
 
 Contraintes du projet :
 
-- dépôt : <https://github.com/florojidfj/originos7-s20>
+- dépôt : <https://github.com/camzzz67/originos7-s20>
 - tout le dépôt est en anglais (ce document est en français pour Matt) ;
 - branding : `Origin OS 7 for S20 by camzzz | TikTok: flobrg59` ;
 - `ro.product.model=S20` ;
@@ -157,7 +157,7 @@ taille du fichier image, pas la taille de l'arbre.
 
 ### Option A : GitHub Actions (aucune machine à préparer)
 
-1. Ouvrir <https://github.com/florojidfj/originos7-s20/actions>.
+1. Ouvrir <https://github.com/camzzz67/originos7-s20/actions>.
 2. Choisir **Build Origin OS 7 for S20** > **Run workflow**.
 3. Les deux entrées ont déjà les bonnes URL par défaut : valider.
 4. Le run dure ~45 min (téléchargement 12,5 Go, extraction, erofs, zip, upload).
@@ -181,7 +181,7 @@ sudo chmod +x /usr/local/bin/lpmake
 go install github.com/ssut/payload-dumper-go@latest
 export PATH="$HOME/go/bin:$PATH"
 
-git clone https://github.com/florojidfj/originos7-s20
+git clone https://github.com/camzzz67/originos7-s20
 cd originos7-s20
 export OTA_URL="https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip"
 export ARTISAN_URL="https://pixeldrain.com/api/file/rdFK8ZWq?download"
@@ -352,11 +352,11 @@ Retour complet : flasher le firmware stock Android 13 du modèle exact
 
 ## 11. Liens et commits utiles
 
-- Dépôt : <https://github.com/florojidfj/originos7-s20>
-- Release : <https://github.com/florojidfj/originos7-s20/releases/tag/v0.1.0-pre>
+- Dépôt : <https://github.com/camzzz67/originos7-s20>
+- Release : <https://github.com/camzzz67/originos7-s20/releases/tag/v0.1.0-pre>
 - Zip unique : voir `handoff/GET-THE-ROM.txt` et `reports/download.txt`
 - Rapport du dernier build :
-  <https://github.com/florojidfj/originos7-s20/blob/main/reports/last-run.md>
+  <https://github.com/camzzz67/originos7-s20/blob/main/reports/last-run.md>
 - Commits qui comptent :
   - `81065242` contrôle de complétude du zip (`build12.sh`)
   - `eeb5cc98` labels SELinux sur `product.img` (`build7.sh`)

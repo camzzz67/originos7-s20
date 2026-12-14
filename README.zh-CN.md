@@ -6,7 +6,7 @@
 > 它写的 MIT 许可已不适用：本仓库使用 GPL-3.0 或更高版本，见 [`LICENSE`](LICENSE)。
 > 以 [`README.md`](README.md) 为准。
 
-[![Build](https://github.com/florojidfj/originos7-s20/actions/workflows/build.yml/badge.svg)](https://github.com/florojidfj/originos7-s20/actions/workflows/build.yml)
+[![Build](https://github.com/camzzz67/originos7-s20/actions/workflows/build.yml/badge.svg)](https://github.com/camzzz67/originos7-s20/actions/workflows/build.yml)
 [![状态](https://img.shields.io/badge/状态-预发布-orange)](#状态)
 [![Android](https://img.shields.io/badge/Android-17-3ddc84)](https://www.android.com)
 [![许可](https://img.shields.io/badge/许可-MIT-lightgrey)](LICENSE)
@@ -14,7 +14,7 @@
 vivo OriginOS 7（Android 17）移植到三星 Galaxy S20（Exynos 990）的非官方项目。
 作者：**camzzz** — TikTok: [@flobrg59](https://www.tiktok.com/@flobrg59)。
 
-> **首个预发布：[v0.1.0-pre](https://github.com/florojidfj/originos7-s20/releases/tag/v0.1.0-pre)。**
+> **首个预发布：[v0.1.0-pre](https://github.com/camzzz67/originos7-s20/releases/tag/v0.1.0-pre)。**
 > 刷机前请阅读[状态](#状态)。
 
 ## 下载

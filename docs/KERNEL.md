@@ -406,7 +406,7 @@ Deux runs du workflow **Build S20 kernel (Exynos 990)**, sur `main` (commit
 
 | | Run `oc=none` | Run `oc=2834` |
 |---|---|---|
-| Run | [49010911626](https://github.com/florojidfj/originos7-s20/actions/runs/49010911626) | [49012361634](https://github.com/florojidfj/originos7-s20/actions/runs/49012361634) |
+| Run | [49010911626](https://github.com/camzzz67/originos7-s20/actions/runs/49010911626) | [49012361634](https://github.com/camzzz67/originos7-s20/actions/runs/49012361634) |
 | Résultat | **succès** | **succès** |
 | Durée du job | 13 min 40 s | 14 min 50 s |
 | Dont étape de build | 12 min 02 s | 13 min 44 s |
@@ -428,7 +428,7 @@ le zip ne l'écrit pas).
 
 Erreurs trouvées et corrigées pendant ces runs :
 
-1. **Run 1** ([49007185140](https://github.com/florojidfj/originos7-s20/actions/runs/49007185140),
+1. **Run 1** ([49007185140](https://github.com/camzzz67/originos7-s20/actions/runs/49007185140),
    échec) : `configure` tombait avec
    `drivers/Kconfig:258: can't open file "drivers/kernelsu/Kconfig"`. Cause :
    clone sans sous-module. Correction : `--recurse-submodules`, plus

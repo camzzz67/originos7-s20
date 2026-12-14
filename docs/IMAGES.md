@@ -547,13 +547,9 @@ Not proven here:
   machine, and no release asset carries it yet. The next ROM build reads the
   layout of `out/system.img` back (see the defect in 11.6) and `ci/build12.sh`
   reads the table of `super.img`; neither prints the superblock features yet;
-- the filesystem of `vendor.img` and `odm.img`. No `mkfs` runs on them, and the
-  base release they come from
-  (`https://github.com/florojidfj/originos7-s20/releases/download/base-v1.0.0/OriginOS7-base-x1s.zip`)
-  answers **404** to an unauthenticated request. If those images are ext4, the
-  kernel mounts them with `CONFIG_EXT4_FS=y`; if they are EROFS, with
-  `CONFIG_EROFS_FS=y`. Both are built in, so no module is needed either way, but
-  which one it is has to be read from the file.
+- the bytes of `vendor.img` and `odm.img` in today's `out/`. Section 11.7 reads
+  what the build measured on those two files on 13 December 2026; the images
+  themselves were not on the machine that wrote section 11.
 
 ### 11.6 A defect in the layout read-back
 
@@ -564,3 +560,39 @@ reads the zeroed start of the metadata area, so it reports layout 0 for every
 inode and the warning for layout 3 can never fire. A working version walks nids
 up to `blocks * blocksize / 32`, or asks `dump.erofs --path=<file> <image>` for
 the layout of a known compressed file.
+
+### 11.7 `vendor` and `odm` are EROFS too
+
+No `mkfs.erofs` writes these two images: `ci/build15.sh` copies them byte for
+byte from the base zip, and stops when a byte differs. Their format is the format
+of the factory images. The run of 13 December 2026 read them back with
+`ci/images-check.sh`, which prints the superblock of every image; this is what it
+wrote (`reports/last-run.md`, section 24, run `2026-12-13T18:42:46`):
+
+| Image | Size | sha256 | Superblock read | `fsck.erofs` |
+|---|---|---|---|---|
+| `vendor.img` | 1 072 431 104 | `1c08aef3…c321a2` | magic `0xE0F5E1E2` ok, block size 4096, `feature_incompat 0x1` | exit 0 |
+| `odm.img` | 540 672 | `3036ebe2…c3c8fdad` | magic `0xE0F5E1E2` ok, block size 4096, `feature_incompat 0x1` | exit 0 |
+
+Both are EROFS, not ext4. `ci/images-check.sh:63` tests the four bytes at offset
+1024 against `e2e1f5e0`, the byte order of `0xE0F5E1E2`; an ext4 image has no
+EROFS superblock there, and the stage would have printed "not EROFS" and failed
+the build. `fsck.erofs` returned 0 on both files.
+
+`feature_incompat 0x1` is `LZ4_0PADDING`, one of the three bits of the pinned
+kernel mask `0x3` (section 11.2). The factory images are therefore inside what
+the pinned kernel reads.
+
+Consequences for the mount table of `fstab.exynos990`:
+
+- the first row of `vendor` and the first row of `odm` are `erofs`, which is the
+  format of the files: the `ext4` and `f2fs` rows under them are never reached;
+- the kernel side is in the pinned `boot.img`: `CONFIG_EROFS_FS=y`,
+  `_XATTR=y`, `_SECURITY=y`, `_ZIP=y`, `CONFIG_LZ4_DECOMPRESS=y`
+  (docs/KERNEL.md 8.1);
+- there is nothing to run `e2fsck -n` on in this build: no ext4 image is packed.
+  The ext4 code is still needed for `prism`, `optics`, `metadata`, `cache`,
+  `efs`, `cpefs`, `keydata` and `keyrefuge`, which the same table mounts as ext4.
+
+The two SHA-256 values above are the ones `ci/build15.sh` pins, so a vendor or an
+odm that is not the factory file stops the build before an image is packed.

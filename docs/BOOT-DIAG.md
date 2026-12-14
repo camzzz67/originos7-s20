@@ -38,7 +38,7 @@ Copier cette ligne entière dans le terminal TWRP, puis valider. Elle téléchar
 le collecteur et l'analyseur, puis lance la collecte.
 
 ```
-cd /tmp && U=https://github.com/florojidfj/originos7-s20/raw/main/tools/boot-diag && D=$(command -v wget || command -v curl) && case $D in *curl) F=-fsSLo;; *) F=-qO;; esac && $D $F twrp-collect.sh $U/twrp-collect.sh && $D $F analyze-diag.sh $U/analyze-diag.sh && sh twrp-collect.sh
+cd /tmp && U=https://github.com/camzzz67/originos7-s20/raw/main/tools/boot-diag && D=$(command -v wget || command -v curl) && case $D in *curl) F=-fsSLo;; *) F=-qO;; esac && $D $F twrp-collect.sh $U/twrp-collect.sh && $D $F analyze-diag.sh $U/analyze-diag.sh && sh twrp-collect.sh
 ```
 
 La collecte prend quelques secondes. À la fin, le terminal affiche le chemin du
@@ -303,6 +303,10 @@ print('feature_incompat %#x' % struct.unpack_from('<I', sb, 80)[0])
 PY
 ```
 
+`ci/layout-check.sh <image> <tree>` reads the data layout of the largest files
+of the tree with `dump.erofs --path`, and exits 3 when one of them is layout 3.
+`ci/test-layout-check.sh` proves it fires on layout 3 and stays quiet on layout 1.
+
 `dump.erofs -s system.img` prints the same fields as a feature list, and
 `dump.erofs --path=/system/build.prop system.img` prints the data layout of one
 inode. Layout 1 is the legacy compression layout, layout 3 the compact one; the
@@ -341,9 +345,9 @@ EROFS first, then ext4, then f2fs, all `ro,wait,logical,first_stage_mount`:
 - The bytes of the zip of the ROM were not read: the zip was not on the machine
   that wrote this section. The format of `ci/build9.sh`, `ci/build7.sh` and
   `ci/make-super.sh` was measured with the same `erofs-utils` version instead.
-- The filesystem of `vendor.img` and `odm.img` is not proven: no `mkfs` runs on
-  them, and the base release that holds them answers 404 to an unauthenticated
-  request.
+- `vendor.img` and `odm.img` are EROFS: the factory files, read back with
+  `ci/images-check.sh` on 13 December 2026 (magic ok, block size 4096,
+  `feature_incompat 0x1`, `fsck.erofs` exit 0). See docs/IMAGES.md 11.7.
 - Nothing here says that the phone boots. Nothing was flashed.
 
 ## Voir aussi

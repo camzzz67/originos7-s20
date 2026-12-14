@@ -269,7 +269,7 @@ vérificateur [`verify-camera.py`](../hw/camera/verify/verify-camera.py).
 
 L'analyse détaillée de la voie vivo, du HAL Samsung et des restrictions est
 conservée dans l'historique Git de ce fichier :
-<https://github.com/florojidfj/originos7-s20/commits/main/docs/CAMERA.md>.
+<https://github.com/camzzz67/originos7-s20/commits/main/docs/CAMERA.md>.
 
 ## A.0 Au premier lancement : importer le XML à la main
 

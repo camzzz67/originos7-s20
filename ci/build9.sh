@@ -67,29 +67,21 @@ else
   sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system "$O/system.img" "$S" 2>>"$R"
   echo "ECHEC: no plat_file_contexts" >> "$R"
 fi
-# The layout mkfs.erofs wrote, read back from the image itself.
+# The layout mkfs.erofs wrote, read back from the image itself: ci/layout-check.sh
+# asks dump.erofs for the layout of the largest files of the tree. -E
+# legacy-compress writes layout 1, the same command without the flag writes
+# layout 3, and a 4.19 kernel that still ships drivers/staging/erofs reads
+# layout 1 only. ci/test-layout-check.sh proves the warning fires on layout 3
+# and stays quiet otherwise.
 if [ -s "$O/system.img" ]; then
-  LAY=$(python3 - "$O/system.img" <<'PY'
-import sys, struct
-p = sys.argv[1]
-with open(p, 'rb') as f:
-    f.seek(1024)
-    sb = f.read(128)
-blocksz = 1 << sb[12]
-meta = struct.unpack_from('<I', sb, 40)[0]
-inos = struct.unpack_from('<Q', sb, 16)[0]
-seen = {}
-with open(p, 'rb') as f:
-    for nid in range(inos):
-        f.seek(meta * blocksz + nid * 32)
-        fmt, xc = struct.unpack('<HH', f.read(4))
-        layout = (fmt >> 1) & 7
-        seen[layout] = seen.get(layout, 0) + 1
-print(' '.join('%d:%d' % (k, v) for k, v in sorted(seen.items())))
-PY
-)
-  echo "- inode data layouts (layout:count): $LAY" >> "$R"
-  case "$LAY" in *3:*) echo "WARN: layout 3 in system.img, the staging 4.19 driver cannot read it" >> "$R" ;; esac
+  LAYOUT=$(bash "$(dirname "$0")/layout-check.sh" "$O/system.img" "$S" 2>>"$R")
+  LRC=$?
+  { echo "- inode data layouts, read back with dump.erofs:"; echo "$LAYOUT" | sed 's/^/  /'; } >> "$R"
+  case "$LRC" in
+    0) : ;;
+    3) echo "WARN: layout 3 in system.img, the staging 4.19 driver cannot read it" >> "$R" ;;
+    *) echo "WARN: layouts not read ($(echo "$LAYOUT" | head -1)), the check did not run" >> "$R" ;;
+  esac
 fi
 
 # Two files the phone reads before anything else, read back from the image

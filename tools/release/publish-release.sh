@@ -123,7 +123,7 @@ if [ "$DRY" = 0 ]; then
   [ -n "$SLUG" ] || SLUG=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || true)
   [ -n "$SLUG" ] || fail "cannot read the repository name: set GITHUB_REPOSITORY=owner/repo"
 fi
-[ -n "$SLUG" ] || SLUG=florojidfj/originos7-s20
+[ -n "$SLUG" ] || SLUG=camzzz67/originos7-s20
 REPO_OWNER=${SLUG%%/*}
 REPO_NAME=${SLUG##*/}
 

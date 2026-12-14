@@ -8,7 +8,7 @@
 > ultérieure, voir [`LICENSE`](LICENSE). La référence est
 > [`README.md`](README.md).
 
-[![Build](https://github.com/florojidfj/originos7-s20/actions/workflows/build.yml/badge.svg)](https://github.com/florojidfj/originos7-s20/actions/workflows/build.yml)
+[![Build](https://github.com/camzzz67/originos7-s20/actions/workflows/build.yml/badge.svg)](https://github.com/camzzz67/originos7-s20/actions/workflows/build.yml)
 [![Statut](https://img.shields.io/badge/statut-pr%C3%A9--release-orange)](#statut)
 [![Android](https://img.shields.io/badge/Android-17-3ddc84)](https://www.android.com)
 [![Licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
@@ -16,7 +16,7 @@
 Port non officiel d'OriginOS 7 (vivo, Android 17) sur le Samsung Galaxy S20
 (Exynos 990). Fait par **camzzz** — TikTok : [@flobrg59](https://www.tiktok.com/@flobrg59).
 
-> **Première pré-release : [v0.1.0-pre](https://github.com/florojidfj/originos7-s20/releases/tag/v0.1.0-pre).**
+> **Première pré-release : [v0.1.0-pre](https://github.com/camzzz67/originos7-s20/releases/tag/v0.1.0-pre).**
 > Lis la section [Statut](#statut) avant de flasher quoi que ce soit.
 
 ## Téléchargement

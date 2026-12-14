@@ -2,7 +2,7 @@
 
 ## 0. Le lien unique
 
-**<https://florojidfj.github.io/originos7-s20/>**
+**<https://camzzz67.github.io/originos7-s20/>**
 
 C'est le seul lien à envoyer au propriétaire. Il ouvre une page en français
 avec la ROM, le zip de restauration `super`, le pack Odin, la notice

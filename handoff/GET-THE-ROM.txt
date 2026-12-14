@@ -10,7 +10,7 @@ SHA256 : read sha256.txt on the release page, or docs/DOWNLOAD.md
 Name   : OriginOS7-S20.zip
 
 Mirror (same zip, 4 parts + sha256.txt):
-https://github.com/florojidfj/originos7-s20/releases/tag/v0.1.0-pre
+https://github.com/camzzz67/originos7-s20/releases/tag/v0.1.0-pre
 
 Check the file before you flash it:
   sha256sum OriginOS7-S20.zip
@@ -46,4 +46,4 @@ Local : docs/HANDOFF.md section 6, with the exact commands.
 REPO
 ----
 
-https://github.com/florojidfj/originos7-s20
+https://github.com/camzzz67/originos7-s20

@@ -1,6 +1,6 @@
 # Les branches : ce qu'elles apportaient, ce qui est fusionné
 
-État au 2026-12-13, dépôt <https://github.com/florojidfj/originos7-s20>.
+État au 2026-12-13, dépôt <https://github.com/camzzz67/originos7-s20>.
 Chaque chiffre vient de `git rev-list --left-right --count origin/main...<branche>`
 et de `git diff --stat`, relancés sur un clone neuf à cette date.
 

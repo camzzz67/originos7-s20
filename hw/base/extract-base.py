@@ -34,7 +34,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 MANIFEST = os.path.join(HERE, "base-images.sha256")
 
-RELEASE = "https://github.com/florojidfj/originos7-s20/releases/download/v0.1.0-pre/"
+RELEASE = "https://github.com/camzzz67/originos7-s20/releases/download/v0.1.0-pre/"
 PARTS = ["OriginOS7-S20.zip.part%02d" % i for i in range(4)]
 
 RESERVED = 4096
