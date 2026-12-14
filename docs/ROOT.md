@@ -1,21 +1,21 @@
-# Root : quatre méthodes, une seule à la fois
+# Root: four methods, one at a time
 
-Le zip de la ROM ne contient **aucun root**. Le root est un choix, fait après
-le flash, avec un fichier séparé. En installer deux sur la même image `boot` ne
-donne pas deux fois plus de droits : les deux se disputent la politique SELinux
-et les modules, et le téléphone perd le root ou ne redémarre plus.
+The ROM zip holds **no root**. Root is a choice, made after the flash, with a
+separate file. Installing two on the same `boot` image does not give twice the
+rights: both fight over the SELinux policy and the modules, and the phone loses
+root or no longer reboots.
 
-| Méthode | Où vit le root | Fichier à flasher | Ce que le build produit |
+| Method | Where root lives | File to flash | What the build produces |
 |---|---|---|---|
-| Magisk 31.1 | image `boot` patchée | `boot-magisk-v31.1.img` | oui, à chaque build |
-| APatch (KernelPatch 0.14.0) | image `boot` patchée | `boot-apatch.img` | oui, quand `APATCH_SUPERKEY` est posé |
-| KernelSU-Next 3.4.2 | dans le noyau | `boot.img` du build noyau avec `ROOT_DRIVER=ksunext` | avec `kernel/build-kernel.sh` |
-| ReSukiSU 4.2.0-rc3 | dans le noyau | `boot.img` du build noyau avec `ROOT_DRIVER=resukisu` | avec `kernel/build-kernel.sh`, après les hooks manuels |
+| Magisk 31.1 | patched `boot` image | `boot-magisk-v31.1.img` | yes, at each build |
+| APatch (KernelPatch 0.14.0) | patched `boot` image | `boot-apatch.img` | yes, when `APATCH_SUPERKEY` is set |
+| KernelSU-Next 3.4.2 | in the kernel | `boot.img` of the kernel build with `ROOT_DRIVER=ksunext` | with `kernel/build-kernel.sh` |
+| ReSukiSU 4.2.0-rc3 | in the kernel | `boot.img` of the kernel build with `ROOT_DRIVER=resukisu` | with `kernel/build-kernel.sh`, after the manual hooks |
 
-Les quatre applis de gestion sont téléchargées et vérifiées par
-[`hw/root/managers.sh`](../hw/root/managers.sh) : Magisk, KernelSU-Next,
-ReSukiSU et APatch. Une image `boot` sans son appli ne sert à rien ; l'appli
-sans son image non plus.
+The four manager apps are downloaded and checked by
+[`hw/root/managers.sh`](../hw/root/managers.sh): Magisk, KernelSU-Next, ReSukiSU
+and APatch. A `boot` image without its app is useless; the app without its image
+too.
 
 ## 1. Magisk
 
@@ -23,14 +23,14 @@ sans son image non plus.
 bash hw/root/root-image.sh --root magisk --boot work/art/boot.img --out out/root
 ```
 
-Le script appelle [`hw/magisk/magisk-image.sh`](../hw/magisk/magisk-image.sh),
-qui utilise `boot_patch.sh` de l'APK officiel (31.1, empreinte épinglée). Il
-refuse une image dont l'en-tête, la page, le noyau ou le ramdisk ne sont pas
-ceux attendus, et il écrit la copie d'origine à côté (`out/boot-stock.img`).
+The script calls [`hw/magisk/magisk-image.sh`](../hw/magisk/magisk-image.sh),
+which uses `boot_patch.sh` of the official APK (31.1, pinned hash). It refuses an
+image whose header, page, kernel or ramdisk are not the expected ones, and it
+writes the original copy next to it (`out/boot-stock.img`).
 
-Sur le téléphone : TWRP > `Install` > `Install Image` > `boot-magisk-v31.1.img`
-> cible `Boot`, puis installer `Magisk-v31.1.apk`. Garder `boot-stock.img` :
-c'est le retour arrière.
+On the phone: TWRP > `Install` > `Install Image` > `boot-magisk-v31.1.img` >
+target `Boot`, then install `Magisk-v31.1.apk`. Keep `boot-stock.img`: it is the
+rollback.
 
 ## 2. APatch
 
@@ -39,82 +39,80 @@ APATCH_SUPERKEY=TaCle123 bash hw/root/root-image.sh --root apatch \
     --boot work/art/boot.img --out out/root --download
 ```
 
-APatch ne touche pas au noyau source : `kptools` démonte l'image `boot`,
-injecte KernelPatch dans le noyau, et remonte l'image. Le script vérifie la
-taille, la magie `ANDROID!`, et que le noyau a changé. La clé (`--skey`) fait
-8 à 63 lettres ou chiffres ; elle est choisie par le propriétaire, passée par
-`APATCH_SUPERKEY`, et n'est jamais écrite dans le dépôt.
+APatch does not touch the source kernel: `kptools` unpacks the `boot` image,
+injects KernelPatch into the kernel, and packs the image again. The script checks
+the size, the `ANDROID!` magic, and that the kernel changed. The key (`--skey`)
+is 8 to 63 letters or digits; the owner chooses it, passes it through
+`APATCH_SUPERKEY`, and it is never written into the repository.
 
-Sur le téléphone : flasher `boot-apatch.img` sur `Boot`, puis installer
-`APatch_*.apk` et saisir la même clé.
+On the phone: flash `boot-apatch.img` on `Boot`, then install `APatch_*.apk` and
+enter the same key.
 
 ## 3. KernelSU-Next
 
-Le pilote vit dans le noyau. Le build le compile :
+The driver lives in the kernel. The build compiles it:
 
 ```sh
 ROOT_DRIVER=ksunext bash kernel/build-kernel.sh
 ```
 
-Le noyau est en 4.19, non GKI. KernelSU-Next le prend en charge par son mode
-`CONFIG_KSU_SYSCALL_TABLE_HOOK`, qui écrit lui-même `sys_call_table` et ne
-demande aucune retouche des sources ; c'est ce que pose
-[`kernel/config/ksu.config`](../kernel/config/ksu.config). Après `olddefconfig`,
-[`hw/root/ksu-check.sh`](../hw/root/ksu-check.sh) relit `out/.config` : si le
-symbole a disparu, le build s'arrête au lieu de livrer un noyau sans pilote.
+The kernel is 4.19, not GKI. KernelSU-Next supports it through its
+`CONFIG_KSU_SYSCALL_TABLE_HOOK` mode, which writes `sys_call_table` itself and
+needs no change to the sources; that is what
+[`kernel/config/ksu.config`](../kernel/config/ksu.config) sets. After
+`olddefconfig`, [`hw/root/ksu-check.sh`](../hw/root/ksu-check.sh) reads
+`out/.config` again: if the symbol is gone, the build stops instead of shipping
+a kernel without the driver.
 
-Sur le téléphone : flasher le `boot.img` de ce build, puis installer
+On the phone: flash the `boot.img` of that build, then install
 `KernelSU_Next_v3.4.2_33355-release.apk`.
 
 ## 4. ReSukiSU
 
-ReSukiSU (dépôt `Baka-SU/BakaSU`, qui porte encore ce nom dans ses fichiers)
-utilise le même format de pilote, mais sans mode « syscall table » : il exige
-les cinq points d'accroche manuels.
+ReSukiSU (repository `Baka-SU/BakaSU`, which still carries that name in its
+files) uses the same driver format, but without the "syscall table" mode: it
+needs the five manual hook points.
 
 ```sh
 ROOT_DRIVER=resukisu bash kernel/build-kernel.sh
 ```
 
-Le build remplace `drivers/kernelsu` par l'arbre du pilote ReSukiSU, active
-[`kernel/config/resukisu.config`](../kernel/config/resukisu.config), et
-`hw/root/ksu-check.sh` refuse un noyau où l'un des cinq fichiers
-(`fs/exec.c`, `fs/open.c`, `fs/read_write.c`, `fs/stat.c`, `kernel/reboot.c`)
-n'appelle pas le pilote. Le Kbuild du pilote fait le même contrôle et arrête la
-compilation : le build ne peut pas produire un noyau qui prétend avoir le root
-sans l'avoir.
+The build replaces `drivers/kernelsu` with the ReSukiSU driver tree, enables
+[`kernel/config/resukisu.config`](../kernel/config/resukisu.config), and
+`hw/root/ksu-check.sh` refuses a kernel where one of the five files (`fs/exec.c`,
+`fs/open.c`, `fs/read_write.c`, `fs/stat.c`, `kernel/reboot.c`) does not call the
+driver. The Kbuild of the driver does the same check and stops the compilation:
+the build cannot produce a kernel that claims to have root without having it.
 
-Sur le téléphone : flasher ce `boot.img`, puis installer
+On the phone: flash that `boot.img`, then install
 `ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk`.
 
-## 5. Ce qui est vérifié, et ce qui ne l'est pas
+## 5. What is checked, and what is not
 
-Vérifié sans téléphone :
+Checked without a phone:
 
-- l'empreinte et la signature des quatre APK et des deux outils KernelPatch
-  (`hw/root/root.conf`, lues par `hw/root/root-image.sh --check` et
-  `hw/root/managers.sh`) ;
-- la production de l'image Magisk, par l'outil qui a son propre autotest
-  (`hw/magisk/selftest.sh`) ;
-- le refus d'une image `boot` dont l'en-tête, la taille ou le noyau ne
-  conviennent pas ;
-- la présence de `CONFIG_KSU` dans le `.config` résolu du noyau, et, pour
-  ReSukiSU, des cinq points d'accroche.
+- the hash and the signature of the four APK and of the two KernelPatch tools
+  (`hw/root/root.conf`, read by `hw/root/root-image.sh --check` and
+  `hw/root/managers.sh`);
+- the production of the Magisk image, by the tool that has its own self-test
+  (`hw/magisk/selftest.sh`);
+- the refusal of a `boot` image whose header, size or kernel do not fit;
+- the presence of `CONFIG_KSU` in the resolved `.config` of the kernel, and, for
+  ReSukiSU, of the five hook points.
 
-Non vérifié ici : qu'un root donné prenne la main sur ce téléphone. Cela dépend
-du noyau compilé, de Knox et de RKP, et se lit dans le journal après le flash.
-Le retour arrière ne dépend d'aucun de ces outils : l'image `boot` d'origine est
-sauvegardée par l'installeur du zip dans `/sdcard/OriginOS7-backup/`, et
-`out/boot-stock.img` est la copie de l'entrée.
+Not checked here: that a given root takes control of this phone. That depends on
+the compiled kernel, on Knox and on RKP, and is read in the log after the flash.
+The rollback depends on none of those tools: the original `boot` image is backed
+up by the zip installer into `/sdcard/OriginOS7-backup/`, and `out/boot-stock.img`
+is the copy of the entry.
 
-## 6. Choisir
+## 6. Choose
 
-| Besoin | Méthode |
+| Need | Method |
 |---|---|
-| modules Magisk, Zygisk, le plus documenté | Magisk |
-| pas de recompilation du noyau, APatch | APatch |
-| root dans le noyau, sans module | KernelSU-Next |
-| root dans le noyau, avec les correctifs de ReSukiSU | ReSukiSU |
+| Magisk modules, Zygisk, the most documented | Magisk |
+| no kernel rebuild, APatch | APatch |
+| root in the kernel, without module | KernelSU-Next |
+| root in the kernel, with the ReSukiSU fixes | ReSukiSU |
 
-Les quatre se pilotent avec leur propre appli. Aucune ne s'installe en même
-temps qu'une autre.
+The four are driven by their own app. None installs at the same time as another.
