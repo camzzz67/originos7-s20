@@ -19,9 +19,9 @@ Ces trois lignes sont réécrites par `tools/release/update-docs.sh` à chaque
 compilation : elles disent le zip que le build vient de produire, pas une
 promesse.
 
-- Link : <https://github.com/florojidfj/originos7-s20/releases/download/rom-v1/OriginOS7-S20.zip>
-- Taille totale : aucun build enregistré dans cette copie du dépôt
-- SHA256 : aucun build enregistré dans cette copie du dépôt
+- Link : <https://gofile.io/d/J36CGU9v>
+- Taille totale : 9 458 174 874 octets (8.81 GiB)
+- SHA256 : `4ad34409d057b3f302016be686719fcf51c91b9416fa305423f515409fadf654`
 
 ## 1. Ce qu'il y a à télécharger
 

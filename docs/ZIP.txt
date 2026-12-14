@@ -13,3 +13,7 @@
 # sha256: <64 hex characters>
 # url: <https://...>
 # date: <ISO 8601>
+size: 9458174874
+sha256: 4ad34409d057b3f302016be686719fcf51c91b9416fa305423f515409fadf654
+url: https://gofile.io/d/J36CGU9v
+date: 2026-12-14T20:22:08+00:00
