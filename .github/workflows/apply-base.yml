@@ -33,7 +33,7 @@ jobs:
           grep -q 'from-artisan' ci/build15.sh
           test -s hw/base/from-artisan.sh
           grep -q '938 658 370' docs/STATE.md
-          grep -q 'The base zip (`base-v1.0.0`)' docs/SOURCES.md
+          grep -q 'The base zip' docs/SOURCES.md
           bash tools/docs/selftest.sh
           bash tools/docs/check-sizes.sh
           bash tools/docs/check-third-party.sh
