@@ -1,0 +1,62 @@
+;; Camera on the AIDL vendor path, for the vivo system of this port.
+;;
+;; NOT APPLIED, NOT WIRED, NOT TESTED. No script reads this file. It exists so
+;; that the two measured gaps below are ready the day the first boot shows the
+;; refusal they answer.
+;;
+;; Where each symbol was verified, on vendor.img of LineageOS 24.0 x1s
+;; (20261211, sha256 6c2103a1...95246a, extracted with fsck.erofs):
+;;   hal_camera_default, hal_camera_service_202604, cameraserver_202604,
+;;   video_device_202604, ion_device_202604, dmabuf_system_heap_device_202604,
+;;   gpu_device_202604, hal_graphics_allocator_service_202604,
+;;   camera_device_202604 -- all present as symbols in
+;;   vendor/etc/selinux/vendor_sepolicy.cil.
+;;
+;; Form: CIL, as in hw/sepolicy/mapping/30.0.compat.cil and in the vendor CIL
+;; itself. The file named docs/selinux/port-minimal.cil does not exist in this
+;; repository; run `find . -name '*.cil'` to see what does.
+
+;; ----------------------------------------------------------------
+;; A. The provider must be able to publish internal/0.
+;; Measured: no rule in vendor_sepolicy.cil gives the camera domain the
+;; service_manager add permission, and no service context for the camera
+;; service exists in vendor_service_contexts. The line below is what
+;; add_service(hal_camera_default, hal_camera_service) expands to.
+;; ----------------------------------------------------------------
+(allow hal_camera_default hal_camera_service_202604 (service_manager (add find)))
+
+;; ----------------------------------------------------------------
+;; B. cameraserver must find and call the provider.
+;; Measured: these rules are absent from the vendor CIL. In AOSP they come
+;; from hal_client_domain(cameraserver, hal_camera) in
+;; system/sepolicy/private/cameraserver.te, which is the vivo policy side and
+;; could not be read for this repository. cameraserver_202604 is the versioned
+;; copy of that domain that the vendor policy may name.
+;; ----------------------------------------------------------------
+(allow cameraserver_202604 hal_camera_service_202604 (service_manager (find)))
+(allow cameraserver_202604 hal_camera_default (binder (call transfer)))
+(allow cameraserver_202604 hal_camera_default (fd (use)))
+(allow cameraserver_202604 hal_camera_default (process (signal)))
+
+;; ----------------------------------------------------------------
+;; C. The provider must open the sensor devices.
+;; Measured: vendor_sepolicy.cil grants /dev/video* (video_device) to
+;; hal_evs_default, mediacodec and the composer, never to the camera domain.
+;; The label of /dev/video* on the vivo system was not read: run
+;; `adb shell ls -Z /dev/video*` before trusting this line.
+;; ----------------------------------------------------------------
+(allow hal_camera_default video_device_202604 (dir (search)))
+(allow hal_camera_default video_device_202604 (chr_file (ioctl read write getattr lock append map open watch watch_reads)))
+
+;; ----------------------------------------------------------------
+;; D. Conditional: keep commented until a refusal names them.
+;; Measured present already, so the camera domain does not need them again:
+;;   gpu_device_202604, hal_graphics_allocator memfd, the mapper hwservice,
+;;   servicemanager and vndservicemanager binder calls, sysfs_camera,
+;;   vendor_camera_prop, the allocator memfd file.
+;; The four below depend on what the binary actually opens.
+;; ----------------------------------------------------------------
+;; (allow hal_camera_default ion_device_202604 (chr_file (ioctl read write getattr lock append map open watch watch_reads)))
+;; (allow hal_camera_default dmabuf_system_heap_device_202604 (chr_file (read)))
+;; (allow hal_camera_default hal_graphics_allocator_service_202604 (service_manager (find)))
+;; (allow hal_camera_default camera_device_202604 (chr_file (ioctl read write getattr lock append map open watch watch_reads)))
