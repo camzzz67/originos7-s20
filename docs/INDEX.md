@@ -26,7 +26,7 @@ Notes:
 | [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **English**, **reference**. It gives the three-step order and when to skip a step. |
 | [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **English**, **reference**. Its error codes `E1000` to `E1020` and the `restore.sh` codes 20 to 29 are the ones the tools print. |
 | [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **English**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
-| [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **French**, **reference**. |
+| [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **English**, **reference**. The verdict lines stay in French, as the script prints them. |
 | [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: the numbers are rewritten by `tools/release/update-docs.sh`. Do not edit by hand, and do not translate it: the script writes it again. |
 | [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **French**, **reference**. |
 | [`AUDIT.md`](AUDIT.md) | installer audit: what the zip writes | **English**, **reference**. Its verdict is PASS on the script and REFUS on the published zip: risks R1 and R2 are still open. |
@@ -71,7 +71,7 @@ Notes:
 | [`VNDK-APEX.md`](VNDK-APEX.md) | the `com.android.vndk.v30` apex, its place, its link | **French**, **reference**. |
 | [`VENDOR.md`](VENDOR.md) | the vendor: what blocks, the sources, the choice | **English**, **reference**. |
 | [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **English**, **reference**, complement of `VENDOR.md`. |
-| [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **French**, **reference**. |
+| [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **English**, **reference**. None of the 23 commands used is unknown to `init` 17, and a refused `setprop` does not fail. |
 | [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **English**, **reference**. It lists the nine entries and what stays unproven. |
 | [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
 | [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **English**, **reference**. Its verdict: the `target-level` is a symptom, not the cause. |
@@ -122,7 +122,7 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 11 are done, plus two root pages. In English now: `SOURCES.md`,
+Lots 1 to 12 are done. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
@@ -132,12 +132,13 @@ Lots 1 to 11 are done, plus two root pages. In English now: `SOURCES.md`,
 `VENDOR-BOOT-SERVICES.md`, `VIVO-IMAGE.md`, `TELEPHONIE.md`, `BRANCHES.md`,
 `BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md`,
 `REFERENCE-VENDOR-VINTF.md`, `TESTING.md`, `STOCK-VENDOR-X1S.md`,
-`HAL-HIDL-ET-AIDL.md`, `VIVO-SERVICES.md` and `ROOT-MAGISK.md`.
+`HAL-HIDL-ET-AIDL.md`, `VIVO-SERVICES.md`, `ROOT-MAGISK.md`, `PREFLIGHT.md` and
+`VENDOR-INIT.md`.
 
-The queue for the next lots, shortest first: `PREFLIGHT.md` (15.8 kB),
-`VENDOR-INIT.md` (16.7 kB), `VIVO-BOOT-MIN.md` (18.8 kB), `PC-TEST.md`
-(21.3 kB), `POLISH.md` (21.4 kB), `VNDK-APEX.md` (22.6 kB), `BOOT-PATCHES.md`
-(36.5 kB), `VENDOR-GAPS.md` (45.3 kB). The four longest pages take a round each.
+The queue for the next lots, shortest first: `VIVO-BOOT-MIN.md` (18.8 kB),
+`PC-TEST.md` (21.3 kB), `POLISH.md` (21.3 kB), `VNDK-APEX.md` (22.6 kB),
+`BOOT-PATCHES.md` (36.5 kB), `VENDOR-GAPS.md` (45.3 kB). The three longest
+pages take a round each.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
@@ -146,9 +147,9 @@ release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
 docs/GAPPS-MAGISK.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
-docs/NETWORK.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
+docs/NETWORK.md, docs/PC-TEST.md, docs/POLISH.md,
 docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md, docs/VENDOR-GAPS.md,
-docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md, docs/VNDK-APEX.md.
+docs/VIVO-BOOT-MIN.md, docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `SOURCES.md`, `DOWNLOAD.md`,
