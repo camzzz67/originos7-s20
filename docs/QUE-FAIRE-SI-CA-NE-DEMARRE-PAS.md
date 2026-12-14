@@ -1,235 +1,227 @@
-# Que faire si ça ne démarre pas
+# What to do if it does not boot
 
-Cette page sert quand le téléphone ne démarre pas après le flash. Elle explique
-quoi regarder, quoi faire dans TWRP, comment remettre le noyau d'avant, et
-comment revenir au Samsung d'usine avec Odin.
+This page is for when the phone does not boot after the flash. It says what to
+look at, what to do in TWRP, how to put the previous kernel back, and how to
+return to Samsung stock with Odin.
 
-Elle ne demande pas d'ordinateur pour le retour arrière par TWRP. Le retour au
-stock complet, lui, demande un PC Windows avec Odin.
+It needs no computer for the rollback through TWRP. The full return to stock,
+though, needs a Windows PC with Odin.
 
-> **Important.** Ne formate rien avant d'avoir copié le journal. Un formatage
-> efface les preuves et les photos. Le journal est la première chose à sauver.
+> **Important.** Format nothing before you copy the log. A format erases the
+> evidence and the photos. The log is the first thing to save.
 
-> **Avant le flash.** L'installeur sauvegarde `boot` et `dtbo` au début du
-> flash. Tu peux aussi faire `Backup` > `Boot` et `Dtbo` dans TWRP. Vérifie
-> que le dossier `OriginOS7-backup` est aussi sur la carte SD après le flash.
-> Copie tes photos : un `Format Data` les efface. Si ton TWRP propose
-> `Backup` > `EFS`, fais aussi cette sauvegarde sur la carte SD.
+> **Before the flash.** The installer backs up `boot` and `dtbo` at the start of
+> the flash. You can also do `Backup` > `Boot` and `Dtbo` in TWRP. Check that the
+> `OriginOS7-backup` folder is on the SD card too after the flash. Copy your
+> photos: a `Format Data` erases them. If your TWRP offers `Backup` > `EFS`, do
+> that backup on the SD card as well.
 
-## 1. Les mots de la page
+## 1. The words of this page
 
-| Mot | Ce que c'est, simplement |
+| Word | What it is, plainly |
 |---|---|
-| `boot` | Le petit programme qui démarre le téléphone : le noyau. |
-| `dtbo` | La description du matériel (écran, tactile) qui va avec le noyau. |
-| Bootloader | Le programme qui démarre avant Android et qui donne le mode download. |
-| `BL`, `AP`, `CP` | Les fichiers du firmware : bootloader, système, radio. |
-| `ro.boot.em.model` | Le nom interne du modèle : `sm80` = SM-G980F, `sm81` = SM-G981B. |
-| `vbmeta` | Le fichier qui vérifie la signature des images de démarrage. |
-| `adb` | Un outil USB pour parler au téléphone depuis un PC. |
-| exFAT, FAT32 | Deux formats de carte SD. TWRP lit souvent FAT32 ; exFAT dépend de la version. |
-| `super` | Le grand conteneur qui garde les partitions du système. |
-| `system` | Android lui-même : les applications et le framework. |
-| `vendor`, `odm` | Les pilotes et les fichiers du matériel Samsung. |
-| `product`, `system_ext` | Des morceaux du système, fournis avec la ROM. |
-| TWRP | Le menu de secours (le « recovery »). |
-| Odin | Le programme Samsung sous Windows qui réinstalle le téléphone. |
-| Mode download | L'écran spécial qui parle à Odin. |
-| `EFS` | La partition qui contient l'IMEI et l'identité réseau. |
-| `persist` | Les réglages d'usine des capteurs, du Wi-Fi, de la radio. |
-| `metadata` | Les données de chiffrement et de mise à jour. |
-| `sha256` | Une empreinte digitale de fichier. Deux fichiers identiques ont la même empreinte. |
-| `Nand Erase` | Une case d'Odin qui efface **toute** la mémoire, y compris l'IMEI. |
-| `PIT` | Le plan de la table des partitions. Un mauvais PIT peut bloquer le téléphone. |
-| `CSC` | Le fichier Odin qui remet le téléphone à zéro (il efface `/data`). |
-| `HOME_CSC` | Le même fichier, mais il garde `/data`. |
-| Format Data | Efface toutes les données internes : photos, applications, réglages. |
+| `boot` | The small program that starts the phone: the kernel. |
+| `dtbo` | The description of the hardware (screen, touch) that goes with the kernel. |
+| Bootloader | The program that starts before Android and gives the download mode. |
+| `BL`, `AP`, `CP` | The firmware files: bootloader, system, radio. |
+| `ro.boot.em.model` | The internal model name: `sm80` = SM-G980F, `sm81` = SM-G981B. |
+| `vbmeta` | The file that checks the signature of the boot images. |
+| `adb` | A USB tool to talk to the phone from a PC. |
+| exFAT, FAT32 | Two SD card formats. TWRP often reads FAT32; exFAT depends on the version. |
+| `super` | The large container that holds the system partitions. |
+| `system` | Android itself: the applications and the framework. |
+| `vendor`, `odm` | The drivers and files of the Samsung hardware. |
+| `product`, `system_ext` | Parts of the system, shipped with the ROM. |
+| TWRP | The rescue menu (the "recovery"). |
+| Odin | The Samsung program on Windows that reinstalls the phone. |
+| Download mode | The special screen that talks to Odin. |
+| `EFS` | The partition that holds the IMEI and the network identity. |
+| `persist` | The factory settings of the sensors, of Wi-Fi, of the radio. |
+| `metadata` | The encryption and update data. |
+| `sha256` | A fingerprint of a file. Two identical files have the same fingerprint. |
+| `Nand Erase` | An Odin box that erases **all** the memory, the IMEI included. |
+| `PIT` | The plan of the partition table. A wrong `PIT` can block the phone. |
+| `CSC` | The Odin file that sets the phone back to zero (it erases `/data`). |
+| `HOME_CSC` | The same file, but it keeps `/data`. |
+| Format Data | Erases all internal data: photos, applications, settings. |
 
-## 2. Ce que tu vois, et le premier geste
+## 2. What you see, and the first move
 
-| Ce que tu vois | Ce que ça veut dire | Premier geste |
+| What you see | What it means | First move |
 |---|---|---|
-| Écran noir, aucune vibration, le PC ne voit rien | Le téléphone ne démarre pas du tout. | Forcer un redémarrage, puis essayer TWRP. |
-| Logo Samsung ou logo vivo qui boucle | Le noyau démarre, mais le système ne finit pas. | Attendre 10 minutes, puis forcer TWRP. |
-| TWRP s'ouvre puis redémarre tout seul | Le recovery ou le noyau est instable. | Réessayer TWRP, puis copier le journal. |
-| Rien du tout, même pas de charge | Batterie vide ou panne matérielle. | Charger 30 minutes, changer de câble, puis centre de service Samsung. |
-| Écran noir, mais le PC voit le téléphone | Le système tourne peut-être, l'écran ne s'allume pas. | Lire le journal avec `adb`. |
-| Écran « Download mode » | Le bootloader vit. | Passer par Odin. |
+| Black screen, no vibration, the PC sees nothing | The phone does not start at all. | Force a reboot, then try TWRP. |
+| Samsung logo or vivo logo in a loop | The kernel starts, but the system does not finish. | Wait 10 minutes, then force TWRP. |
+| TWRP opens, then reboots on its own | The recovery or the kernel is unstable. | Try TWRP again, then copy the log. |
+| Nothing at all, not even charging | Empty battery or hardware failure. | Charge 30 minutes, change the cable, then a Samsung service centre. |
+| Black screen, but the PC sees the phone | The system may be running, the screen does not light up. | Read the log with `adb`. |
+| "Download mode" screen | The bootloader lives. | Go through Odin. |
 
-Un premier démarrage peut être long. Attends **10 minutes** avant de conclure.
-Le téléphone peut aussi redémarrer une fois tout seul : c'est normal. S'il
-redémarre plusieurs fois, ou s'il boucle après 15 minutes, agis.
+A first boot can be long. Wait **10 minutes** before you conclude. The phone
+may also reboot once on its own: that is normal. If it reboots several times,
+or if it loops after 15 minutes, act.
 
-## 3. Cas 1 : écran noir, aucune vibration
+## 3. Case 1: black screen, no vibration
 
-1. Branche le chargeur d'origine. Attends 30 minutes. La batterie est peut-être
-   trop vide pour démarrer.
-2. Débranche. Maintiens `Volume Bas` + `Power` pendant 10 secondes. Le
-   téléphone doit vibrer ou s'éteindre. C'est un reset forcé.
-3. Maintiens `Volume Haut` + `Power`. Dès que le logo apparaît, relâche
-   `Power` mais garde `Volume Haut`. Tu dois arriver dans TWRP.
-4. Si TWRP s'ouvre : **ne formate rien**. Va au chapitre 6 pour copier le
-   journal. Ensuite, va au chapitre 7 pour remettre `boot` et `dtbo`.
-5. Si TWRP ne s'ouvre pas : essaie le mode download.
-   - Éteins le téléphone.
-   - Maintiens `Volume Bas` + `Power`.
-   - Quand l'avertissement apparaît, appuie sur `Volume Haut`.
-   - Branche le câble USB. Si Odin voit le téléphone, va au chapitre 8.
-6. Si le mode download ne s'ouvre pas non plus : change de câble et de port
-   USB, recharge 30 minutes, réessaie. Si rien ne change, c'est le centre de
-   service Samsung. N'ouvre pas le téléphone : la batterie n'est pas faite
-   pour être retirée sans outil.
+1. Plug in the original charger. Wait 30 minutes. The battery may be too empty
+   to start.
+2. Unplug it. Hold `Volume Down` + `Power` for 10 seconds. The phone must
+   vibrate or turn off. That is a forced reset.
+3. Hold `Volume Up` + `Power`. As soon as the logo appears, release `Power` but
+   keep `Volume Up`. You must reach TWRP.
+4. If TWRP opens: **format nothing**. Go to chapter 6 to copy the log. Then go
+   to chapter 7 to put `boot` and `dtbo` back.
+5. If TWRP does not open: try the download mode.
+   - Turn the phone off.
+   - Hold `Volume Down` + `Power`.
+   - When the warning appears, press `Volume Up`.
+   - Plug in the USB cable. If Odin sees the phone, go to chapter 8.
+6. If the download mode does not open either: change the cable and the USB port,
+   charge 30 minutes, try again. If nothing changes, it is the Samsung service
+   centre. Do not open the phone: the battery is not made to be removed without
+   a tool.
 
-### Écran noir, mais le PC voit le téléphone
+### Black screen, but the PC sees the phone
 
-1. Sur le PC, tape `adb devices`. La ligne doit finir par `device`.
-2. Si le script est sur le téléphone :
+1. On the PC, type `adb devices`. The line must end with `device`.
+2. If the script is on the phone:
    `adb shell sh /sdcard/premier-demarrage.sh`.
-3. Récupère le journal :
-   `adb pull /sdcard/ORIGINOS7-JOURNAL-<date>.txt .`.
-4. Si `adb` ne voit rien, applique le cas 1.
+3. Get the log: `adb pull /sdcard/ORIGINOS7-JOURNAL-<date>.txt .`
+4. If `adb` sees nothing, apply case 1.
 
-## 4. Cas 2 : logo qui boucle
+## 4. Case 2: logo in a loop
 
-Le logo Samsung ou le logo vivo revient sans fin. Le noyau démarre, mais le
-système ne va pas au bout.
+The Samsung logo or the vivo logo comes back without end. The kernel starts, but
+the system does not go to the end.
 
-1. Attends 10 minutes. Note si le logo change, si l'écran devient noir, ou si
-   le téléphone redémarre.
-2. Maintiens `Volume Haut` + `Power` pendant 10 secondes. Relâche `Power` dès
-   le logo, garde `Volume Haut`. TWRP devrait s'ouvrir.
-3. Si TWRP s'ouvre : **ne formate rien**. Copie le journal (chapitre 6).
-4. Si le flash vient d'être fait, remets `boot` et `dtbo` (chapitre 7). Cela
-   remet le noyau d'avant. Si le téléphone démarre, le problème était le noyau
-   ou le `dtbo`.
-5. Si le logo boucle encore après le retour de `boot` et `dtbo`, le problème
-   est dans `system`, `vendor`, `odm`, `product` ou `system_ext`. Ces partitions
-   ne sont pas dans la sauvegarde. Il faut le stock complet (chapitre 8).
+1. Wait 10 minutes. Note whether the logo changes, whether the screen goes
+   black, or whether the phone reboots.
+2. Hold `Volume Up` + `Power` for 10 seconds. Release `Power` at the logo, keep
+   `Volume Up`. TWRP should open.
+3. If TWRP opens: **format nothing**. Copy the log (chapter 6).
+4. If the flash was just done, put `boot` and `dtbo` back (chapter 7). That puts
+   the previous kernel back. If the phone starts, the problem was the kernel or
+   the `dtbo`.
+5. If the logo still loops after the return of `boot` and `dtbo`, the problem is
+   in `system`, `vendor`, `odm`, `product` or `system_ext`. Those partitions are
+   not in the backup. The full stock is needed (chapter 8).
 
-## 5. Cas 3 : TWRP s'ouvre puis redémarre
+## 5. Case 3: TWRP opens then reboots
 
-1. Réessaie 2 ou 3 fois. Maintiens `Volume Haut` **avant** d'appuyer sur
-   `Power`, puis relâche `Power` dès le logo.
-2. Si TWRP reste ouvert assez longtemps, va tout de suite dans
-   `Advanced` > `Terminal`. Tape :
+1. Try 2 or 3 times. Hold `Volume Up` **before** you press `Power`, then release
+   `Power` at the logo.
+2. If TWRP stays open long enough, go straight to `Advanced` > `Terminal`. Type:
 
 ```
 cp /tmp/recovery.log /external_sd/recovery.log
 ```
 
-   Si `/external_sd` n'existe pas, tape :
+   If `/external_sd` does not exist, type:
 
 ```
 cp /tmp/recovery.log /sdcard/recovery.log
 ```
 
-3. Monte la carte SD (chapitre 6.1), puis copie le fichier sur la carte.
-4. Si TWRP redémarre à chaque fois, le recovery ou le `boot` est abîmé. Le
-   retour au stock par Odin est la solution (chapitre 8).
+3. Mount the SD card (chapter 6.1), then copy the file to the card.
+4. If TWRP reboots every time, the recovery or the `boot` is damaged. The return
+   to stock with Odin is the solution (chapter 8).
 
-## 6. Le journal : où il est, comment le copier
+## 6. The log: where it is, how to copy it
 
-Le journal dit ce qui a échoué. Copie-le **avant** tout formatage.
+The log says what failed. Copy it **before** any format.
 
-### 6.1 Monter la carte SD dans TWRP
+### 6.1 Mount the SD card in TWRP
 
-1. Dans TWRP, touche `Mount`.
-2. Coche `Micro SD card`. Coche aussi `Internal Storage` si tu veux lire la
-   mémoire interne.
-3. Reviens au menu. Dans `Advanced` > `Terminal`, tape :
+1. In TWRP, touch `Mount`.
+2. Tick `Micro SD card`. Tick `Internal Storage` too if you want to read the
+   internal storage.
+3. Go back to the menu. In `Advanced` > `Terminal`, type:
 
 ```
 ls /external_sd
 ```
 
-Si la carte est montée, tu vois son contenu. Sinon :
+If the card is mounted, you see its content. Otherwise:
 
 ```
 mkdir -p /external_sd
 mount /external_sd
 ```
 
-Si cela échoue, cherche le nom de la carte :
+If that fails, look for the name of the card:
 
 ```
 cat /proc/partitions
 ```
 
-Tu verras une ligne avec une taille proche de celle de ta carte, par exemple
-`mmcblk1` ou `sdcard`. Essaie :
+You will see a line with a size close to the one of your card, for example
+`mmcblk1` or `sdcard`. Try:
 
 ```
 mount -t vfat /dev/block/mmcblk1p1 /external_sd
 ```
 
-Si la carte est en exFAT :
+If the card is in exFAT:
 
 ```
 mount -t exfat /dev/block/mmcblk1p1 /external_sd
 ```
 
-Si le chemin est différent, remplace `mmcblk1p1` par celui que tu vois dans
-`/proc/partitions`. Pour une clé USB, le chemin est souvent `/dev/block/sda1`
-et le dossier `/usb-otg`.
+If the path is different, replace `mmcblk1p1` with the one you see in
+`/proc/partitions`. For a USB stick, the path is often `/dev/block/sda1` and the
+folder `/usb-otg`.
 
-### 6.2 Les fichiers à envoyer
+### 6.2 The files to send
 
-- Journal du premier démarrage :
-  `/external_sd/ORIGINOS7-JOURNAL-<date>.txt` (ou `/sdcard`, ou `/tmp` si la
-  carte SD n'est pas montée).
-- Journal du flash :
-  `/sdcard/OriginOS7-diag/ORIGINOS7-DIAG.txt`, ou
-  `/external_sd/ORIGINOS7-DIAG.txt` si tu as donné ce dossier au script.
-- Journal de TWRP :
-  `Advanced` > `Copy Log` écrit `/sdcard/recovery.log`.
-- Si les scripts ne sont pas là :
-  `Advanced` > `Terminal`, puis :
+- First boot log: `/external_sd/ORIGINOS7-JOURNAL-<date>.txt` (or `/sdcard`, or
+  `/tmp` if the SD card is not mounted).
+- Flash log: `/sdcard/OriginOS7-diag/ORIGINOS7-DIAG.txt`, or
+  `/external_sd/ORIGINOS7-DIAG.txt` if you gave that folder to the script.
+- TWRP log: `Advanced` > `Copy Log` writes `/sdcard/recovery.log`.
+- If the scripts are not there: `Advanced` > `Terminal`, then:
 
 ```
 cp /proc/last_kmsg /external_sd/last_kmsg.txt
 cp /tmp/recovery.log /external_sd/recovery.log
 ```
 
-Envoie le fichier tel quel. Ne fais pas une photo de l'écran : une photo ne
-contient pas le texte exact de l'erreur.
+Send the file as it is. Do not take a photo of the screen: a photo does not
+contain the exact text of the error.
 
-## 7. Remettre le noyau d'avant (`boot` et `dtbo`)
+## 7. Put the previous kernel back (`boot` and `dtbo`)
 
-### 7.1 Ce que fait ce retour, et ce qu'il ne fait pas
+### 7.1 What this return does, and what it does not do
 
-**D'abord, une question.** Le téléphone montait-il déjà `system` avant le
-flash ? Si le journal montre `Failed to mount /system` ou
-`unidentified incompatible feature`, le problème est dans `system`, pas dans
-`boot`. Remettre `boot` et `dtbo` ne le réparera pas. Dans ce cas, va
-directement au stock (chapitre 8) ou restaure une sauvegarde de `system`
-faite avant.
+**First, a question.** Did the phone already mount `system` before the flash? If
+the log shows `Failed to mount /system` or `unidentified incompatible feature`,
+the problem is in `system`, not in `boot`. Putting `boot` and `dtbo` back will
+not repair it. In that case, go straight to stock (chapter 8), or restore a
+backup of `system` made before.
 
-L'installeur sauvegarde `boot` et `dtbo` **avant** d'écrire. Ici, le `boot`
-d'origine est celui d'ArtisanROM :
+The installer backs up `boot` and `dtbo` **before** it writes. Here, the original
+`boot` is the ArtisanROM one:
 
 ```
 df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243
 ```
 
-Le retour remet ces deux partitions. Il **ne remet pas** `system`, `vendor`,
-`odm`, `product` ou `system_ext`. Les commandes `dd` n'effacent pas tes
-données. Il ne répare pas la table `super`.
+This return puts those two partitions back. It does **not** put `system`,
+`vendor`, `odm`, `product` or `system_ext` back. The `dd` commands do not erase
+your data. It does not repair the `super` table.
 
-Si le téléphone ne démarre toujours pas après ce retour, le problème est dans
-les partitions du système. Tu peux d'abord essayer `Format Data` (section 7.6),
-qui efface `/data`. Si cela ne suffit pas, il faut le stock complet
-(chapitre 8).
+If the phone still does not start after this return, the problem is in the
+system partitions. You can first try `Format Data` (section 7.6), which erases
+`/data`. If that is not enough, the full stock is needed (chapter 8).
 
-### 7.2 Où est la sauvegarde
+### 7.2 Where the backup is
 
-L'installeur écrit :
+The installer writes:
 
 ```
 /sdcard/OriginOS7-backup/boot.img
 /sdcard/OriginOS7-backup/dtbo.img
 ```
 
-Et, si la carte SD ou la clé USB était montée :
+And, if the SD card or the USB stick was mounted:
 
 ```
 /external_sd/OriginOS7-backup/boot.img
@@ -238,14 +230,14 @@ Et, si la carte SD ou la clé USB était montée :
 /usb-otg/OriginOS7-backup/dtbo.img
 ```
 
-La copie sur la carte SD est la plus sûre : un `Format Data` efface `/sdcard`.
-Vérifie qu'elle existe :
+The copy on the SD card is the safest one: a `Format Data` erases `/sdcard`.
+Check that it exists:
 
 ```
 ls -l /external_sd/OriginOS7-backup
 ```
 
-Si elle manque, copie-la depuis la mémoire interne :
+If it is missing, copy it from internal storage:
 
 ```
 mkdir -p /external_sd/OriginOS7-backup
@@ -254,56 +246,54 @@ cp /sdcard/OriginOS7-backup/dtbo.img /external_sd/OriginOS7-backup/
 sync
 ```
 
-### 7.3 Vérifier la sauvegarde avant de l'écrire
+### 7.3 Check the backup before you write it
 
-Dans `Advanced` > `Terminal` :
+In `Advanced` > `Terminal`:
 
 ```
 sha256sum /external_sd/OriginOS7-backup/boot.img
 sha256sum /external_sd/OriginOS7-backup/dtbo.img
 ```
 
-Tu dois voir le hash du boot :
+You must see the boot hash:
 
 ```
 df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243  /external_sd/OriginOS7-backup/boot.img
 ```
 
-Pour le `dtbo`, la release donne :
+For the `dtbo`, the release gives:
 
 ```
 fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699  /external_sd/OriginOS7-backup/dtbo.img
 ```
 
-Si le hash de `boot.img` n'est pas `df86...`, **ne l'écris pas** : la
-sauvegarde n'est pas le boot Artisan attendu. Note le hash et demande avant de
-continuer. Si le hash du `dtbo` n'est pas `fe86...`, ce n'est pas forcément une
-erreur : c'est peut-être le `dtbo` d'origine de ton téléphone. Garde ce hash
-pour le comparer après l'écriture.
+If the hash of `boot.img` is not `df86...`, **do not write it**: the backup is
+not the expected Artisan boot. Note the hash and ask before you go on. If the
+`dtbo` hash is not `fe86...`, it is not necessarily an error: it may be the
+original `dtbo` of your phone. Keep that hash to compare it after the write.
 
-### 7.4 Restaurer avec les boutons de TWRP
+### 7.4 Restore with the TWRP buttons
 
-1. Vérifie le journal. Si tu vois `Failed to mount /system` ou
-   `unidentified incompatible feature`, arrête : ce retour ne suffit pas.
-   Le problème est dans `system` ; va au chapitre 8.
-2. Menu principal > `Install`.
-3. En bas à droite, touche `Install Image`. Si le bouton n'est pas visible,
-   fais défiler la liste ou touche l'icône de dossier.
-4. Choisis `Micro SD card` > `OriginOS7-backup` > `boot.img`. Si la
-   sauvegarde est dans la mémoire interne, choisis `Internal Storage`.
-5. TWRP demande la cible. Choisis `Boot`.
-6. Glisse le curseur `Swipe to confirm Flash`.
-7. Recommence : `Install` > `Install Image` > `Micro SD card` >
-   `OriginOS7-backup` > `dtbo.img` > cible `Dtbo` (parfois `DTBO`) > glisse.
+1. Check the log. If you see `Failed to mount /system` or
+   `unidentified incompatible feature`, stop: this return is not enough. The
+   problem is in `system`; go to chapter 8.
+2. Main menu > `Install`.
+3. Bottom right, touch `Install Image`. If the button is not visible, scroll the
+   list or touch the folder icon.
+4. Pick `Micro SD card` > `OriginOS7-backup` > `boot.img`. If the backup is in
+   internal storage, pick `Internal Storage`.
+5. TWRP asks for the target. Pick `Boot`.
+6. Swipe the `Swipe to confirm Flash` slider.
+7. Do it again: `Install` > `Install Image` > `Micro SD card` >
+   `OriginOS7-backup` > `dtbo.img` > target `Dtbo` (sometimes `DTBO`) > swipe.
 
-La suite est à la section 7.6 : `Reboot` > `System`.
+The rest is in section 7.6: `Reboot` > `System`.
 
-Si `Install Image` n'existe pas dans ton TWRP, utilise les commandes de la
-section 7.5.
+If `Install Image` does not exist in your TWRP, use the commands of section 7.5.
 
-### 7.5 Restaurer sans bouton, avec le terminal
+### 7.5 Restore without a button, with the terminal
 
-Dans `Advanced` > `Terminal` :
+In `Advanced` > `Terminal`:
 
 ```
 dd if=/external_sd/OriginOS7-backup/boot.img of=/dev/block/by-name/boot bs=1M
@@ -311,184 +301,178 @@ dd if=/external_sd/OriginOS7-backup/dtbo.img of=/dev/block/by-name/dtbo bs=1M
 sync
 ```
 
-Puis vérifie ce qui est réellement écrit :
+Then check what is really written:
 
 ```
 dd if=/dev/block/by-name/boot bs=1M count=64 2>/dev/null | sha256sum
 dd if=/dev/block/by-name/dtbo bs=1M count=8 2>/dev/null | sha256sum
 ```
 
-Le hash du `boot` doit être `df86...`. Le hash du `dtbo` doit être le même que
-celui de ta sauvegarde (`fe86...` si ton `dtbo` d'origine était celui de la
-release). Si l'un des deux est différent, ne redémarre pas : réessaie une fois.
-Si le hash est encore différent, la partition ou le fichier est abîmé ; passe
-au stock (chapitre 8).
+The `boot` hash must be `df86...`. The `dtbo` hash must be the same as the one
+of your backup (`fe86...` if your original `dtbo` was the one of the release).
+If one of the two is different, do not reboot: try once more. If the hash is
+still different, the partition or the file is damaged; go to stock (chapter 8).
 
-Si `/dev/block/by-name/boot` n'existe pas, tape `ls -l /dev/block/by-name` et
-remplace le chemin par celui qui est affiché.
+If `/dev/block/by-name/boot` does not exist, type `ls -l /dev/block/by-name` and
+replace the path with the one shown.
 
-Si le terminal n'est pas disponible, tu peux utiliser un PC Windows avec adb :
-branche le téléphone dans TWRP, ouvre une invite de commandes, tape
-`adb devices`, puis `adb shell`, et lance les mêmes commandes `dd`.
+If the terminal is not available, you can use a Windows PC with adb: plug the
+phone in TWRP, open a command prompt, type `adb devices`, then `adb shell`, and
+run the same `dd` commands.
 
-### 7.6 Après le retour
+### 7.6 After the return
 
 1. `Reboot` > `System`.
-2. Attends 10 minutes. Le premier démarrage peut être long.
-3. Si le téléphone démarre : le noyau était le problème. Ne reflashe pas
-   tout de suite ; note ce qui a été flashé et envoie le journal.
-4. Si le téléphone ne démarre pas : le noyau n'était pas la cause. Le problème
-   est dans les partitions du système. Avant le stock, tu peux essayer
-   `Wipe` > `Format Data` > tape `yes` > glisse. **Cela efface `/data`** :
-   photos, applications, réglages. Copie d'abord le journal et les photos sur
-   la carte SD. Ne formate pas `EFS`, `persist` ou `metadata` à la main.
-5. Après `Format Data`, `Reboot` > `System`. Si le téléphone démarre, arrête.
-6. S'il ne démarre toujours pas, il faut le stock complet (chapitre 8).
+2. Wait 10 minutes. The first boot can be long.
+3. If the phone starts: the kernel was the problem. Do not flash again straight
+   away; note what was flashed and send the log.
+4. If the phone does not start: the kernel was not the cause. The problem is in
+   the system partitions. Before stock, you can try `Wipe` > `Format Data` >
+   type `yes` > swipe. **That erases `/data`**: photos, applications, settings.
+   Copy the log and the photos to the SD card first. Do not format `EFS`,
+   `persist` or `metadata` by hand.
+5. After `Format Data`, `Reboot` > `System`. If the phone starts, stop.
+6. If it still does not start, the full stock is needed (chapter 8).
 
-## 8. Revenir au Samsung d'usine avec Odin
+## 8. Return to Samsung stock with Odin
 
-### 8.1 Quand c'est nécessaire
+### 8.1 When it is necessary
 
-- TWRP ne démarre plus.
-- Le téléphone boucle encore après le retour de `boot` et `dtbo`.
-- La table `super` est abîmée.
-- Tu veux un téléphone propre, comme à la sortie du magasin.
+- TWRP no longer starts.
+- The phone still loops after the return of `boot` and `dtbo`.
+- The `super` table is damaged.
+- You want a clean phone, as it came out of the shop.
 
-### 8.2 Ce que le stock efface
+### 8.2 What the stock erases
 
-| Élément | Effacé ? | Remarque |
+| Item | Erased? | Note |
 |---|---|---|
-| `/data` : photos, applications, comptes, réglages | **Oui**, avec `CSC` | Sauvegarde tes photos avant si tu peux. |
-| `system`, `vendor`, `odm`, `product`, `system_ext` | **Oui**, remplacés par le stock | Le téléphone revient en Samsung. |
-| La table `super` | **Oui**, remplacée par celle du stock | Les partitions logiques redeviennent celles de Samsung. |
-| `EFS` (IMEI, réseau) | **Non**, si `Nand Erase` est décoché | Ne jamais cocher `Nand Erase`. |
-| `persist` (calibration) | **Non**, si `Nand Erase` est décoché | Ne jamais formater. |
-| `metadata` | Reconstruit au premier démarrage stock | Ne pas le formater à la main. |
-| Carte SD | Non | Retire la carte avant, par sécurité. |
+| `/data`: photos, applications, accounts, settings | **Yes**, with `CSC` | Back up your photos first if you can. |
+| `system`, `vendor`, `odm`, `product`, `system_ext` | **Yes**, replaced by the stock | The phone goes back to Samsung. |
+| The `super` table | **Yes**, replaced by the one of the stock | The logical partitions become the Samsung ones again. |
+| `EFS` (IMEI, network) | **No**, if `Nand Erase` is unticked | Never tick `Nand Erase`. |
+| `persist` (calibration) | **No**, if `Nand Erase` is unticked | Never format it. |
+| `metadata` | Rebuilt at the first stock boot | Do not format it by hand. |
+| SD card | No | Remove the card before, to be safe. |
 
-`CSC` efface `/data`. `HOME_CSC` garde `/data`. Pour une remise à zéro
-complète, prends `CSC`.
+`CSC` erases `/data`. `HOME_CSC` keeps `/data`. For a full reset, take `CSC`.
 
-### 8.3 L'ordre dans Odin
+### 8.3 The order in Odin
 
-1. Sur le PC Windows, installe les pilotes USB Samsung et ouvre Odin
-   (version 3.14 ou plus récente, compatible avec le S20).
-2. Trouve le modèle exact. Dans TWRP : `Advanced` > `Terminal`, tape
-   `getprop ro.boot.em.model`. Sur Android : `adb shell getprop
+1. On the Windows PC, install the Samsung USB drivers and open Odin (version
+   3.14 or newer, compatible with the S20).
+2. Find the exact model. In TWRP: `Advanced` > `Terminal`, type
+   `getprop ro.boot.em.model`. On Android: `adb shell getprop
    ro.boot.em.model`.
-   - `sm80` : SM-G980F (S20 4G).
-   - `sm81` : SM-G981B (S20 5G).
-   Si la valeur n'est ni `sm80` ni `sm81`, arrête et demande : ne devine pas
-   le modèle.
-3. Télécharge le firmware **exact** de ce modèle, Android 13. Prends la
-   région d'origine si possible. Ne prends pas un firmware d'un autre modèle.
-4. Décompresse le firmware. Tu obtiens des fichiers `BL`, `AP`, `CP` et `CSC`.
-5. Éteins le téléphone. Mode download : `Volume Bas` + `Power`, puis
-   `Volume Haut` quand l'avertissement apparaît. Si l'écran ne vient pas,
-   maintiens `Volume Bas` + `Volume Haut`, puis branche le câble USB.
-6. Odin doit afficher une case bleue `ID:COM`.
-7. Dans Odin, onglet `Options` : coche seulement `Auto Reboot` et
-   `F. Reset Time`. **Décoche tout le reste.**
-8. Charge les fichiers :
-   - `BL` dans la case `BL` ;
-   - `AP` dans la case `AP` (c'est le plus gros, il prend du temps) ;
-   - `CP` dans la case `CP` ;
-   - `CSC` dans la case `CSC` (pas `HOME_CSC` pour une remise à zéro).
-9. Vérifie que les quatre cases sont remplies. Touche `Start`.
-10. Attends `PASS!`. Ne débranche pas, ne ferme pas Odin.
-11. Le téléphone redémarre. Le premier démarrage dure 5 à 10 minutes.
-12. Vérifie l'IMEI : compose `*#06#`. S'il est vide, va au centre de service
-    Samsung.
+   - `sm80`: SM-G980F (S20 4G).
+   - `sm81`: SM-G981B (S20 5G).
+   If the value is neither `sm80` nor `sm81`, stop and ask: do not guess the
+   model.
+3. Download the **exact** firmware of that model, Android 13. Take the original
+   region if possible. Do not take a firmware of another model.
+4. Unpack the firmware. You get `BL`, `AP`, `CP` and `CSC` files.
+5. Turn the phone off. Download mode: `Volume Down` + `Power`, then `Volume Up`
+   when the warning appears. If the screen does not come, hold `Volume Down` +
+   `Volume Up`, then plug in the USB cable.
+6. Odin must show a blue `ID:COM` box.
+7. In Odin, `Options` tab: tick only `Auto Reboot` and `F. Reset Time`. **Untick
+   everything else.**
+8. Load the files:
+   - `BL` in the `BL` box;
+   - `AP` in the `AP` box (it is the largest, it takes time);
+   - `CP` in the `CP` box;
+   - `CSC` in the `CSC` box (not `HOME_CSC` for a reset).
+9. Check that the four boxes are filled. Touch `Start`.
+10. Wait for `PASS!`. Do not unplug, do not close Odin.
+11. The phone reboots. The first boot takes 5 to 10 minutes.
+12. Check the IMEI: dial `*#06#`. If it is empty, go to a Samsung service
+    centre.
 
-### 8.4 Ce qui ne doit jamais être coché
+### 8.4 What must never be ticked
 
-- **`Nand Erase` / `Nand Erase All`** : jamais. Cette case efface toute la
-  mémoire, y compris `EFS`. `EFS` contient l'IMEI et la calibration réseau.
-  Sans sauvegarde, le téléphone ne se connecte plus au réseau. Aucun réglage
-  ne le répare à la maison.
-- **`Re-Partition`** : jamais sans le fichier `PIT` exact de ton modèle. Un
-  mauvais `PIT` peut rendre la table de partitions illisible. Ne coche cette
-  case que si un guide officiel te donne le `PIT` de ton `SM-G980F` ou
-  `SM-G981B`.
-- Ne flashe jamais un firmware d'un autre modèle. Odin peut refuser, ou pire.
-- Ne débranche pas pendant `Start`. Une coupure peut laisser le téléphone à
-  moitié flashé.
+- **`Nand Erase` / `Nand Erase All`**: never. That box erases all the memory,
+  `EFS` included. `EFS` holds the IMEI and the network calibration. Without a
+  backup, the phone no longer connects to the network. No setting repairs that
+  at home.
+- **`Re-Partition`**: never without the exact `PIT` file of your model. A wrong
+  `PIT` can make the partition table unreadable. Tick that box only if an
+  official guide gives you the `PIT` of your `SM-G980F` or `SM-G981B`.
+- Never flash a firmware of another model. Odin may refuse, or worse.
+- Do not unplug during `Start`. A cut can leave the phone half flashed.
 
-### 8.5 Après le stock
+### 8.5 After the stock
 
-Le téléphone est de nouveau Samsung. Ne touche pas au verrouillage du
-bootloader : laisse-le comme il est. Le `vbmeta` stock a la vérification
-active : c'est normal pour un téléphone stock.
+The phone is Samsung again. Do not touch the bootloader lock: leave it as it is.
+The stock `vbmeta` has the check on: that is normal for a stock phone.
 
-Si tu veux reflasher le port OriginOS plus tard, il faudra remettre le pack
-ArtisanROM (TWRP + `vbmeta` désactivé, 9 936 octets) avec Odin, puis installer
-la ROM par TWRP. Ne le fais pas avant d'avoir vérifié que le téléphone démarre
-en stock.
+If you want to flash the OriginOS port again later, you will have to put the
+ArtisanROM pack back (TWRP + `vbmeta` disabled, 9 936 bytes) with Odin, then
+install the ROM through TWRP. Do not do that before you have checked that the
+phone starts on stock.
 
-## 9. La règle en trois lignes
+## 9. The rule in three lines
 
-1. **Avant de flasher** : sauvegarde `boot` et `dtbo` sur la carte SD.
-   L'installeur le fait ; vérifie le dossier `OriginOS7-backup`.
-2. **Ne formate jamais** `EFS`, `persist` ni `metadata`, et ne coche jamais
-   `Nand Erase` dans Odin.
-3. **Si ça échoue** : le journal est dans
-   `/external_sd/ORIGINOS7-JOURNAL-<date>.txt` ou dans
-   `/sdcard/OriginOS7-diag/ORIGINOS7-DIAG.txt`. Envoie-le avant de formater.
+1. **Before you flash**: back up `boot` and `dtbo` to the SD card. The installer
+   does it; check the `OriginOS7-backup` folder.
+2. **Never format** `EFS`, `persist` or `metadata`, and never tick `Nand Erase`
+   in Odin.
+3. **If it fails**: the log is in `/external_sd/ORIGINOS7-JOURNAL-<date>.txt` or
+   in `/sdcard/OriginOS7-diag/ORIGINOS7-DIAG.txt`. Send it before you format.
 
-## 10. Limites de cette page
+## 10. Limits of this page
 
-- Les menus de TWRP changent selon la version. Les noms `Install Image`,
-  `Micro SD card` et `Advanced` > `Terminal` sont les plus courants, mais
-  peuvent être placés autrement.
-- Le chemin de la carte SD peut être `/external_sd`, `/sdcard1` ou
-  `/usb-otg`. Utilise `ls /` et `cat /proc/partitions` pour le trouver.
-- Les hash `df86...` et `fe86...` viennent de la release `base-v1.0.0`. La
-  sauvegarde présente sur ton téléphone n'a pas été lue ici.
-- Odin et le firmware dépendent de ton modèle exact et de ta région. Prends le
-  firmware du `SM-G980F` ou du `SM-G981B`, rien d'autre.
-- Cette page n'a pas été testée sur un vrai S20. Les commandes sont standard,
-  mais vérifie chaque hash avant de redémarrer.
+- The TWRP menus change with the version. The names `Install Image`,
+  `Micro SD card` and `Advanced` > `Terminal` are the most common, but may be
+  placed differently.
+- The SD card path may be `/external_sd`, `/sdcard1` or `/usb-otg`. Use `ls /`
+  and `cat /proc/partitions` to find it.
+- The hashes `df86...` and `fe86...` come from the `base-v1.0.0` release. The
+  backup on your phone has not been read here.
+- Odin and the firmware depend on your exact model and your region. Take the
+  firmware of the `SM-G980F` or of the `SM-G981B`, nothing else.
+- This page has not been tested on a real S20. The commands are standard, but
+  check every hash before you reboot.
 
-## 11. Les codes d'erreur du flash
+## 11. The error codes of the flash
 
-Il y a deux sources. `assets/updater-script` écrit les cinq codes `E` ci-dessous.
-`assets/install-logical.sh` écrit les codes internes 30 à 41 ; les outils de
-diagnostic les affichent de `E1030` à `E1041`
+There are two sources. `assets/updater-script` writes the five `E` codes below.
+`assets/install-logical.sh` writes the internal codes 30 to 41; the diagnostic
+tools print them from `E1030` to `E1041`
 (`tools/boot-diag/premier-demarrage.sh`).
 
-Le journal de l'installateur logique est `/tmp/install-logical.log`. Celui de
-TWRP est `/sdcard/recovery.log`, ou `/external_sd/recovery.log` après
-`Advanced` > `Copy Log`.
+The log of the logical installer is `/tmp/install-logical.log`. The TWRP one is
+`/sdcard/recovery.log`, or `/external_sd/recovery.log` after `Advanced` >
+`Copy Log`.
 
-### 11.1 Les cinq codes de l'`updater-script`
+### 11.1 The five codes of the `updater-script`
 
-| Code | Sens | Geste |
+| Code | Meaning | Action |
 |---|---|---|
-| `E3004` | Le modèle ou le device n'est ni `SM-G980F`, ni `SM-G981B`, ni `x1s`. | Rien n'a été écrit. Vérifie le modèle (chapitre 8.3). |
-| `E5001`, `E5002` | La sauvegarde de `boot` ou de `dtbo` a échoué. | Rien n'a été écrit. Vérifie `/sdcard`, puis recommence. |
-| `E1100` | L'installateur logique a refusé ou n'a pas fini. | Lis `/tmp/install-logical.log` et la section 11.2. La table `super` n'a pas été touchée. |
-| `E1001` | L'écriture de `boot` ou de `dtbo` a échoué. | Les cinq partitions sont déjà écrites. Reflashe `boot` et `dtbo` (chapitre 7). |
+| `E3004` | The model or the device is neither `SM-G980F`, nor `SM-G981B`, nor `x1s`. | Nothing was written. Check the model (chapter 8.3). |
+| `E5001`, `E5002` | The backup of `boot` or of `dtbo` failed. | Nothing was written. Check `/sdcard`, then start again. |
+| `E1100` | The logical installer refused, or did not finish. | Read `/tmp/install-logical.log` and section 11.2. Nothing was written to `super`. |
+| `E1001` | Writing `boot` or `dtbo` failed. | The five partitions are already written. Flash `boot` and `dtbo` again (chapter 7). |
 
-### 11.2 Les codes internes 30 à 41
+### 11.2 The internal codes 30 to 41
 
-Chaque code est aussi écrit en clair dans `/tmp/install-logical.log`, sous la
-forme `REFUSED code NN`.
+Each code is also written in clear in `/tmp/install-logical.log`, as
+`REFUSED code NN`.
 
-| Code | Cause | Geste |
+| Code | Cause | Action |
 |---|---|---|
-| 30 | Une partition logique manque dans la table `super`. | La table n'est pas celle attendue. Remets la base ou le stock (chapitre 8). |
-| 31 | Le périphérique `dm` trouvé ne porte pas le nom attendu. | Même cause que 30. Ne force rien à la main. |
-| 32 | Le chemin résolu n'est pas un périphérique bloc. | Même cause que 30. |
-| 33 | La taille de la partition est illisible. | Même cause que 30. |
-| 34 | Une image manque dans le zip, ou elle est vide. | Le zip est incomplet. Refais-le depuis la source et compare son SHA256. |
-| 35 | L'image est plus grande que sa partition. | Mauvais zip ou mauvaise table `super`. Remets la base ou le stock (chapitre 8). |
-| 36 | `dd` a échoué pendant l'écriture. | Erreur d'écriture. Recommence une fois, puis passe au stock (chapitre 8). |
-| 37 | L'empreinte relue diffère de celle du build. | L'écriture est corrompue. Recommence une fois, puis passe au stock (chapitre 8). |
-| 38 | La remise à zéro de la queue de `vendor` ou `odm` a échoué. | Les cinq partitions sont écrites, `boot` et `dtbo` ne le sont pas. Recommence, puis passe au stock. |
-| 39 | La sauvegarde de `boot` et `dtbo` a échoué. | Rien n'a été écrit. Vérifie `/sdcard`, ou la carte SD. |
-| 40 | `$ZIPFILE` n'est pas défini ou lisible. | Lance le zip par `Install` dans TWRP, pas le script seul. |
-| 41 | `images.sha256` n'a pas de ligne pour cette image. | Le zip est incomplet. Refais-le depuis la source et compare son SHA256. |
+| 30 | A logical partition is missing from the `super` table. | The table is not the expected one. Put the base or the stock back (chapter 8). |
+| 31 | The `dm` device found does not carry the expected name. | Same cause as 30. Do not force anything by hand. |
+| 32 | The resolved path is not a block device. | Same cause as 30. |
+| 33 | The partition size cannot be read. | Same cause as 30. |
+| 34 | An image is missing from the zip, or it is empty. | The zip is incomplete. Rebuild it from the source and compare its SHA256. |
+| 35 | The image is larger than its partition. | Wrong zip or wrong `super` table. Put the base or the stock back (chapter 8). |
+| 36 | `dd` failed during the write. | Write error. Try once more, then go to stock (chapter 8). |
+| 37 | The hash read back differs from the build one. | The write is corrupted. Try once more, then go to stock (chapter 8). |
+| 38 | Zeroing the tail of `vendor` or `odm` failed. | The five partitions are written, `boot` and `dtbo` are not. Try again, then go to stock. |
+| 39 | The backup of `boot` and `dtbo` failed. | Nothing was written. Check `/sdcard`, or the SD card. |
+| 40 | `$ZIPFILE` is not set or not readable. | Start the zip through `Install` in TWRP, not the script alone. |
+| 41 | `images.sha256` has no line for that image. | The zip is incomplete. Rebuild it from the source and compare its SHA256. |
 
-Les codes 30 à 35 et 39 à 41 arrivent avant la première écriture. Les codes 36
-à 38 arrivent après : dans ces trois cas, regarde le journal pour voir quelles
-partitions sont déjà écrites.
+Codes 30 to 35 and 39 to 41 happen before the first write. Codes 36 to 38 happen
+after: in those three cases, read the log to see which partitions are already
+written.
