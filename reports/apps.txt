@@ -7,4 +7,4 @@ app/BBKCloud 64 MiB
 app/BBKThemeLite 63 MiB
 app/VivoThemeRes 159 MiB
 app/BBKLauncher2 79 MiB
-app dirs: 117, priv-app dirs: 66
+app dirs: 115, priv-app dirs: 67
