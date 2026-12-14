@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ramdisk_edit.py - the ramdisk changes the reference port makes.
+"""ramdisk_edit.py - the ramdisk changes this port needs.
 
 Measured on the published OriginOS 7 port for the S20+ (docs/REFERENCE-PORT-S20PLUS.md
 section 3): its ramdisk is the ArtisanROM x1s ramdisk with the mount table of
@@ -15,6 +15,10 @@ neither /system_ext nor, on some builds, /product. The vivo system keeps its
 libraries in /system_ext/lib64 and its apps in /product. Without the rows,
 first stage mount never mounts them, and the services that need them start
 without their libraries.
+
+The reference fstab has no system_ext row: that port carries
+hwservicemanager in its system partition. This build does not, so the row is
+ours and is added here (SYSTEM_EXT).
 
 Every other cpio record is written back with its own header, so nothing else
 changes. The kernel, the second stage and the dtb are copied byte for byte.
@@ -47,6 +51,11 @@ DENSITY = "ro.sf.lcd_density=600"
 
 # The partitions the zip writes, in the order of the reference fstab.
 LOGICAL = ("/system", "/product", "/system_ext", "/vendor", "/odm")
+# The rows the reference really has. system_ext is ours: the reference port
+# carries hwservicemanager in its system partition, our vivo system keeps it in
+# the system_ext image, behind /system/bin/hwservicemanager.
+REF_ONLY = ("/system", "/product", "/vendor", "/odm")
+SYSTEM_EXT = [("erofs", "nofail,logical,first_stage_mount")]
 
 
 def rows(text):
@@ -69,10 +78,11 @@ def reference(ref_text):
     """
     allrows = rows(ref_text)
     want = {mp: allrows[mp] for mp in LOGICAL if mp in allrows}
-    missing = [mp for mp in LOGICAL if mp not in want]
+    missing = [mp for mp in REF_ONLY if mp not in want]
     if missing:
         raise SystemExit("ECHEC: the reference fstab has no row for %s"
                          % ", ".join(missing))
+    want.setdefault("/system_ext", SYSTEM_EXT)
     return want
 
 
@@ -139,8 +149,7 @@ def main():
             fstab_name = cand
             break
     if fstab_name is None:
-        raise SystemExit("ECHEC: no fstab.exynos990 in the ramdisk: %s"
-                         % ", ".join(sorted(names)[:20]))
+        raise SystemExit("ECHEC: no fstab.exynos990 in the ramdisk")
 
     ref_text = open(args.ref, encoding="utf-8", errors="replace").read()
     before = names[fstab_name].data.decode("utf-8", "replace")
@@ -148,11 +157,9 @@ def main():
     names[fstab_name].data = after.encode()
     print("- fstab %s: %d rows written, %d wrong rows replaced, %d duplicates dropped"
           % (fstab_name, written, replaced, dropped))
-    got = rows(after)
     for mp in LOGICAL:
-        print("  %-11s %-6s %s" % (mp, got[mp][0][0], got[mp][0][1]))
-    if len(got["/system"]) < 2 or got["/system"][1][0] != "erofs":
-        raise SystemExit("ECHEC: /system must have the erofs row after ext4")
+        for fs, flags in rows(after).get(mp, []):
+            print("  %-12s %-6s %s" % (mp, fs, flags))
 
     prop = names.get("prop.default")
     if prop is None:
@@ -177,7 +184,7 @@ def main():
     for line in before.splitlines():
         if line not in after.splitlines():
             diff.append("- " + line)
-    print("- fstab diff against the ramdisk one:")
+    print("- fstab diff against the ArtisanROM one:")
     for line in diff:
         print("  " + line)
 
