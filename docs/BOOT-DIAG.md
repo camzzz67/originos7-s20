@@ -350,6 +350,132 @@ EROFS first, then ext4, then f2fs, all `ro,wait,logical,first_stage_mount`:
   `feature_incompat 0x1`, `fsck.erofs` exit 0). See docs/IMAGES.md 11.7.
 - Nothing here says that the phone boots. Nothing was flashed.
 
+## 11. What can still stop the boot, once the boot image is right
+
+Status: 14 December 2026. English section. It lists each condition of the
+first stage, says whether this build meets it, gives the proof, and names the
+consequence when the condition is false. Nothing below was seen on a phone: no
+phone was flashed, and the images were not at hand when this was written. Every
+value comes from a file of this repository or from a build report.
+
+**Versions, to avoid a wrong reading.** The system is Android 17 (SDK 37,
+`vivo/PD2609`). The vendor is Android 11 (SDK 30, `G981BXXSNHYB1`). The stock
+firmware of the phone is Android 13: that is a third, different thing.
+Measured in `docs/BOOT-PATCHES.md` section 4.8 and `docs/VENDOR-LEVEL.md`
+section 1.
+
+### 11.1 The five steps of a start
+
+1. The bootloader starts the kernel of `boot.img` with the command line in its
+   header.
+2. The first-stage `init` mounts the five logical partitions of `super` with
+   the `fstab` of the ramdisk.
+3. It mounts `/metadata`, then loads the SELinux policy.
+4. The second-stage `init` of `system` reads the 89 `.rc` files of `vendor` and
+   starts the vendor services.
+5. `zygote` and `system_server` start. The first stage is over.
+
+A failure in steps 1 to 3 stops the phone before `logcat`: black screen or a
+loop on the logo, and only `last_kmsg` or `pstore` helps
+(`tools/boot-diag/`).
+
+### 11.2 The conditions, one row each
+
+State: `MET` the build meets it, `NOT MET` it does not, `NOT A GATE` no boot
+component reads it, `NOT APPLICABLE` the condition does not exist on this
+phone, `UNKNOWN` the files cannot decide it.
+
+| # | Condition | Step | State | Proof | If it fails |
+|---|---|---|---|---|---|
+| 1 | Kernel starts with a command line the system accepts | 1 | MET | header command line `androidboot.hardware=exynos990 loop.max_part=7`; no `androidboot.selinux`, no `verity` flag, no `avb` (section 10.3, `docs/KERNEL.md`) | wrong `ro.boot.hardware`: `init` does not find the vendor partition |
+| 2 | `dtbo.img` is the `x1s` one | 1 | MET | the pinned image, 8 388 608 bytes, DTBO magic checked by preflight `Z10` | no display, or no touch |
+| 3 | The liblp table is valid and holds the five partitions | 2 | MET | metadata 10.0, table checksum ok, `system` 7 313 661 952 / `system_ext` 357 175 296 / `product` 587 452 416 / `vendor` 1 072 431 104 / `odm` 540 672 bytes (`reports/last-run.md`) | `Failed to mount /system`, loop before any Android log |
+| 4 | The five images mount as the `fstab` says | 2 | MET | EROFS magic `0xE0F5E1E2`, 4096-byte blocks, `feature_incompat` 0x0 (`system`) and 0x1 (`vendor`, `odm`) inside the kernel mask 0x3; ext4, f2fs and EROFS built in (sections 10.1 to 10.3) | mount error, first stage stops |
+| 5 | `/metadata` mounts | 3 | MET | `fstab` line `ext4 …,formattable,check`; `CONFIG_EXT4_FS=y` | `init`, `vold` and `apexd` have no state directory |
+| 6 | `pristine` mounts | 3 | NOT APPLICABLE | the `x1s` has no partition of that name; the pinned `fstab` lists `prism` and `optics`, both `nofail` (`hw/ref/fstab.exynos990.x1s-artisan`) | nothing: the line does not exist |
+| 7 | SELinux runs enforcing | 3 | MET (by default) | no `androidboot.selinux=permissive` in the command line of the pinned image | each denial is a refusal, not a warning (see row 9) |
+| 8 | The policy loads: mapping 30.0 for this vendor | 3 | MET for the file, UNKNOWN for the compile | `vendor/etc/selinux/plat_sepolicy_vers.txt` = `30.0`; the vivo system's oldest mapping is 31.0; `system/etc/selinux/mapping/30.0.cil` present, 123 876 bytes, sha256 `006abf97…` (run of 13 December, section 22 of its report); `ci/build16.sh` stops the build when the file is absent | `init: Unable to open SELinux policy`, then a loop before `logcat` |
+| 9 | The labels of the five images are written | 3 | MET | `mkfs.erofs --file-contexts=plat_file_contexts` (`ci/build9.sh:64`, report line "built with file contexts: yes"); 120 of 120 sampled files labelled in `system`, `system_ext` and `product`, 0 unlabelled, `app_process64` = `zygote_exec` (report section 18); `vendor` and `odm` keep their factory bytes | an unlabelled file is denied at first access |
+| 10 | `system/bin/init`, `libfs_mgr` and the vendor agree | 4 | NOT MET | the build never replaces them: report line `boot 01 triplet: skipped, no base tree (BASE_TREE is not set)`. The vivo `init` (SDK 37) runs with the Android 11 `fstab` and `super` | second stage never starts |
+| 11 | `init` 37 understands the 89 `.rc` of the vendor | 4 | MET | 23 distinct commands, all present in `init` of Android 17; a refused `setprop` does not stop an action (`builtins.cpp:707-719`) (`docs/VENDOR-INIT.md` sections 2 to 4) | an unknown command is one warning line, no stop |
+| 12 | The `ro.*` properties the vendor sets | 4 | MET, 15 refused | 45 names over 147 lines; 15 refused, none of them on a service the screen needs (`docs/VENDOR-INIT.md` sections 3.2, 3.3) | the Wi-Fi interface name and the default network mode are missing |
+| 13 | VNDK 30 is there for the 49 HIDL HALs | 4 | MET | `system/apex/com.android.vndk.v30.apex`, 114 761 728 bytes, sha256 `af0c5575…`; `apexd` mounts before `linkerconfig` (`docs/VNDK-APEX.md` section 12.4) | `CANNOT LINK EXECUTABLE` in every vendor HAL, no display |
+| 14 | The set of pre-installed APEX is coherent | 4 | MET | the vivo system carries 36 APEX, `system_ext` carries VNDK 31, 33 and 34, v30 is added; no snapshot merge is used | `No preinstalled apex found`, `apexd` stops |
+| 15 | System repack and snapshot state | 4 | NOT APPLICABLE | the system image is rebuilt from the tree and written once; the `fstab` has no `slotselect`, so the port is not A/B | none |
+| 16 | The HALs the system asks for are served | 5 | PARTLY MET, 13 of 18 | section 11.3 | battery gauge and mobile data lost; `system_server` may loop |
+| 17 | VINTF `target-level` 4 against a level 202604 system | 5 | NOT A GATE | `init` does not link `libvintf`, no `checkvintf` runs at boot, the `y2s` reference boots with level 4 (`docs/VENDOR-GAPS.md` section 6) | none at boot; a hand-run `checkvintf` fails |
+
+### 11.3 The vendor gap: what the system asks for and this vendor does not serve
+
+The vendor is the factory `x1s` of Android 11: its manifest holds 48 entries,
+47 HIDL and one AIDL. The system is Android 17. Of the 18 HALs that decide a
+start (`docs/VENDOR-GAPS.md` section 10):
+
+| HAL | Vendor serves | System has a client | Consequence |
+|---|---|---|---|
+| `android.hardware.health` | HIDL 2.0 and 2.1 | **no** HIDL path, AIDL only | battery gauge lost; a `system_server` that waits for health does not finish |
+| `android.hardware.radio` | HIDL 1.5 and 1.2 | **no** HIDL path, only `ISap` | no mobile data, no call |
+| `android.hardware.vibrator` | AIDL, HIDL 2.2 | partial: `IVibratorManager` absent | simple vibration, no manager |
+| `android.hardware.neuralnetworks` | HIDL 1.3 | not measured | not decided at boot |
+| `android.hardware.media.c2` | HIDL 1.0 | not measured | not decided at boot |
+
+The other 13 have a path the level-7 matrix accepts: `audio`, `bluetooth`,
+`camera.provider`, `drm`, `fingerprint`, `gatekeeper`, `graphics.allocator`,
+`graphics.composer`, `graphics.mapper`, `keymaster`, `power`, `sensors`,
+`wifi`.
+
+One more unknown sits under all of them: 49 of the vendor HALs are HIDL, so
+they need `hwservicemanager`, `libhidlbase` and `libhwbinder` on the system.
+Nobody has read `system/bin/hwservicemanager` in the vivo image yet. If it is
+absent, no vendor HIDL HAL registers, and the screen stays black even with a
+perfect first stage.
+
+### 11.4 The numbers
+
+Of the 17 conditions above:
+
+- **11 are met with a proof** that cites a file or a run: rows 1, 2, 3, 4, 5, 7,
+  9, 11, 12, 13, 14.
+- **2 are not met**: the boot trio is never installed (row 10), and the HAL set
+  is served at 13 of 18 (row 16).
+- **1 is met for the file and unknown for the result**: the SELinux policy file
+  is in the image and matches its hash, but `secilc` has never compiled it with
+  the vivo platform policy (row 8).
+- **2 do not exist** on this phone (rows 6 and 15), and **1 is not a gate**
+  (row 17).
+
+Blockers left, by class:
+
+| Class | Count | Which |
+|---|---|---|
+| Certain: a file proves a stop | **0** | none |
+| Probable: a file shows a missing half | **1** | row 16: `health` and `radio` have no client or no serving HAL; `health` is the one that can hold `system_server` |
+| Unknown: the files cannot decide | **3** | row 8 (policy compile), row 10 (boot trio), and the presence of `hwservicemanager` on the system |
+
+Chance to reach the home screen with this vendor, from the HAL count alone:
+**40 to 50 %** (`docs/VENDOR-GAPS.md` section 10.3). That number is a reading
+of files, not a measurement on a phone.
+
+### 11.5 What to read first on a loop
+
+1. `Unable to open SELinux policy`, `secilc` errors: row 8. The mapping file is
+   there; the compile is what fails.
+2. `Failed to mount`, `Invalid argument`: rows 3, 4 and 10.
+3. `CANNOT LINK EXECUTABLE` on `/vendor/bin/hw/*`: row 13, then the
+   `hwservicemanager` question of section 11.3.
+4. `Waiting for service`, `is not declared in the VINTF manifest`: section 11.3.
+
+### 11.6 What this table does not prove
+
+- No phone was flashed, so no start was seen. A green row is a read file, not a
+  working phone.
+- The vivo system image was not opened for this section: the values come from
+  the build reports and from the measurements already written in
+  `docs/BOOT-PATCHES.md`, `docs/VENDOR-INIT.md`, `docs/VNDK-APEX.md` and
+  `docs/VENDOR-GAPS.md`.
+- `secilc` compiling the policy, and `libfs_mgr` mounting `super` under the vivo
+  `init`, are the two steps a phone decides first.
+
 ## Voir aussi
 
 - Tester le premier démarrage, retour arrière : [docs/TESTING.md](TESTING.md)
