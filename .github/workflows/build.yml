@@ -98,6 +98,9 @@ jobs:
           # The bench of the super builder: five small images, a table read back,
           # and one image that must be refused. It writes nothing in out/.
           bash ci/super-selftest.sh || exit 1
+          # The EROFS layout reader, and its self-test on layout 1 only.
+          bash ci/layout-check.sh || exit 1
+          bash ci/test-layout-check.sh || exit 1
           bash ci/build2.sh
           # build2 truncates last-run.md, so the kernel section goes in after it.
           if [ -s reports/kernel.txt ]; then
