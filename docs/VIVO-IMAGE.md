@@ -1,57 +1,58 @@
-# L'image vivo : télécharger, puis reconstruire une partition
+# The vivo image: download, then rebuild one partition
 
-État au 2026-12-13. Tout vient de l'**OTA OriginOS 7 du 2026-09-19**
-(`PD2609`, Android 17). Le payload n'est pas dans le dépôt : il fait 12,1 Gio.
-Le build le télécharge avec ces deux outils.
+State on 2026-12-13. Everything comes from the **OriginOS 7 OTA of 2026-09-19**
+(`PD2609`, Android 17). The payload is not in the repository: it is 12.1 GiB. The
+build downloads it with these two tools.
 
-## 1. Ce qui a été mesuré
+## 1. What was measured
 
-| Objet | Valeur | Source |
+| Object | Value | Source |
 |---|---|---|
-| OTA | 13 180 678 179 octets, zip | SOURCES.md |
-| entrée `payload.bin` | 12 971 539 606 octets, stockée sans compression, données à l'offset 61 | SEPOLICY-PROBE.md |
-| sha256 de `payload.bin` | `f45eab6e4d5cde6cc899faa0f1febcc0b3d7e06c1296d0c36cdd8dc87c223ca1` | SEPOLICY-PROBE.md |
-| en-tête payload | magie `CrAU`, version 2, manifeste 36 153 o, signature 267 o, données à +36 444 | VIVO-SERVICES.md |
-| partitions | `system` 9 803 005 952 o (293 opérations), `system_ext` 357 175 296 o (11), `product` 398 643 200 o (12), `odm` 47 099 904 o (2) | VIVO-SERVICES.md |
-| type des opérations | `REPLACE_ZSTD`, blocs de 32 Mio | VIVO-SERVICES.md |
-| outil de référence | `payload-dumper-go` | tools/README.md |
+| OTA | 13 180 678 179 bytes, zip | SOURCES.md |
+| `payload.bin` entry | 12 971 539 606 bytes, stored without compression, data at offset 61 | SEPOLICY-PROBE.md |
+| sha256 of `payload.bin` | `f45eab6e4d5cde6cc899faa0f1febcc0b3d7e06c1296d0c36cdd8dc87c223ca1` | SEPOLICY-PROBE.md |
+| payload header | magic `CrAU`, version 2, manifest 36 153 B, signature 267 B, data at +36 444 | VIVO-SERVICES.md |
+| partitions | `system` 9 803 005 952 B (293 operations), `system_ext` 357 175 296 B (11), `product` 398 643 200 B (12), `odm` 47 099 904 B (2) | VIVO-SERVICES.md |
+| type of the operations | `REPLACE_ZSTD`, blocks of 32 MiB | VIVO-SERVICES.md |
+| reference tool | `payload-dumper-go` | tools/README.md |
 
-Le contrôle qui compte : le SHA-256 de **chaque** opération est comparé au
-`data_sha256_hash` du manifeste. C'est la seule preuve que les octets sont ceux
-de vivo ; l'OTA est servi par un lien temporaire.
+The check that counts: the SHA-256 of **each** operation is compared with the
+`data_sha256_hash` of the manifest. It is the only proof that the bytes are the
+ones of vivo; the OTA is served by a temporary link.
 
-## 2. `fetch-vivo.sh` : le payload par plages HTTP
+## 2. `fetch-vivo.sh`: the payload by HTTP ranges
 
 ```sh
-# le payload seul
-bash hw/vivo/fetch-vivo.sh --ota-url '<lien OTA>' --out work/ota
+# the payload alone
+bash hw/vivo/fetch-vivo.sh --ota-url '<OTA link>' --out work/ota
 
-# le payload, puis l'image system
-bash hw/vivo/fetch-vivo.sh --ota-url '<lien OTA>' --out work/ota --part system
+# the payload, then the system image
+bash hw/vivo/fetch-vivo.sh --ota-url '<OTA link>' --out work/ota --part system
 
-# reprendre un téléchargement interrompu
-bash hw/vivo/fetch-vivo.sh --ota-url '<lien OTA>' --out work/ota --continue
+# resume an interrupted download
+bash hw/vivo/fetch-vivo.sh --ota-url '<OTA link>' --out work/ota --continue
 ```
 
-Le zip n'est jamais téléchargé en entier. Le script :
+The zip is never downloaded whole. The script:
 
-1. lit `Content-Length` (`HEAD`) ;
-2. lit les 128 derniers Kio et y trouve l'enregistrement EOCD, ou le
-   localisateur zip64 quand le zip dépasse 4 Gio ;
-3. lit le répertoire central et y cherche l'entrée (`payload.bin` par défaut) ;
-4. lit son en-tête local, donc l'offset exact des données ;
-5. télécharge exactement ces octets, par plages de 64 Mio, en ajoutant à
-   `payload.bin.part` ;
-6. vérifie l'en-tête `CrAU`, la taille, puis le SHA-256 ;
-7. renomme en `payload.bin` seulement si tout est bon.
+1. reads `Content-Length` (`HEAD`);
+2. reads the last 128 KiB and finds the EOCD record there, or the zip64 locator
+   when the zip passes 4 GiB;
+3. reads the central directory and looks for the entry (`payload.bin` by
+   default);
+4. reads its local header, so the exact offset of the data;
+5. downloads exactly those bytes, in ranges of 64 MiB, appending to
+   `payload.bin.part`;
+6. checks the `CrAU` header, the size, then the SHA-256;
+7. renames to `payload.bin` only when everything is right.
 
-Une entrée **compressée** est refusée : une plage ne tombe pas sur un bloc de
-deflate. `payload.bin` est stocké dans l'OTA vivo, donc le cas ne se pose pas.
+A **compressed** entry is refused: a range does not fall on a deflate block.
+`payload.bin` is stored in the vivo OTA, so the case does not arise.
 
-Un serveur qui ignore `Range` est refusé aussi : la réponse fait le fichier
-entier, pas la plage demandée, et le script le dit.
+A server that ignores `Range` is refused too: the answer makes the whole file,
+not the requested range, and the script says so.
 
-## 3. `extract-ota.py` : une partition, en Python 3 seul
+## 3. `extract-ota.py`: one partition, in Python 3 alone
 
 ```sh
 python3 hw/vivo/extract-ota.py --payload work/ota/payload.bin --list
@@ -61,86 +62,85 @@ python3 hw/vivo/extract-ota.py --payload work/ota/payload.bin \
         --partition product --out work/x/product.img --keep-ops
 ```
 
-Il lit l'en-tête, décode le manifeste protobuf avec un décodeur écrit ici
-(varint, 64 bits, longueur, 32 bits), puis rejoue les opérations :
+It reads the header, decodes the protobuf manifest with a decoder written here
+(varint, 64 bits, length, 32 bits), then replays the operations:
 
-| Type | Nom | Traitement |
+| Type | Name | Processing |
 |---|---|---|
-| 0 | `REPLACE` | octets tels quels |
-| 1 | `REPLACE_BZ` | `bz2` de la bibliothèque standard |
-| 6 | `ZERO` | des zéros sur les extents |
-| 8 | `REPLACE_ZSTD` | commande `zstd -d -c` |
+| 0 | `REPLACE` | bytes as they are |
+| 1 | `REPLACE_BZ` | `bz2` of the standard library |
+| 6 | `ZERO` | zeros on the extents |
+| 8 | `REPLACE_ZSTD` | command `zstd -d -c` |
 
-Tout autre type s'arrête avec son numéro : `MOVE`, `BSDIFF`, `SOURCE_COPY` et
-`SOURCE_BSDIFF` demandent des données qu'un payload complet ne porte pas.
+Any other type stops with its number: `MOVE`, `BSDIFF`, `SOURCE_COPY` and
+`SOURCE_BSDIFF` need data that a complete payload does not carry.
 
-L'image est créée à la taille déclarée (`new_partition_info.size`), donc les
-offsets sont exacts et les trous restent à zéro.
+The image is created at the declared size (`new_partition_info.size`), so the
+offsets are exact and the holes stay at zero.
 
-Les numéros de champ viennent de
-`system/update_engine/update_metadata.proto` (AOSP) : `partitions` = 13,
-`new_partition_info` = 7 (et non 10, qui est `hash_tree_data_extent`),
-`operations` = 8, `data_sha256_hash` = 8 (et non 4, qui est `src_extents`),
-`block_size` = 3. Un numéro faux ne donne pas d'erreur : il lit un extent à la
-place d'une empreinte, ou un nombre de blocs à la place d'une taille. Le
-script d'essai construit son payload avec ces numéros-là, pas avec ceux du
-script, sinon le test se confirmerait lui-même.
+The field numbers come from `system/update_engine/update_metadata.proto` (AOSP):
+`partitions` = 13, `new_partition_info` = 7 (and not 10, which is
+`hash_tree_data_extent`), `operations` = 8, `data_sha256_hash` = 8 (and not 4,
+which is `src_extents`), `block_size` = 3. A wrong number gives no error: it
+reads an extent in place of a hash, or a block count in place of a size. The test
+script builds its payload with those numbers, not with the ones of the script,
+otherwise the test would confirm itself.
 
-Éprouvé sur un payload d'essai de 12 Kio : `REPLACE`, `ZERO`, `REPLACE_ZSTD`,
-image identique à l'originale (`cmp`), sortie 1 sur une empreinte fausse et sur
-l'opération `BSDIFF` (type 3), avec le numéro de l'opération fautive.
+Proven on a test payload of 12 KiB: `REPLACE`, `ZERO`, `REPLACE_ZSTD`, image
+identical to the original (`cmp`), exit 1 on a wrong hash and on the `BSDIFF`
+operation (type 3), with the number of the faulty operation.
 
-## 4. Ce que chaque contrôle prouve
+## 4. What each check proves
 
-| Contrôle | Prouve | Ne prouve pas |
+| Check | Proves | Does not prove |
 |---|---|---|
-| `Content-Length` et plages exactes | le serveur répond bien par plages | que le fichier est complet |
-| SHA-256 du `payload.bin` | les octets sont ceux de l'OTA mesurée | que l'OTA vient de vivo : l'empreinte vient du même téléchargement |
-| `data_sha256_hash` par opération | chaque bloc est intact | que le manifeste est authentique : la signature des métadonnées n'est **pas** vérifiée |
-| taille de l'image | les extents couvrent la partition | que l'image est un système valide |
-| `--expect-sha256` | l'image est celle qu'on attendait | la même chose, sans cette option |
+| `Content-Length` and exact ranges | the server answers by ranges | that the file is complete |
+| SHA-256 of the `payload.bin` | the bytes are the ones of the measured OTA | that the OTA comes from vivo: the hash comes from the same download |
+| `data_sha256_hash` per operation | each block is intact | that the manifest is authentic: the signature of the metadata is **not** checked |
+| size of the image | the extents cover the partition | that the image is a valid system |
+| `--expect-sha256` | the image is the expected one | the same thing, without that option |
 
-La vérification d'empreinte par opération porte sur le blob **tel qu'il est
-stocké** dans le payload (compressé pour `REPLACE_ZSTD`). C'est ce que
-`update_engine` signe et ce que `payload-dumper-go` contrôle. Si l'empreinte ne
-tombe pas sur le blob stocké, le script essaie le contenu décompressé et écrit
-laquelle des deux a tenu : il ne dit jamais « vérifié » sans l'avoir fait.
+The hash check per operation covers the blob **as it is stored** in the payload
+(compressed for `REPLACE_ZSTD`). That is what `update_engine` signs and what
+`payload-dumper-go` checks. If the hash does not match the stored blob, the
+script tries the decompressed content and writes which of the two held: it never
+says "checked" without having done it.
 
-## 5. Codes de sortie
+## 5. Exit codes
 
-| Outil | Code | Sens |
+| Tool | Code | Meaning |
 |---|---|---|
-| `fetch-vivo.sh` | 0 | payload écrit, empreinte vérifiée |
-| | 1 | un contrôle a échoué (empreinte, taille, en-tête) ; le `.part` est gardé |
-| | 2 | mauvaise utilisation, ou le serveur ne répond pas aux plages |
-| | 3 | un outil manque (`curl`, `python3`, `sha256sum`, `stat`) |
-| `extract-ota.py` | 0 | image écrite, empreintes vérifiées |
-| | 1 | vérification ratée (empreinte d'une opération, taille, type non géré) |
-| | 2 | mauvaise utilisation, ou payload illisible |
+| `fetch-vivo.sh` | 0 | payload written, hash checked |
+| | 1 | a check failed (hash, size, header); the `.part` is kept |
+| | 2 | wrong use, or the server does not answer to ranges |
+| | 3 | a tool is missing (`curl`, `python3`, `sha256sum`, `stat`) |
+| `extract-ota.py` | 0 | image written, hashes checked |
+| | 1 | failed check (hash of an operation, size, unhandled type) |
+| | 2 | wrong use, or unreadable payload |
 
-## 6. Outils
+## 6. Tools
 
-| Outil | Paquet | Pour |
+| Tool | Package | For |
 |---|---|---|
-| `curl` | curl | plages HTTP |
-| `python3` | python3 | les deux scripts |
+| `curl` | curl | HTTP ranges |
+| `python3` | python3 | both scripts |
 | `zstd` | zstd | `REPLACE_ZSTD` |
-| `sha256sum`, `stat` | coreutils | empreintes et tailles |
+| `sha256sum`, `stat` | coreutils | hashes and sizes |
 
-`payload-dumper-go` reste l'outil de référence du build ; `extract-ota.py` ne
-le remplace pas. Il sert quand on veut une partition seule, sans Go, et il
-donne le détail opération par opération.
+`payload-dumper-go` stays the reference tool of the build; `extract-ota.py` does
+not replace it. It serves when one partition alone is wanted, without Go, and it
+gives the detail operation by operation.
 
-## 7. Ce qui reste incertain
+## 7. What stays uncertain
 
-| Point | Pourquoi | Comment le lever |
+| Point | Why | How to settle it |
 |---|---|---|
-| zip64 | L'OTA fait 13 Go, donc zip64 ; le chemin zip64 est écrit mais n'a été éprouvé que sur un zip de quelques Kio, sans zip64 | lancer le vrai téléchargement et lire la ligne `répertoire central` |
-| signature des métadonnées | le script ne vérifie pas la signature `CrAU` ; il ne connaît pas la clé vivo | hors sujet ici : le hash par opération et le sha256 du payload suffisent à détecter une troncature |
-| autre type d'opération | une OTA de mise à jour (delta) emploierait `BSDIFF` ou `SOURCE_COPY` | le script s'arrête avec le numéro du type ; il ne devine pas |
-| `system` de 9,8 Go | le disque et la RAM du runner | extraire une partition à la fois ; `--keep-ops` double la place, ne pas le garder |
-| lien vivo | il est temporaire | le mettre à jour dans `docs/DOWNLOAD.md` et le workflow, jamais dans un fichier |
-| le vrai payload | 12,1 Gio, plus que la place de la machine de rédaction | lancer `fetch-vivo.sh --part system` une fois, et lire la ligne `sha256` |
-| `dump.erofs` sur `system.img` | `erofs-utils` absent de la machine de rédaction | `bash hw/framework-patch/01-extract-jars.sh --image system.img` sur le runner |
+| zip64 | the OTA is 13 GB, so zip64; the zip64 path is written but was proven only on a zip of a few KiB, without zip64 | run the real download and read the `central directory` line |
+| signature of the metadata | the script does not check the `CrAU` signature; it does not know the vivo key | out of scope here: the hash per operation and the sha256 of the payload are enough to detect a truncation |
+| other operation type | an update OTA (delta) would use `BSDIFF` or `SOURCE_COPY` | the script stops with the number of the type; it does not guess |
+| `system` of 9.8 GB | the disk and the RAM of the runner | extract one partition at a time; `--keep-ops` doubles the room, do not keep it |
+| vivo link | it is temporary | update it in `docs/DOWNLOAD.md` and the workflow, never in a file |
+| the real payload | 12.1 GiB, more than the room of the writing machine | run `fetch-vivo.sh --part system` once, and read the `sha256` line |
+| `dump.erofs` on `system.img` | `erofs-utils` missing from the writing machine | `bash hw/framework-patch/01-extract-jars.sh --image system.img` on the runner |
 
-Les images reconstruites par ces outils n'ont pas de relevé sur téléphone.
+The images rebuilt by these tools have no record on a phone.

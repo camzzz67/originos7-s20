@@ -1,90 +1,87 @@
-# Remettre la table `super` d'origine
+# Put the original `super` table back
 
-Ce document décrit le zip de restauration `OriginOS7-restore-super-x1s.zip` :
-ce qu'il écrit, ce qu'il ne répare pas, et comment le construire et le vérifier.
+This document describes the restore zip `OriginOS7-restore-super-x1s.zip`: what
+it writes, what it does not repair, and how to build and check it.
 
-## Ce qui existait avant
+## What existed before
 
-La mécanique de table de partitions de l'ancien zip de ROM était une liste
-d'opérations (`dynamic_partitions_op_list`) puis `map_partition()` pour écrire
-chaque partition. `ci/build12.sh` l'a supprimée : un échec au milieu laissait la
-table à moitié écrite et le téléphone en boucle. Le zip de ROM écrit maintenant
-`super.img` en une seule fois, métadonnées comprises.
+The partition table machinery of the old ROM zip was a list of operations
+(`dynamic_partitions_op_list`) then `map_partition()` to write each partition.
+`ci/build12.sh` removed it: a failure in the middle left the table half written
+and the phone in a loop. The ROM zip writes `super.img` in one go now, metadata
+included.
 
-Le zip décrit ici reprend cette leçon : une seule écriture, sur une seule
-partition, avec une image dont la table est valide.
+The zip described here keeps that lesson: one write only, on one partition only,
+with an image whose table is valid.
 
-## Ce que le zip écrit
+## What the zip writes
 
-| Partition | Contenu |
+| Partition | Content |
 |---|---|
-| `super` | la table de l'appareil : cinq partitions aux tailles stock, aucune donnée |
+| `super` | the table of the device: five partitions at their stock sizes, no data |
 
-| Partition de la table | Octets |
+| Partition of the table | Bytes |
 |---|---|
 | `system` | 7 258 865 664 |
 | `system_ext` | 357 175 296 |
 | `product` | 391 098 368 |
 | `vendor` | 1 072 431 104 |
 | `odm` | 540 672 |
-| total | 9 080 111 104 (appareil : 9 437 184 000) |
+| total | 9 080 111 104 (device: 9 437 184 000) |
 
-Chaque partition est un seul extent `zero` : elle lit des zéros, et aucun octet
-de la ROM précédente n'est lisible à travers cette table. Les partitions sont
-inscriptibles, donc un installateur qui écrit chaque image dans sa partition peut
-s'en servir ensuite.
+Each partition is a single `zero` extent: it reads zeros, and no byte of the
+previous ROM is readable through that table. The partitions are unwritable, so an
+installer that writes each image into its partition can use it afterwards.
 
-Ces cinq tailles sont celles de la table `rom-v1`, écrite dans
-`hw/partitions/device-layout.tsv`. **Ce n'est pas la table d'usine prouvée** :
-aucune image d'usine n'est dans ce dépôt. La seule table certaine est celle du
-téléphone, lue par `lpdump --slot 0 /dev/block/by-name/super` avant le flash.
+Those five sizes are the ones of the `rom-v1` table, written in
+`hw/partitions/device-layout.tsv`. **It is not the proven factory table**: no
+factory image is in this repository. The only certain table is the one of the
+phone, read by `lpdump --slot 0 /dev/block/by-name/super` before the flash.
 
-Rien d'autre n'est écrit. Le zip ne contient ni `boot`, ni `dtbo`, ni `vbmeta`,
-ni `recovery`.
+Nothing else is written. The zip holds no `boot`, no `dtbo`, no `vbmeta`, no
+`recovery`.
 
-Pourquoi pas `boot` et `dtbo` : la table ne contient aucun fichier, donc le
-téléphone ne peut pas démarrer Android avec ce zip, même avec un bon `boot`.
-C'est le zip de ROM qui écrit `super`, puis `boot`, puis `dtbo`. Les images
-ArtisanROM ne sont pas dans ce dépôt, et [CREDITS.md](../CREDITS.md) dit
-qu'elles ne sont pas redistribuées ici : le zip ne les embarque pas.
+Why not `boot` and `dtbo`: the table holds no file, so the phone cannot boot
+Android with this zip, even with a good `boot`. The ROM zip is the one that
+writes `super`, then `boot`, then `dtbo`. The ArtisanROM images are not in this
+repository, and [CREDITS.md](../CREDITS.md) says they are not redistributed here:
+the zip does not embed them.
 
-## Ce qu'il ne répare pas
+## What it does not repair
 
-- La table GPT du téléphone. Si `boot`, `dtbo`, `vbmeta` ou `super` manque, il
-  faut Odin et le firmware stock du SM-G980F.
-- Le bootloader, le modem, l'EFS, la recovery : ils ne sont jamais touchés.
-- Le système : la table n'a aucune donnée. Il faut flasher une ROM.
-- Un `boot`, un `dtbo` ou un `vendor` déjà écrasé : ce zip ne le remet pas dans
-  son état d'origine. Les octets au-delà des 64 premiers Mio de `super` restent
-  où ils sont ; la table ne pointe sur aucun d'eux.
+- The GPT table of the phone. If `boot`, `dtbo`, `vbmeta` or `super` is missing,
+  Odin and the stock firmware of the SM-G980F are needed.
+- The bootloader, the modem, EFS, the recovery: they are never touched.
+- The system: the table holds no data. A ROM must be flashed.
+- A `boot`, a `dtbo` or a `vendor` already overwritten: this zip does not put it
+  back in its original state. The bytes past the first 64 MiB of `super` stay
+  where they are; the table points at none of them.
 
-## Le zip publié
+## The published zip
 
 | | |
 |---|---|
-| Lien | https://gofile.io/d/kGb6kGYi |
-| Taille | 69 622 octets |
+| Link | https://gofile.io/d/kGb6kGYi |
+| Size | 69 622 bytes |
 | sha256 | `7ea78178791d2817442d6e79d2ec9746275451086cb420b4e860a12f1ea4d03d` |
-| md5 rendu par GoFile | `96c15872f24461fba496eb9ef6a4b465` |
+| md5 returned by GoFile | `96c15872f24461fba496eb9ef6a4b465` |
 
-## Construire
+## Build
 
 ```
 bash tools/restore/build-restore-zip.sh
 ```
 
-Le zip va dans `out/OriginOS7-restore-super-x1s.zip`. Les horodatages des
-fichiers sont fixés avant le `zip -X -9`, donc deux constructions des mêmes
-fichiers donnent le même fichier.
+The zip goes to `out/OriginOS7-restore-super-x1s.zip`. The file timestamps are
+set before `zip -X -9`, so two builds of the same files give the same file.
 
-L'image `super` est écrite par `tools/restore/make-stock-super.py`, champ par
-champ, depuis `metadata_format.h` de liblp : géométrie, deux slots, groupes
-`default` et `main`, block device `super`, cinq partitions, une extent `zero`
-chacune. Le script de construction relit ensuite l'image avec
-`tools/super/lp-read.py` et compare les cinq tailles ; il s'arrête si une taille
-diffère.
+The `super` image is written by `tools/restore/make-stock-super.py`, field by
+field, from `metadata_format.h` of liblp: geometry, two slots, groups `default`
+and `main`, block device `super`, five partitions, one `zero` extent each. The
+build script then reads the image back with `tools/super/lp-read.py` and compares
+the five sizes; it stops if one size differs.
 
-## Vérifier
+## Check
 
 ```
 bash tools/audit/audit-zip.sh --deep out/OriginOS7-restore-super-x1s.zip
@@ -94,43 +91,43 @@ bash tools/release/verify-zip.sh out/OriginOS7-restore-super-x1s.zip \
 sh tools/restore/selftest.sh
 ```
 
-`audit-zip.sh` reconnaît deux sortes de zip : edify (le zip de ROM) et shell
-(`update-binary` en `/sbin/sh`, comme `hw/magisk/zip`). Les règles sont les
-mêmes : seules `super`, `boot` et `dtbo` peuvent être écrites, chaque écriture
-doit contrôler son résultat, le contrôle de taille passe avant la première
-écriture, le modèle est vérifié, et une relecture suit l'écriture.
+`audit-zip.sh` knows two kinds of zip: edify (the ROM zip) and shell
+(`update-binary` in `/sbin/sh`, like `hw/magisk/zip`). The rules are the same:
+`super`, `boot` and `dtbo` can be written only, every write must check its
+result, the size check runs before the first write, the model is checked, and a
+read-back follows the write.
 
-`preflight.py` lit la table : il accepte les extents `zero` (`Z06`), ne compare
-pas la fin d'une telle partition à la taille de l'image (`Z07`), et ne demande
-`boot.img` et `dtbo.img` que si l'installateur les écrit (`Z02`, `Z11`).
+`preflight.py` reads the table: it accepts `zero` extents (`Z06`), does not
+compare the end of such a partition with the size of the image (`Z07`), and asks
+for `boot.img` and `dtbo.img` only when the installer writes them (`Z02`, `Z11`).
 
-`selftest.sh` construit le zip, puis exécute son installateur sur un faux
-`/dev/block` : mauvais modèle, `super.img` absent, `super.img` abîmé, puis une
-installation réussie avec `boot` et `dtbo` intacts.
+`selftest.sh` builds the zip, then runs its installer on a fake `/dev/block`:
+wrong model, missing `super.img`, damaged `super.img`, then a successful
+installation with `boot` and `dtbo` intact.
 
-## Installer
+## Install
 
-Dans TWRP : `Install`, choisir le zip, glisser pour confirmer. L'installateur :
+In TWRP: `Install`, choose the zip, swipe to confirm. The installer:
 
-1. vérifie le modèle (`SM-G980F` / `SM-G981B`, device `x1s`) ;
-2. vérifie que `super.img` est présent et que son SHA256 est celui annoncé ;
-3. lit la taille réelle de `super` et s'arrête si elle est trop petite ;
-4. sauvegarde `boot` et `dtbo` dans `/sdcard/OriginOS7-backup/` ;
-5. écrit `super.img` sur `/dev/block/by-name/super` ;
-6. relit la partition et compare le SHA256.
+1. checks the model (`SM-G980F` / `SM-G981B`, device `x1s`);
+2. checks that `super.img` is present and that its SHA256 is the announced one;
+3. reads the real size of `super` and stops when it is too small;
+4. backs up `boot` and `dtbo` into `/sdcard/OriginOS7-backup/`;
+5. writes `super.img` to `/dev/block/by-name/super`;
+6. reads the partition back and compares the SHA256.
 
-Un échec à une étape arrête tout : rien après n'est écrit.
+A failure at one step stops everything: nothing after it is written.
 
-Depuis l'ordinateur, avec `recover-pc` :
+From the computer, with `recover-pc`:
 
 ```
 cd tools/pc-test
 sh recover-pc.sh --restore-zip ~/OriginOS7-restore-super-x1s.zip --sha256 <hex>
 ```
 
-Puis flasher le zip de ROM.
+Then flash the ROM zip.
 
-## Après
+## After
 
-La table est de nouveau celle de l'appareil, sans système : le téléphone reste
-dans TWRP. Flasher `OriginOS7-S20.zip`, puis `Reboot > System`.
+The table is the one of the device again, without a system: the phone stays in
+TWRP. Flash `OriginOS7-S20.zip`, then `Reboot > System`.

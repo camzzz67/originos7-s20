@@ -1,117 +1,121 @@
-# Services du premier démarrage
+# Services of the first boot
 
-Ce que le premier démarrage doit servir, garder ou retirer. Trois fichiers :
+What the first boot must serve, keep or remove. Three files:
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| [`hw/vendor/gaps/boot-services.tsv`](../hw/vendor/gaps/boot-services.tsv) | la liste : une ligne par entrée de la matrice, l'action, la raison |
-| [`hw/vendor/gaps/apply-gaps.sh`](../hw/vendor/gaps/apply-gaps.sh) | écrit la liste dans un arbre, ou lit l'image et écrit la matrice ailleurs |
-| [`hw/vendor/gaps/serve-required.py`](../hw/vendor/gaps/serve-required.py) | mesure la paire et produit la liste |
+| [`hw/vendor/gaps/boot-services.tsv`](../hw/vendor/gaps/boot-services.tsv) | the list: one line per entry of the matrix, the action, the reason |
+| [`hw/vendor/gaps/apply-gaps.sh`](../hw/vendor/gaps/apply-gaps.sh) | writes the list into a tree, or reads the image and writes the matrix elsewhere |
+| [`hw/vendor/gaps/serve-required.py`](../hw/vendor/gaps/serve-required.py) | measures the pair and produces the list |
 
-La liste n'est pas une opinion : chaque ligne vient de la sortie de
-`serve-required.py` sur la vraie paire, `vendor` LineageOS 24.0 `x1s` et système
-vivo `PD2609` (OriginOS 7, Android 17) lu depuis son OTA. Le détail des preuves
-est dans [`VENDOR-GAPS.md`](VENDOR-GAPS.md) §2bis.
+The list is not an opinion: each line comes from the output of
+`serve-required.py` on the real pair, LineageOS 24.0 `x1s` `vendor` and vivo system
+`PD2609` (OriginOS 7, Android 17) read from its OTA. The detail of the evidence
+is in [`VENDOR-GAPS.md`](VENDOR-GAPS.md) §2bis.
 
-## Les neuf entrées
+## The nine entries
 
-| Entrée | Action | Raison |
+| Entry | Action | Reason |
 |---|---|---|
-| `android.frameworks.sensorservice@1.0::ISensorManager/default` | servir | déclarée par vivo, `system/etc/vintf/manifest.xml`, `max-level="8"` |
-| `android.hidl.memory@1.0::IMapper/ashmem` | servir | déclarée par vivo, `max-level="7"` |
-| `android.system.wifi.keystore@1.0::IKeystore/default` | servir | déclarée par vivo |
-| `android.hidl.allocator@1.0::IAllocator/ashmem` | servir | déclarée par vivo, fragment `allocator@1.0-service.xml` |
-| `android.hidl.manager@1.0::IServiceManager/default` | remplacer par `1.2` | vivo sert 1.2 ; la matrice demande 1.0, une offre 1.2 couvre 1.0 |
-| `android.frameworks.displayservice@1.0::IDisplayService/default` | retirer | absente des 19 manifestes vivo, aucune bibliothèque ; le `vendor` ne la lie pas |
-| `android.frameworks.schedulerservice@1.0::ISchedulingPolicyService/default` | retirer | même constat |
-| `android.hardware.graphics.composer@2.1::IComposer/vr` | retirer | aucun manifeste vivo ne déclare `composer`, ni l'instance `vr` ; le `vendor` a `2.4/default` |
-| `android.hidl.token@1.0::ITokenManager/default` | retirer | déclarée par vivo, mais son `hwservicemanager` refuse de l'enregistrer |
+| `android.frameworks.sensorservice@1.0::ISensorManager/default` | serve | declared by vivo, `system/etc/vintf/manifest.xml`, `max-level="8"` |
+| `android.hidl.memory@1.0::IMapper/ashmem` | serve | declared by vivo, `max-level="7"` |
+| `android.system.wifi.keystore@1.0::IKeystore/default` | serve | declared by vivo |
+| `android.hidl.allocator@1.0::IAllocator/ashmem` | serve | declared by vivo, fragment `allocator@1.0-service.xml` |
+| `android.hidl.manager@1.0::IServiceManager/default` | replace with `1.2` | vivo serves 1.2; the matrix asks for 1.0, an offer of 1.2 covers 1.0 |
+| `android.frameworks.displayservice@1.0::IDisplayService/default` | remove | absent from the 19 vivo manifests, no library; the `vendor` does not link it |
+| `android.frameworks.schedulerservice@1.0::ISchedulingPolicyService/default` | remove | same finding |
+| `android.hardware.graphics.composer@2.1::IComposer/vr` | remove | no vivo manifest declares `composer`, nor the `vr` instance; the `vendor` has `2.4/default` |
+| `android.hidl.token@1.0::ITokenManager/default` | remove | declared by vivo, but its `hwservicemanager` refuses to register it |
 
-## Ce que le système fait déjà bien tout seul
+## What the system already does on its own
 
-Quatre des neuf entrées n'ont besoin d'aucune écriture : vivo les déclare et les
-sert. Le `vendor` exigera donc des HAL que le système fournit :
+Four of the nine entries need no write: vivo declares them and serves them. The
+`vendor` will therefore require HALs that the system provides:
 
-- les capteurs (`sensorservice`), la mémoire HIDL (`hidl.memory`), le magasin de
-  clés Wi-Fi (`wifi.keystore`) et le partage ashmem (`hidl.allocator`).
+- the sensors (`sensorservice`), the HIDL memory (`hidl.memory`), the Wi-Fi key
+  store (`wifi.keystore`) and the ashmem share (`hidl.allocator`).
 
-Deux remarques, parce qu'elles changent la lecture de l'ancien document :
+Two remarks, because they change the reading of the old document:
 
-- `hidl.allocator` était annoncée comme « non servie ». C'était vrai du système
-  LineageOS, faux de vivo. Le risque annoncé tombe : le seul client du `vendor`
-  (`android.hardware.neuralnetworks@1.3-service.eden-drv`) trouvera un service.
-- `hwservicemanager` de vivo est le seul binaire qui parle de `hidl.token`, et
-  il en parle pour refuser : « Not registering android.hidl.token service
-  because it is no longer supported ». La déclaration de vivo est périmée.
+- `hidl.allocator` was announced as "not served". That was true of the
+  LineageOS system, false of vivo. The announced risk falls: the only client of
+  the `vendor` (`android.hardware.neuralnetworks@1.3-service.eden-drv`) finds a
+  service.
+- the vivo `hwservicemanager` is the only binary that speaks of `hidl.token`, and
+  it speaks of it to refuse it: "Not registering android.hidl.token service
+  because it is no longer supported". The vivo declaration is out of date.
 
-## Les deux retraits qui surprennent
+## The two removals that surprise
 
-- **`composer@2.1::IComposer/vr`** : `/vr` est l'instance du casque. Ce téléphone
-  n'en a pas. L'affichage passe par `hwc3` AIDL côté `vendor`, et vivo ne déclare
-  aucun `composer` du tout. L'entrée vient de l'arbre commun `universal9830`.
-- **`hidl.token`** : le `vendor` la lie (`lib64/libmedia_omx.so`). Le retrait ne
-  crée pas l'échec, il le rend visible dans la matrice : l'échec existe déjà à
-  l'exécution, puisque Android 17 refuse d'enregistrer le service. La ligne
-  `remove` écrit cette situation au lieu de la taire.
+- **`composer@2.1::IComposer/vr`**: `/vr` is the headset instance. This phone has
+  none. The display goes through AIDL `hwc3` on the `vendor` side, and vivo
+  declares no `composer` at all. The entry comes from the common tree
+  `universal9830`.
+- **`hidl.token`**: the `vendor` links it (`lib64/libmedia_omx.so`). The removal
+  does not create the failure, it makes it visible in the matrix: the failure
+  already exists at run time, since Android 17 refuses to register the service.
+  The `remove` line writes that situation instead of hiding it.
 
-## Comment appliquer
+## How to apply
 
 ```sh
-# 1. lire seulement : la matrice demanderait-elle un changement ?
+# 1. read only: would the matrix ask for a change?
 bash hw/vendor/gaps/apply-gaps.sh --check  --tree work/vendor/root
 
-# 2. écrire l'arbre (garde <matrice>.orig et un état JSON)
+# 2. write the tree (keeps <matrix>.orig and a JSON state)
 bash hw/vendor/gaps/apply-gaps.sh --apply  --tree work/vendor/root
 
-# 3. revenir en arrière, avec vérification du sha256
+# 3. come back, with sha256 checking
 bash hw/vendor/gaps/apply-gaps.sh --revert --tree work/vendor/root
 
-# 4. sur l'image, sans l'extraire : la matrice est lue dedans
+# 4. on the image, without extracting it: the matrix is read inside
 bash hw/vendor/gaps/apply-gaps.sh --check --vendor-img work/vendor/vendor.img \
     --system-img work/system.img --system-img work/system_ext.img
 
-# 5. l'image n'est pas modifiable en place : la matrice corrigée sort dans un dossier
+# 5. the image is not writable in place: the fixed matrix comes out in a folder
 bash hw/vendor/gaps/apply-gaps.sh --apply --vendor-img work/vendor/vendor.img --out out/vendor
 ```
 
-`--system-img` est facultatif. Donné, il vérifie chaque ligne `serve` contre les
-manifestes de l'image : une entrée marquée `serve` que le système n'offre pas
-fait échouer la commande.
+`--system-img` is optional. Given, it checks each `serve` line against the
+manifests of the image: an entry marked `serve` that the system does not offer
+makes the command fail.
 
-Codes de sortie : 0 rien à faire ou fait, 1 erreur d'usage ou de fichier,
-2 vérification ratée, 3 un changement est nécessaire (`--check`).
+Exit codes: 0 nothing to do or done, 1 usage or file error, 2 failed check,
+3 a change is needed (`--check`).
 
-## Garanties du script
+## Guarantees of the script
 
-- le script n'écrit que ce que la liste dit : aucune décision, aucun nom deviné ;
-- `--check` ne modifie rien, même pas un fichier temporaire dans l'arbre ;
-- il est idempotent : un second `--apply` écrit « RIEN A CHANGER » et sort 0 ;
-- `--apply` garde `<matrice>.orig`, écrit `<matrice>.boot-services.json`
-  (empreintes avant et après, entrées retirées, remplacées, servies, raisons) ;
-- `--revert` remet l'original et compare son sha256 à celui de l'état ;
-- une ligne `serve` ou `replace` qui ne trouve pas son entrée arrête tout :
-  la liste et la matrice ont divergé, rien n'est écrit ;
-- une ligne `remove` dont l'entrée a déjà disparu est normale, pas une erreur.
+- the script writes what the list says only: no decision, no guessed name;
+- `--check` changes nothing, not even a temporary file in the tree;
+- it is idempotent: a second `--apply` writes `RIEN A CHANGER` and exits 0;
+- `--apply` keeps `<matrix>.orig`, writes `<matrix>.boot-services.json` (hashes
+  before and after, entries removed, replaced, served, reasons);
+- `--revert` puts the original back and compares its sha256 with the one of the
+  state;
+- a `serve` or `replace` line that does not find its entry stops everything: the
+  list and the matrix have diverged, nothing is written;
+- a `remove` line whose entry is already gone is normal, not an error.
 
-Mesure du 2026-12-13 sur l'arbre réel : 9 entrées deviennent 5, 34 lignes
-changées, sha256 `eefdf0657bcbfd19` → `95d30bcb4aabf4a8`, puis retour à
-`eefdf0657bcbfd19…` par `--revert`, identique à l'original au `cmp`.
+Measurement of 2026-12-13 on the real tree: 9 entries become 5, 34 lines changed,
+sha256 `eefdf0657bcbfd19` → `95d30bcb4aabf4a8`, then back to `eefdf0657bcbfd19…`
+by `--revert`, identical to the original at `cmp`.
 
-## La limite honnête
+## The honest limit
 
-Cette configuration dit ce que les fichiers exigent ; elle ne dit pas ce que
-fera l'appareil. Ce qui reste dehors :
+This configuration says what the files require; it does not say what the device
+will do. What stays outside:
 
-1. **SELinux.** La politique précompilée du `vendor` porte l'empreinte de son
-   système d'origine. Celle de vivo sera différente ; `init` devra reconstruire
-   la politique. C'est la première cause d'échec probable, et rien ici ne la
-   corrige.
-2. **Les matrices de compatibilité de vivo ne sont pas lisibles** : seuls ses
-   manifestes le sont. Une entrée peut donc être exigée par le système sans que
-   ce document le sache, dans l'autre sens.
-3. **213 fichiers du `vendor`** et une partie de `/system/bin` ne se décodent pas
-   (blocs LZ4 décalés). Un « absent » veut dire « absent des fichiers lus ».
-4. **Les binaires.** `hidl.manager` 1.2, `hidl.token` refusée, `allocator` servie :
-   les trois reposent sur des chaînes lues dans des binaires, pas sur un essai.
-5. **Le reste du système.** Le framework vivo appelle ses propres services
-   `vendor.vivo.*` et ses extensions Samsung d'origine. Ce `vendor` ne les a pas.
+1. **SELinux.** The precompiled policy of the `vendor` carries the hash of its
+   original system. The one of vivo will be different; `init` will have to
+   rebuild the policy. It is the first likely cause of failure, and nothing here
+   fixes it.
+2. **The compatibility matrices of vivo cannot be read**: its manifests only
+   can. An entry can therefore be required by the system without this document
+   knowing it, in the other direction.
+3. **213 files of the `vendor`** and part of `/system/bin` do not decode
+   (shifted LZ4 blocks). "Absent" means "absent from the files read".
+4. **The binaries.** `hidl.manager` 1.2, `hidl.token` refused, `allocator`
+   served: the three rest on strings read in binaries, not on a trial.
+5. **The rest of the system.** The vivo framework calls its own `vendor.vivo.*`
+   services and its original Samsung extensions. This `vendor` does not have
+   them.
