@@ -83,7 +83,7 @@ La taille utile de `boot` sur cet appareil :
 | `BOARD_BOOTIMAGE_PARTITION_SIZE` de `android_device_samsung_universal9830-common/BoardConfigCommon.mk`, branches `lineage-23.0` et `lineage-23.2` | **61 865 984 octets** |
 | `boot.img` publié par LineageOS pour `x1s` (2026-12-04) : `content-length` | **61 865 984 octets** (l'image est calée sur la partition) |
 
-Les deux sources donnent le même octet. Le bootloader du S20 lit l'en-tête `ANDROID!`
+Les trois sources donnent le même octet. Le bootloader du S20 lit l'en-tête `ANDROID!`
 puis charge le noyau ; rien n'oblige l'image à remplir la partition. Une image
 **plus petite** passe. Une image plus grande n'est pas écrite du tout :
 
@@ -115,9 +115,9 @@ Après les données utiles, le fichier porte la chaîne `SEANDROIDENFORCE` à
 44 929 024, un pied `AVB0` à 44 933 120, puis **des zéros jusqu'à 67 108 864**,
 fermés par le pied `AVBf` dans les derniers 64 octets. Sur les 22,5 Mo de la fin,
 un seul bloc de 64 Kio n'est pas nul : celui du pied AVB. Autrement dit, le
-noyau ne pèse pas 64 MiB ; le fichier est **calé sur une partition de 64 MiB**,
-la taille de `boot` des révisions antérieures, et signé par AVB pour cette
-taille.
+noyau ne pèse pas 64 MiB : le fichier est **calé sur 67 108 864 octets**
+(64 MiB) et signé par AVB pour cette taille. Ce calage vient du build
+d'ArtisanROM, pas de `kernel/build-kernel.sh`.
 
 Deux conséquences :
 
@@ -367,6 +367,10 @@ Le détail des tailles, les liens d'envoi et les empreintes de transfert sont da
 | `install-logical.sh` | 8 291 | `assets/install-logical.sh` |
 | `META-INF/com/google/android/update-binary` | 6 134 | `assets/update-binary`, shell |
 | `META-INF/com/google/android/updater-script` | 482 | `assets/updater-script.shell`, sans edify |
+
+La ligne `boot.img` de ce tableau est le fichier de 64 MiB du §6.2, celui qui
+ne rentre pas dans la partition : ce zip-là ne portait pas encore le noyau
+compilé ici (voir §6.1).
 
 `boot.img` et `dtbo.img` viennent du pack Odin maison
 (`https://pomf2.lain.la/f/dkj7slic.md5`, qui est une archive tar) : c'est le
