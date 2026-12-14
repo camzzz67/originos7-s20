@@ -1,10 +1,10 @@
-# Vérifier : une commande prouve que le dépôt fonctionne encore
+# Verify: one command proves the repository still works
 
-`tools/verify/all.sh` lance tous les autotests du dépôt, un par un, sans
-téléphone et sans réseau. Il découvre les tests lui-même : il n'y a pas de
-liste à tenir à jour, donc une fusion ne peut pas casser la liste.
+`tools/verify/all.sh` runs every self-test of the repository, one by one, without
+a phone and without a network. It finds the tests itself: there is no list to
+keep up to date, so a merge cannot break the list.
 
-Une seule ligne compte à la fin :
+One summary counts at the end, as the script writes it:
 
 ```
 essais    : 38
@@ -13,142 +13,138 @@ OK        : 28
 non-exéc. : 10
 ```
 
-Code de sortie : `0` le lancement a eu lieu (lire le résumé), `1` en mode
-`--strict` et au moins un contrôle échoue, `2` mauvais appel, `3` aucun contrôle
-trouvé.
+Exit codes: `0` the run happened (read the summary), `1` in `--strict` mode with
+at least one check failing, `2` wrong call, `3` no check found.
 
 ---
 
-## 1. Lancer
+## 1. Run it
 
 ```sh
-sh tools/verify/all.sh                  # tout lancer, code 0 même en cas d'échec
-sh tools/verify/all.sh --strict         # code 1 dès qu'un contrôle échoue : c'est ce que lance la CI
-sh tools/verify/all.sh --list           # montrer ce qui serait lancé, ne rien lancer
-sh tools/verify/all.sh --timeout 300    # 300 s par contrôle (défaut 180 ; VERIFY_TIMEOUT fait pareil)
+sh tools/verify/all.sh                  # run everything, code 0 even on failure
+sh tools/verify/all.sh --strict         # code 1 as soon as a check fails: this is what CI runs
+sh tools/verify/all.sh --list           # show what would run, run nothing
+sh tools/verify/all.sh --timeout 300    # 300 s per check (default 180; VERIFY_TIMEOUT does the same)
 ```
 
-Il faut `sh`, `bash`, `git`, et les outils que les contrôles du dépôt utilisent
-(`unzip`, `zip`, `python3`, `sha256sum`). Rien n'est installé, rien n'est
-téléchargé. `--list` n'exécute aucun contrôle.
+It needs `sh`, `bash`, `git`, and the tools the repository checks use (`unzip`,
+`zip`, `python3`, `sha256sum`). Nothing is installed, nothing is downloaded.
+`--list` runs no check.
 
-Le script est en `/bin/sh` : `sh tools/verify/all.sh` et
-`bash tools/verify/all.sh` donnent le même résultat.
+The script is in `/bin/sh`: `sh tools/verify/all.sh` and
+`bash tools/verify/all.sh` give the same result.
 
 ---
 
-## 2. Ce qu'il découvre
+## 2. What it finds
 
-| Règle | Exemple |
+| Rule | Example |
 |---|---|
-| tout fichier nommé `selftest.sh`, lancé sans argument | `tools/audit/selftest.sh` |
-| tout autre `*.sh` dont le nom contient `test`, lancé sans argument | `tools/pc-test/test-boot.sh` |
-| tout `*.sh` qui analyse l'option `--dry-run`, lancé avec `--dry-run` | `tools/diag/diag.sh` |
-| tout `*.sh` qui analyse l'option `--check` et pas `--dry-run`, lancé avec `--check` | `hw/sepolicy/02-vendor-permissive.sh` |
+| any file named `selftest.sh`, run without argument | `tools/audit/selftest.sh` |
+| any other `*.sh` whose name holds `test`, run without argument | `tools/pc-test/test-boot.sh` |
+| any `*.sh` that parses the `--dry-run` option, run with `--dry-run` | `tools/diag/diag.sh` |
+| any `*.sh` that parses the `--check` option and not `--dry-run`, run with `--check` | `hw/sepolicy/02-vendor-permissive.sh` |
 
-Un test qui a besoin d'une entrée a un **cas** dans `tools/verify/cases/` :
-le nom du fichier est le chemin du test avec `/` écrit `_`. Le cas construit
-une fausse entrée dans le dossier temporaire, lance le vrai test avec les bons
-arguments, et vérifie ce que le test a répondu. `--list` marque ces tests
-`+faux`. Les cas et les fausses entrées sont dans `tools/verify/`, qui n'est
-jamais découvert comme test.
+A test that needs an input has a **case** in `tools/verify/cases/`: the file
+name is the path of the test with `/` written `_`. The case builds a fake input
+in the temporary folder, runs the real test with the right arguments, and
+checks what the test answered. `--list` marks those tests `+faux`. The cases and
+the fake inputs are in `tools/verify/`, which is never found as a test.
 
-Seuls les fichiers **suivis par git** sont vus (`git ls-files`) : une copie
-trainant dans `out/` ou `work/` n'est pas un test. Un nouveau test doit donc
-être ajouté au dépôt pour être lancé.
+Only files **tracked by git** are seen (`git ls-files`): a copy lying around in
+`out/` or `work/` is not a test. A new test must therefore be added to the
+repository to be run.
 
-L'option est reconnue sur sa ligne d'analyse (`--check)` dans un `case`), pas
-dans un commentaire : `kernel/build-kernel.sh`, qui ne fait que citer
-`git apply --check`, n'est pas pris pour un autotest.
+The option is recognised on its parse line (`--check)` in a `case`), not in a
+comment: `kernel/build-kernel.sh`, which only names `git apply --check`, is not
+taken for a self-test.
 
-L'interpréteur suit la première ligne du fichier : `bash` si elle contient
-`bash`, `sh` sinon. Le dépôt livre les scripts sans le bit exécutable, ce
-n'est donc pas un problème.
+The interpreter follows the first line of the file: `bash` when it holds `bash`,
+`sh` otherwise. The repository ships the scripts without the execute bit, so
+that is not a problem.
 
 ---
 
-## 3. Lire la sortie
+## 3. Read the output
 
-Une ligne par test, puis le résumé.
+One line per test, then the summary.
 
-| Marque | Sens | Compte comme |
+| Mark | Meaning | Counts as |
 |---|---|---|
-| `OK` | code de sortie 0 | réussi |
-| `ÉCHEC` | code non nul, délai dépassé, ou fichiers laissés dans l'arbre | échec |
-| `NON-EX` | le test demande une entrée ou un outil que cette machine n'a pas | non exécutable, jamais un échec |
+| `OK` | exit code 0 | passed |
+| `ÉCHEC` | non-zero code, timeout, or files left in the tree | failure |
+| `NON-EX` | the test needs an input or a tool this machine does not have | not runnable, never a failure |
 
-Un `ÉCHEC` affiche la dernière ligne de faute du journal (`FAIL`, `ECHEC`,
-`error`, sinon la dernière ligne écrite). Le détail complet reste dans le
-dossier temporaire, supprimé à la sortie, donc la ligne affichée est ce qu'il
-faut lire.
+An `ÉCHEC` shows the last fault line of the log (`FAIL`, `ECHEC`, `error`,
+otherwise the last line written). The full detail stays in the temporary folder,
+deleted on exit, so the line shown is what to read.
 
-Les cas `NON-EX` :
+The `NON-EX` cases:
 
-- **outil absent** : la sortie dit `adb not found`, `java not found`,
-  `… introuvable` pour un outil que le dépôt utilise. Sur une machine sans
-  `adb`, les tests qui parlent au téléphone ne peuvent pas tourner ; ce n'est
-  pas une preuve que le code est faux ;
-- **entrée absente** : le test veut un zip construit, un arbre monté, ou le
-  cache des sources, et il le dit (`usage:`, `--tree is required`,
-  `no zip`, `MISSING …`). Le clone n'a pas ces fichiers : ils se construisent
-  (`ci/build12.sh`) et ne sont pas versionnés. Les tests de la liste du §6.3
-  ne sont plus dans ce cas : `tools/verify/cases/` leur fournit une fausse
-  entrée. Les dix tests du §6.4 y sont encore, et leur cas reste à écrire ;
-- **argument attendu** : le test sort en code 2 sans rien lancer.
+- **missing tool**: the output says `adb not found`, `java not found`,
+  `… introuvable` for a tool the repository uses. On a machine without `adb`,
+  the tests that talk to the phone cannot run; that is not a proof that the
+  code is wrong;
+- **missing input**: the test wants a built zip, a mounted tree, or the source
+  cache, and it says so (`usage:`, `--tree is required`, `no zip`,
+  `MISSING …`). The clone has no such files: they are built (`ci/build12.sh`)
+  and not versioned. The tests of the list of §6.3 are no longer in that case:
+  `tools/verify/cases/` gives them a fake input. The ten tests of §6.4 are still
+  there, and their case remains to be written;
+- **argument expected**: the test exits with code 2 without running anything.
 
-`--check` et `--dry-run` sont des modes de contrôle : quand ils réclament un
-argument, le mot `FAIL` qu'ils affichent ne transforme pas le cas en échec.
+`--check` and `--dry-run` are check modes: when they ask for an argument, the
+`FAIL` word they print does not turn the case into a failure.
 
 ---
 
-## 4. Les garde-fous
+## 4. The guards
 
-**Rien n'est écrit hors du dossier temporaire.** Chaque test tourne avec un
-`TMPDIR` et un `HOME` neufs, dans `$(mktemp -d)`, effacé à la sortie (même en
-cas d'erreur, `trap 0 1 2 15`).
+**Nothing is written outside the temporary folder.** Every test runs with a
+fresh `TMPDIR` and `HOME`, in `$(mktemp -d)`, erased on exit (even on error,
+`trap 0 1 2 15`).
 
-**Un test ne doit pas laisser de trace dans l'arbre.** Le script prend
-`git status --porcelain` avant le premier test, puis après chaque test. Si la
-liste change, le test est en `ÉCHEC` et les trois premières lignes fautives
-sont affichées :
+**A test must leave no trace in the tree.** The script takes
+`git status --porcelain` before the first test, then after each test. If the
+list changes, the test is `ÉCHEC` and the first three faulty lines are shown:
 
 ```
 ÉCHEC  hw/b/write-test.sh   0s  le test a laissé des fichiers modifiés dans l'arbre :  M hw/a/selftest.sh
 ```
 
-La référence est reprise après l'échec, pour que le test suivant ne soit pas
-accusé à son tour. Si l'arbre était déjà modifié au départ, le script le dit
-en tête et mesure quand même chaque test par rapport à cet état.
+The reference is taken again after the failure, so the next test is not blamed
+in turn. If the tree was already modified at the start, the script says so at
+the top and still measures each test against that state.
 
-**Chaque test a un délai maximal.** `timeout` est utilisé s'il est présent,
-sinon le script installe son propre garde-fou. Un dépassement est un `ÉCHEC`
+**Every test has a maximum time.** `timeout` is used when present, otherwise
+the script installs its own guard. An overrun is an `ÉCHEC`
 (`délai de 180s dépassé`).
 
 ---
 
-## 5. La tâche GitHub Actions
+## 5. The GitHub Actions job
 
-`.github/workflows/verify.yml` est séparée de `build.yml`, qui n'est pas
-modifiée. Elle ne construit rien et ne publie rien.
+`.github/workflows/verify.yml` is separate from `build.yml`, which is not
+modified. It builds nothing and publishes nothing.
 
-- déclencheurs : chaque poussée sur `main`, chaque demande de fusion ;
-- commande : `bash tools/verify/all.sh --strict` ;
-- `pipefail` est armé : le code de sortie du script est celui de la tâche ;
-- la sortie est gardée dans l'artefact `verify-run` (7 jours) ;
-- `concurrency` annule un lancement précédent sur la même référence.
+- triggers: every push to `main`, every merge request;
+- command: `bash tools/verify/all.sh --strict`;
+- `pipefail` is on: the exit code of the script is the one of the job;
+- the output is kept in the `verify-run` artefact (7 days);
+- `concurrency` cancels a previous run on the same reference.
 
-`ubuntu-latest` a `bash`, `git`, `python3`, `unzip`, `zip`, `sha256sum`. Il n'a
-ni `adb`, ni `java`, ni `smali` : les tests qui en ont besoin tournent sur les
-fausses entrées de `tools/verify/fixtures/`, jamais sur un téléphone.
+`ubuntu-latest` has `bash`, `git`, `python3`, `unzip`, `zip`, `sha256sum`. It has
+no `adb`, no `java`, no `smali`: the tests that need them run on the fake inputs
+of `tools/verify/fixtures/`, never on a phone.
 
 ---
 
-## 6. Résultat réel du lancement sur `main` (2026-12-13)
+## 6. Real result of the run on `main` (2026-12-13)
 
-Commande : `bash tools/verify/all.sh --strict`, sur un clone de `main`, sans
-`adb`, sans `java`, sans réseau. Durée : environ 2 minutes, dont 53 s pour
-`hw/look/selftest.sh`, 50 s pour `hw/display/verify/selftest.sh` et 8 s pour
-`hw/framework-patch/selftest.sh`.
+Command: `bash tools/verify/all.sh --strict`, on a clone of `main`, without
+`adb`, without `java`, without a network. Duration: about 2 minutes, of which
+53 s for `hw/look/selftest.sh`, 50 s for `hw/display/verify/selftest.sh` and
+8 s for `hw/framework-patch/selftest.sh`.
 
 ```
 essais    : 38
@@ -157,138 +153,134 @@ OK        : 28
 non-exéc. : 10
 ```
 
-D'autres tests sont arrivés sur `main` depuis ce décompte (`hw/flash/`,
-`hw/magisk/`, `hw/sepolicy/install-mapping.sh`, `hw/sepolicy/precompiled.sh`,
-`hw/look/apply-look.sh`) : le total est 38. Dix demandent encore une entrée,
-voir §6.4.
+More tests arrived on `main` since that count (`hw/flash/`, `hw/magisk/`,
+`hw/sepolicy/install-mapping.sh`, `hw/sepolicy/precompiled.sh`,
+`hw/look/apply-look.sh`): the total is 38. Ten still ask for an input, see §6.4.
 
-### 6.1 Les tests qui tournent sur le dépôt tel quel
+### 6.1 The tests that run on the repository as it is
 
-| Test | Ce qu'il prouve |
+| Test | What it proves |
 |---|---|
-| `tools/audit/selftest.sh` | l'analyseur de zip accepte un zip sûr et refuse un zip dangereux |
-| `tools/diag/selftest.sh` | les 7 faux téléphones, la rédaction, la conclusion, l'absence d'écriture |
-| `tools/pc-test/selftest.sh` | 74 contrôles des outils PC sur faux `adb` |
-| `tools/preflight/selftest.sh` | 11 zips fabriqués, chaque contrôle se déclenche quand il doit |
-| `tools/restore/selftest.sh` | l'installeur de restauration sur faux `/dev/block` |
-| `tools/diag/diag.sh --dry-run` | le mode brouillon n'appelle pas `adb` et n'écrit rien |
-| `hw/look/selftest.sh` | `bash -n`/`dash -n`, WAV, zip reproductible, application et retour arrière sur faux appareil |
-| `hw/network/selftest.sh` | les six verdicts de `check-data.sh` et la fusion des APN |
-| `hw/display/verify/selftest.sh` | la lecture du 120 Hz, le verdict, le retour arrière |
-| `hw/sepolicy/selftest.sh` | 48 contrôles sur les arbres SELinux de `fixtures/` |
+| `tools/audit/selftest.sh` | the zip analyser accepts a safe zip and refuses a dangerous one |
+| `tools/diag/selftest.sh` | the 7 fake phones, the masking, the conclusion, the absence of writes |
+| `tools/pc-test/selftest.sh` | 74 checks of the PC tools on a fake `adb` |
+| `tools/preflight/selftest.sh` | 11 built zips, each check fires when it must |
+| `tools/restore/selftest.sh` | the restore installer on a fake `/dev/block` |
+| `tools/diag/diag.sh --dry-run` | the draft mode does not call `adb` and writes nothing |
+| `hw/look/selftest.sh` | `bash -n`/`dash -n`, WAV, reproducible zip, apply and rollback on a fake device |
+| `hw/network/selftest.sh` | the six verdicts of `check-data.sh` and the APN merge |
+| `hw/display/verify/selftest.sh` | the read of the 120 Hz, the verdict, the rollback |
+| `hw/sepolicy/selftest.sh` | 48 checks on the SELinux trees of `fixtures/` |
 
-Quatre autotests sont arrivés depuis et passent aussi :
-`hw/flash/selftest.sh`, `hw/framework-patch/selftest.sh`,
-`hw/look/selftest-apply-look.sh` et `hw/magisk/selftest.sh`. Ils ne sont pas
-décrits dans ce tableau.
+Four self-tests arrived since and pass too: `hw/flash/selftest.sh`,
+`hw/framework-patch/selftest.sh`, `hw/look/selftest-apply-look.sh` and
+`hw/magisk/selftest.sh`. They are not described in this table.
 
-### 6.2 Le test `build-apns-conf.sh` : corrigé
+### 6.2 The `build-apns-conf.sh` test: fixed
 
-L'ancien défaut : `build-apns-conf.sh --check` sans fichier sortait en code 1
-avec une sortie vide. Deux causes : `shift 2` sur un seul argument faisait
-sortir `bash` en 1 avant tout message, et `BASE` vide partait dans `python3`.
+The old defect: `build-apns-conf.sh --check` without a file exited with code 1
+and an empty output. Two causes: `shift 2` on a single argument made `bash` exit
+with 1 before any message, and an empty `BASE` went into `python3`.
 
-Le script nomme maintenant ce qui manque :
+The script now names what is missing:
 
 ```
 erreur: --check demande le fichier apns-conf.xml a examiner
 usage: hw/network/apns/build-apns-conf.sh --check <apns-conf.xml>
 ```
 
-et sort en code 2 (erreur d'appel). `--base` sans fichier, `--standalone` sans
-sortie et `--out` sans chemin disent la même chose. Le comportement de
-`--apply` ne change pas : la fusion et l'écriture sont les mêmes.
+and exits with code 2 (call error). `--base` without a file, `--standalone`
+without an output and `--out` without a path say the same thing. The behaviour
+of `--apply` does not change: the merge and the write are the same.
 
-Le cas `tools/verify/cases/hw_network_apns_build-apns-conf.sh` vérifie les
-trois choses : le message clair sans argument (code 2), la liste des APN
-manquants sur un fichier sans bloc `FR-` (code 1, `manquants:`), et le fait que
-`--base` sans `--apply` n'écrit rien (le sha256 du fichier ne change pas).
+The case `tools/verify/cases/hw_network_apns_build-apns-conf.sh` checks three
+things: the clear message without argument (code 2), the list of missing APNs on
+a file without a `FR-` block (code 1, `manquants:`), and the fact that `--base`
+without `--apply` writes nothing (the sha256 of the file does not change).
 
-### 6.3 Les 13 tests qui étaient non exécutables
+### 6.3 The 13 tests that were not runnable
 
-Ces treize tests tournent maintenant sur une fausse entrée de
-`tools/verify/fixtures/`, par un cas de `tools/verify/cases/` : c'est la
-vérification qui fournit l'entrée, pas le script qui s'assouplit. Dix autres
-tests demandent encore une entrée : voir §6.4.
+Those thirteen tests now run on a fake input of `tools/verify/fixtures/`, by a
+case of `tools/verify/cases/`: it is the check that provides the input, not the
+script that loosens up. Ten other tests still ask for an input: see §6.4.
 
-| Test | Fausse entrée | Ce que le cas vérifie |
+| Test | Fake input | What the case checks |
 |---|---|---|
-| `hw/base/selftest.sh` | `make-base-zip.sh` : zip de 2,1 Mio, mêmes membres et manifestes que le vrai, images remplies d'un octet | les quatre refus, la bonne installation sur faux `/dev/block`, l'audit du zip ; puis que l'installeur refuse le même zip sans `FIXTURE_OK=1` |
-| `hw/vendor/selftest.sh` | `make-vendor-zip.sh` : `vendor.img` de 1 Mio, pas d'`odm.img` | les refus, la bonne installation, `odm` laissé seul, l'audit ; puis le refus sans `FIXTURE_OK=1` |
-| `hw/camera/gcam/install.sh --dry-run` | `make-trees.sh gcam-product` | le plan complet, « nothing written », et le refus du même arbre par une exécution réelle |
-| `hw/gapps/gapps-inject.sh --dry-run` | `make-gapps-zip.sh` + `make-trees.sh gapps-product` | le hash du zip, le plan Phonesky et GmsCore, l'allowlist trouvée, « nothing was written », un mauvais SHA256 refusé (code 3), l'arbre marqué refusé |
-| `hw/magisk/magisk-boot.sh --dry-run` | une image de 1 Mio et son sha256 | « expected : match », « nothing written », un mauvais hash refusé (code 3, « Wrong kernel = no boot ») |
-| `hw/polish/02-vibration.sh --check` | `make-trees.sh polish-rom` | le contrôle délègue à `verify-boot-kit.sh`, qui refuse un arbre sans `.boot-kit/applied.tsv` (code 1) ; rien n'est écrit ; l'arbre marqué est refusé |
-| `hw/sepolicy/02-vendor-permissive.sh --check` | `make-trees.sh sepolicy-vendor` | le domaine du CIL trouvé, `(typepermissive …)` annoncé, rien d'écrit ; un domaine non déclaré est refusé (code 3) ; l'arbre marqué est refusé |
-| `hw/vivo/neutralize-boot-services.sh --check` | `make-trees.sh vivo-system` | `build.prop` vivo reconnu, service actif et fichier déjà neutralisé comptés, rien d'écrit ; un arbre non vivo est refusé (code 3) |
-| `hw/look/fetch-sources.sh --check` | un cache vide, puis un cache aux mauvaises tailles | `--list` lit les deux lignes épinglées ; `--check` refuse `MISSING lawnchair`, `MISSING inter`, puis les mauvaises tailles (`SIZE`, `RESULT: REFUS`) |
-| `tools/release/publish-release.sh --dry-run` | `make-rom-zip.sh` : `super/boot/dtbo.img` factices, annonce passée en argument | `verify-zip.sh` passe, le zip reste d'un seul file, `sha256.txt` porte le vrai hash, le brouillon n'est pas créé ; le zip marqué est refusé hors du dry run |
-| `hw/look/profile/look-profile.sh --check` | `fixtures/bin/adb` | l'appareil, l'API, le launcher, la densité et les réglages sont lus ; le mode dit qu'il n'écrit rien et n'a envoyé aucun `settings put` |
-| `hw/ui/firstboot.sh --dry-run` | `fixtures/bin/adb` | l'appareil est lu, les trois `would run` sont imprimés, et le faux `adb` n'a reçu aucun `settings put` |
-| `tools/pc-test/test-boot.sh` | `fixtures/bin/adb` | mode `systeme`, collecte des fichiers, `meta.txt` avec `sys.boot_completed: 1`, verdict `DEMARRE CORRECTEMENT` écrit par `analyze.sh` |
+| `hw/base/selftest.sh` | `make-base-zip.sh`: 2.1 MiB zip, same members and manifests as the real one, images filled with one byte | the four refusals, the correct installation on a fake `/dev/block`, the audit of the zip; then that the installer refuses the same zip without `FIXTURE_OK=1` |
+| `hw/vendor/selftest.sh` | `make-vendor-zip.sh`: `vendor.img` of 1 MiB, no `odm.img` | the refusals, the correct installation, `odm` left alone, the audit; then the refusal without `FIXTURE_OK=1` |
+| `hw/camera/gcam/install.sh --dry-run` | `make-trees.sh gcam-product` | the full plan, "nothing written", and the refusal of the same tree by a real run |
+| `hw/gapps/gapps-inject.sh --dry-run` | `make-gapps-zip.sh` + `make-trees.sh gapps-product` | the hash of the zip, the Phonesky and GmsCore plan, the allowlist found, "nothing was written", a wrong SHA256 refused (code 3), the tree marked refused |
+| `hw/magisk/magisk-boot.sh --dry-run` | a 1 MiB image and its sha256 | "expected : match", "nothing written", a wrong hash refused (code 3, "Wrong kernel = no boot") |
+| `hw/polish/02-vibration.sh --check` | `make-trees.sh polish-rom` | the check hands over to `verify-boot-kit.sh`, which refuses a tree without `.boot-kit/applied.tsv` (code 1); nothing is written; the marked tree is refused |
+| `hw/sepolicy/02-vendor-permissive.sh --check` | `make-trees.sh sepolicy-vendor` | the domain of the CIL found, `(typepermissive …)` announced, nothing written; an undeclared domain is refused (code 3); the marked tree is refused |
+| `hw/vivo/neutralize-boot-services.sh --check` | `make-trees.sh vivo-system` | vivo `build.prop` recognised, active service and already neutralised file counted, nothing written; a non-vivo tree is refused (code 3) |
+| `hw/look/fetch-sources.sh --check` | an empty cache, then a cache with wrong sizes | `--list` reads the two pinned lines; `--check` refuses `MISSING lawnchair`, `MISSING inter`, then the wrong sizes (`SIZE`, `RESULT: REFUS`) |
+| `tools/release/publish-release.sh --dry-run` | `make-rom-zip.sh`: dummy `super/boot/dtbo.img`, announced size passed as an argument | `verify-zip.sh` passes, the zip stays a single file, `sha256.txt` holds the real hash, the draft is not created; the marked zip is refused outside the dry run |
+| `hw/look/profile/look-profile.sh --check` | `fixtures/bin/adb` | the device, the API, the launcher, the density and the settings are read; the mode says it writes nothing and sent no `settings put` |
+| `hw/ui/firstboot.sh --dry-run` | `fixtures/bin/adb` | the device is read, the three `would run` are printed, and the fake `adb` received no `settings put` |
+| `tools/pc-test/test-boot.sh` | `fixtures/bin/adb` | mode `systeme`, collection of the files, `meta.txt` with `sys.boot_completed: 1`, verdict `DEMARRE CORRECTEMENT` written by `analyze.sh` |
 
-Ce que ces cas ne prouvent pas, et qui reste hors de portée d'un clone : un
-démarrage réel, une image de firmware réelle, le patch Magisk lui-même, le
-téléchargement des sources du look pack, et le chemin vert de
-`02-vibration.sh --check` (il demande `baksmali`/`java` et un `services.jar`
-déjà patché). Le cas vérifie le refus, pas le patch.
+What those cases do not prove, and that stays out of reach of a clone: a real
+boot, a real firmware image, the Magisk patch itself, the download of the
+sources of the look pack, and the green path of `02-vibration.sh --check` (it
+needs `baksmali`/`java` and an already patched `services.jar`). The case checks
+the refusal, not the patch.
 
-### 6.4 Les 10 tests encore non exécutables
+### 6.4 The 10 tests still not runnable
 
-Ces tests ne sont pas dans les treize du §6.3 : ils demandent une entrée ou un
-argument que ce clone n'a pas, et plusieurs ne doivent pas être modifiés ici.
+Those tests are not in the thirteen of §6.3: they need an input or an argument
+this clone does not have, and several must not be modified here.
 
-| Test | Raison |
+| Test | Reason |
 |---|---|
 | `hw/flash/restore.sh --check` | `--root … test only: prefix in front of /dev/block` |
-| `hw/flash/write-partitions.sh --check` | même option `--root` obligatoire |
+| `hw/flash/write-partitions.sh --check` | same mandatory `--root` option |
 | `hw/framework-patch/01-extract-jars.sh --check` | `ERREUR: --tree ou --image est obligatoire` |
 | `hw/framework-patch/02-patch-services.sh --check` | `ERREUR: --tree ou --jar est obligatoire` |
 | `hw/framework-patch/03-patch-framework.sh --check` | `ERREUR: --tree ou --jar est obligatoire` |
 | `hw/look/apply-look.sh --check` | `error: --tree DIR is required` |
-| `hw/magisk/kernelsu-image.sh --check` | argument attendu, rien n'a été lancé (code 2) |
-| `hw/magisk/magisk-image.sh --check` | argument attendu, rien n'a été lancé (code 2) |
-| `hw/sepolicy/install-mapping.sh --check` | argument attendu, rien n'a été lancé (code 2) |
-| `hw/sepolicy/precompiled.sh --check` | argument attendu, rien n'a été lancé (code 2) |
+| `hw/magisk/kernelsu-image.sh --check` | argument expected, nothing was run (code 2) |
+| `hw/magisk/magisk-image.sh --check` | argument expected, nothing was run (code 2) |
+| `hw/sepolicy/install-mapping.sh --check` | argument expected, nothing was run (code 2) |
+| `hw/sepolicy/precompiled.sh --check` | argument expected, nothing was run (code 2) |
 
-Pour les rendre exécutables il faut un cas qui fabrique l'entrée, comme ceux
-du §6.3 : un faux `/dev/block`, un `services.jar` et un `framework.jar` de
-test, un arbre de look. Sans `java`/`baksmali`, le contrôle du DEX resterait
-`UNKNOWN` : un faux vert serait pire que ce `NON-EX`, donc rien n'est simulé
-ici.
-
----
-
-## 7. Ce que cette commande ne prouve pas
-
-1. **Rien ici ne se lance sur un téléphone.** Tous les contrôles tournent sur des faux `adb`,
-   des faux `/dev/block` et des arbres fabriqués. Un `PASS` dit que la logique
-   est celle écrite, pas que le S20 démarre.
-2. **Le zip publié n'est pas jugé.** Les tests qui lisent un zip veulent un zip
-   construit localement ; `tools/preflight/selftest.sh` et
-   `tools/audit/selftest.sh` jugent des zips fabriqués exprès.
-3. **Les fausses entrées ne sont pas le vrai produit.** Un arbre marqué
-   `FIXTURE-MARKER` n'a ni firmware, ni ROM, ni téléphone. Les scripts réels le
-   refusent hors de la vérification, et un `--apply` sur un arbre marqué est
-   toujours refusé. Voir `tools/verify/fixtures/README.md`.
-4. **Un test qui ne fait rien passe.** Un script qui sort 0 sans rien vérifier
-   compte comme `OK`. La liste du §6.1 et le tableau du §6.3 nomment ce que
-   chacun vérifie vraiment.
-5. **Le mode `--check` ne vaut que pour les scripts qui le déclarent.** Un
-   script de contrôle nommé `check-*.sh` sans option `--check` n'est pas
-   découvert (`hw/network/check-data.sh`, par exemple : il lit un téléphone).
-6. **Un cas peut se tromper.** Le cas est un test du test : il vérifie la
-   sortie, pas la vérité du résultat sur un appareil. Un cas faux vert est
-   possible ; le §6.3 dit ce que chaque cas vérifie pour qu'on puisse le lire.
+To make them runnable, a case must build the input, like the ones of §6.3: a
+fake `/dev/block`, a test `services.jar` and `framework.jar`, a look tree.
+Without `java`/`baksmali`, the DEX check would stay `UNKNOWN`: a false green
+would be worse than that `NON-EX`, so nothing is simulated here.
 
 ---
 
-## 8. Fichiers
+## 7. What that command does not prove
 
-| Fichier | Rôle |
+1. **Nothing here runs on a phone.** Every check runs on fake `adb`, fake
+   `/dev/block` and built trees. A `PASS` says the logic is the one written, not
+   that the S20 boots.
+2. **The published zip is not judged.** The tests that read a zip want a zip
+   built locally; `tools/preflight/selftest.sh` and `tools/audit/selftest.sh`
+   judge zips built on purpose.
+3. **The fake inputs are not the real product.** A tree marked
+   `FIXTURE-MARKER` has no firmware, no ROM, no phone. The real scripts refuse it
+   outside the verification, and an `--apply` on a marked tree is always
+   refused. See `tools/verify/fixtures/README.md`.
+4. **A test that does nothing passes.** A script that exits 0 without checking
+   anything counts as `OK`. The list of §6.1 and the table of §6.3 name what
+   each one really checks.
+5. **The `--check` mode counts for the scripts that declare it only.** A check
+   script named `check-*.sh` without a `--check` option is not found
+   (`hw/network/check-data.sh`, for example: it reads a phone).
+6. **A case can be wrong.** The case is a test of the test: it checks the
+   output, not the truth of the result on a device. A false green case is
+   possible; §6.3 says what each case checks so that it can be read.
+
+---
+
+## 8. Files
+
+| File | Role |
 |---|---|
-| `tools/verify/all.sh` | découverte, lancement, délai, contrôle `git status`, résumé |
-| `tools/verify/cases/` | un cas par test qui a besoin d'une entrée : construit l'entrée, lance le vrai test, vérifie sa sortie |
-| `tools/verify/fixtures/` | fausses entrées : arbres, zips, image de boot, faux `adb`, marqueur `FIXTURE-MARKER` |
-| `.github/workflows/verify.yml` | la tâche `verify`, séparée du build |
-| `docs/VERIFY.md` | ce document |
+| `tools/verify/all.sh` | discovery, run, timeout, `git status` check, summary |
+| `tools/verify/cases/` | one case per test that needs an input: builds the input, runs the real test, checks its output |
+| `tools/verify/fixtures/` | fake inputs: trees, zips, boot image, fake `adb`, `FIXTURE-MARKER` marker |
+| `.github/workflows/verify.yml` | the `verify` job, separate from the build |
+| `docs/VERIFY.md` | this document |
