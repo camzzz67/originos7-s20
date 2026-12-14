@@ -1,0 +1,123 @@
+name: Publish the base zip
+
+# Rebuilds OriginOS7-base-x1s.zip from the ArtisanROM Aether 4.0.2 zip
+# (pixeldrain rdFK8ZWq) and publishes it as the asset of base-v1.0.0.
+# The four images are checked against hw/base/base-images.sha256.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-base
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip zip python3 brotli
+
+      - name: Download the ArtisanROM zip
+        run: |
+          set -euo pipefail
+          W=/mnt/base-work
+          mkdir -p "$W/dl" "$W/images" "$W/out" "$W/x"
+          Z="$W/dl/artisan.zip"
+          if [ -s "$Z" ] && [ "$(stat -c%s "$Z")" = 6686271094 ]; then
+            echo "already downloaded: $Z"
+          else
+            curl -fL --retry 5 --retry-delay 5 -C - -o "$Z" "https://pixeldrain.com/api/file/rdFK8ZWq?download"
+          fi
+          sz=$(stat -c%s "$Z"); sh=$(sha256sum "$Z" | cut -d' ' -f1)
+          echo "artisan zip: $sz bytes, sha256 $sh"
+          [ "$sz" = 6686271094 ] || { echo "::error::the ArtisanROM zip is $sz bytes, expected 6686271094"; exit 1; }
+          [ "$sh" = 2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4 ] || { echo "::error::the ArtisanROM zip sha256 is $sh"; exit 1; }
+
+      - name: Images
+        run: |
+          set -euo pipefail
+          W=/mnt/base-work
+          cd "$W/x"
+          unzip -o -q "$W/dl/artisan.zip" vendor.new.dat.br vendor.transfer.list odm.new.dat.br odm.transfer.list boot.img dtbo.img
+          brotli -d -f -o vendor.new.dat vendor.new.dat.br
+          brotli -d -f -o odm.new.dat odm.new.dat.br
+          for p in vendor odm; do
+            python3 "$GITHUB_WORKSPACE/third_party/sdat2img/sdat2img.py" "$W/x/$p.transfer.list" "$W/x/$p.new.dat" "$W/images/$p.img"
+          done
+          cp boot.img dtbo.img "$W/images/"
+          rm -f vendor.new.dat odm.new.dat "$W/dl/artisan.zip"
+          for f in boot.img dtbo.img vendor.img odm.img; do
+            echo "$(stat -c%s "$W/images/$f") $(sha256sum "$W/images/$f" | cut -d' ' -f1) $f"
+          done
+
+      - name: Build the zip
+        run: |
+          set -euo pipefail
+          W=/mnt/base-work
+          bash hw/base/build-base-zip.sh --images "$W/images" --out "$W/out" | tee "$W/build.log"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          W=/mnt/base-work
+          TAG=base-v1.0.0
+          NAME=OriginOS7-base-x1s.zip
+          Z="$W/out/$NAME"
+          SIZE=$(stat -c%s "$Z")
+          SHA=$(sha256sum "$Z" | cut -d' ' -f1)
+          echo "zip: $SIZE bytes, sha256 $SHA"
+          {
+            echo "**Origin OS 7 base restore zip for the S20 (x1s)**"
+            echo
+            echo "- File: `$NAME`"
+            echo "- Size: $SIZE bytes"
+            echo "- SHA256: `$SHA`"
+            echo
+            echo "Writes boot, dtbo, vendor and odm from TWRP and nothing else: no super, no"
+            echo "GPT table, no bootloader, no recovery, no vbmeta, no modem, no EFS. It never"
+            echo "erases or formats."
+            echo
+            echo "vendor.img (1 072 431 104 bytes, sha256 1c08aef3...48c321a2) and odm.img"
+            echo "(540 672 bytes, sha256 3036ebe2...c3c8fdad) are the factory x1s images, byte"
+            echo "for byte. The zip is rebuilt from the ArtisanROM Aether 4.0.2 zip"
+            echo "(docs/SOURCES.md section 4) by hw/base/build-base-zip.sh; the workflow"
+            echo ".github/workflows/publish-base.yml does the same."
+            echo
+            echo "boot.img in this zip is the padded 67 108 864-byte image of the ArtisanROM"
+            echo "pack. It is larger than the 61 865 984-byte boot partition, so the installer"
+            echo "stops with code 10 before the first write. The boot image that fits is the"
+            echo "44 994 560-byte file of the kernel-boot release."
+            echo
+            echo "Pages: docs/BASE.md, docs/SOURCES.md."
+          } > "$W/notes.md"
+          TITLE="Base restore zip for the S20 (x1s)"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$W/notes.md"
+            gh release upload "$TAG" "$Z" --clobber
+          else
+            gh release create "$TAG" "$Z" --title "$TITLE" --notes-file "$W/notes.md"
+          fi
+          gh release view "$TAG" --json url,assets
+
+      - name: Run summary
+        if: always()
+        run: |
+          {
+            echo "## Publish base-v1.0.0: ${{ job.status }}"
+            echo
+            if [ -s /mnt/base-work/out/OriginOS7-base-x1s.zip ]; then
+              echo "- zip: `$(stat -c%s /mnt/base-work/out/OriginOS7-base-x1s.zip) bytes`, sha256 `$(sha256sum /mnt/base-work/out/OriginOS7-base-x1s.zip | cut -d' ' -f1)`"
+            else
+              echo "- no zip was built"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
