@@ -38,7 +38,7 @@ Notes:
 | [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. It now carries section 12, the SELinux policy of the first boot. |
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report it shows keeps the French labels the script prints |
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
-| [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. |
+| [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. Its menu names stay in French, as the interface shows them. |
 | [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
 | [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **English**, **reference**. Its summary block stays in French, as `tools/verify/all.sh` prints it. |
 
@@ -75,10 +75,10 @@ Notes:
 | [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **English**, **reference**. It lists the nine entries and what stays unproven. |
 | [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
 | [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **English**, **reference**. Its verdict: the `target-level` is a symptom, not the cause. |
-| [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **French**, **reference**. |
+| [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **English**, **reference**. It settles the SELinux mapping (`30.0.cil`) and what the recipe does not fix: the VNDK. |
 | [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **English**, **reference**. The boot is `enforcing`; the `vendor` precompiled policy is refused by hash and `init` compiles. |
 | [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **English**, **partial duplicate** of `SEPOLICY.md`: same subject, finer measurements. |
-| [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **outdated** for telephony: `TELEPHONIE.md` section 6 corrects its conclusion. The rest is useful. |
+| [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **English**. **Outdated** for `IRadio`: `TELEPHONIE.md` §6 corrects its conclusion. The Wi-Fi, Bluetooth and matrix measurements stand. |
 | [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **English**, **reference**. |
 | [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **English**, **reference**. |
 | [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **English**, **reference**. |
@@ -122,7 +122,7 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 9 are done, plus two root pages. In English now: `SOURCES.md`,
+Lots 1 to 10 are done, plus two root pages. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
@@ -130,12 +130,12 @@ Lots 1 to 9 are done, plus two root pages. In English now: `SOURCES.md`,
 `SYSTEM-EXT.md`, `VERIFY.md`, `AUDIT.md`, `FLASH-MODE.md`, `FEASIBILITY.md`,
 `FLASH-MODE-PROCEDURE.md`, `ROOT.md`, `PARTITIONS.md`, `RESTORE-PARTITIONS.md`,
 `VENDOR-BOOT-SERVICES.md`, `VIVO-IMAGE.md`, `TELEPHONIE.md`, `BRANCHES.md`,
-`BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md` and
-`REFERENCE-VENDOR-VINTF.md`.
+`BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md`,
+`REFERENCE-VENDOR-VINTF.md`, `TESTING.md`, `STOCK-VENDOR-X1S.md` and
+`HAL-HIDL-ET-AIDL.md`.
 
-The queue for the next lots, shortest first: `TESTING.md` (11.2 kB),
-`STOCK-VENDOR-X1S.md` (12.8 kB), `HAL-HIDL-ET-AIDL.md` (13.9 kB),
-`VIVO-SERVICES.md` (14.6 kB), `ROOT-MAGISK.md` (15.3 kB), then the pages below.
+The queue for the next lots, shortest first: `VIVO-SERVICES.md` (14.6 kB),
+`ROOT-MAGISK.md` (15.3 kB), then the pages below.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
@@ -143,12 +143,11 @@ release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 
 docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
-docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/IMAGES.md, docs/KERNEL.md,
-docs/LOOK.md, docs/NETWORK.md, docs/PC-TEST.md, docs/POLISH.md,
-docs/PREFLIGHT.md, docs/REFERENCE-PORT-S20PLUS.md, docs/ROOT-MAGISK.md,
-docs/STOCK-VENDOR-X1S.md, docs/TESTING.md, docs/UI.md, docs/VENDOR-GAPS.md,
-docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md, docs/VIVO-SERVICES.md,
-docs/VNDK-APEX.md.
+docs/GAPPS-MAGISK.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
+docs/NETWORK.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
+docs/REFERENCE-PORT-S20PLUS.md, docs/ROOT-MAGISK.md, docs/UI.md,
+docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md,
+docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `SOURCES.md`, `DOWNLOAD.md`,
