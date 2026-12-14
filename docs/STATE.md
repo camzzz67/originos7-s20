@@ -116,8 +116,9 @@ the super builder and the installer are in the repository.
 
 ## 7. Repository state
 
-- Branches: `main` and `third-party` (`third_party/`, `tools/docs/check-third-party.sh`).
-  `docs/BRANCHES.md` keeps the inventory of the removed branches.
+- Branches: `main` only. `third_party/` and `tools/docs/check-third-party.sh`
+  are on `main`; the `third-party` branch is gone. `docs/BRANCHES.md` keeps
+  the inventory of the removed branches.
 - Removed on 2026-12-14: `patches/` (one patch already applied, one that no
   longer applied), the step of `build.yml` that downloaded a patch from the
   previous repository, and the transport leftovers.
