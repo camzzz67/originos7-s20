@@ -247,5 +247,5 @@ No existe la opción `--restore latest` en este repositorio. La herramienta
 `hw/flash/restore.sh` existe, pero pide `--check` o `--apply` **y**
 `--backup <carpeta>`, con un archivo `sha256.txt` dentro de esa carpeta. Las
 copias de este zip tienen nombres fijos (`boot.img`, `dtbo.img`) y no escriben
-esе manifiesto, así que `hw/flash/restore.sh` no puede restaurarlas tal cual.
+ese manifiesto, así que `hw/flash/restore.sh` no puede restaurarlas tal cual.
 Los comandos `dd` del punto 2 son la vía que existe.
