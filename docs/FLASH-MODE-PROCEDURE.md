@@ -1,95 +1,94 @@
-# Procédure de flash, retour arrière, et ce qui n'est pas prouvé
+# Flash procedure, rollback, and what is not proven
 
-Complément de [`FLASH-MODE.md`](FLASH-MODE.md) : pourquoi on écrit partition par
-partition, et ce que l'outil refuse.
+Complement of [`FLASH-MODE.md`](FLASH-MODE.md): why the write goes partition by
+partition, and what the tool refuses.
 
-## 1. Préparer les fichiers
+## 1. Prepare the files
 
-Sur l'ordinateur, à la racine du dépôt :
+On the computer, at the root of the repository:
 
 ```sh
 adb push hw/flash /sdcard/hw-flash
 adb push /tmp/rom /sdcard/rom     # boot.img system.img vendor.img ...
 ```
 
-Sans ordinateur, `Advanced` > `Terminal` de TWRP prend aussi les deux
-scripts : les enregistrer depuis le dossier `hw/flash/` du depot, dans
-`/sdcard/hw-flash`. Les images viennent toujours du build.
+Without a computer, `Advanced` > `Terminal` of TWRP takes the two scripts too:
+save them from the `hw/flash/` folder of the repository, into
+`/sdcard/hw-flash`. The images always come from the build.
 
-## 2. Entrer dans TWRP
+## 2. Enter TWRP
 
-1. Éteindre. `Volume Haut` + `Power` jusqu'au logo, puis relâcher.
-2. Mot de passe de déchiffrement : `Cancel` suffit pour flasher, mais
-   `/sdcard` peut rester illisible.
-3. `Mount` > cocher `Internal Storage`. Si `/sdcard` reste vide : `Wipe` >
-   `Format Data` (section 5), puis revenir ici.
+1. Power off. `Volume Up` + `Power` until the logo, then release.
+2. Decryption password: `Cancel` is enough to flash, but `/sdcard` can stay
+   unreadable.
+3. `Mount` > tick `Internal Storage`. If `/sdcard` stays empty: `Wipe` >
+   `Format Data` (section 5), then come back here.
 4. `Advanced` > `Terminal`.
 
-## 3. Lire le plan, sans rien écrire
+## 3. Read the plan, without writing anything
 
 ```sh
 sh /sdcard/hw-flash/write-partitions.sh --check --images /sdcard/rom
 ```
 
-La sortie doit dire `plan: 6 partition(s), every image fits its device`, puis
-une ligne par partition avec `free after` positif, et finir par
-`check only: nothing was written`. Une ligne `skip` veut dire que l'image
-manque : cette partition ne sera pas écrite.
+The output must say `plan: 6 partition(s), every image fits its device`, then one
+line per partition with a positive `free after`, and end with
+`check only: nothing was written`. A `skip` line means the image is missing: that
+partition will not be written.
 
-## 4. Écrire
+## 4. Write
 
 ```sh
 sh /sdcard/hw-flash/write-partitions.sh --apply --images /sdcard/rom
 ```
 
-Chaque écriture imprime capacité, taille de l'image, espace libre après, puis
-`written: before N o, after M o  sha256 ...  read back ok`.
-`boot` et `vendor` sont sauvegardés dans
-`/sdcard/OriginOS7-backup/flash-<date>/` (`sha256.txt`), et la sortie donne la
-commande de retour.
+Each write prints the capacity, the size of the image, the free space after,
+then `written: before N o, after M o  sha256 ...  read back ok`.
+`boot` and `vendor` are backed up into
+`/sdcard/OriginOS7-backup/flash-<date>/` (`sha256.txt`), and the output gives the
+rollback command.
 
-## 5. Formater et démarrer
+## 5. Format and boot
 
-`Wipe` > `Format Data` > taper `yes`, puis `Reboot` > `System`. Cela efface
-`/data` et laisse la carte interne : l'ancien `/data` garde le chiffrement de
-l'autre ROM.
+`Wipe` > `Format Data` > type `yes`, then `Reboot` > `System`. That erases
+`/data` and leaves the internal card: the old `/data` keeps the encryption of the
+other ROM.
 
-## 6. Retour arrière
+## 6. Rollback
 
 ```sh
 sh /sdcard/hw-flash/restore.sh --check --backup /sdcard/OriginOS7-backup/flash-20261213-101500
 sh /sdcard/hw-flash/restore.sh --apply --backup /sdcard/OriginOS7-backup/flash-20261213-101500
 ```
 
-`restore.sh` écrit `boot` et `vendor` seulement, et vérifie le SHA256 **avant**
-d'écrire. Si cela ne suffit pas : firmware stock avec Odin, ou `hw/base/`.
-`--apply` n'a aucun état : relancé, il réécrit les mêmes octets, donc un flash
-interrompu se répare en relançant la même commande.
+`restore.sh` writes `boot` and `vendor` only, and checks the SHA256 **before**
+writing. If that is not enough: stock firmware with Odin, or `hw/base/`. `--apply`
+has no state: run again, it writes the same bytes, so an interrupted flash is
+repaired by running the same command again.
 
-## 7. Selftest, et la limite honnête
+## 7. Selftest, and the honest limit
 
-`sh hw/flash/selftest.sh` construit un faux `/dev/block` en fichiers ordinaires
-et prouve, par `cmp` : `--check` ne change aucun octet ; `--apply` met
-exactement l'image sur chaque partition et laisse intact ce qui suit ; `super`
-et `vbmeta` restent identiques ; une seconde passe donne les mêmes octets ;
-image trop grande, image vide, périphérique absent sont refusés sans rien
-écrire ; `super.img` et `vbmeta.img` sont refusés ; `super` et `vbmeta` en
-`chmod 000` ne gênent pas `--apply` (l'outil ne les ouvre pas) ; `restore.sh`
-refuse une sauvegarde absente, sans manifeste ou abîmée, puis restaure les bons
-octets. Mesuré le 2026-12-13 : **58 réussites, 0 échec**.
+`sh hw/flash/selftest.sh` builds a fake `/dev/block` in ordinary files and proves,
+with `cmp`: `--check` changes no byte; `--apply` puts exactly the image on each
+partition and leaves what follows intact; `super` and `vbmeta` stay identical; a
+second pass gives the same bytes; oversized image, empty image, missing device
+are refused without writing anything; `super.img` and `vbmeta.img` are refused;
+`super` and `vbmeta` in `chmod 000` do not disturb `--apply` (the tool does not
+open them); `restore.sh` refuses a missing, manifest-less or damaged backup, then
+restores the right bytes. Measured on 2026-12-13: **58 passed, 0 failed**.
 
-Ce qui n'est pas prouvé :
+What is not proven:
 
-- **Ces scripts n'ont tourné que sur des fichiers.** Sur un périphérique de
-  bloc, `conv=fsync,notrunc` et le repli `/sys/class/block/<nom>/size` restent
-  à confirmer ; `sha256sum`, `mktemp` et `head -c` viennent de toybox (TWRP 3.7,
-  rien de garanti ailleurs).
-- **Le temps d'écriture n'est pas mesuré** : un `system` de 6,7 Gio prend
-  plusieurs minutes, sans reprise après une coupure d'alimentation.
-- **La table `super` doit exister** : l'outil écrit dans les partitions
-  logiques, il ne les crée pas. Téléphone neuf ou table cassée : `E1011`, il
-  faut alors écrire une fois la table.
-- **`boot` n'est pas lié à `vbmeta` ici** : cela ne démarre que si la
-  vérification AVB est déjà désactivée (`vbmeta` patché d'ArtisanROM).
-- **Le contenu des images n'est pas jugé** : l'outil prouve que les octets
-  écrits sont ceux du fichier, pas que le fichier démarre.
+- **Those scripts ran on files only.** On a block device, `conv=fsync,notrunc`
+  and the `/sys/class/block/<name>/size` fallback remain to be confirmed;
+  `sha256sum`, `mktemp` and `head -c` come from toybox (TWRP 3.7, nothing
+  guaranteed elsewhere).
+- **The write time is not measured**: a `system` of 6.7 GiB takes several
+  minutes, with no resume after a power cut.
+- **The `super` table must exist**: the tool writes into the logical partitions,
+  it does not create them. New phone or broken table: `E1011`, then the table
+  must be written once.
+- **`boot` is not linked to `vbmeta` here**: it boots only when AVB verification
+  is already off (`vbmeta` patched by ArtisanROM).
+- **The content of the images is not judged**: the tool proves that the bytes
+  written are those of the file, not that the file boots.

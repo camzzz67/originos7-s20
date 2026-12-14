@@ -1,69 +1,70 @@
-# Flasher partition par partition, sans réécrire `super`
+# Flash partition by partition, without rewriting `super`
 
-Ce document décrit `hw/flash/`, un outil à part. Le zip de ROM
-`OriginOS7-S20.zip` ne l'utilise pas : son installateur écrit `super.img`
-entier, table comprise, puis `boot`, puis `dtbo` (`assets/update-binary:98-101`,
-`assets/install-logical.sh:92-120`). `hw/flash/` est la voie manuelle, pour
-choisir soi-même chaque image.
+This document describes `hw/flash/`, a separate tool. The ROM zip
+`OriginOS7-S20.zip` does not use it: its installer writes `super.img` whole,
+table included, then `boot`, then `dtbo` (`assets/update-binary:98-101`,
+`assets/install-logical.sh:92-120`). `hw/flash/` is the manual way, to choose
+every image yourself.
 
-`hw/flash/` écrit chaque partition sur son propre périphérique. La procédure
-TWRP, le retour arrière et le selftest sont sur
+`hw/flash/` writes each partition to its own device. The TWRP procedure, the
+rollback and the selftest are in
 [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md).
 
-**Rien de tout cela n'a tourné sur un vrai S20** : les scripts n'ont été joués
-que contre des fichiers ordinaires, sur la machine de build.
+**None of this ran on a real S20**: the scripts were played only against ordinary
+files, on the build machine.
 
-## 1. Pourquoi ne pas réécrire `super`
+## 1. Why not rewrite `super`
 
-`super` est un conteneur, pas une partition de données : sa tête porte les
-métadonnées liblp (deux copies de la table, la liste des partitions logiques et
-leurs extents). Un `super.img` entier réécrit la table **puis** les données ;
-coupé au milieu, il laisse la table à moitié écrite et les données mélangées.
+`super` is a container, not a data partition: its head carries the liblp metadata
+(two copies of the table, the list of logical partitions and their extents). A
+whole `super.img` rewrites the table **then** the data; cut in the middle, it
+leaves the table half written and the data mixed.
 
-C'est ce qui a donné ici **`E1001: system failed`** : plus de `system`
-utilisable dans la table, téléphone bloqué, et aucun zip ne peut plus rien
-écrire tant que la table n'est pas remise.
+That is what gave **`E1001: system failed`** here: no usable `system` left in the
+table, phone blocked, and no zip can write anything more until the table is put
+back.
 
-Écrire par partition ne touche jamais la table, donc ce chemin ne peut pas la
-casser. Une partition logique à moitié écrite se répare en relançant l'outil :
-`/dev/block/mapper/system` pointe encore sur le même extent. C'est la méthode
-du port S20+, qui ne réécrit jamais `super`
-(voir [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md)).
+Writing by partition never touches the table, so that path cannot break it. A
+half written logical partition is repaired by running the tool again:
+`/dev/block/mapper/system` still points to the same extent. It is the method of
+the S20+ port, which never rewrites `super`
+(see [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md)).
 
-## 2. Ce qui est écrit, ce qui ne l'est jamais
+## 2. What is written, what never is
 
-Écrit, et seulement si l'image est dans le dossier : `boot`
-(`by-name/boot`), puis `system`, `vendor`, `odm`, `system_ext`, `product` via
-`mapper/<nom>` (repli `by-name/<nom>`).
+Written, and only when the image is in the folder: `boot` (`by-name/boot`), then
+`system`, `vendor`, `odm`, `system_ext`, `product` through `mapper/<name>`
+(fallback `by-name/<name>`).
 
-Jamais écrit ni ouvert : `super`, `vbmeta`, `dtbo`, table GPT, bootloader,
-`recovery`, modem, EFS, `metadata`, `persist`, `keydata`, `prism`, `optics`.
-Un `*.img` hors liste (`dtbo.img`) est ignoré, et l'outil le dit.
+Never written nor opened: `super`, `vbmeta`, `dtbo`, the GPT table, the
+bootloader, `recovery`, the modem, EFS, `metadata`, `persist`, `keydata`,
+`prism`, `optics`. A `*.img` outside the list (`dtbo.img`) is ignored, and the
+tool says so.
 
-## 3. Ce que l'installeur refuse, et pourquoi
+## 3. What the installer refuses, and why
 
-Un seul refus et **rien** n'est écrit.
+One refusal only and **nothing** is written.
 
-| Code | Refus | Pourquoi |
+| Code | Refusal | Why |
 |---|---|---|
-| `E1000` / 2 | ligne de commande incomplète | pas de flash sur une faute de frappe |
-| `E1010` / 10 | dossier absent, ou sans image connue | rien à écrire |
-| `E1016` / 16 | `super.img` ou `vbmeta.img` dans le dossier | l'outil ne les écrit pas, et ne veut pas le laisser croire |
-| `E1011` / 11 | périphérique absent | la partition logique n'existe pas (table vide) |
-| `E1012` / 12 | taille du périphérique illisible | impossible de prouver que l'image tient |
-| `E1013` / 13 | image vide | 0 octet écraserait le début |
-| `E1014` / 14 | image plus grande que la partition | le `dd` s'arrêterait au bout : partition tronquée |
-| `E1015` / 15 | `sha256sum` absent | sans relecture, on n'écrit pas |
-| `E1017` / 17 | sauvegarde impossible | sans copie de `boot` et `vendor`, pas de retour |
-| `E1018` / 18 | le `dd` a échoué | arrêt, « do not reboot » |
-| `E1019` / 19 | relecture différente de l'image | les octets écrits ne sont pas ceux du fichier |
-| `E1020` / 20 | `--root` qui n'est pas un dossier | option de test mal employée |
+| `E1000` / 2 | incomplete command line | no flash on a typo |
+| `E1010` / 10 | missing folder, or no known image in it | nothing to write |
+| `E1016` / 16 | `super.img` or `vbmeta.img` in the folder | the tool does not write them, and will not let that be believed |
+| `E1011` / 11 | missing device | the logical partition does not exist (empty table) |
+| `E1012` / 12 | device size unreadable | impossible to prove that the image fits |
+| `E1013` / 13 | empty image | 0 byte would overwrite the start |
+| `E1014` / 14 | image bigger than the partition | the `dd` would stop at the end: truncated partition |
+| `E1015` / 15 | `sha256sum` missing | without a read-back, nothing is written |
+| `E1017` / 17 | backup impossible | without a copy of `boot` and `vendor`, no way back |
+| `E1018` / 18 | the `dd` failed | stop, "do not reboot" |
+| `E1019` / 19 | read-back different from the image | the bytes written are not those of the file |
+| `E1020` / 20 | `--root` that is not a folder | test option used the wrong way |
 
-Après chaque écriture, l'outil relit la partition et compare son SHA256 à celui
-de l'image ; une différence arrête tout de suite, mieux vaut un téléphone
-arrêté avec un message qu'une image à moitié écrite.
+After each write, the tool reads the partition back and compares its SHA256 with
+the one of the image; a difference stops at once, a phone stopped with a message
+is better than a half written image.
 
-`restore.sh` refuse de la même façon, avant d'écrire : sauvegarde absente
-(20), pas de `sha256.txt` (21), fichier hors manifeste (22), taille différente
-(23), SHA256 différent (24), périphérique absent (25), partition trop petite
-(26), `dd` en échec (27), relecture différente (28), sauvegarde vide (29).
+`restore.sh` refuses in the same way, before writing: missing backup (20), no
+`sha256.txt` (21), file outside the manifest (22), different size (23), different
+SHA256 (24), missing device (25), partition too small (26), failed `dd` (27),
+different read-back (28), empty backup (29).

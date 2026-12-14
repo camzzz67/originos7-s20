@@ -1,71 +1,70 @@
-# Faisabilité du port
+# Feasibility of the port
 
-Synthèse de la recherche technique du 2026-12-12, remise en forme. Elle dit ce
-qui est réaliste, ce qui est difficile et ce qui ne l'est pas. Rien ici n'a été
-testé sur un S20 : aucun boot n'a eu lieu. « Réaliste » veut dire « vu dans
-d'autres ports ou cohérent avec l'architecture », pas « vérifié ».
+Summary of the technical research of 2026-12-12, rewritten. It says what is
+realistic, what is hard and what is not. Nothing here was tested on an S20: no
+boot took place. "Realistic" means "seen in other ports or coherent with the
+architecture", not "verified".
 
-## Réaliste
+## Realistic
 
-| Point | Pourquoi | Réserve |
+| Point | Why | Caveat |
 |---|---|---|
-| Démarrer l'interface vivo | `system` vivo sur le `vendor`, le noyau et le `dtbo` d'ArtisanROM `x1s` | `vbmeta` patché (flag 2), verity désactivée, noyau permissif. Sans noyau permissif, RKP et Knox redémarrent le téléphone |
-| Wi-Fi, Bluetooth | HAL et pilotes dans le `vendor` Samsung, framework vivo par-dessus | Partiel. Dépend des interfaces entre le framework vivo et les HAL Samsung |
-| Écran, tactile | Panneau et touchscreen gérés par le `vendor` | Partiel. Résolution et densité à vérifier |
-| USB, ADB | Fonction du noyau et du `vendor` | Partiel |
+| Boot the vivo interface | vivo `system` on the `vendor`, kernel and `dtbo` of ArtisanROM `x1s` | patched `vbmeta` (flag 2), verity off, permissive kernel. Without a permissive kernel, RKP and Knox reboot the phone |
+| Wi-Fi, Bluetooth | HAL and drivers in the Samsung `vendor`, vivo framework on top | partial. Depends on the interfaces between the vivo framework and the Samsung HALs |
+| Screen, touch | Panel and touchscreen handled by the `vendor` | partial. Resolution and density to check |
+| USB, ADB | Function of the kernel and of the `vendor` | partial |
 
-L'appareil photo principal peut fonctionner avec une application tierce
-(GCam pour Exynos). Pas avec l'application vivo.
+The main camera can work with a third-party application (GCam for Exynos). Not
+with the vivo application.
 
-## Difficile
+## Hard
 
-| Point | Difficulté |
+| Point | Difficulty |
 |---|---|
-| Données mobiles et appels | Il faut un `ImsService` lié au framework et un `CarrierConfig` par opérateur |
-| VoLTE | Même travail que les appels, avec la pile radio Samsung et les services vivo. Le résultat change selon l'opérateur |
-| Les trois capteurs et le zoom optique | Samsung restreint l'accès direct aux capteurs. Le framework vivo ne connaît pas cette API |
-| 120 Hz | Le mode 120 Hz n'existe qu'en FHD sur ce modèle. Tenue thermique à mesurer |
-| Stabilité | Après une mise à jour ou un redémarrage, un port cross-vendor peut se bloquer sur un HAL absent ou un manifeste VINTF incohérent |
+| Mobile data and calls | Need an `ImsService` bound to the framework and a `CarrierConfig` per carrier |
+| VoLTE | Same work as calls, with the Samsung radio stack and the vivo services. The result changes with the carrier |
+| The three sensors and the optical zoom | Samsung restricts direct access to the sensors. The vivo framework does not know that API |
+| 120 Hz | The 120 Hz mode exists in FHD only on this model. Thermal hold to measure |
+| Stability | After an update or a reboot, a cross-vendor port can block on a missing HAL or an inconsistent VINTF manifest |
 
-## Irréaliste en l'état
+## Not realistic as it is
 
-| Point | Raison |
+| Point | Reason |
 |---|---|
-| Empreinte digitale | La chaîne va du HAL à la TA dans le TEE, puis au jeton KeyMint. Elle ne se porte pas par copie de fichiers. La TA vivo ne tourne pas sur le TEE Exynos |
-| Appareil photo vivo, avec son traitement et son zoom | Dépend du matériel et de la TA vivo. Une app tierce ne rend pas le même résultat |
-| AOD | Dépend du `vendor` Samsung et du framework vivo, avec un état d'écran propre à chaque couche |
-| VoWiFi | Même pile IMS que VoLTE, plus le support opérateur |
-| RCS | Dépend des services Google et de l'IMS de l'opérateur |
-| Double SIM IMS | Deux piles IMS à faire cohabiter |
-| Overclock stable à 3 GHz | Les noyaux annoncent 3016 MHz, mais l'ACPM refuse : la mesure réelle plafonne vers 2834 MHz. Le stable réel est proche de 2 GHz. L'undervolt est calibré pour One UI, pas garanti ici |
-| Un téléphone quotidien fiable, « sans brick » | Aucune garantie de ce type |
+| Fingerprint | The chain goes from the HAL to the TA in the TEE, then to the KeyMint token. It does not port by copying files. The vivo TA does not run on the Exynos TEE |
+| vivo camera, with its processing and its zoom | Depends on the hardware and on the vivo TA. A third-party app does not give the same result |
+| AOD | Depends on the Samsung `vendor` and on the vivo framework, with a screen state of its own in each layer |
+| VoWiFi | Same IMS stack as VoLTE, plus carrier support |
+| RCS | Depends on the Google services and on the carrier IMS |
+| Dual SIM IMS | Two IMS stacks to make live together |
+| Stable overclock at 3 GHz | The kernels announce 3016 MHz, but the ACPM refuses: the real measurement caps around 2834 MHz. The real stable value is near 2 GHz. The undervolt is calibrated for One UI, not guaranteed here |
+| A reliable daily phone, "no brick" | No guarantee of that kind |
 
 ## Conclusion
 
-Le projet produit une démonstration qui démarre, pas un téléphone pour tous les
-jours. Les vrais verrous sont le couple TEE/empreinte et la pile IMS. Le zip
-TWRP et la procédure d'installation ne sont pas les points bloquants.
+The project produces a demonstration that boots, not an everyday phone. The real
+locks are the TEE/fingerprint pair and the IMS stack. The TWRP zip and the
+installation procedure are not the blocking points.
 
-## Ce qui a changé depuis
+## What changed since
 
-Section vide. À remplir quand un correctif est testé sur l'appareil. Une ligne
-par correctif :
+Section empty. To fill when a fix is tested on the device. One line per fix:
 
 ```
-date | correctif | ce qui change | test sur l'appareil | log
+date | fix | what changes | test on the device | log
 ```
 
 ## Sources
 
-- Port HyperOS vers S20 Exynos (même développeur qu'ArtisanROM) :
+- HyperOS port to the S20 Exynos (same developer as ArtisanROM):
   <https://github.com/Android-Artisan/HyperOS-S20x>
-- Port OriginOS 5 vers A21s :
+- OriginOS 5 port to the A21s:
   <https://xdaforums.com/t/shared-originos-5-0-for-samsung-galaxy-a21s.4796748>
-- Port OriginOS vers S10 :
+- OriginOS port to the S10:
   <https://xdaforums.com/t/shared-originos-for-s10-series.4759010>
-- Méthode de port cross-vendor :
+- Cross-vendor port method:
   <https://gist.github.com/minhmc2007/5a2853b39e635c1545af49f3510f5bd3>
-- AOSP : Verified Boot, dm-verity, IMS, Camera HAL, Fingerprint HAL :
+- AOSP: Verified Boot, dm-verity, IMS, Camera HAL, Fingerprint HAL:
   <https://source.android.com>
-- Overclock Exynos 990 :
+- Exynos 990 overclock:
   <https://xdaforums.com/t/ragnarok-sweep-cpu-gpu-overclock-for-exynos-990samsung-galaxy-s20-s20-s20-ultra-exynos-990.4810472>
