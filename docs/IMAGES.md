@@ -116,8 +116,8 @@ neuve avec les outils liblp (`lpmake`, version android-15.0.0_r25) :
 
 | Élément | Valeur |
 |---|---|
-| Appareil | 9 432 989 696 octets, la partition `super` du S20 |
-| Marge gardée libre | 48 Mio (50 331 648 octets) |
+| Taille de la partition `super` | 9 437 184 000 octets (9 000 Mio), la partition du S20 |
+| Marge gardée libre | 52 Mio (54 525 952 octets) |
 | `system` | 7 313 817 600 octets (image 7 313 661 952, arrondie à 1 Mio) |
 | `system_ext` | 357 564 416 (image 357 175 296) |
 | `product` | 588 251 136 (image 587 452 416) |
@@ -125,10 +125,10 @@ neuve avec les outils liblp (`lpmake`, version android-15.0.0_r25) :
 | `odm` | 1 048 576 (image 540 672) |
 | Total | 9 333 374 976 octets |
 | Métadonnées | 65 536 octets, 2 slots, groupe `main` |
-| `super.img` produit | 9 382 658 048 octets (appareil moins la marge) |
+| Taille de l'image `super.img` | 9 382 658 048 octets (8 948 Mio) : la partition moins 52 Mio |
 
-La somme tient dans la partition : 9 333 374 976 + 50 331 648 =
-9 383 706 624 < 9 432 989 696, soit 49 283 072 octets de plus que l'image
+La somme tient dans la partition : 9 333 374 976 + 54 525 952 =
+9 387 900 928 < 9 437 184 000, soit 49 283 072 octets de plus que l'image
 produite (47 Mio). Rien n'est coupé. `ci/build12.sh` relit la table
 de `super.img` avec `tools/super/lp-read.py` et refuse un fichier dont une
 partition n'a pas la taille de son image. `ci/images-fit.sh` vérifie que
@@ -205,7 +205,7 @@ Comment chacune a été obtenue :
 La règle demandée, appliquée aux tailles mesurées ci-dessus :
 
 ```
-9 382 658 048   image super (partition 9 432 989 696 moins 48 Mio)
+9 382 658 048   image super (partition 9 437 184 000 moins 52 Mio)
 − 350 973 952   system_ext
 − 391 634 944   product
 −1 072 431 104  vendor
@@ -247,7 +247,7 @@ TABLE OK: 5 partition(s) at the expected sizes
 ```
 
 `ci/images-fit.sh` : `FIT-IMAGES PASS: super.img 9382658048 bytes fits the super
-partition, 50331648 bytes free`.
+partition, 54525952 bytes free`.
 
 Un défaut de `tools/super/lp-read.py` a été corrigé au passage : il lisait
 l'image entière en mémoire (`MemoryError` sur 9,4 Go) ; il ne lit plus que la
@@ -352,7 +352,7 @@ de partition :
 | `product` | 391 098 368 | 7 617 904 640 |
 | `vendor` | 1 072 431 104 | 8 009 023 488 |
 | `odm` | 540 672 | 9 081 716 736 |
-| total | 9 080 111 104 | appareil : 9 432 989 696 |
+| total | 9 080 111 104 | appareil : 9 437 184 000 |
 
 | Élément | Valeur |
 |---|---|

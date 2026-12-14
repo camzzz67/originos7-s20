@@ -40,8 +40,8 @@ Contraintes du projet :
 | `vendor` (ArtisanROM) | 1 023 Mio | `reports/last-run.md` |
 | `odm` (ArtisanROM) | moins de 1 Mio | `reports/last-run.md` |
 | Total partitions | 8 660 Mio | section 15 du rapport |
-| Budget `super` du S20 | 8 996 Mio (9 432 989 696 octets) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE` |
-| `super.img` construit par `lpmake` | 8 996 Mio | section 15 du rapport |
+| Budget `super` du S20 | 9 000 Mio (9 437 184 000 octets) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE` |
+| `super.img` construit par `lpmake` | 9 000 Mio | section 15 du rapport |
 | Labels SELinux sur `system.img` | types corrects | section 18 du rapport |
 | Labels SELinux sur `product.img` | contrôle ajouté le 12/12 | section 18 du rapport |
 | Zip flashable unique | ~7,05 Gio | section 18 du rapport |
@@ -142,7 +142,7 @@ brutes par `package_extract_file`, et `vendor`/`odm` en sdat par
 
 ## 5. Budget `super`
 
-Le S20 a un `super` de **9 432 989 696 octets = 8 996 Mio**.
+Le S20 a un `super` de **9 437 184 000 octets = 9 000 Mio**.
 Le system vivo d'origine fait **9 348 Mio à lui seul** : il ne rentre pas. Il
 faut retirer au moins 2,2 Gio.
 

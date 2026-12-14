@@ -3,7 +3,7 @@ set -uo pipefail
 WORK="${WORK:-$PWD/work}"
 DL="$WORK/dl"
 REPORT="$PWD/reports/last-run.md"
-SUPER_GROUP=9432989696
+SUPER_GROUP=9437184000
 mkdir -p "$DL" "$WORK/bin" "$PWD/reports"
 : > "$REPORT"
 FAILS=0

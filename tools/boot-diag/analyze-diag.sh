@@ -14,7 +14,7 @@ set -u
 
 VERSION="1.0"
 BASE="${1:-/sdcard/OriginOS7-diag}"
-SUPER_BUDGET=9432989696
+SUPER_BUDGET=9437184000
 OUT="VERDICT-fr.txt"
 
 say() { printf '%s\n' "$*"; }
@@ -303,7 +303,7 @@ if [ -f "$DIR/partitions.txt" ]; then
           ;;
         super)
           if [ "$pbytes" -lt "$SUPER_BUDGET" ]; then
-            add "Partition super : $pmib Mio, budget du port 8 996 Mio."
+            add "Partition super : $pmib Mio, budget du port 9 000 Mio."
           fi
           ;;
       esac
@@ -323,7 +323,7 @@ if [ "$PART_ROWS" -gt 0 ]; then
   fi
   if [ -n "${ZERO:-}" ]; then
     finding "BLOQUANT" "Partition vide (taille 0) :$ZERO" \
-      "Reflashe le zip TWRP. Le super doit faire 9 432 989 696 octets (8 996 Mio), boot 64 Mio, dtbo 8 Mio."
+      "Reflashe le zip TWRP. Le super doit faire 9 437 184 000 octets (9 000 Mio), boot 64 Mio, dtbo 8 Mio."
     add "Cause probable : l'ecriture s'est arretee (zip incomplet, place insuffisante, ou batterie)."
   fi
 else

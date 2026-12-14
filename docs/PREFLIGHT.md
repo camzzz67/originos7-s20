@@ -98,7 +98,7 @@ lancer un contrôle qui n'y est pas.
 |---|---|---|---|
 | Z01 | oui | le zip s'ouvre, chaque entrée apparaît une seule fois | `tools/audit/README.md`, `docs/AUDIT.md` §1 |
 | Z02 | oui | les cinq images de partition, `boot.img`, `dtbo.img`, l'installeur que le script nomme, `images.sha256` et `FLASH-INFO.txt` sont présents et non vides (ou `super.img` et `check-super.sh` pour l'ancien installeur) | `tools/release/verify-zip.sh`, `assets/updater-script` |
-| Z03 | oui | `super.img` tient dans la partition `super` (9 432 989 696 octets) avec la marge du build (48 Mio) | `docs/AUDIT.md` §1, `ci/build12.sh` (`BUDGET`), `tools/audit/devices.conf` |
+| Z03 | oui | `super.img` tient dans la partition `super` (9 437 184 000 octets) avec la marge du build (52 Mio) | `docs/AUDIT.md` §1, `ci/build12.sh` (`BUDGET`), `tools/audit/devices.conf` |
 | Z04 | oui | `super.img` est une image brute, pas une image sparse | `tools/audit/audit-zip.sh` §3 |
 | Z05 | oui | la géométrie liblp à l'offset 4096 est valide : magie, taille, somme de contrôle | `docs/BOOT-PATCHES.md` §4.1, `docs/AUDIT.md` §2 |
 | Z06 | oui | l'en-tête de métadonnées liblp et la somme de la table sont valides | `docs/AUDIT.md` §2, format liblp d'AOSP |

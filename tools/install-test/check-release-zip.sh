@@ -10,12 +10,12 @@
 #   3. install-logical.sh is present and non-empty;
 #   4. the updater-script extracts install-logical.sh, chmods it 0755 and runs
 #      it with /sbin/sh;
-#   5. the five images together are under 9 432 989 696 bytes.
+#   5. the five images together are under 9 437 184 000 bytes.
 #
 # Exit: 0 every check passes, 1 a check fails, 2 the zip cannot be read.
 set -u
 
-LIMIT=9432989696
+LIMIT=9437184000
 ZIP=${1:-}
 
 if [ -z "$ZIP" ]; then

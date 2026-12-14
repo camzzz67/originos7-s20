@@ -13,6 +13,14 @@ quoi faire et quoi lire, il ne promet pas que ça démarre.
 | 2 | `Install` > `OriginOS7-S20.zip` | `super` 9 382 658 048 o, puis `boot` 67 108 864 o, puis `dtbo` 8 388 608 o | non |
 | 3 | `Reboot` > `System` | rien | oui |
 
+Deux tailles différentes, à ne pas confondre :
+
+| Ce que c'est | Octets | Ce que ça veut dire |
+|---|---|---|
+| taille de la partition `super` | 9 437 184 000 (9 000 Mio) | ce que le téléphone a ; ça dépend de la révision |
+| taille de l'image `super.img` | 9 382 658 048 (8 948 Mio) | ce que le zip écrit ; sha256 `35b917fd…` |
+| reste libre sur la partition | 54 525 952 (52 Mio) | jamais écrit par le zip |
+
 Garde les deux zips sur une microSD ou une clé USB OTG : le point 0 efface
 `/sdcard`.
 
@@ -58,6 +66,7 @@ cat /tmp/update-binary.log  | tail -8
 Attendu après le point 2 :
 
 ```
+super size check: partition 9437184000 bytes, image 9382658048 bytes
 read back ok: super, 9382658048 bytes
 read back ok: boot, 67108864 bytes, sha256 …
 read back ok: dtbo, 8388608 bytes, sha256 …

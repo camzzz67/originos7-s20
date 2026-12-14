@@ -27,7 +27,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
 OUT=${OUT:-$ROOT/out}
 SIZE=67108864
-DEVICE=9432989696
+DEVICE=9437184000
 NAME=OriginOS7-restore-super-x1s.zip
 LPREAD=${LPREAD:-$ROOT/tools/super/lp-read.py}
 

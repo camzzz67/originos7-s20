@@ -12,7 +12,7 @@ The image is 64 MiB: the metadata lives in the first 140 KiB, the rest is zero
 padding. Writing it to /dev/block/by-name/super resets the table and leaves the
 rest of the 9 GiB partition untouched.
 
-    python3 make-empty-super.py out/super.img [--size 67108864] [--device 9432989696]
+    python3 make-empty-super.py out/super.img [--size 67108864] [--device 9437184000]
 
 Read it back with lpunpack: it must print no partition and exit 0.
 """
@@ -97,7 +97,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("output")
     ap.add_argument("--size", type=int, default=64 * 1024 * 1024)
-    ap.add_argument("--device", type=int, default=9432989696)
+    ap.add_argument("--device", type=int, default=9437184000)
     args = ap.parse_args()
 
     data = build(args.device, args.size)

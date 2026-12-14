@@ -146,7 +146,7 @@ glisse pour confirmer.
    Elle veut dire : la sauvegarde de `boot` et `dtbo` commence maintenant. Elle
    va dans `/sdcard/OriginOS7-backup/`, et aussi sur la carte.
 4. Le contrôle de la taille de `super` : `super size check: partition
-   9432989696 bytes, image 9382658048 bytes`, puis `writing super.img to …`,
+   9437184000 bytes, image 9382658048 bytes`, puis `writing super.img to …`,
    puis `read back ok: super, 9382658048 bytes` et `done: super written in one
    pass, the five partitions are in its table`.
 5. L'ordre écrit est :

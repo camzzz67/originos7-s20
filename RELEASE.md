@@ -52,7 +52,7 @@ standard, pas la trame « legacy » du binaire `lz4 -l`.
 
 | Image | octets dans le zip | sha256 | D'où elle vient |
 |---|---|---|---|
-| `super.img` | 9 382 658 048 | `35b917fd634f1eedb69766c5ead3dd5d16519d3a8fe2dc007e86251620275339` | `ci/make-super.sh`, cinq partitions, 48 Mio libres |
+| `super.img` | 9 382 658 048 | `35b917fd634f1eedb69766c5ead3dd5d16519d3a8fe2dc007e86251620275339` | `ci/make-super.sh`, cinq partitions, 52 Mio libres |
 | `boot.img` | 67 108 864 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` | pack Odin maison (`pomf2.lain.la/f/dkj7slic.md5`) |
 | `dtbo.img` | 8 388 608 | `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` | même pack, empreinte de `docs/IMAGES.md` § 6 |
 
@@ -109,7 +109,7 @@ octet de la ROM précédente n'est lisible à travers cette table.
 | `product` | 391 098 368 |
 | `vendor` | 1 072 431 104 |
 | `odm` | 540 672 |
-| total | 9 080 111 104 (appareil : 9 432 989 696) |
+| total | 9 080 111 104 (appareil : 9 437 184 000) |
 
 Ces cinq tailles sont celles de la table rom-v1, écrite dans
 `hw/partitions/device-layout.tsv`, et relues dans le zip construit par
@@ -139,3 +139,48 @@ aucune image de partition à comparer à l'usine (C13, C04, C06 à C12), et deux
 contrôles demandent un arbre extrait (C14, C15). Aucun contrôle n'a été
 désactivé : `preflight` lit maintenant les extents `zero` et exige `boot.img` et
 `dtbo.img` seulement quand l'installateur les écrit.
+
+## 8. Mettre à jour le zip sans le reconstruire
+
+Une correction d'installateur ne demande pas de refaire `super.img` ni les
+9,4 Gio du zip. Elle remplace une entrée de l'archive ; le reste du zip ne
+change pas.
+
+```sh
+# 1. l'état avant : empreinte du zip, entrée visée
+sha256sum OriginOS7-S20.zip
+unzip -l OriginOS7-S20.zip | grep -E 'install-logical|super.img'
+
+# 2. remplacer l'entrée install-logical.sh, à la racine du zip
+zip -j OriginOS7-S20.zip assets/install-logical.sh
+
+# 3. les preuves
+unzip -p OriginOS7-S20.zip install-logical.sh | sha256sum
+sha256sum assets/install-logical.sh
+unzip -l OriginOS7-S20.zip | tail -20
+sha256sum OriginOS7-S20.zip
+```
+
+`zip -j` écrit le fichier sous son nom seul, à la racine : l'entrée reste
+`install-logical.sh`, celle que `META-INF/com/google/android/update-binary`
+extrait du zip. Les deux empreintes de l'étape 3 doivent être égales : c'est la
+preuve que l'entrée relue est bien le fichier du dépôt. L'archive réécrit son
+répertoire central et son CRC, donc l'empreinte du zip change ; celle de
+`super.img` ne change pas, et `boot.img` n'est pas touché. `zip` écrit un
+fichier temporaire à côté de l'archive : garde 10 Gio libres pour un zip de
+9,4 Gio.
+
+Après la mise à jour, les trois contrôles :
+
+```sh
+sh tools/release/verify-zip.sh OriginOS7-S20.zip
+python3 tools/preflight/preflight.py OriginOS7-S20.zip
+sh tools/docs/check-sizes.sh OriginOS7-S20.zip
+```
+
+Le troisième relit `FLASH-INFO.txt` et `check-super.sh` dans le zip : il échoue
+quand les deux tailles ne sont pas celles-ci : 9 437 184 000 octets pour la
+partition `super`, 9 382 658 048 octets pour l'image `super.img`. `FLASH-INFO.txt`
+est écrit par `ci/build12.sh` : si le chiffre de la partition change, cette entrée
+doit être remplacée aussi (`zip -j OriginOS7-S20.zip FLASH-INFO.txt`, avec la
+sortie du build), sinon reconstruis le zip.

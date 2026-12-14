@@ -16,7 +16,7 @@ bash tools/audit/audit-zip.sh OriginOS7-S20.zip --deep
 ```
 
 - sizes of `super.img`, `boot.img`, `dtbo.img` against the S20 partitions
-  (9 432 989 696 / 67 108 864 / 8 388 608);
+  (9 437 184 000 / 67 108 864 / 8 388 608);
 - refuses an image bigger than its partition;
 - refuses a sparse `super.img`, or one with no liblp geometry at offset 4096;
 - reads `updater-script` line by line: a write to anything other than
@@ -54,7 +54,7 @@ bash tools/audit/simulate-write.sh                  # sizes from devices.conf
 bash tools/audit/simulate-write.sh OriginOS7-S20.zip
 ```
 
-It creates a 9 432 989 696 byte super partition as a sparse file (about 2 MiB
+It creates a 9 437 184 000 byte super partition as a sparse file (about 2 MiB
 on disk), puts a 1 MiB canary file behind each partition, and applies the writes
 in the order read from `assets/updater-script`. The model refuses a write that
 passes the end of a partition, like the kernel does. Nine scenarios: nominal,

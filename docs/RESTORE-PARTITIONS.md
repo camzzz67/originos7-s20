@@ -27,7 +27,7 @@ partition, avec une image dont la table est valide.
 | `product` | 391 098 368 |
 | `vendor` | 1 072 431 104 |
 | `odm` | 540 672 |
-| total | 9 080 111 104 (appareil : 9 432 989 696) |
+| total | 9 080 111 104 (appareil : 9 437 184 000) |
 
 Chaque partition est un seul extent `zero` : elle lit des zéros, et aucun octet
 de la ROM précédente n'est lisible à travers cette table. Les partitions sont

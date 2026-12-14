@@ -12,8 +12,8 @@
 set -uo pipefail
 W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"; O="$PWD/out"
 M="$PWD/reports/measure.txt"
-GROUP=9432989696          # ci/build12.sh BUDGET: the super group of the S20
-MARGIN=$((48 * 1024 * 1024))
+GROUP=9437184000          # ci/build12.sh BUDGET: the super group of the S20
+MARGIN=$((52 * 1024 * 1024))
 TARGET=$((GROUP - MARGIN))
 T="$W/vivo/root"
 

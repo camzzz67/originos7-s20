@@ -91,7 +91,7 @@ Relevés sur l'appareil le 14 décembre 2026, et dans les fichiers nommés.
 | Bootloader déverrouillé | OEM unlock activé, `KG state` différent de `Prenormal` | écran de download |
 | `vbmeta` | vérification désactivée par le `vbmeta.img` du pack Odin | `odin/README.md` |
 | Recovery | TWRP 3.7.1_12 pour `x1s`, `ro.twrp.boot=1` | §2 |
-| Partition `super` | 9 432 989 696 octets (8 996 MiB) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`, `tools/audit/devices.conf` |
+| Partition `super` | 9 437 184 000 octets (9 000 MiB) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`, `tools/audit/devices.conf` |
 | Partition `boot` | **61 865 984 octets**, mesurée sur l'appareil | `/proc/partitions` dans TWRP |
 | Image `boot` du build | 67 108 864 octets | `docs/BASE.md` §1, `boot.img` du zip |
 | `data` | formaté depuis TWRP avant le premier démarrage | `docs/INSTALL-FR.md` |
@@ -199,7 +199,7 @@ Le runner utilise Ubuntu, et les paquets `erofs-utils`, `brotli`, `attr`,
 
 | Élément | Valeur |
 |---|---|
-| Taille de `super` (`BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`) | 9 432 989 696 octets = 8 996 MiB |
+| Taille de `super` (`BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`) | 9 437 184 000 octets = 9 000 MiB |
 | Somme des cinq partitions (build du 2026-12-12) | 8 660 MiB |
 | Marge | environ 336 MiB |
 
@@ -209,14 +209,14 @@ tableau peut différer du total de quelques MiB. Le build du 2026-12-13 annonce
 9 331 261 440 octets, 8 898 MiB, et laisse 49 MiB libres après la marge de
 48 MiB (`reports/last-run.md`, sections 17, 18 et 23).
 
-`super.img` est écrit à la taille pleine de 8 996 MiB, puis coupé à 8 948 MiB.
+`super.img` est écrit à la taille pleine de 9 000 MiB, puis coupé à 8 948 MiB.
 La taille et le SHA-256 du zip appartiennent au build :
 `tools/release/update-docs.sh` les réécrit dans [`DOWNLOAD.md`](DOWNLOAD.md).
 
 ## 7. Réduction de taille
 
 Le `system` vivo d'origine fait 9 348 MiB. Le budget des cinq partitions est de
-8 996 MiB : au moins 2,2 Gio doivent partir. Le build retire les applications
+9 000 MiB : au moins 2,2 Gio doivent partir. Le build retire les applications
 vivo en deux passes (`ci/build6.sh`, `ci/build9.sh`) et compresse avec
 `mkfs.erofs -zlz4hc`.
 

@@ -82,7 +82,7 @@ leurs labels sont relus.
 ### Ajouté
 
 - Un zip flashable unique et un miroir en quatre parties.
-- `super.img` construit avec `lpmake`, 8 996 MiB, dans le budget du S20.
+- `super.img` construit avec `lpmake`, 9 000 MiB, dans le budget du S20.
 - Sauvegarde de `boot` et `dtbo` par l'installateur.
 - Contrôle du modèle dans l'installateur : SM-G980F et SM-G981B seulement.
 - Labels SELinux écrits dans les images avec `mkfs.erofs --file-contexts`.

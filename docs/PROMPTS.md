@@ -27,7 +27,7 @@ et dire si le portage est possible.
 `payload.bin` A/B avec `system`, `product`, `system_ext` en erofs. ArtisanROM
 Aether 4.0.2 fournit `vendor` (1 019 Mo), `odm`, `boot` (64 Mo) et `dtbo`
 (8 Mo). Constat bloquant : `system` vivo fait 9 348 Mo, le budget `super` du S20
-est de 8 996 Mio. Il faut dégraisser.
+est de 9 000 Mio. Il faut dégraisser.
 
 ## 3. Premier pipeline de build
 
@@ -49,7 +49,7 @@ puis 7 249, puis 6 922 Mo après deux passes de dégraissage.
 **Résultat.** `ci/debloat.txt` + listes dans `build6.sh` et `build9.sh` :
 paquets contenant `vivo`, `jovi`, `bbk`, `iqoo`, plus LiveWallpaperBoxRes,
 GameCube, NightPearlUI, HiBoard, VoiceWakeup, VivoThemeRes, BBKAppStore.
-Total des cinq partitions : 8 660 Mio sur 8 996.
+Total des cinq partitions : 8 660 Mio sur 9 000.
 
 ## 5. `super.img` et zip TWRP
 
@@ -57,7 +57,7 @@ Total des cinq partitions : 8 660 Mio sur 8 996.
 
 **But.** Un zip qui s'installe dans TWRP et écrit toutes les partitions.
 
-**Résultat.** `lpmake` construit `super.img` (8 996 Mio). `build12.sh` assemble
+**Résultat.** `lpmake` construit `super.img` (9 000 Mio). `build12.sh` assemble
 le zip avec le `update-binary` d'Artisan, `update_dynamic_partitions`, les
 images erofs brutes pour system/product/system_ext et les sdat d'origine pour
 vendor/odm. `img2sdat` est abandonné (modules Python absents sur le runner).

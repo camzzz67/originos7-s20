@@ -4,7 +4,7 @@
 # The build now writes one super image: out/super.img, built by
 # ci/make-super.sh, with a table whose sizes come from the images. The installer
 # writes that file to /dev/block/by-name/super, so the only limit that matters is
-# the size of the super partition itself (9 432 989 696 bytes, the same number
+# the size of the super partition itself (9 437 184 000 bytes, the same number
 # as ci/build12.sh, docs/BASE.md and tools/audit/devices.conf).
 #
 # The five entries of hw/partitions/device-layout.tsv are the table of the ROM
@@ -21,7 +21,7 @@ O="${OUT:-$PWD/out}"
 R="${REPORT:-$PWD/reports/last-run.md}"
 T="$PWD/hw/partitions/device-layout.tsv"
 SUPER="$O/super.img"
-DEVICE=9432989696
+DEVICE=9437184000
 DRY="${DRY_RUN:-0}"
 
 [ -f "$T" ] || { echo "ERROR: no $T"; exit 2; }

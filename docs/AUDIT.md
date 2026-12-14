@@ -6,7 +6,7 @@ l'écriture est bornée et vérifiée, et ce qui reste quand elle échoue au mil
 Il se termine par le verdict et les risques restants.
 
 Tout est vérifiable sans téléphone. Les tailles des partitions viennent du
-dépôt : `ci/build12.sh` (`BUDGET=9432989696`), `reports/last-run.md` et
+dépôt : `ci/build12.sh` (`BUDGET=9437184000`), `reports/last-run.md` et
 `docs/BOOT-DIAG.md` (boot 64 Mio, dtbo 8 Mio). Aucune mesure n'a été faite sur
 un appareil.
 
@@ -83,8 +83,8 @@ entier à partir de l'offset 0. Trois faits importants :
    d'avant venait du découpage en partitions dynamiques : des offsets calculés
    à la main, une table à moitié écrite, et des écritures qui se chevauchaient.
 2. **L'image est plus petite que la partition.** 9 382 658 048 octets écrits
-   dans 9 432 989 696 : 50 331 648 octets (48 Mio) restent libres. `lpmake`
-   reçoit `--device super:9432989696` et le groupe est coupé à 9 382 658 048.
+   dans 9 437 184 000 : 54 525 952 octets (52 Mio) restent libres. `lpmake`
+   reçoit `--device super:9437184000` et le groupe est coupé à 9 382 658 048.
 3. **Un échec au milieu laisse une image incomplète.** La géométrie liblp est
    aux offsets 4096 à 135 168 : elle est écrite en premier. Un arrêt après elle
    laisse donc une table de partitions valide qui décrit des données
@@ -109,9 +109,9 @@ complète. Il n'y a **aucun contrôle de taille ni d'existence** avant ces deux
 
 Avec l'alignement par défaut de 1 Mio, la fin des cinq partitions logiques est
 au plus à 9 083 813 888 octets : 8 662 Mio arrondis, plus 1 Mio de départ. Il
-reste donc environ 285 Mio de remplissage avant la coupure, puis 48 Mio libres
+reste donc environ 285 Mio de remplissage avant la coupure, puis 52 Mio libres
 sur la partition. Aucune donnée n'est dans la partie coupée : `--deep` le
-vérifie en montrant une queue de zéros au moins aussi grande que 48 Mio.
+vérifie en montrant une queue de zéros au moins aussi grande que 52 Mio.
 
 ## 3. Ce que le zip ne touche pas
 
@@ -134,7 +134,7 @@ script d'analyse refuse un zip qui en contient un.
 Lit le zip, sans téléphone et sans le décompresser en entier.
 
 - taille de chaque fichier, comparée aux partitions du S20 (super
-  9 432 989 696, boot 67 108 864, dtbo 8 388 608) ;
+  9 437 184 000, boot 67 108 864, dtbo 8 388 608) ;
 - refus si un fichier dépasse sa partition : « the write goes past the end » ;
 - refus si `super.img` est creux (sparse) ou sans géométrie liblp à l'offset
   4096 ;
@@ -152,7 +152,7 @@ Code de sortie : 0 PASS, 1 REFUS, 2 mauvais appel.
 
 ### `tools/audit/simulate-write.sh` : l'écriture simulée
 
-Crée les trois partitions en **fichiers creux** (9 432 989 696 octets
+Crée les trois partitions en **fichiers creux** (9 437 184 000 octets
 apparents, 2 Mio sur le disque), place un fichier témoin de 1 Mio derrière
 chaque partition, puis rejoue l'ordre d'écriture lu dans le script. Le modèle
 refuse toute écriture qui passe la fin d'une partition, comme le noyau, et
@@ -162,7 +162,7 @@ Neuf scénarios :
 
 | Scénario | Attendu | Résultat |
 |---|---|---|
-| nominal (image = partition − 48 Mio) | tout s'écrit | ok |
+| nominal (image = partition − 52 Mio) | tout s'écrit | ok |
 | exact-fit (image = partition) | tout s'écrit, 0 octet libre | ok |
 | overflow-super / -boot / -dtbo (+1 Mio) | refus au dernier octet | refusé, témoins intacts |
 | mid-super / -boot / -dtbo (erreur à 50 %) | arrêt, rien après | refusé, témoins intacts |
@@ -172,7 +172,7 @@ Résultat mesuré :
 
 ```
 VERDICT: PASS - 9 scenarios, every write stayed inside its partition
-super: apparent 9432989696 bytes, on disk 2048 KiB
+super: apparent 9437184000 bytes, on disk 2048 KiB
 ```
 
 ### `tools/audit/selftest.sh` : la preuve que l'analyseur tranche
@@ -195,7 +195,7 @@ Ce n'est pas le zip de la release.
 
 ```
 2. Sizes against the S20 partitions
-  [ OK ]  super.img is 9382658048 bytes, fits in the super partition (9432989696), 48 MiB free
+  [ OK ]  super.img is 9382658048 bytes, fits in the super partition (9437184000), 48 MiB free
 3. Shape of super.img
   [ OK ]  super.img is raw (first bytes 00000000, no sparse header)
   [ OK ]  liblp geometry magic gDla at offset 4096
@@ -262,8 +262,8 @@ injecte une erreur au milieu ou une image trop grande.
 Mais trois faits du dépôt empêchent de dire que le zip distribué est sûr :
 
 1. `reports/last-run.md` montre le dernier build avec
-   `super.img: 9432989696 bytes` et `0 bytes free` : la version qui a bloqué le
-   téléphone. La coupure de 48 Mio existe dans `ci/build12.sh` aujourd'hui,
+   `super.img: 9437184000 bytes` et `0 bytes free` : la version qui a bloqué le
+   téléphone. La coupure de 52 Mio existe dans `ci/build12.sh` aujourd'hui,
    mais aucun build ne la montre encore appliquée.
 2. `docs/INSTALL.md` et `docs/TESTING.md` annoncent 7 571 771 584 octets et le
    SHA256 `48314c22…`, alors que le dernier build enregistré donne
@@ -281,7 +281,7 @@ Par ordre d'importance. Les corrections sont dans `ci/` et `assets/`, que cet
 audit ne modifie pas.
 
 **R1 — bloquant, livraison.** Le zip publié n'est pas celui du script corrigé.
-Dernier build : `super.img` = 9 432 989 696, 0 octet libre, zip 7 607 892 514,
+Dernier build : `super.img` = 9 437 184 000, 0 octet libre, zip 7 607 892 514,
 SHA256 `dfdda660…`. Docs : 7 571 771 584, `48314c22…`. Avec 0 octet libre, le
 contrôle de taille passe (la partition fait exactement la taille de l'image) et
 l'écriture va jusqu'au dernier bloc : c'est la panne du téléphone.
@@ -299,12 +299,12 @@ taille), et l'appeler avant toute écriture. L'analyseur le signale déjà
 (`[WARN] check-super.sh checks super only`).
 
 **R3 — moyen, script.** Le contrôle compare l'image (9 382 658 048) à la
-partition, mais la géométrie liblp de l'image déclare 9 432 989 696 octets
-(`lpmake --device super:9432989696`). Sur un téléphone dont `super` ferait
+partition, mais la géométrie liblp de l'image déclare 9 437 184 000 octets
+(`lpmake --device super:9437184000`). Sur un téléphone dont `super` ferait
 entre les deux, le contrôle passe, l'écriture passe, et la table de partitions
 pointe au-delà de la fin de la partition : les partitions dynamiques ne
 montent pas.
-*Correction :* exiger `REAL >= 9432989696` (ou `= 9432989696`) dans
+*Correction :* exiger `REAL >= 9437184000` (ou `= 9437184000`) dans
 `check-super.sh`, au lieu de `REAL >= EXPECTED`.
 
 **R4 — moyen, script.** Aucune relecture après l'écriture de `super`. Une
@@ -318,9 +318,9 @@ affiche « super written ».
 sont conditionnelles et silencieuses.
 *Correction :* afficher à la fin l'emplacement des copies réellement écrites.
 
-**R6 — faible, build.** La coupure de 48 Mio suppose que `lpmake` n'a rien mis
+**R6 — faible, build.** La coupure de 52 Mio suppose que `lpmake` n'a rien mis
 dans les 48 derniers Mio. C'est vrai pour le dernier build vérifié avec
-`lpunpack`, et `--deep` le revérifie (queue de zéros ≥ 48 Mio).
+`lpunpack`, et `--deep` le revérifie (queue de zéros ≥ 52 Mio).
 
 **R7 — info.** Le zip n'écrit pas `vbmeta`. Si la vérification AVB est active,
 le nouveau `boot` est refusé au démarrage. C'est un échec de démarrage

@@ -146,7 +146,7 @@ desliza para confirmar.
    lo para todo, sin escribir nada.
 3. `backup of boot and dtbo to /sdcard/OriginOS7-backup`, y luego `backup
    done`. Significa: la copia de `boot` y `dtbo` ya está hecha.
-4. `running check-super.sh`, y luego `super size check: ... ok, 48 MiB stay
+4. `running check-super.sh`, y luego `super size check: ... ok, 52 MiB stay
    free`. Es el tamaño real de la partición comparado con la imagen.
 5. `writing super.img to /dev/block/by-name/super`, y después `read back ok:
    super, 9382658048 bytes`. La tabla de las cinco particiones va dentro de

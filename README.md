@@ -14,7 +14,7 @@ Le build décrit ce qu'il fait, et refuse le zip quand un contrôle échoue :
 |---|---|
 | Images | `system`, `system_ext`, `product` se montent avec `fsck.erofs`, et leurs labels SELinux se lisent (`docs/STATUS.md`). |
 | Noyau et EROFS | chaque image système est lue par le noyau qui part dans le même zip ; un couple incompatible arrête le build (`tools/erofs-compat/`). |
-| Table `super` | les cinq partitions sont écrites dans une table neuve, chaque taille prise sur l'image et arrondie à 1 Mio ; `super.img` fait au plus 9 382 658 048 octets pour une partition de 9 432 989 696, et c'est ce fichier que le zip installe (`ci/make-super.sh`). |
+| Table `super` | les cinq partitions sont écrites dans une table neuve, chaque taille prise sur l'image et arrondie à 1 Mio ; `super.img` fait au plus 9 382 658 048 octets pour une partition de 9 437 184 000, et c'est ce fichier que le zip installe (`ci/make-super.sh`). |
 | Empreintes | `images.sha256` donne la taille et le SHA256 de chaque image, et le zip est relu : les octets comptés sont les octets écrits (`ci/build12.sh`). |
 | Fichiers lus au démarrage | `etc/selinux/mapping/30.0.cil` et `etc/vintf/compatibility_matrix.4.xml` sont cherchés dans `system.img` ; absents, pas de zip. |
 

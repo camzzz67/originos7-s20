@@ -42,7 +42,7 @@ its image and rounded up to 1 MiB:
 | `vendor` | factory Samsung vendor of `x1s` |
 | `odm` | factory Samsung odm of `x1s` |
 
-The super partition of the S20 holds 9 432 989 696 bytes; 48 MiB stay free
+The super partition of the S20 holds 9 437 184 000 bytes; 52 MiB stay free
 after the image. The installer writes the file in one pass, then reads the
 partition back and compares it with `images.sha256`; it does the same for
 `boot` and `dtbo`. It does **not** write the bootloader, the recovery,

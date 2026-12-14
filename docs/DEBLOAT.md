@@ -5,7 +5,7 @@
 > le prochain build. Ne pas modifier `ci/` sans lancer un build ensuite.
 
 Le dégraissage sert à faire tenir le `system` vivo dans le budget `super` du S20
-(8 660 Mio de partitions sur 8 996 Mio). Il ne doit pas casser un service dont
+(8 660 Mio de partitions sur 9 000 Mio). Il ne doit pas casser un service dont
 le téléphone a besoin pour démarrer ou pour fonctionner.
 
 Règle de base : **désactiver, tester, puis retirer de l'image** au build suivant.

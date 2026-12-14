@@ -30,7 +30,7 @@ sudo mkfs.erofs -zlz4hc --mount-point=/system "$O/system.img" "$S" 2>>"$R"
 if [ -f "$O/system.img" ]; then
   M=$(( $(stat -c%s "$O/system.img") / 1024 / 1024 ))
   echo "- system.img: $M MiB" >> "$R"
-  echo "- budget: 8996 MiB" >> "$R"
-  echo "- left: $(( 8996 - M )) MiB" >> "$R"
+  echo "- budget: 9000 MiB" >> "$R"
+  echo "- left: $(( 9000 - M )) MiB" >> "$R"
   echo "system.img $M MiB"
 fi

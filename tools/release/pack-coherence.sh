@@ -33,7 +33,7 @@ done
 [ -n "$ZIP" ] || { echo "usage: $0 <zip> [--out DIR] [--work DIR]"; exit 2; }
 [ -s "$ZIP" ] || { echo "PACK: no such zip: $ZIP"; exit 2; }
 
-BUDGET=9432989696
+BUDGET=9437184000
 MARGIN=$((48 * 1024 * 1024))
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0

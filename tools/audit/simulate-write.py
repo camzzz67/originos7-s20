@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay the installer's writes on a model S20, and prove they stay in bounds.
 
-The partitions are sparse files: a 9 432 989 696 byte super partition costs a
+The partitions are sparse files: a 9 437 184 000 byte super partition costs a
 few MiB on disk, not 9 GiB. Behind each partition sits a 1 MiB "canary" file.
 If one byte ever left a partition, a canary would change.
 

@@ -164,7 +164,7 @@ Le contrôle est statique, il ne lance rien du zip. Il vérifie :
 3. `install-logical.sh` présent, non vide, commençant par `#!/sbin/sh` ;
 4. l'`updater-script` qui extrait `install-logical.sh`, le passe en 0755 et
    l'exécute avec `/sbin/sh` ;
-5. la somme des cinq images sous 9 432 989 696 octets.
+5. la somme des cinq images sous 9 437 184 000 octets.
 
 Au 2026-12-13, aucun zip complet n'est publié sur GitHub Releases : les
 releases existantes (`ci-report`, `content-report`, `base-v1.0.0`,

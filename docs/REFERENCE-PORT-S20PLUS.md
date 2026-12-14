@@ -362,7 +362,7 @@ Trois différences de structure, chacune vérifiée :
    n'emprunte pas du tout.
 2. **Un seul `system`, pas de `product`, `system_ext` ni `odm` écrits.** Le port
    écrit trois partitions (`boot`, `vendor`, `system`) et laisse la table
-   `super` telle quelle. Notre zip écrit un `super.img` complet de 8 996 Mio
+   `super` telle quelle. Notre zip écrit un `super.img` complet de 9 000 Mio
    avec cinq partitions. La `fstab` d'ArtisanROM n'a **aucune entrée
    `system_ext`** : chez nous, `system_ext` (357 175 296 o) est écrit mais
    aucun `fstab` ne le monte.

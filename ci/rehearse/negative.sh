@@ -99,9 +99,9 @@ t_size() {
   ( cd "$S/work/ot" && mkdir -p META-INF/com/google/android \
       && echo x > META-INF/com/google/android/update-binary \
       && zip -q -r ../artisan.zip META-INF )
-  # Sparse file, one byte over the 9 432 989 696-byte super partition.
-  truncate -s 9432989697 "$S/out/super.img"
-  note "peak: sparse super.img of 9432989697 bytes, partition 9432989696"
+  # Sparse file, one byte over the 9 437 184 000-byte super partition.
+  truncate -s 9437184001 "$S/out/super.img"
+  note "peak: sparse super.img of 9437184001 bytes, partition 9437184000"
   ( cd "$S" && WORK="$S/work" bash ci/build12.sh ) > "$S/b12.log" 2>&1
   rc=$?
   if [ "$rc" = 1 ] && grep -q 'bigger than the super partition' "$S/b12.log"; then

@@ -79,5 +79,5 @@ sudo mkfs.erofs -zlz4hc --mount-point=/system "$O/system.img" "$S" 2>>"$R"
 if [ -f "$O/system.img" ]; then
   M=$(( $(stat -c%s "$O/system.img") / 1048576 ))
   echo "- rebuilt system.img: $M MiB" >> "$R"
-  echo "- left for vendor/product/system_ext/odm: $(( 8996 - M )) MiB" >> "$R"
+  echo "- left for vendor/product/system_ext/odm: $(( 9000 - M )) MiB" >> "$R"
 fi

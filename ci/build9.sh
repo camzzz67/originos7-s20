@@ -122,5 +122,5 @@ rm -rf "$D"
 M=$(( $(stat -c%s "$O/system.img") / 1048576 ))
 P=$(( $(stat -c%s "$O/product.img" 2>/dev/null || echo 0) / 1048576 ))
 echo "- system.img: $M MiB, product: $P MiB" >> "$R"
-echo "- total used: $(( M + P + 1019 + 340 )) MiB / 8996 MiB" >> "$R"
+echo "- total used: $(( M + P + 1019 + 340 )) MiB / 9000 MiB" >> "$R"
 echo "- date: $(date -Iseconds)" >> "$R"

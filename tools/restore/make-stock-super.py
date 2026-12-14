@@ -19,7 +19,7 @@ The image is 64 MiB: the table lives in the first 140 KiB and the rest is zero
 padding. Writing it to /dev/block/by-name/super replaces the table and leaves
 the bytes after the first 64 MiB where they are; no partition points at them.
 
-    python3 make-stock-super.py out/super.img [--size 67108864] [--device 9432989696]
+    python3 make-stock-super.py out/super.img [--size 67108864] [--device 9437184000]
 """
 
 import argparse
@@ -123,7 +123,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("output")
     ap.add_argument("--size", type=int, default=64 * 1024 * 1024)
-    ap.add_argument("--device", type=int, default=9432989696)
+    ap.add_argument("--device", type=int, default=9437184000)
     args = ap.parse_args()
 
     data, total = build(args.device, args.size)

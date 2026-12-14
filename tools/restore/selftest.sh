@@ -34,7 +34,7 @@ ZIP="$T/out/OriginOS7-restore-super-x1s.zip"
 echo "2. fake phone"
 D="$T/dev/block/by-name"
 mkdir -p "$D" "$T/bin" "$T/sdcard"
-truncate -s 9432989696 "$D/super" 2>/dev/null || dd if=/dev/zero of="$D/super" bs=1 count=0 seek=9432989696 2>/dev/null
+truncate -s 9437184000 "$D/super" 2>/dev/null || dd if=/dev/zero of="$D/super" bs=1 count=0 seek=9437184000 2>/dev/null
 head -c 1048576 /dev/zero > "$D/boot"
 head -c 1048576 /dev/zero > "$D/dtbo"
 cp "$D/boot" "$D/boot.keep"

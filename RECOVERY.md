@@ -29,7 +29,7 @@ non nulles.
 blockdev --getsize64 /dev/block/by-name/super
 ```
 
-Sortie attendue : `9432989696`.
+Sortie attendue : `9437184000`.
 
 Si `boot.img` manque, l'installateur n'a jamais tourné : il n'y a rien à
 restaurer, et cette sauvegarde ne peut pas être fabriquée après coup.
@@ -77,7 +77,7 @@ n'est lisible à travers cette table) :
 | `product` | 391 098 368 |
 | `vendor` | 1 072 431 104 |
 | `odm` | 540 672 |
-| total | 9 080 111 104 (appareil : 9 432 989 696) |
+| total | 9 080 111 104 (appareil : 9 437 184 000) |
 
 Ces cinq tailles sont celles de la table rom-v1 de l'appareil
 (`hw/partitions/device-layout.tsv`), relues dans le zip par
@@ -151,7 +151,7 @@ Expected: two lines, `boot.img` and `dtbo.img`, with non-zero sizes.
 blockdev --getsize64 /dev/block/by-name/super
 ```
 
-Expected: `9432989696`.
+Expected: `9437184000`.
 
 If `boot.img` is missing, the installer never ran: there is nothing to restore,
 and that backup cannot be made after the fact.
@@ -199,7 +199,7 @@ read through this table):
 | `product` | 391 098 368 |
 | `vendor` | 1 072 431 104 |
 | `odm` | 540 672 |
-| total | 9 080 111 104 (device: 9 432 989 696) |
+| total | 9 080 111 104 (device: 9 437 184 000) |
 
 Those five sizes are the ones of the phone's rom-v1 table
 (`hw/partitions/device-layout.tsv`), read back from the zip by
@@ -274,7 +274,7 @@ cero.
 blockdev --getsize64 /dev/block/by-name/super
 ```
 
-Salida esperada: `9432989696`.
+Salida esperada: `9437184000`.
 
 Si falta `boot.img`, el instalador nunca se ejecutó: no hay nada que restaurar,
 y esa copia no se puede fabricar después.
@@ -322,7 +322,7 @@ anterior se puede leer a través de esta tabla):
 | `product` | 391 098 368 |
 | `vendor` | 1 072 431 104 |
 | `odm` | 540 672 |
-| total | 9 080 111 104 (aparato: 9 432 989 696) |
+| total | 9 080 111 104 (aparato: 9 437 184 000) |
 
 Esos cinco tamaños son los de la tabla rom-v1 del aparato
 (`hw/partitions/device-layout.tsv`), releída en el zip por

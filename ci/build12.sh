@@ -13,11 +13,11 @@
 # the zip any more: super.img holds them.
 set -uo pipefail
 W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"; O="$PWD/out"; P="$O/pkg"; A="$W/art"
-BUDGET=9432989696
+BUDGET=9437184000
 # Room left free at the end of the super partition. An image of exactly the
-# partition size fails on its last block with nothing usable left. 48 MiB stays
+# partition size fails on its last block with nothing usable left. 52 MiB stays
 # free, and the phone-side check reads the real partition size before writing.
-MARGIN=$(( 48 * 1024 * 1024 ))
+MARGIN=$(( 52 * 1024 * 1024 ))
 TARGET=$(( BUDGET - MARGIN ))
 { echo ""; echo "## 17. Flashable zip"; echo ""; } >> "$R"
 mkdir -p "$O"

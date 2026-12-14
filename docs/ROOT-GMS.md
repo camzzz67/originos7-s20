@@ -71,7 +71,7 @@ vivo ne contient pas de GApps, donc c'est au build de les ajouter.
   Une permission manquante bloque le démarrage de l'app, pas celui du système.
 - Ne jamais re-signer un APK Google : la signature casse les mises à jour et
   Play Integrity.
-- La marge de `super` est d'environ 336 MiB (8 660 sur 8 996 Mio). Mesurer
+- La marge de `super` est d'environ 340 MiB (8 660 sur 9 000 Mio). Mesurer
   avant d'ajouter.
 - Tester dans cet ordre : boot sans GApps, puis GApps, puis Play Store. Un
   problème par étape.

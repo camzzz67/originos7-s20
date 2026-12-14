@@ -8,8 +8,8 @@
 # installer writes the whole super partition in one pass.
 #
 # The numbers, all written out here:
-#   device   9 432 989 696 bytes  the super partition of the S20
-#   margin      48 MiB            kept free at the end of the image
+#   device   9 437 184 000 bytes  the super partition of the S20
+#   margin      52 MiB            kept free at the end of the image
 #   partition   each image size, rounded up to 1 MiB
 #   group     main                one group, maximum = device - 2 MiB
 #   metadata  65 536 bytes, 2 slots
@@ -33,8 +33,8 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)
 O="${OUT:-$PWD/out}"
 W="${WORK:-$PWD/work}"
 R="${REPORT:-$PWD/reports/last-run.md}"
-DEVICE="${SUPER_DEVICE:-9432989696}"
-MARGIN="${SUPER_MARGIN:-$(( 48 * 1024 * 1024 ))}"
+DEVICE="${SUPER_DEVICE:-9437184000}"
+MARGIN="${SUPER_MARGIN:-$(( 52 * 1024 * 1024 ))}"
 LIMIT=$(( DEVICE - MARGIN ))
 ROUND=$(( 1024 * 1024 ))
 LPM="${LPM:-lpmake}"

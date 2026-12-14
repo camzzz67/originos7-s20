@@ -286,7 +286,7 @@ has "$REPORT" 'Prochaine action' 'demarre : prochaine action'
 has "$REPORT" 'Le systeme a demarre' 'demarre : verdict de succes'
 has_re "$REPORT" 'Vendor SDK +: 33' 'demarre : niveau du vendor'
 has_re "$REPORT" 'Vendor API level +: 7' 'demarre : niveau VINTF'
-has "$REPORT" '9432989696' 'demarre : taille de super'
+has "$REPORT" '9437184000' 'demarre : taille de super'
 has "$REPORT" 'com.android.settings' 'demarre : paquets'
 has "$REPORT" '9. PAQUETS INSTALLES' 'demarre : section paquets'
 

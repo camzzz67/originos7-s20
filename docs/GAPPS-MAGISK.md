@@ -24,7 +24,7 @@ Lire d'abord [ROOT-GMS.md](ROOT-GMS.md) (décision Magisk seul) et
 
 | Élément | Valeur | Source |
 |---|---|---|
-| Budget `super` du S20 | 9 432 989 696 octets = 8 996 MiB | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE` |
+| Budget `super` du S20 | 9 437 184 000 octets = 9 000 MiB | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE` |
 | Partitions du run du 2026-12-13 18:33 | 9 331 261 440 octets = 8 899 MiB | `reports/last-run.md`, section 17 |
 | Table de `super.img`, arrondie à 1 Mio | 9 333 374 976 octets = 8 901 MiB | `ci/make-super.sh` ; détail dans [IMAGES.md](IMAGES.md) §8 |
 | Marge libre | 99 614 720 octets = 95 MiB | différence entre la partition et la table |
@@ -532,7 +532,7 @@ c'est volontaire.
    `zipalign` ou un outil de modification.
 6. **Dépasser le budget `super`.** `ci/build12.sh` refuse alors le zip, ou
    `lpmake` échoue. La marge actuelle est de 336 MiB. Le profil `playstore`
-   laisse 92 MiB ; garder au moins 48 MiB libres.
+   laisse 92 MiB ; garder au moins 52 MiB libres.
 7. **Perdre les labels SELinux.** `mkfs.erofs` doit garder
    `--mount-point=/product` et `--file-contexts=product_file_contexts`, avec les
    chemins `/product/...` non réécrits. Vérifier en montant l'image, pas en
