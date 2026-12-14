@@ -1,0 +1,55 @@
+name: apply-patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply, fix the account, rebase, push
+        run: |
+          set -euo pipefail
+          git config user.name "ArtisanKRNL CI"
+          git config user.email "ci@users.noreply.github.com"
+          base64 -d patch10.b64 | gunzip > /tmp/p.diff
+          git apply --whitespace=nowarn /tmp/p.diff
+          rm -f patch10.b64
+
+          # The active repository is camzzz67/originos7-s20. The old account is
+          # gone (404 for the repository and for its Pages site). Reports and
+          # the polish log keep their URLs: they record past runs.
+          grep -rl "florojidfj/originos7-s20" . --exclude-dir=.git \
+            | grep -v '^./reports/' | grep -v '^./hw/polish/' \
+            | grep -v '^./.github/workflows/build.yml$' \
+            | xargs -r sed -i 's|florojidfj/originos7-s20|camzzz67/originos7-s20|g'
+          sed -i 's|florojidfj\.github\.io|camzzz67.github.io|g' docs/DOWNLOAD.md || true
+          echo "remaining old-account paths, workflow file aside:"
+          grep -rn "florojidfj" . --exclude-dir=.git | grep -v '^./reports/' || true
+
+          git add -A
+          git status --short
+          git commit -m "ci: read the EROFS layouts the real way, and fix the account of every link"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            git push origin HEAD:main && break
+            sleep 15
+          done
+
+          # A workflow file needs a permission the job token may not have: try,
+          # and say it plainly when it does not go through.
+          sed -i 's|florojidfj/originos7-s20|camzzz67/originos7-s20|g' .github/workflows/build.yml
+          if ! git diff --quiet -- .github/workflows/build.yml; then
+            git add .github/workflows/build.yml
+            git commit -m "ci: the build workflow points at the active account"
+            if git push origin HEAD:main; then
+              echo "build.yml pushed"
+            else
+              echo "WARN: .github/workflows/build.yml not pushed (job token has no workflow permission)"
+            fi
+          fi
