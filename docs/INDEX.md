@@ -39,7 +39,7 @@ Notes:
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **French**, **reference**. |
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
 | [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. |
-| [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **French**, **reference**. |
+| [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
 | [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **French**, **reference**. |
 
 ## 3. Features and port state
@@ -76,7 +76,7 @@ Notes:
 | [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
 | [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **French**, **reference**. |
 | [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **French**, **reference**. |
-| [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **French**, **reference**. |
+| [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **English**, **reference**. The boot is `enforcing`; the `vendor` precompiled policy is refused by hash and `init` compiles. |
 | [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **English**, **partial duplicate** of `SEPOLICY.md`: same subject, finer measurements. |
 | [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **outdated** for telephony: `TELEPHONIE.md` section 6 corrects its conclusion. The rest is useful. |
 | [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **French**, **reference**. |
@@ -97,7 +97,7 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`HANDOFF.md`](HANDOFF.md) | taking the project over, state and commands | **French**, **reference** to resume the work. |
+| [`HANDOFF.md`](HANDOFF.md) | taking the project over, state and commands | **English**, **reference** to resume the work. |
 | [`PROMPTS.md`](PROMPTS.md) | log of the requests | **French**, historical **reference**. |
 | [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **French**, historical **reference**. |
 | [`BUILD-LOG.md`](BUILD-LOG.md) | build log | **English**, historical **reference**. |
@@ -116,13 +116,14 @@ hash. It is checked by `tools/docs/check-third-party.sh`.
 
 ## 7. Pages still in French
 
-Lots 1 and 2 are done. In English now: `SOURCES.md`, `ETAT-DES-FONCTIONS.md`,
+Lots 1, 2 and 3 are done. The translation went page by page, technical values
+kept as they are. In English now: `SOURCES.md`, `ETAT-DES-FONCTIONS.md`,
 `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`, `DEBLOAT.md`,
-`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` and `SEPOLICY-VENDOR.md`.
+`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`, `SEPOLICY.md`,
+`SEPOLICY-PROBE.md` and `HANDOFF.md`.
 
-The queue for the next lots, in the order asked: `SEPOLICY.md`,
-`SEPOLICY-PROBE.md`, `HANDOFF.md`, then `RECOVERY.md` and `RELEASE.md` (the
-parts still in French), then the pages below.
+The queue for the next lots, in the order asked: `RECOVERY.md` and `RELEASE.md`
+(the parts still in French), then the pages below.
 
 The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
@@ -132,13 +133,12 @@ docs/BOOT-PATCHES.md, docs/BRANCHES.md, docs/BRANDING.md, docs/CAMERA.md,
 docs/CORE.md, docs/DIAG.md, docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md,
 docs/DOWNLOAD.md, docs/FEASIBILITY.md, docs/FEATURES.md,
 docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md, docs/FRAMEWORK-PATCH.md,
-docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/HANDOFF.md,
-docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md,
-docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
-docs/PRODUCT.md, docs/PROMPTS.md, docs/REFERENCE-IMAGE.md,
-docs/REFERENCE-PORT-S20PLUS.md, docs/REFERENCE-VENDOR-VINTF.md,
-docs/RESTORE-PARTITIONS.md, docs/ROOT-MAGISK.md, docs/ROOT.md,
-docs/SEPOLICY-PROBE.md, docs/SEPOLICY.md, docs/STOCK-VENDOR-X1S.md,
+docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/IMAGES.md, docs/KERNEL.md,
+docs/LOOK.md, docs/NETWORK.md, docs/PARTITIONS.md, docs/PC-TEST.md,
+docs/POLISH.md, docs/PREFLIGHT.md, docs/PRODUCT.md, docs/PROMPTS.md,
+docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
+docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md,
+docs/ROOT-MAGISK.md, docs/ROOT.md, docs/STOCK-VENDOR-X1S.md,
 docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
 docs/VENDOR-BOOT-SERVICES.md, docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md,
 docs/VERIFY.md, docs/VIVO-BOOT-MIN.md, docs/VIVO-IMAGE.md,
