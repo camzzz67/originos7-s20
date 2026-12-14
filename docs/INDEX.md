@@ -46,7 +46,7 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) | state of each feature, with the evidence | **French**, **reference**. |
+| [`ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) | state of each feature, with the evidence | **English**, **reference**. |
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
 | [`FEATURES.md`](FEATURES.md) | old four-state table (likely, hard, impossible) | **outdated**: replaced by `ETAT-DES-FONCTIONS.md`, and its overclock forecasts contradict the measurements of `KERNEL.md`. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. |
@@ -61,7 +61,7 @@ Notes:
 | [`LOOK.md`](LOOK.md) | plan B: the OriginOS look on an AOSP base | **French**, **reference**. |
 | [`POLISH.md`](POLISH.md) | four defects fixed before the first boot | **French**, **reference**. |
 | [`GAPPS-MAGISK.md`](GAPPS-MAGISK.md) | Play Store before the first boot, Magisk after | **French**, **reference**. |
-| [`ROOT-GMS.md`](ROOT-GMS.md) | root and GApps decision | **French**, **partial duplicate** of `GAPPS-MAGISK.md`. It keeps the decision and the reasons. |
+| [`ROOT-GMS.md`](ROOT-GMS.md) | root and GApps decision | **English**, **partial duplicate** of `GAPPS-MAGISK.md`. It keeps the decision and the reasons. |
 | [`ROOT-MAGISK.md`](ROOT-MAGISK.md) | Magisk guide for the owner | **French**, **reference**. |
 
 ## 4. Technical
@@ -69,8 +69,8 @@ Notes:
 | Page | Subject | Note |
 |---|---|---|
 | [`VNDK-APEX.md`](VNDK-APEX.md) | the `com.android.vndk.v30` apex, its place, its link | **French**, **reference**. |
-| [`VENDOR.md`](VENDOR.md) | the vendor: what blocks, the sources, the choice | **French**, **reference**. |
-| [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **French**, **reference**, complement of `VENDOR.md`. |
+| [`VENDOR.md`](VENDOR.md) | the vendor: what blocks, the sources, the choice | **English**, **reference**. |
+| [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **English**, **reference**, complement of `VENDOR.md`. |
 | [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **French**, **reference**. |
 | [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **French**, **reference**. |
 | [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
@@ -81,13 +81,13 @@ Notes:
 | [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **outdated** for telephony: `TELEPHONIE.md` section 6 corrects its conclusion. The rest is useful. |
 | [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **French**, **reference**. |
 | [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **French**, **reference**. |
-| [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **French**, **reference**. |
+| [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **English**, **reference**. |
 | [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **French**, **reference**. |
 | [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
 | [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **French**, **reference**. |
 | [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **French**, **reference**. |
 | [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **French**, **reference**. |
-| [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **French**, **reference**. |
+| [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **English**, **reference**. |
 | [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
 | [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. |
 | [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **French**, **reference**. |
@@ -116,28 +116,33 @@ hash. It is checked by `tools/docs/check-third-party.sh`.
 
 ## 7. Pages still in French
 
-These pages are in French and are the queue for the translation. The install
-guides stay multilingual on purpose: `INSTALL-FR.md` and `INSTALL-ES.md` keep
-their language, `INSTALL.md` is the English reference.
+The translation runs in lots. Lot 1 is done: `SOURCES.md`,
+`ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md` and
+`DEBLOAT.md` are in English. These pages are still in French and are the queue
+for the next lots, in the order asked: `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`,
+`SEPOLICY.md`, `SEPOLICY-PROBE.md`, `SEPOLICY-VENDOR.md`, `BOOT-DIAG.md`,
+`HANDOFF.md`, then the pages below.
+
+The install guides stay multilingual on purpose: `INSTALL-FR.md` and
+`INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
 docs/AFFICHAGE-HIDL.md, docs/AUDIT.md, docs/BASE.md, docs/BOOT-DIAG.md,
 docs/BOOT-PATCHES.md, docs/BRANCHES.md, docs/BRANDING.md, docs/CAMERA.md,
-docs/CORE.md, docs/DEBLOAT.md, docs/DIAG.md,
-docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
-docs/ETAT-DES-FONCTIONS.md, docs/FEASIBILITY.md, docs/FEATURES.md,
+docs/CORE.md, docs/DIAG.md, docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md,
+docs/DOWNLOAD.md, docs/FEASIBILITY.md, docs/FEATURES.md,
 docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md, docs/FRAMEWORK-PATCH.md,
 docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/HANDOFF.md,
 docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md,
 docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
 docs/PRODUCT.md, docs/PROMPTS.md, docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md,
 docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
-docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md, docs/ROOT-GMS.md,
+docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md,
 docs/ROOT-MAGISK.md, docs/ROOT.md, docs/SEPOLICY-PROBE.md,
-docs/SEPOLICY-VENDOR.md, docs/SEPOLICY.md, docs/SOURCES.md,
-docs/STOCK-VENDOR-X1S.md, docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
+docs/SEPOLICY-VENDOR.md, docs/SEPOLICY.md, docs/STOCK-VENDOR-X1S.md,
+docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
 docs/VENDOR-BOOT-SERVICES.md, docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md,
-docs/VENDOR-LEVEL.md, docs/VENDOR.md, docs/VERIFY.md, docs/VIVO-BOOT-MIN.md,
-docs/VIVO-IMAGE.md, docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
+docs/VERIFY.md, docs/VIVO-BOOT-MIN.md, docs/VIVO-IMAGE.md,
+docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`) are left untouched until that work lands.
