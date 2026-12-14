@@ -1,52 +1,53 @@
-# Ce que l'`init` d'Android 17 fait des scripts du `vendor` Android 11
+# What the Android 17 `init` does with the Android 11 `vendor` scripts
 
-Question : les `.rc` du `vendor` d'usine du `x1s` (Android 11, non modifiés)
-peuvent-ils empêcher le téléphone de démarrer sous un `init` Android 17 ?
+Question: can the `.rc` of the factory `vendor` of the `x1s` (Android 11,
+unchanged) stop the phone from booting under an Android 17 `init`?
 
-**Réponse : non.** Aucune des 23 commandes employées n'a disparu de `init`
-entre Android 11 et Android 17 (mesuré, §2), et un `setprop` refusé ne fait
-jamais échouer une action : `do_setprop` appelle `SetProperty` puis rend
-toujours succès (`builtins.cpp:707-719`). Les propriétés refusées (§3) coûtent
-des réglages, pas le démarrage. La référence `y2s` le confirme : même `vendor`
-Android 11 d'usine, système Android 17, et il démarre
+**Answer: no.** None of the 23 commands used has disappeared from `init`
+between Android 11 and Android 17 (measured, §2), and a refused `setprop` never
+makes an action fail: `do_setprop` calls `SetProperty` then always returns
+success (`builtins.cpp:707-719`). The refused properties (§3) cost settings,
+not the boot. The `y2s` reference confirms it: same Android 11 factory
+`vendor`, Android 17 system, and it boots
 ([`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md), §0).
 
-## 0. Comment le `vendor` a été lu
+## 0. How the `vendor` was read
 
-`vendor.img` (1 072 431 104 o) et `odm.img` (540 672 o) sont extraits du zip de
-la release `base-v1.0.0` (`OriginOS7-base-x1s.zip`, 938 658 219 o, téléchargé
-en 20 s). Les deux images sont **EROFS**, pas ext4 : `debugfs` les refuse.
+`vendor.img` (1 072 431 104 B) and `odm.img` (540 672 B) are extracted from the
+zip of release `base-v1.0.0` (`OriginOS7-base-x1s.zip`, 938 658 219 B,
+downloaded in 20 s). Both images are **EROFS**, not ext4: `debugfs` refuses
+them.
 
-`dump.erofs` n'est pas installé et nous n'avons pas les droits root. La lecture
-s'est donc faite avec `fsck.erofs` 1.7.1 (paquet Alpine), lancé par le
-chargeur `musl` extrait à côté :
+`dump.erofs` is not installed and we do not have root rights. The read was
+therefore done with `fsck.erofs` 1.7.1 (Alpine package), started by the `musl`
+loader extracted next to it:
 
 ```
 /tmp/apkr/lib/ld-musl-x86_64.so.1 --library-path /tmp/apkr/usr/lib:/tmp/apkr/lib \
   /tmp/apkr/usr/bin/fsck.erofs --extract=/tmp/vx img/vendor.img
 ```
 
-Résultat : 1,4 Gio extraits en **3,6 s**. Les fichiers lus ici sont les vrais
-octets de l'image, pas une reconstruction.
+Result: 1.4 GiB extracted in **3.6 s**. The files read here are the real bytes of
+the image, not a reconstruction.
 
-## 1. Les fichiers `.rc` du `vendor` et de l'`odm`
+## 1. The `.rc` files of the `vendor` and the `odm`
 
-Tous sont dans `vendor/etc/init`. Les autres emplacements cherchés sont vides :
+All are in `vendor/etc/init`. The other places looked at are empty:
 
-| Emplacement | Fichiers `.rc` |
+| Place | `.rc` files |
 |---|---|
 | `vendor/etc/init` | **89** |
 | `vendor/etc/init/hw` | 0 |
 | `vendor/bin/hw` | 0 |
 | `odm/etc/init` | 0 |
-| `odm` entier | 0 |
+| whole `odm` | 0 |
 
-Total : **144 569 o** de scripts. Hors `etc/init`, un seul fichier de même
-famille : `vendor/ueventd.rc` (13 567 o), qui ne s'adresse pas à `init`.
+Total: **144 569 B** of scripts. Outside `etc/init`, one file of the same family
+only: `vendor/ueventd.rc` (13 567 B), which does not address `init`.
 
-Les 89 fichiers, avec leur taille en octets :
+The 89 files, with their size in bytes:
 
-| Octets | Fichier |
+| Bytes | File |
 |---:|---|
 | 406 | `android.hardware.audio.service.rc` |
 | 371 | `android.hardware.bluetooth@1.0-service.rc` |
@@ -138,183 +139,177 @@ Les 89 fichiers, avec leur taille en octets :
 | 1291 | `wifi_brcm.rc` |
 | 235 | `wsm-service.rc` |
 
-## 2. Les commandes employées, confrontées à `init` 17
+## 2. The commands used, against `init` 17
 
-23 commandes distinctes, comptées sur les 89 fichiers :
+23 distinct commands, counted on the 89 files:
 
-| Commande | Fois | Dans `init` 17 (`builtins.cpp`) |
+| Command | Times | In `init` 17 (`builtins.cpp`) |
 |---|---:|---|
-| `chown` | 933 | oui, `:1289` |
-| `write` | 324 | oui, `:1345` |
-| `chmod` | 219 | oui, `:1288` |
-| `setprop` | 147 | oui, `:1332` |
-| `mkdir` | 135 | oui, `:1315` |
-| `symlink` | 57 | oui, `:1339` |
-| `start` | 45 | oui, `:1334` |
-| `mount` | 11 | oui, `:1321` |
-| `restart` | 9 | oui, `:1327` |
-| `rm` | 6 | oui, `:1330` |
-| `copy` | 5 | oui, `:1294` |
-| `wait_for_prop` | 5 | oui, `:1344` |
-| `restorecon` | 4 | oui, `:1328` |
-| `exec_start` | 4 | oui, `:1300` |
-| `wait` | 4 | oui, `:1343` |
-| `restorecon_recursive` | 4 | oui, `:1329` |
-| `stop` | 4 | oui, `:1335` |
-| `mount_all` | 2 | oui, `:1320` |
-| `exec` | 2 | oui, `:1298` |
-| `rmdir` | 2 | oui, `:1331` |
-| `export` | 1 | oui, `:1301` |
-| `setrlimit` | 1 | oui, `:1333` |
-| `class_start` | 1 | oui, `:1292` |
-| `swapon_all` | 1 | oui, `:1336` |
+| `chown` | 933 | yes, `:1289` |
+| `write` | 324 | yes, `:1345` |
+| `chmod` | 219 | yes, `:1288` |
+| `setprop` | 147 | yes, `:1332` |
+| `mkdir` | 135 | yes, `:1315` |
+| `symlink` | 57 | yes, `:1339` |
+| `start` | 45 | yes, `:1334` |
+| `mount` | 11 | yes, `:1321` |
+| `restart` | 9 | yes, `:1327` |
+| `rm` | 6 | yes, `:1330` |
+| `copy` | 5 | yes, `:1294` |
+| `wait_for_prop` | 5 | yes, `:1344` |
+| `restorecon` | 4 | yes, `:1328` |
+| `exec_start` | 4 | yes, `:1300` |
+| `wait` | 4 | yes, `:1343` |
+| `restorecon_recursive` | 4 | yes, `:1329` |
+| `stop` | 4 | yes, `:1335` |
+| `mount_all` | 2 | yes, `:1320` |
+| `exec` | 2 | yes, `:1298` |
+| `rmdir` | 2 | yes, `:1331` |
+| `export` | 1 | yes, `:1301` |
+| `setrlimit` | 1 | yes, `:1333` |
+| `class_start` | 1 | yes, `:1292` |
+| `swapon_all` | 1 | yes, `:1336` |
 
-**Aucune commande employée par le `vendor` n'est inconnue d'`init` 17.**
+**No command used by the `vendor` is unknown to `init` 17.**
 
-Mesure de la différence entre les deux tables, extraite des deux fichiers
-`init/builtins.cpp` (tag `android-11.0.0_r48` contre `main`) :
+Measure of the difference between the two tables, extracted from the two
+`init/builtins.cpp` files (tag `android-11.0.0_r48` against `main`):
 
-| Retirées depuis Android 11 | Ajoutées depuis Android 11 |
+| Removed since Android 11 | Added since Android 11 |
 |---|---|
 | `class_reset_post_data` | `copy_per_line` |
 | `class_start_post_data` | `load_exports` |
 | `remount_userdata` | `swapoff` |
 
-Les trois retirées ne sont employées par aucun des 89 fichiers. Les 54 entrées
-de la table d'Android 11 et celles d'Android 17 ont été comparées nom par nom,
-pas à l'œil.
+The three removed ones are used by none of the 89 files. The 54 entries of the
+Android 11 table and those of Android 17 were compared name by name, not by eye.
 
-Trois commandes gardent leur nom mais changent de portée :
+Three commands keep their name but change scope:
 
-- `mount` / `mount_all` : `builtins.cpp:1316-1319` porte encore le
-  commentaire « TODO: Do mount operations in vendor_init ». Un montage lancé
-  par un script `vendor` est filtré par SELinux (`vendor_init`), pas par la
-  table des commandes.
-- `setprop` : depuis Android 12, `init` vérifie aussi le **type** de la
-  propriété (`CheckType`, `prop.cpp:537-541`). Une valeur hors type est
-  refusée même si SELinux l'autorise.
-- `chown`, `chmod`, `write`, `restorecon` : reconnues, mais soumises aux
-  permissions de `vendor_init`. La politique du `vendor` (Android 11) les
-  accorde ; c'est elle qui agit.
+- `mount` / `mount_all`: `builtins.cpp:1316-1319` still carries the comment
+  "TODO: Do mount operations in vendor_init". A mount started by a `vendor`
+  script is filtered by SELinux (`vendor_init`), not by the command table.
+- `setprop`: since Android 12, `init` also checks the **type** of the property
+  (`CheckType`, `prop.cpp:537-541`). A value outside the type is refused even when
+  SELinux allows it.
+- `chown`, `chmod`, `write`, `restorecon`: recognised, but subject to the
+  permissions of `vendor_init`. The policy of the `vendor` (Android 11) grants
+  them; it is the one that acts.
 
-## 3. Les `setprop` : 147 lignes, 45 noms
+## 3. The `setprop`: 147 lines, 45 names
 
-Aucun `setprop` ne peut faire tomber `init` : `do_setprop`
-(`builtins.cpp:707-719`) ignore le résultat de `SetProperty`. Un refus écrit
-une ligne dans `logcat` et l'action continue.
+No `setprop` can bring `init` down: `do_setprop` (`builtins.cpp:707-719`)
+ignores the result of `SetProperty`. A refusal writes a line in `logcat` and the
+action goes on.
 
-Un `setprop` est refusé pour trois raisons, dans cet ordre :
+A `setprop` is refused for three reasons, in this order:
 
-1. **le nom est déjà pris** — `ro.*` est écrit une seule fois
-   (`prop.cpp:405-409`, « Read-only property was already set ») ;
-2. **aucun contexte SELinux** — `CheckMacPerms` rend faux si la propriété n'a
-   pas d'entrée dans `property_contexts` (`prop.cpp:169-173`) ;
-3. **SELinux refuse** — `vendor_init` n'a pas `set_prop` sur le type de la
-   propriété (`prop.cpp:527-533`, « SELinux permission check failed »).
+1. **the name is taken already** — `ro.*` is written once only
+   (`prop.cpp:405-409`, "Read-only property was already set");
+2. **no SELinux context** — `CheckMacPerms` returns false when the property has
+   no entry in `property_contexts` (`prop.cpp:169-173`);
+3. **SELinux refuses** — `vendor_init` has no `set_prop` on the type of the
+   property (`prop.cpp:527-533`, "SELinux permission check failed").
 
-Les types cités viennent de la résolution des deux fichiers de contexte :
-`system/sepolicy/private/property_contexts` d'AOSP `main` (plateforme) et
-`vendor/etc/selinux/vendor_property_contexts` du `x1s` (11 508 o, Android 11).
-Les autorisations viennent de deux endroits : la liste explicite d'AOSP `main`
-(`vendor_init.te:272-312`) et la politique du `vendor` lui-même
-(`vendor_sepolicy.cil`, 30 types accordés à `vendor_init`).
+The types cited come from the resolution of the two context files:
+`system/sepolicy/private/property_contexts` of AOSP `main` (platform) and
+`vendor/etc/selinux/vendor_property_contexts` of the `x1s` (11 508 B, Android
+11). The permissions come from two places: the explicit list of AOSP `main`
+(`vendor_init.te:272-312`) and the policy of the `vendor` itself
+(`vendor_sepolicy.cil`, 30 types granted to `vendor_init`).
 
-### 3.1 Ce qui passe
+### 3.1 What passes
 
-| Propriété(s) | Fichier:ligne | Type | Autorisation |
+| Property(ies) | File:line | Type | Permission |
 |---|---|---|---|
 | `sys.usb.config`, `sys.usb.state`, `sys.usb.configfs` | `init.exynos990.usb.rc:43,84…561`, `init.exynos990.usb.rc:42,72`, `init.recovery.exynos990.rc:7,8` | `usb_control_prop` | AOSP `main` |
 | `sys.usb.ffs.ready` | `init.exynos990.usb.rc:78` | `ffs_control_prop` | AOSP `main` |
-| `log.tag.*` (40 lignes) | `snap_utility.rc:26-47`, `snaplite_utility.rc:19-40` | `log_prop` | AOSP `main` |
+| `log.tag.*` (40 lines) | `snap_utility.rc:26-47`, `snaplite_utility.rc:19-40` | `log_prop` | AOSP `main` |
 | `persist.radio.multisim.config` | `init.baseband.rc:28,31` | `radio_control_prop` | AOSP `main` |
 | `vold.post_fs_data_done` | `init.exynos990.rc:405` | `vold_post_fs_data_prop` | AOSP `main` |
 | `ro.bt.bdaddr_path` | `init.exynos990.rc:828` | `exported_bluetooth_prop` | AOSP `main` |
 | `vendor.camera.unihal.enable`, `vendor.thermal.bt_completed`, `vendor.vts.native_server.on`, `persist.vendor.btcon.disable` | `camera.unihal.rc:2`, `vendor.samsung.hardware.thermal@1.0-service.rc:10,13`, `init.vendor.rilcommon.rc:14` | `vendor_default_prop` | AOSP `main` |
-| `vendor.camera.ppp.erawtid`, `.nativetid`, `.erawstart`, `.nativestart` | `vendor.samsung.hardware.camera.provider@4.0-service_64.rc:17-20` | `vendor_camera_prop` | politique `vendor` |
-| `persist.vendor.members.cp_sup` | `init.exynos990.rc:928` | `vendor_members_prop` | politique `vendor` |
-| `vendor.TEEGRIS.loaded` | `init.exynos990.rc:387`, `teegris_v4.rc:8` | `vendor_teegris_prop` | politique `vendor` |
-| `ro.vendor.nfc.feature.chipname` | `init.nfc.samsung.rc:36` | `vendor_sec_nfc_prop` | politique `vendor` |
+| `vendor.camera.ppp.erawtid`, `.nativetid`, `.erawstart`, `.nativestart` | `vendor.samsung.hardware.camera.provider@4.0-service_64.rc:17-20` | `vendor_camera_prop` | `vendor` policy |
+| `persist.vendor.members.cp_sup` | `init.exynos990.rc:928` | `vendor_members_prop` | `vendor` policy |
+| `vendor.TEEGRIS.loaded` | `init.exynos990.rc:387`, `teegris_v4.rc:8` | `vendor_teegris_prop` | `vendor` policy |
+| `ro.vendor.nfc.feature.chipname` | `init.nfc.samsung.rc:36` | `vendor_sec_nfc_prop` | `vendor` policy |
 
-### 3.2 Ce qui sera refusé
+### 3.2 What will be refused
 
-| Propriété | Fichier:ligne | Section | Type | Cause du refus |
+| Property | File:line | Section | Type | Cause of the refusal |
 |---|---|---|---|---|
-| `wifi.interface` | `wifi.rc:54` | `boot` | `wifi_hal_prop` | aucun `set_prop` pour `vendor_init` |
-| `ro.telephony.default_network` | `init.vendor.rilcommon.rc:35` | `post-fs-data` | `telephony_config_prop` | idem |
-| `ro.crypto.fde_algorithm` | `init.exynos990.rc:964` | `fs` | `vold_config_prop` | idem |
-| `ro.crypto.fuse_sdcard` | `init.exynos990.rc:965` | `fs` | `vold_prop` | idem |
-| `ro.gms.dck.eligible_wcc` (29 lignes) | `init.exynos990.rc:1265,1267,…,1321` | `property:sys.boot_completed=1 && property:ro.csc.countryiso_code=…` | `dck_prop` | idem |
-| `apexd.config.dm_create.timeout` | `init.vendor.sysfw.rc:21` | `late-init` | `apexd_config_prop` | idem |
-| `apexd.config.dm_delete.timeout` | `init.vendor.sysfw.rc:22` | `late-init` | `apexd_config_prop` | idem |
-| `apexd.config.loop_wait.attempts` | `init.vendor.sysfw.rc:23` | `late-init` | `apexd_config_prop` | idem |
-| `service.adb.root` | `init.recovery.exynos990.rc:6` | `late-init` | `shell_prop` | type noyau, réservé à `init` |
-| `ro.debuggable` | `init.recovery.exynos990.rc:5` | `late-init` | `userdebug_or_eng_prop` | type réservé, et déjà posé |
-| `persist.rmnet.mux` | `init.exynos990.rc:992` | `fs` | *(aucun)* | aucune entrée de contexte |
-| `persist.rmnet.data.enable` | `init.exynos990.rc:993` | `fs` | *(aucun)* | idem |
-| `persist.data.wda.enable` | `init.exynos990.rc:994` | `fs` | *(aucun)* | idem |
-| `persist.data.df.agg.dl_pkt` | `init.exynos990.rc:995` | `fs` | *(aucun)* | idem |
-| `persist.data.df.agg.dl_size` | `init.exynos990.rc:996` | `fs` | *(aucun)* | idem |
-| `ro.radio.noril` | `init.exynos990.rc:841` | `boot` | `telephony_config_prop` | déjà posé : `vendor/build.prop:104` |
+| `wifi.interface` | `wifi.rc:54` | `boot` | `wifi_hal_prop` | no `set_prop` for `vendor_init` |
+| `ro.telephony.default_network` | `init.vendor.rilcommon.rc:35` | `post-fs-data` | `telephony_config_prop` | same |
+| `ro.crypto.fde_algorithm` | `init.exynos990.rc:964` | `fs` | `vold_config_prop` | same |
+| `ro.crypto.fuse_sdcard` | `init.exynos990.rc:965` | `fs` | `vold_prop` | same |
+| `ro.gms.dck.eligible_wcc` (29 lines) | `init.exynos990.rc:1265,1267,…,1321` | `property:sys.boot_completed=1 && property:ro.csc.countryiso_code=…` | `dck_prop` | same |
+| `apexd.config.dm_create.timeout` | `init.vendor.sysfw.rc:21` | `late-init` | `apexd_config_prop` | same |
+| `apexd.config.dm_delete.timeout` | `init.vendor.sysfw.rc:22` | `late-init` | `apexd_config_prop` | same |
+| `apexd.config.loop_wait.attempts` | `init.vendor.sysfw.rc:23` | `late-init` | `apexd_config_prop` | same |
+| `service.adb.root` | `init.recovery.exynos990.rc:6` | `late-init` | `shell_prop` | kernel type, reserved to `init` |
+| `ro.debuggable` | `init.recovery.exynos990.rc:5` | `late-init` | `userdebug_or_eng_prop` | reserved type, and set already |
+| `persist.rmnet.mux` | `init.exynos990.rc:992` | `fs` | *(none)* | no context entry |
+| `persist.rmnet.data.enable` | `init.exynos990.rc:993` | `fs` | *(none)* | same |
+| `persist.data.wda.enable` | `init.exynos990.rc:994` | `fs` | *(none)* | same |
+| `persist.data.df.agg.dl_pkt` | `init.exynos990.rc:995` | `fs` | *(none)* | same |
+| `persist.data.df.agg.dl_size` | `init.exynos990.rc:996` | `fs` | *(none)* | same |
+| `ro.radio.noril` | `init.exynos990.rc:841` | `boot` | `telephony_config_prop` | set already: `vendor/build.prop:104` |
 
-### 3.3 Conséquence probable, propriété par propriété
+### 3.3 Probable consequence, property by property
 
-| Refus | Ce qui manque | Service ou écran concerné |
+| Refusal | What is missing | Service or screen concerned |
 |---|---|---|
-| `wifi.interface` | le nom de l'interface Wi-Fi | `wificond` et le framework retombent souvent sur `wlan0` ; le Wi-Fi peut rester en place. Le plus visible des refus. |
-| `ro.telephony.default_network` | le mode réseau par défaut | téléphonie : le mode reste celui du framework (LTE par défaut), pas de perte de réseau |
-| `ro.crypto.fde_algorithm`, `ro.crypto.fuse_sdcard` | deux réglages de chiffrement **FDE** | appareil en FBE : aucun effet attendu |
-| `ro.gms.dck.eligible_wcc` | un drapeau d'éligibilité GMS | GMS seulement, pas le démarrage |
-| `apexd.config.*` | trois délais d'`apexd` | `apexd` garde ses valeurs par défaut ; montage des APEX un peu plus lent au pire |
-| `service.adb.root`, `ro.debuggable` | `adb root` en recovery | recovery seulement, absent du démarrage normal |
-| `persist.rmnet.*`, `persist.data.*` | cinq réglages de données mobiles | RIL : valeurs par défaut, pas de perte de service |
-| `ro.radio.noril` | rien : la propriété existe déjà | aucun |
+| `wifi.interface` | the name of the Wi-Fi interface | `wificond` and the framework often fall back to `wlan0`; Wi-Fi can stay in place. The most visible refusal. |
+| `ro.telephony.default_network` | the default network mode | telephony: the mode stays the one of the framework (LTE by default), no loss of network |
+| `ro.crypto.fde_algorithm`, `ro.crypto.fuse_sdcard` | two **FDE** encryption settings | device in FBE: no expected effect |
+| `ro.gms.dck.eligible_wcc` | a GMS eligibility flag | GMS only, not the boot |
+| `apexd.config.*` | three `apexd` timeouts | `apexd` keeps its default values; APEX mounting a bit slower at worst |
+| `service.adb.root`, `ro.debuggable` | `adb root` in recovery | recovery only, absent from the normal boot |
+| `persist.rmnet.*`, `persist.data.*` | five mobile data settings | RIL: default values, no loss of service |
+| `ro.radio.noril` | nothing: the property exists already | none |
 
-**Aucun de ces refus ne concerne un service dont dépend l'écran ou le
-démarrage.** Les services d'affichage, d'audio, de capteurs et de radio sont
-lancés par `start` / `exec_start` dans leurs `.rc`, et ces commandes passent.
+**None of those refusals concerns a service the screen or the boot depends on.**
+The display, audio, sensor and radio services are started by `start` /
+`exec_start` in their `.rc`, and those commands pass.
 
-## 4. Le démarrage est-il bloqué ? Non
+## 4. Is the boot blocked? No
 
-Trois faits, mesurés :
+Three facts, measured:
 
-1. **Aucune commande inconnue.** Les 23 commandes des 89 fichiers existent
-   dans la table d'`init` 17 (§2). Une commande inconnue ne tue pas `init` de
-   toute façon : il journalise `Unknown command` et passe à la ligne suivante.
-2. **Un `setprop` refusé n'échoue pas.** `builtins.cpp:707-719` :
-   `SetProperty(args[1], args[2]); return {};` — le résultat est jeté. Aucune
-   action n'est interrompue, aucun service n'est empêché de démarrer par ce
-   chemin.
-3. **Le cas a déjà été réalisé.** La référence `y2s` du même chantier utilise
-   le `vendor` d'usine Android 11 (`G986BXXSNHYB1`) sous un système Android 17,
-   et démarre ([`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) §0).
-   Ce n'est pas une preuve pour `x1s`, c'est une preuve que la combinaison
-   « `init` 17 + `vendor` 11 » n'est pas bloquante en soi.
+1. **No unknown command.** The 23 commands of the 89 files exist in the table
+   of `init` 17 (§2). An unknown command does not kill `init` anyway: it logs
+   `Unknown command` and moves to the next line.
+2. **A refused `setprop` does not fail.** `builtins.cpp:707-719`:
+   `SetProperty(args[1], args[2]); return {};` — the result is dropped. No
+   action is interrupted, no service is stopped from starting by that path.
+3. **The case was already met.** The `y2s` reference of the same work uses the
+   Android 11 factory `vendor` (`G986BXXSNHYB1`) under an Android 17 system,
+   and boots ([`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) §0). That
+   is not a proof for the `x1s`, it is a proof that the combination "`init` 17 +
+   `vendor` 11" is not blocking in itself.
 
-## 5. La correction la moins invasive
+## 5. The least invasive fix
 
-**Aucune correction n'est nécessaire pour démarrer.** Garder les 89 fichiers
-tels quels est la bonne option : ils sont les octets de Samsung, et les refus
-listés au §3.2 coûtent des réglages, pas des services.
+**No fix is needed to boot.** Keeping the 89 files as they are is the right
+option: they are the bytes of Samsung, and the refusals listed in §3.2 cost
+settings, not services.
 
-Si un symptôme apparaît (Wi-Fi qui ne voit pas `wlan0`), la correction la moins
-invasive est **une ligne de politique maison**, pas une modification du
-`vendor` : ajouter `set_prop(vendor_init, wifi_hal_prop)` dans notre propre
-répertoire de politique, à côté de `mapping/30.0.cil`. Ne jamais éditer
-`vendor.rc` : cela changerait les octets d'usine et casserait le `cmp` de
-référence.
+If a symptom appears (Wi-Fi that does not see `wlan0`), the least invasive fix
+is **one line of home policy**, not a change of the `vendor`: add
+`set_prop(vendor_init, wifi_hal_prop)` in our own policy directory, next to
+`mapping/30.0.cil`. Never edit `vendor.rc`: that would change the factory bytes
+and break the reference `cmp`.
 
-## 6. Ce que je n'ai pas pu vérifier
+## 6. What I could not check
 
-- La politique SELinux **de la plateforme vivo** (Android 17) n'a pas été lue :
-  les autorisations citées viennent d'AOSP `main`. Si cette plateforme compile
-  la règle large `not_compatible_property` (`vendor_init.te:258-265`), les
-  types du §3.2 autres que `shell_prop`, `userdebug_or_eng_prop` et les
-  propriétés sans contexte passeraient. Le verdict « refusé » est donc le cas
-  strict.
-- Le `plat_property_contexts` de vivo n'a pas été lu (image système de 7,5 Gio
-  non téléchargée). Les cinq propriétés « sans contexte » le sont au regard
-  d'AOSP `main` et du fichier du `vendor`.
-- Ces scripts n'ont pas été exécutés sous `init` 17 : la chaîne est lue, pas
-  exécutée.
-- Le `vendor` de `y2s` n'a pas été comparé fichier par fichier au nôtre : la
-  ressemblance est celle des deux références du même projet.
+- The SELinux policy **of the vivo platform** (Android 17) was not read: the
+  permissions cited come from AOSP `main`. If that platform compiles the broad
+  rule `not_compatible_property` (`vendor_init.te:258-265`), the types of §3.2
+  other than `shell_prop`, `userdebug_or_eng_prop` and the properties without a
+  context would pass. The verdict "refused" is therefore the strict case.
+- The `plat_property_contexts` of vivo was not read (7.5 GiB system image not
+  downloaded). The five "no context" properties are so against AOSP `main` and
+  the file of the `vendor`.
+- Those scripts were not run under `init` 17: the chain is read, not executed.
+- The `vendor` of `y2s` was not compared file by file with ours: the likeness is
+  the one of the two references of the same project.
