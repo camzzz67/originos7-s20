@@ -23,6 +23,9 @@ promesse.
 - Taille totale : 9 458 174 874 octets (8.81 GiB)
 - SHA256 : `4ad34409d057b3f302016be686719fcf51c91b9416fa305423f515409fadf654`
 
+Ce que ce zip contient, ce qui a été contrôlé et ce qui ne l'a pas été :
+[RELEASE-V2.md](RELEASE-V2.md).
+
 ## 1. Ce qu'il y a à télécharger
 
 | Fichier | Rôle | Où |
