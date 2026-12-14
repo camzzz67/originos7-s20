@@ -1,0 +1,20 @@
+# privapp-permissions additions for the fingerprint work.
+#
+# Result: NONE. Nothing in hw/fingerprint/ is an APK that asks for a signature
+# permission.
+#
+#   - The RRO overlay (framework/overlay) has android:hasCode="false" and asks
+#     for no permission.
+#   - The bridge (bridge/) is a jar inside system_server. system_server already
+#     holds USE_BIOMETRIC_INTERNAL and MANAGE_BIOMETRIC.
+#
+# Keep this file as the record of that decision. If a future change adds an APK,
+# it needs the vivo platform key, which this project does not have. Do not add
+# an APK.
+#
+# Format, if it ever becomes necessary:
+#   <permissions>
+#       <privapp-permissions package="<pkg>">
+#           <permission name="android.permission.USE_BIOMETRIC_INTERNAL"/>
+#       </privapp-permissions>
+#   </permissions>

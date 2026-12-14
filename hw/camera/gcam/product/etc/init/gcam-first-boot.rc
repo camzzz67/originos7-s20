@@ -1,0 +1,36 @@
+# GCam settings staging at boot for the Galaxy S20 (x1s) on OriginOS 7.
+#
+# Installed as /product/etc/init/gcam-first-boot.rc by install.sh.
+#
+# What this does, and what it does not do:
+#   - it puts LMC8.4_R15_S20.xml in /sdcard/LMC8.4/ after the first boot;
+#   - it does NOT apply the settings. LMC8.4 reads a config only when the user
+#     imports it (double-tap beside the shutter, choose the file, Import).
+#     The file is simply present at the first launch, with no PC needed.
+#
+# Two parts:
+#   1. init copy commands: they stage the file without any SELinux policy;
+#   2. the gcam-first-boot service, which verifies the copy, fixes the owner
+#      and mode, and writes the log. It needs the domain in
+#      hw/camera/gcam/sepolicy/gcam_config.te.
+#
+# If the policy is not compiled, init refuses the service and part 1 still
+# runs. The verify script can push the same file over adb as a fallback.
+#
+# Idempotent: mkdir does nothing when the directory exists, copy overwrites
+# the same bytes, and the service writes only when the file differs.
+
+on property:sys.boot_completed=1
+    mkdir /data/media/0/LMC8.4 0770 media_rw media_rw
+    copy /product/etc/gcam/LMC8.4_R15_S20.xml /data/media/0/LMC8.4/LMC8.4_R15_S20.xml media_rw media_rw 0664
+    chown media_rw media_rw /data/media/0/LMC8.4/LMC8.4_R15_S20.xml
+    chmod 0644 /data/media/0/LMC8.4/LMC8.4_R15_S20.xml
+    start gcam-first-boot
+
+service gcam-first-boot /system/bin/sh /product/bin/gcam-first-boot.sh
+    class late_start
+    user root
+    group root media_rw
+    oneshot
+    disabled
+    seclabel u:r:gcam_config:s0

@@ -1,0 +1,1 @@
+hw/sepolicy/install-mapping.sh could not install the mapping (see reports/last-run.md)

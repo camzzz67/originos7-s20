@@ -1,0 +1,9 @@
+#!/bin/sh
+# Test double: lpmake. ci/make-super.sh runs the real lpmake on the build
+# machine; ci/rehearse.sh runs on a machine that may not have it, so this double
+# answers the same command line and writes a real liblp table through
+# ci/rehearse/lp-write.py (two geometry copies, two metadata slots and their
+# backups, one group, one extent per partition, the image bytes at the extent).
+# tools/super/lp-read.py checks that table for real, so a stage that reads a
+# table gets a table, not a file with a magic number in it.
+exec python3 "$(dirname "$0")/../lp-write.py" "$@"

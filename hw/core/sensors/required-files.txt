@@ -1,0 +1,26 @@
+# Vendor files the sensor chain needs. One file per line.
+# Columns: path <TAB> role <TAB> status
+# status: certain  = seen in an Exynos 990 blob list or an AOSP/Samsung source
+#         probable = seen on a sibling Samsung device, not on x1s
+#         to test  = name known from kernel source, presence unknown
+#
+# A file missing here means the sensor is not published at all. No framework
+# property adds a sensor: SensorService publishes what the HAL returns.
+
+/vendor/bin/hw/android.hardware.sensors@2.1-service.multihal	main sensors HAL (HIDL 2.1, multihal)	probable
+/vendor/etc/sensors/hals.conf	list of sub-HAL libraries loaded by the multihal	certain on sibling Samsung
+/vendor/lib64/sensors.sensorhub.so	accel, gyro, light, proximity, magnetometer, barometer	certain
+/vendor/lib64/sensors.grip.so	pocket and grip detection	certain
+/vendor/lib64/sensors.flicker.so	camera flicker detection	certain on exynos990 common
+/vendor/firmware/shub.bin	sensor hub MCU firmware	to test
+/vendor/firmware/sensorhub/shub_spu.bin	sensor hub secure firmware	to test
+/vendor/bin/hw/android.hardware.contexthub@1.0-service	context hub (low power sensors)	certain on LineageOS tree
+/vendor/etc/sensor/lhd.conf	GNSS hub config (Broadcom lhd)	certain
+/vendor/bin/hw/lhd	GNSS hub daemon	certain
+/vendor/lib64/hw/sensors.exynos990.so	possible stock platform sub-HAL	name to confirm
+
+# Not needed, listed to avoid confusion:
+# - android.hardware.light HAL: the S20 has no notification LED. The torch is
+#   driven by the camera provider, not by the light HAL.
+# - a config_sensors framework resource: AOSP has none. Unlike fingerprint,
+#   sensors are discovered from the HAL, with no framework allowlist.

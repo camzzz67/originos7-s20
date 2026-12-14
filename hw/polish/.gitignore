@@ -1,0 +1,3 @@
+# Build output of 03-cutout.sh, and the reports of check/check-device.sh.
+out/
+polish-check/

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Reference: what the Samsung x1s vendor manifest is expected to declare for
+  the radio stack.
+
+  THIS FILE IS NOT INJECTED. It is the list to compare with the phone.
+
+  Read the real one first:
+    adb shell ls /vendor/etc/vintf/manifest/
+    adb shell cat /vendor/etc/vintf/manifest/*radio*.xml
+    adb shell lshal | grep -i -E 'radio|sap'
+
+  Two cases:
+    A. the vendor is One UI 5 / Android 13 based: HIDL 1.4 or 1.5, as below.
+    B. the vendor was rebuilt with A556B blobs (LineageOS 23/24 style): AIDL
+       android.hardware.radio.{data,messaging,modem,network,sim,voice} V1/V2,
+       plus android.hardware.radio@1.2::ISap for the SAP.
+
+  The framework side must match the case. See docs/NETWORK.md section 1.1.
+-->
+<manifest version="1.0" type="device">
+    <!-- Main radio. AOSP Android 17 still falls back to HIDL 1.6/1.5/1.4. -->
+    <hal format="hidl">
+        <name>android.hardware.radio</name>
+        <transport>hwbinder</transport>
+        <version>1.4</version>
+        <interface>
+            <name>IRadio</name>
+            <instance>slot1</instance>
+        </interface>
+    </hal>
+
+    <!-- SAP, used by some SIM toolkit flows. Never moved past 1.2. -->
+    <hal format="hidl">
+        <name>android.hardware.radio</name>
+        <transport>hwbinder</transport>
+        <version>1.2</version>
+        <interface>
+            <name>ISap</name>
+            <instance>slot1</instance>
+        </interface>
+    </hal>
+
+    <!-- SIM config. 1.1 is enough for getSimSlotsStatus. -->
+    <hal format="hidl">
+        <name>android.hardware.radio.config</name>
+        <transport>hwbinder</transport>
+        <version>1.1</version>
+        <interface>
+            <name>IRadioConfig</name>
+            <instance>default</instance>
+        </interface>
+    </hal>
+
+    <!-- Samsung extensions. AOSP never calls them; com.sec.imsservice does.
+         Declaring them is harmless and lets sehradiomanager find them. -->
+    <hal format="hidl">
+        <name>vendor.samsung.hardware.radio</name>
+        <transport>hwbinder</transport>
+        <version>2.2</version>
+        <interface>
+            <name>ISehRadio</name>
+            <instance>slot1</instance>
+        </interface>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.samsung.hardware.radio.bridge</name>
+        <transport>hwbinder</transport>
+        <version>2.0</version>
+        <interface>
+            <name>ISehBridge</name>
+            <instance>slot1</instance>
+        </interface>
+    </hal>
+    <hal format="hidl">
+        <name>vendor.samsung.hardware.radio.channel</name>
+        <transport>hwbinder</transport>
+        <version>2.0</version>
+        <interface>
+            <name>ISehChannel</name>
+            <instance>imsd</instance>
+        </interface>
+    </hal>
+</manifest>

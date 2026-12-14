@@ -1,0 +1,4 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+systeme non reconnu: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+il faut system/build.prop avec ro.build.version.sdk=37 et
+ro.system.build.fingerprint=vivo/, puis system/etc/init/hw/init.rc.

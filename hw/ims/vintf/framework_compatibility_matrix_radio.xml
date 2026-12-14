@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Framework compatibility matrix fragment: HIDL radio.
+
+  Merge these <hal> blocks inside <compatibility-matrix> of the vivo system
+  image matrix, and only if it has no HIDL radio entry.
+
+  Location: out/system/etc/vintf/compatibility_matrix.xml
+  Check first:
+    grep -c 'android.hardware.radio' out/system/etc/vintf/compatibility_matrix.xml
+
+  Why: an Android 17 framework matrix (FCM 202604) requires AIDL
+  android.hardware.radio.{data,messaging,modem,network,sim,voice} version 3 to 5.
+  A Samsung x1s vendor built on One UI 5 exposes HIDL 1.4/1.5 instead. Two
+  changes are needed, and this file does only the second:
+
+    1. remove the AIDL requirement  -> vintf/patch_fcm_radio.py
+    2. declare the HIDL HAL usable  -> this fragment
+
+  Nothing here proves the framework keeps its HIDL client. Android 17 AOSP does
+  (RIL.java tries 1.6, 1.5, 1.4). A vivo fork may have removed it: check the
+  first radio logcat for "HIDL" or "V1_4".
+
+  The <compatibility-matrix> wrapper below exists only so this file parses as
+  XML. Copy the <hal> blocks, not the wrapper.
+-->
+<compatibility-matrix version="1.0" type="framework">
+<hal format="hidl">
+    <name>android.hardware.radio</name>
+    <version>1.4</version>
+    <interface>
+        <name>IRadio</name>
+        <instance>slot1</instance>
+    </interface>
+</hal>
+<hal format="hidl">
+    <name>android.hardware.radio</name>
+    <version>1.4</version>
+    <interface>
+        <name>IRadio</name>
+        <instance>slot2</instance>
+    </interface>
+</hal>
+<hal format="hidl">
+    <name>android.hardware.radio</name>
+    <version>1.2</version>
+    <interface>
+        <name>ISap</name>
+        <instance>slot1</instance>
+    </interface>
+</hal>
+<hal format="hidl">
+    <name>android.hardware.radio.config</name>
+    <version>1.1</version>
+    <interface>
+        <name>IRadioConfig</name>
+        <instance>default</instance>
+    </interface>
+</hal>
+</compatibility-matrix>

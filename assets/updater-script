@@ -1,0 +1,66 @@
+getprop("ro.boot.em.model") == "SM-G980F" || getprop("ro.boot.em.model") == "SM-G981B" || abort("E3004: this package is only for SM-G980F / SM-G981B.");
+assert(getprop("ro.product.device") == "x1s" || getprop("ro.build.product") == "x1s" || abort("E3004: this package is only for x1s."));
+ui_print("  ___     ____     ___     ____    ___    _   _");
+ui_print(" / _ \\   |  _ \\   |_ _|   / ___|  |_ _|  | \\ | |");
+ui_print("| | | |  | |_) |   | |   | |  _    | |   |  \\| |");
+ui_print("| |_| |  |  _ <    | |   | |_| |   | |   | |\\  |");
+ui_print(" \\___/   |_| \\_\\  |___|   \\____|  |___|  |_| \\_|");
+ui_print("  Origin OS 7 for Samsung Galaxy S20");
+ui_print("  port by camzzz - TikTok: flobrg59");
+ui_print("  base: vivo X500 + ArtisanROM x1s");
+ui_print(" ");
+ui_print("Format Data already done? The boot and dtbo backup starts now.");
+ui_print("This zip writes these partitions only:");
+ui_print("  super (its table holds system, system_ext, product, vendor, odm)");
+ui_print("  boot, dtbo");
+ui_print("It does NOT write: vbmeta, metadata, userdata, bootloader,");
+ui_print("recovery, modem or any other partition.");
+ui_print(" ");
+ui_print("About 9 GB are written. Keep the phone on and do not unplug.");
+ui_print(" ");
+
+# Backup first. /sdcard always works; a microSD or USB drive survives Format Data.
+ui_print("Saving boot and dtbo backup...");
+run_program("/sbin/mkdir", "-p", "/sdcard/OriginOS7-backup");
+assert(run_program("/sbin/dd", "if=/dev/block/by-name/boot", "of=/sdcard/OriginOS7-backup/boot.img") == "0", "E5001: boot backup failed. Nothing was written.");
+assert(run_program("/sbin/dd", "if=/dev/block/by-name/dtbo", "of=/sdcard/OriginOS7-backup/dtbo.img") == "0", "E5002: dtbo backup failed. Nothing was written.");
+ui_print("Backup: /sdcard/OriginOS7-backup/boot.img and dtbo.img");
+
+if (run_program("/sbin/mkdir", "-p", "/external_sd/OriginOS7-backup") == "0") then
+  if (run_program("/sbin/dd", "if=/dev/block/by-name/boot", "of=/external_sd/OriginOS7-backup/boot.img") == "0") then
+    run_program("/sbin/dd", "if=/dev/block/by-name/dtbo", "of=/external_sd/OriginOS7-backup/dtbo.img");
+    ui_print("Backup copy on microSD: /external_sd/OriginOS7-backup/");
+  endif;
+endif;
+
+if (run_program("/sbin/mkdir", "-p", "/usb-otg/OriginOS7-backup") == "0") then
+  if (run_program("/sbin/dd", "if=/dev/block/by-name/boot", "of=/usb-otg/OriginOS7-backup/boot.img") == "0") then
+    run_program("/sbin/dd", "if=/dev/block/by-name/dtbo", "of=/usb-otg/OriginOS7-backup/dtbo.img");
+    ui_print("Backup copy on USB drive: /usb-otg/OriginOS7-backup/");
+  endif;
+endif;
+
+show_progress(0.050000, 5);
+ui_print("Checking the size of the super partition before the first write...");
+package_extract_file("check-super.sh", "/tmp/check-super.sh");
+run_program("/sbin/chmod", "0755", "/tmp/check-super.sh");
+if (run_program("/sbin/sh", "/tmp/check-super.sh") != "0") then
+  abort("E1002: the super partition is too small for this image, or it cannot be read. Nothing was written.");
+endif;
+ui_print("Checking the images before the first write...");
+package_extract_file("install-logical.sh", "/tmp/install-logical.sh");
+run_program("/sbin/chmod", "0755", "/tmp/install-logical.sh");
+ui_print("The checks and the writes are in /tmp/install-logical.log");
+if (run_program("/sbin/sh", "/tmp/install-logical.sh") != "0") then
+  abort("E1100: install refused or incomplete. Read /tmp/install-logical.log. Boot and dtbo are backed up; nothing was written after the refusal.");
+endif;
+ui_print("The system is written and read back.");
+
+ui_print("Flashing boot...");
+package_extract_file("boot.img", "/dev/block/by-name/boot") || abort("E1001: boot failed");
+
+ui_print("Flashing dtbo...");
+package_extract_file("dtbo.img", "/dev/block/by-name/dtbo") || abort("E1001: dtbo failed");
+
+ui_print("Partition sizes are in FLASH-INFO.txt inside the zip.");
+ui_print("Done. Format Data if you have not done it, then Reboot to system.");

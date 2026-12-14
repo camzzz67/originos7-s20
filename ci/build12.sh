@@ -1,0 +1,285 @@
+#!/usr/bin/env bash
+# Stage 12: check every image (size + SHA256), read the table of super.img, then
+# assemble the TWRP zip.
+#
+# The zip carries ONE system image: super.img, built by ci/make-super.sh with a
+# table whose sizes come from the five images. assets/install-logical.sh checks
+# the real size of the super partition, writes that file in one pass, and reads
+# it back. The table the phone had (hw/partitions/device-layout.tsv) is replaced
+# by this image, so its sizes no longer limit the build.
+#
+# The five images stay in out/ and are checked here, because they are what the
+# table is made of and ci/build13.sh reads their contents. They do not travel in
+# the zip any more: super.img holds them.
+set -uo pipefail
+W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"; O="$PWD/out"; P="$O/pkg"; A="$W/art"
+BUDGET=9432989696
+# Room left free at the end of the super partition. An image of exactly the
+# partition size fails on its last block with nothing usable left. 48 MiB stays
+# free, and the phone-side check reads the real partition size before writing.
+MARGIN=$(( 48 * 1024 * 1024 ))
+TARGET=$(( BUDGET - MARGIN ))
+{ echo ""; echo "## 17. Flashable zip"; echo ""; } >> "$R"
+mkdir -p "$O"
+
+# system_ext.img is written by ci/make-super.sh, which runs before this stage:
+# the table of super.img needs it. A missing image is a missing zip.
+[ -f "$O/system_ext.img" ] || {
+  echo "ECHEC: system_ext.img missing" >> "$R"
+  echo "ERROR: system_ext.img missing, zip not written"; exit 1
+}
+
+AZ=""
+for z in $(find "$W" -maxdepth 3 -name '*.zip' 2>/dev/null); do
+  if unzip -l "$z" 2>/dev/null | grep -q 'com/google/android/update-binary'; then AZ="$z"; break; fi
+done
+[ -n "${AZ:-}" ] || { echo "ECHEC: no artisan zip" >> "$R"; echo "ERROR: no ArtisanROM zip found"; exit 1; }
+
+# The kernel of the pack. KERNEL_BOOT names the boot.img of the kernel build
+# (kernel/build-kernel.sh output); without it the ArtisanROM boot.img is used.
+# Either way everything below, the EROFS guard included, reads THIS file, so a
+# system image cannot be packed with a kernel that cannot mount it.
+BOOT="${KERNEL_BOOT:-$A/boot.img}"
+[ -s "$BOOT" ] || { echo "ECHEC: no boot.img" >> "$R"; echo "ERROR: boot.img missing: $BOOT"; exit 1; }
+echo "- boot.img of the pack: $BOOT ($(stat -c%s "$BOOT") bytes)" >> "$R"
+
+# name:source of every file in the zip. The five partition images go inside
+# super.img, so they are checked here but not copied to the zip.
+IMG_SRC=""
+for p in system system_ext product; do IMG_SRC="$IMG_SRC $p.img:$O/$p.img"; done
+IMG_SRC="$IMG_SRC vendor.img:$O/vendor.img"
+IMG_SRC="$IMG_SRC odm.img:$O/odm.img boot.img:$BOOT dtbo.img:$A/dtbo.img"
+
+MAN="$O/images.sha256"
+: > "$MAN"
+BAD=0
+SUM=0
+for p in system system_ext product vendor odm; do
+  [ -f "$O/$p.img" ] && SUM=$(( SUM + ($(stat -c%s "$O/$p.img") + 4095) / 4096 * 4096 ))
+done
+echo "- image check before packaging:" >> "$R"
+for e in $IMG_SRC; do
+  n=${e%%:*}; f=${e#*:}
+  if [ ! -s "$f" ]; then
+    echo "- ECHEC $n: missing or empty ($f)" >> "$R"
+    echo "ERROR: $n is missing or empty: $f"
+    BAD=1; continue
+  fi
+  sz=$(stat -c%s "$f"); sh=$(sha256sum "$f" | cut -d' ' -f1)
+  echo "- $n: $sz bytes, sha256 $sh" >> "$R"
+  echo "IMAGE $n $sz $sh"
+done
+echo "- partitions sum: $SUM bytes / $BUDGET" >> "$R"
+if [ "$BAD" = 0 ] && [ "$SUM" -gt "$TARGET" ]; then
+  echo "- ECHEC: partitions do not fit in super with a $MARGIN byte margin" >> "$R"
+  echo "ERROR: partitions need $SUM bytes, image limit is $TARGET bytes"
+  BAD=1
+fi
+if [ "$BAD" != 0 ]; then
+  echo "ERROR: image check failed, zip not written. See reports/last-run.md."
+  echo "- zip not built: image check failed" >> "$R"
+  exit 1
+fi
+
+# ------------------------------------------------------- super.img, one write
+# ci/make-super.sh built this file from the five images: one table, one group,
+# each partition rounded up to 1 MiB. This stage reads the table again, because
+# a super.img left by an earlier stage would still be a valid image of another
+# build.
+SUPER="$O/super.img"
+if [ ! -s "$SUPER" ]; then
+  echo "ECHEC: super.img missing" >> "$R"
+  echo "ERROR: super.img missing: run ci/make-super.sh before this stage"
+  exit 1
+fi
+SSZ=$(stat -c%s "$SUPER")
+if [ "$SSZ" -gt "$BUDGET" ]; then
+  echo "- ECHEC: super.img $SSZ > budget $BUDGET" >> "$R"
+  echo "ERROR: super.img is bigger than the super partition ($SSZ > $BUDGET)"
+  exit 1
+fi
+EXPECT=""
+for p in system system_ext product vendor odm; do
+  s=$(stat -c%s "$O/$p.img")
+  EXPECT="$EXPECT $p=$(( (s + 1048575) / 1048576 * 1048576 ))"
+done
+TABLE=$(mktemp)
+if ! python3 tools/super/lp-read.py "$SUPER" $EXPECT > "$TABLE" 2>&1; then
+  echo "- ECHEC: the table of super.img does not match the images:" >> "$R"
+  sed 's/^/  /' "$TABLE" >> "$R"
+  rm -f "$TABLE"
+  echo "ERROR: the table of super.img does not list the five partitions at the sizes of the images"
+  exit 1
+fi
+{ echo "- table of super.img, read back:"; sed 's/^/  /' "$TABLE"; } >> "$R"
+rm -f "$TABLE"
+SSZ=$(stat -c%s "$SUPER")
+echo "- super.img: $SSZ bytes ($(( SSZ / 1048576 )) MiB), partition $BUDGET bytes, free $(( (BUDGET - SSZ) / 1048576 )) MiB" >> "$R"
+echo "SUPER $SSZ $BUDGET"
+
+# A sparse image cannot be copied straight to a block device, and an image
+# bigger than the physical partition fails at the end of the write: the exact
+# failure seen on the phone. Both are refused here, before the zip is made.
+SPARSE=$(od -An -tx1 -N4 "$O/super.img" | tr -d ' \n')
+# liblp writes the geometry at offset 4096; its magic is 0x616c4467, which reads
+# gDla. Measured on this build's own super.img, not from memory.
+MAGIC=$(od -An -tx1 -j 4096 -N4 "$O/super.img" | tr -d ' \n')
+echo "- super.img first bytes: $SPARSE, metadata magic at 4096: $MAGIC (want 67446c61)" >> "$R"
+if [ "$SPARSE" = "3aff26ed" ]; then
+  echo "ECHEC: super.img is sparse, it must be raw" >> "$R"
+  echo "ERROR: super.img is sparse"; exit 1
+fi
+if [ "$MAGIC" != "67446c61" ]; then
+  echo "ECHEC: no liblp geometry at offset 4096 in super.img (magic $MAGIC)" >> "$R"
+  echo "ERROR: super.img has no liblp metadata"; exit 1
+fi
+echo "- super.img fits: $(( BUDGET - SSZ )) bytes free on the partition" >> "$R"
+
+# The five images are now partitions of super.img, whose size is checked above
+# against the super partition of the phone. There is no separate system limit:
+# system.img no longer has to fit a partition that the phone keeps, because the
+# installer replaces that partition's table with the one in super.img.
+SYSSZ=$(stat -c%s "$O/system.img")
+echo "- system.img $SYSSZ bytes, inside super.img (partition $BUDGET bytes)" >> "$R"
+
+# Files the phone reads before the first app: the SELinux mapping of the
+# level-30 vendor and the level-4 VINTF matrix. ci/build9.sh checks them on the
+# image it writes; this reads the same image again, because the zip is what
+# leaves this machine and a stale system.img from an earlier stage would pass
+# there. Absent means no zip.
+D=$(mktemp -d)
+for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.4.xml; do
+  OK=0
+  for pre in "" "/system"; do
+    rm -rf "$D"/* 2>/dev/null
+    if sudo fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1 \
+       || fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1; then
+      if [ -n "$(find "$D" -name "$(basename "$f")" -print -quit 2>/dev/null)" ]; then
+        OK=1; break
+      fi
+    fi
+  done
+  if [ "$OK" = 1 ]; then
+    echo "- in system.img: $f" >> "$R"
+    continue
+  fi
+  echo "- ECHEC: $f is not in system.img" >> "$R"
+  echo "ERROR: $f is not in system.img, zip not written"
+  rm -rf "$D"; exit 1
+done
+rm -rf "$D"
+
+# EROFS guard, before anything is packed: each image must be readable by the
+# kernel in the boot image of this same zip. A mismatched pair stops the run
+# here, and the guard writes the kernel config it read into the report.
+for n in system system_ext product; do
+  f="$O/$n.img"
+  [ -s "$f" ] || continue
+  if bash tools/erofs-compat/check-system-erofs.sh "$f" "$BOOT" >> "$R" 2>&1; then
+    echo "- erofs guard: $n.img is readable by the kernel of $BOOT" >> "$R"
+  else
+    rc=$?
+    echo "- ECHEC: erofs guard refused $n.img against $BOOT (rc=$rc)" >> "$R"
+    echo "ERROR: $n.img does not match the kernel in $BOOT (guard rc=$rc), zip not written"
+    exit 1
+  fi
+done
+
+rm -rf "$P"; mkdir -p "$P/META-INF/com/google/android"
+unzip -p "$AZ" META-INF/com/google/android/update-binary > "$P/META-INF/com/google/android/update-binary" \
+  || { echo "ECHEC: update-binary" >> "$R"; echo "ERROR: ArtisanROM update-binary missing"; exit 1; }
+# The manifest of what the zip carries: the super image, and the two images
+# written directly to their partitions. The five partition images are inside
+# super.img, so they have no line here.
+: > "$MAN"
+for e in "super.img:$SUPER" "boot.img:$BOOT" "dtbo.img:$A/dtbo.img"; do
+  n=${e%%:*}; f=${e#*:}
+  sz=$(stat -c%s "$f"); sh=$(sha256sum "$f" | cut -d' ' -f1)
+  printf '%s  %s  %s\n' "$sh" "$sz" "$n" >> "$MAN"
+  echo "- packed $n: $sz bytes, sha256 $sh" >> "$R"
+done
+cp assets/updater-script "$P/META-INF/com/google/android/updater-script"
+cp "$MAN" "$P/images.sha256"
+# The size check that runs on the phone before the first write. EXPECTED is the
+# real size of the super.img in this zip, not a number written by hand.
+cp assets/check-super.sh "$P/check-super.sh" \
+  || { echo "ECHEC: check-super.sh" >> "$R"; echo "ERROR: check-super.sh missing"; exit 1; }
+sed -i "s/EXPECTED_BYTES/$SSZ/" "$P/check-super.sh"
+grep -q "^EXPECTED=$SSZ$" "$P/check-super.sh" \
+  || { echo "ECHEC: check-super.sh does not carry $SSZ" >> "$R"; echo "ERROR: check-super.sh was not filled with the image size"; exit 1; }
+echo "- check-super.sh expects $SSZ bytes" >> "$R"
+# The installer itself: one shell script, copied as it is. It reads the zip
+# through $ZIPFILE, which TWRP exports, and writes the five logical partitions.
+cp assets/install-logical.sh "$P/install-logical.sh" \
+  || { echo "ECHEC: install-logical.sh" >> "$R"; echo "ERROR: install-logical.sh missing"; exit 1; }
+chmod 0755 "$P/install-logical.sh"
+sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not parse" >> "$R"; echo "ERROR: install-logical.sh syntax"; exit 1; }
+
+# Readable list of what the flash writes, with the exact sizes.
+{
+  echo "Origin OS 7 for S20 by camzzz | TikTok: flobrg59"
+  echo ""
+  echo "This zip writes ONLY these partitions:"
+  echo ""
+  printf '  %-42s %s bytes\n' "super (one image, table inside)" "$SSZ"
+  printf '  %-42s %s bytes\n' "boot" "$(stat -c%s "$BOOT")"
+  printf '  %-42s %s bytes\n' "dtbo" "$(stat -c%s "$A/dtbo.img")"
+  echo ""
+  echo "The table inside super.img lists these five partitions:"
+  for p in system system_ext product vendor odm; do
+    printf '  %-10s %14s bytes\n' "$p" "$(stat -c%s "$O/$p.img")"
+  done
+  echo ""
+  echo "The installer writes super.img to /dev/block/by-name/super in one pass,"
+  echo "after checking the real size of the partition. The five partitions and"
+  echo "their sizes are inside that file, so nothing is written into an old"
+  echo "table and no image has to be cut. The partition that takes this file"
+  echo "holds $BUDGET octets; the image holds $SSZ octets: $(( (BUDGET - SSZ) / 1048576 )) MiB stay free."
+  echo ""
+  echo "Before the first write the installer runs check-super.sh, reads the real"
+  echo "size of the super partition, and compares it with the image. It stops"
+  echo "with code 42 to 46 and writes nothing when one check fails. After the"
+  echo "write it reads the partition back and compares the sha256 with"
+  echo "images.sha256."
+  echo ""
+  echo "It does NOT write: vbmeta, metadata, userdata, bootloader, recovery,"
+  echo "modem, EFS or any other partition. A failed boot is repairable in TWRP."
+  echo ""
+  echo "Before anything is written, boot and dtbo are saved to"
+  echo "/sdcard/OriginOS7-backup/, and to microSD or USB if one is mounted."
+  echo ""
+  echo "Install: TWRP > Install > this zip. Do Format Data BEFORE the flash."
+} > "$P/FLASH-INFO.txt"
+
+# Copy, then read the copy back: the bytes in the zip must be the bytes checked.
+COPY="super.img:$SUPER boot.img:$BOOT dtbo.img:$A/dtbo.img"
+for e in $COPY; do
+  n=${e%%:*}; f=${e#*:}
+  cp "$f" "$P/$n" || { echo "ECHEC: copy $n" >> "$R"; echo "ERROR: cannot copy $n"; exit 1; }
+  a=$(sha256sum "$f" | cut -d' ' -f1); b=$(sha256sum "$P/$n" | cut -d' ' -f1)
+  if [ "$a" != "$b" ]; then
+    echo "- ECHEC $n: copy sha256 $b != source $a" >> "$R"
+    echo "ERROR: $n changed while copying, zip not written"
+    exit 1
+  fi
+  echo "- copied $n, sha256 ok" >> "$R"
+done
+
+BAD=0
+for f in super.img boot.img dtbo.img install-logical.sh check-super.sh \
+         images.sha256 FLASH-INFO.txt \
+         META-INF/com/google/android/update-binary META-INF/com/google/android/updater-script; do
+  if [ -s "$P/$f" ]; then
+    echo "- present: $f ($(stat -c%s "$P/$f") bytes)" >> "$R"
+  else
+    echo "ECHEC: missing $f" >> "$R"; BAD=1
+  fi
+done
+echo "- super.img is in the zip ($SSZ bytes): this is the one write of the install" >> "$R"
+[ "$BAD" = 0 ] || { echo "ERROR: file missing in package, zip not written"; echo "- zip not built" >> "$R"; exit 1; }
+rm -f "$O/OriginOS7-S20.zip"
+( cd "$P" && zip -r9 -q "$O/OriginOS7-S20.zip" . )
+echo "- zip: $(( $(stat -c%s "$O/OriginOS7-S20.zip") / 1048576 )) MiB" >> "$R"
+unzip -l "$O/OriginOS7-S20.zip" | tail -20 >> "$R"
+echo "- date: $(date -Iseconds)" >> "$R"
+echo "ZIPBUILT $O/OriginOS7-S20.zip $(stat -c%s "$O/OriginOS7-S20.zip")"

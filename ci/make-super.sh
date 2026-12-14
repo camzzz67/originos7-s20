@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Stage 12a: build ONE super.img from the five images of out/.
+#
+# The old installer wrote each image into a logical partition of the table the
+# phone already had (hw/partitions/device-layout.tsv). Two images have grown
+# past that table, and the table cannot grow on the phone. So the build stops
+# using it: it writes a new table, with sizes taken from the images, and the
+# installer writes the whole super partition in one pass.
+#
+# The numbers, all written out here:
+#   device   9 432 989 696 bytes  the super partition of the S20
+#   margin      48 MiB            kept free at the end of the image
+#   partition   each image size, rounded up to 1 MiB
+#   group     main                one group, maximum = device - 2 MiB
+#   metadata  65 536 bytes, 2 slots
+#
+# lpmake reads exactly partition_size bytes from each image, so a padded copy is
+# made in work/super/ when the image is smaller than its rounded size. The
+# copies are removed after the run; the image in out/ is never modified.
+#
+# Usage: bash ci/make-super.sh
+# Environment: SUPER_DEVICE (the 64 MiB bench of ci/super-selftest.sh sets it),
+#              OUT, WORK, REPORT, LPM (lpmake binary name).
+#
+# Exit: 0 image written, table read back, five partitions at the expected sizes
+#       3  no lpmake on PATH (install it, or run the bench of ci/super-selftest.sh)
+#       4  an image is missing or empty
+#       5  lpmake failed
+#       6  the table does not list the five partitions at the expected sizes
+#       7  the partitions plus the margin do not fit the super partition
+set -uo pipefail
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+O="${OUT:-$PWD/out}"
+W="${WORK:-$PWD/work}"
+R="${REPORT:-$PWD/reports/last-run.md}"
+DEVICE="${SUPER_DEVICE:-9432989696}"
+MARGIN="${SUPER_MARGIN:-$(( 48 * 1024 * 1024 ))}"
+LIMIT=$(( DEVICE - MARGIN ))
+ROUND=$(( 1024 * 1024 ))
+LPM="${LPM:-lpmake}"
+LPD="${LPD:-lpdumps}"
+PARTS="system system_ext product vendor odm"
+
+say() { echo "$*"; }
+note() { [ "$R" = "-" ] || echo "$*" >> "$R"; }
+die() { echo "ERROR: $2"; note "- ECHEC: $2"; exit "$1"; }
+
+command -v "$LPM" >/dev/null 2>&1 \
+  || die 3 "no $LPM on PATH. Install lpmake (tools step of .github/workflows/build.yml), or run bash ci/super-selftest.sh for the bench."
+[ -d "$O" ] || die 4 "no out/ folder: nothing to pack"
+mkdir -p "$W/super" || die 4 "cannot create $W/super"
+
+# system_ext.img, written here when no earlier stage wrote it: the table needs
+# all five images, and this stage is the one that reads them. The vivo OTA
+# payload has it; without the OTA it is rebuilt from the tree.
+if [ ! -f "$O/system_ext.img" ]; then
+  OTA=""
+  for z in $(find "$W" -maxdepth 3 -name '*.zip' 2>/dev/null); do
+    unzip -l "$z" 2>/dev/null | grep -q 'payload.bin' && OTA="$z"
+  done
+  if [ -n "${OTA:-}" ]; then
+    mkdir -p "$W/dump2"
+    payload-dumper-go -p system_ext -o "$W/dump2" "$OTA" >/dev/null 2>>"$R"
+  fi
+  SE=$(find "$W" -maxdepth 4 -name 'system_ext*.img' 2>/dev/null | head -1)
+  [ -n "${SE:-}" ] && cp "$SE" "$O/system_ext.img" && note "- system_ext from $SE"
+  if [ ! -f "$O/system_ext.img" ]; then
+    T="$W/vivo/root/system_ext"; [ -d "$T/system_ext" ] && T="$T/system_ext"
+    # -E legacy-compress: data layout 1, the only compressed layout of a 4.19
+    # kernel that still ships drivers/staging/erofs. See ci/build9.sh.
+    [ -d "$T/app" ] && mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext "$O/system_ext.img" "$T" 2>>"$R" \
+      && note "- system_ext rebuilt from tree"
+  fi
+fi
+
+note ""
+note "## 16b. One super image, sizes taken from the images"
+note ""
+
+ARGS=""
+IMGS=""
+SUM=0
+EXPECT=""
+for p in $PARTS; do
+  f="$O/$p.img"
+  [ -s "$f" ] || die 4 "$p.img is missing or empty in $O"
+  sz=$(stat -c%s "$f")
+  part=$(( (sz + ROUND - 1) / ROUND * ROUND ))
+  SUM=$(( SUM + part ))
+  if [ "$sz" -lt "$part" ]; then
+    cp -f "$f" "$W/super/$p.img" || die 4 "cannot copy $p.img to $W/super"
+    truncate -s "$part" "$W/super/$p.img" || die 4 "cannot pad $p.img to $part bytes"
+    src="$W/super/$p.img"
+  else
+    src="$f"
+  fi
+  ARGS="$ARGS --partition $p:readonly:$part:main --image $p=$src"
+  IMGS="$IMGS $p.img"
+  EXPECT="$EXPECT $p=$part"
+  note "- $p: image $sz bytes, partition $part bytes (rounded up to 1 MiB)"
+done
+
+note "- sum of the five partitions: $SUM bytes"
+if [ "$SUM" -gt "$LIMIT" ]; then
+  die 7 "the five partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
+fi
+note "- image limit: $LIMIT bytes (device $DEVICE less margin $MARGIN), $(( LIMIT - SUM )) bytes stay free"
+
+rm -f "$O/super.img"
+say "lpmake: device $DEVICE, 5 partitions, $SUM bytes of data"
+# shellcheck disable=SC2086
+"$LPM" --device "super:$DEVICE" --metadata-size 65536 --super-name super \
+  --metadata-slots 2 --group "main:$(( DEVICE - 2 * ROUND ))" \
+  $ARGS --output "$O/super.img" >>"$R" 2>&1 \
+  || die 5 "$LPM failed, see $R"
+
+[ -s "$O/super.img" ] || die 5 "lpmake wrote no super.img"
+FULL=$(stat -c%s "$O/super.img")
+note "- lpmake wrote $FULL bytes (the whole device)"
+# A raw image of the whole device would fill the partition to its last byte and
+# leave nothing for a bad block. The image is cut to LIMIT; the cut removes only
+# zero padding after the last extent.
+if [ "$FULL" -gt "$LIMIT" ]; then
+  truncate -s "$LIMIT" "$O/super.img" || die 5 "cannot cut super.img to $LIMIT bytes"
+  note "- super.img cut from $FULL to $LIMIT bytes, $MARGIN bytes stay free"
+fi
+SSZ=$(stat -c%s "$O/super.img")
+[ "$SSZ" -le "$DEVICE" ] || die 7 "super.img is $SSZ bytes, the super partition is $DEVICE bytes"
+
+MAGIC=$(od -An -tx1 -j 4096 -N4 "$O/super.img" | tr -d ' \n')
+[ "$MAGIC" = "67446c61" ] || die 6 "no liblp geometry at offset 4096 (magic $MAGIC)"
+SPARSE=$(od -An -tx1 -N4 "$O/super.img" | tr -d ' \n')
+[ "$SPARSE" != "3aff26ed" ] || die 6 "super.img is sparse, it must be raw to be written with dd"
+
+# The table, read back. lpdumps when it is installed, and always the reader of
+# this repository, which computes each partition size from its extents and
+# compares it with the size lpmake was asked for.
+: > "$W/super/table.txt"
+if command -v "$LPD" >/dev/null 2>&1; then
+  "$LPD" "$O/super.img" >> "$W/super/table.txt" 2>&1 \
+    || die 6 "$LPD cannot read the table of super.img"
+  say "table read with $LPD"
+fi
+python3 "$HERE/tools/super/lp-read.py" "$O/super.img" $EXPECT > "$W/super/sizes.txt" 2>&1 \
+  || { cat "$W/super/sizes.txt" >&2; die 6 "the table does not list the five partitions at the expected sizes"; }
+say "table checked with tools/super/lp-read.py"
+cat "$W/super/sizes.txt" >> "$W/super/table.txt"
+for p in $PARTS; do
+  want=""
+  for e in $EXPECT; do [ "${e%%=*}" = "$p" ] && want=${e#*=}; done
+  got=$(awk -v n="$p" '$1 == "partition" && $2 == n { print $3 }' "$W/super/sizes.txt")
+  [ "$got" = "$want" ] || die 6 "$p is '${got:-absent}' in the table, lpmake was asked for $want bytes"
+  note "- in the table: $p $got bytes"
+done
+{ echo ""; sed 's/^/  /' "$W/super/table.txt"; echo ""; } >> "$R"
+
+rm -rf "$W/super"
+SHA=$(sha256sum "$O/super.img" | cut -d' ' -f1)
+note "- super.img: $SSZ bytes, sha256 $SHA, device $DEVICE, margin $(( DEVICE - SSZ )) bytes"
+say "SUPER $SSZ $SHA"
+say "device $DEVICE bytes, image $SSZ bytes, $(( (DEVICE - SSZ) / 1048576 )) MiB free"
+exit 0

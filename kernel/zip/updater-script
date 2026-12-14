@@ -1,0 +1,10 @@
+ui_print(" ");
+ui_print("Installing ArtisanKRNL (boot only)...");
+ui_print(" ");
+
+# boot only: the overclock cap lives in the base device tree inside boot.img,
+# so the dtbo partition is not touched and a rollback is just a boot flash.
+package_extract_file("files/boot.img", "/dev/block/by-name/boot");
+
+ui_print("Installation done!");
+ui_print(" ");

@@ -1,0 +1,21 @@
+# Camera ID properties. NONE of these is active in this ROM today.
+#
+# Why: the property below is read by a PATCHED Android framework, not by the
+# vendor. phh's patch adds, inside libcameraservice
+# (common/hidl/HidlProviderInfo.cpp), a cast of the provider to
+# vendor.samsung.hardware.camera.provider@3.0::ISehCameraProvider, then appends
+# the IDs listed in persist.sys.phh.samsung.camera_ids to the device list.
+# Patch: https://github.com/itxjobe/MP01-LineageGSI/blob/15/patches/trebledroid/platform_frameworks_av/0009-Add-persist.sys.phh.samsung.camera_ids-property-to-a.patch
+#
+# Our framework is OriginOS (vivo). It has no such patch, so this property is
+# inert. It also needs the vendor to expose ISehCameraProvider@3.0. Check that
+# with: adb shell lshal | grep -i -E "samsung.camera"
+#
+# If both conditions are ever met (patched framework + Samsung 3.0 provider),
+# the line to use is:
+#persist.sys.phh.samsung.camera_ids=52
+
+# The vivo/Qualcomm style allowlists are listed here for completeness. The
+# Samsung HAL ignores them; they only matter for a vivo camera app.
+#vendor.camera.aux.packagelist=com.samsung.android.ruler,com.samsung.android.scan3d
+#vendor.camera.privapp.list=com.android.camera

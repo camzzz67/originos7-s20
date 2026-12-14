@@ -1,0 +1,37 @@
+  scan 1.00 Gio / 8.69 Gio  scan 2.00 Gio / 8.69 Gio  scan 3.00 Gio / 8.69 Gio  scan 4.00 Gio / 8.69 Gio  scan 5.00 Gio / 8.69 Gio  scan 6.00 Gio / 8.69 Gio  scan 7.00 Gio / 8.69 Gio  scan 8.00 Gio / 8.69 Gio  scan 8.69 Gio / 8.69 Gio
+PREFLIGHT  out/OriginOS7-S20.zip
+device S20: super 8.79 Gio, boot 64.0 Mio, dtbo 8.0 Mio, minimum vendor SDK 33, minimum FCM 7
+
+scan of super.img: one pass, 8.69 Gio
+
+PASS  Z01  12 entries, 8.81 Gio decompressed
+PASS  Z02  super, boot, dtbo, check-super.sh and the installer are in the zip
+PASS  Z03  super.img is 8.74 Gio, 48.0 Mio free in the super partition
+PASS  Z04  super.img is raw (first bytes 00000000)
+PASS  Z05  liblp geometry valid: metadata_max_size 65536, 2 slot(s), block 4096
+PASS  Z06  liblp metadata valid at offset 12288 (version 10.0), table checksum matches
+PASS  Z07  5 partitions: system 6.81 Gio, system_ext 340.6 Mio, product 560.2 Mio, vendor 1022.8 Mio, odm 540672 octets
+PASS  Z09  boot.img is an Android boot image, 64.0 Mio, raw write at offset 0
+PASS  Z10  dtbo.img is a DTBO image, 8.0 Mio, raw write at offset 0
+PASS  Z11  model gate, size check before the first write, only super/boot/dtbo written
+PASS  Z12  the two manifests agree with the files in the zip
+PASS  C14  system/etc/selinux/mapping/30.0.cil and 30.0.compat.cil are in the packed system image, sha256 for sha256
+PASS  C15  system/apex/com.android.vndk.v30.apex is in the packed system image, sha256 af0c5575e50d067e...
+PASS  Z08  7 hash(es) match images.sha256
+PASS  C13  vendor and odm are the factory x1s images: vendor 1072431104 bytes 1c08aef3b437..., odm 540672 bytes 3036ebe2d526...
+PASS  C04  init, libfs_mgr.so and libfs_mgr_binder.so are in the tree
+PASS  C06  Vivo3rdAlgoService is absent from the tree
+WARN  C07  services.jar is in the tree, but /home/runner/work/originos7-s20/originos7-s20/work/ptree/.boot-kit/applied.tsv does not exist, so the patch is not recorded
+            -> apply hw/boot/03-framework-smali.sh --tree /home/runner/work/originos7-s20/originos7-s20/work/ptree --apply (it writes the state)
+WARN  C08  framework.jar is in the tree, but /home/runner/work/originos7-s20/originos7-s20/work/ptree/.boot-kit/applied.tsv does not exist, so the patch is not recorded
+            -> apply hw/boot/03-framework-smali.sh --tree /home/runner/work/originos7-s20/originos7-s20/work/ptree --apply (it writes the state)
+PASS  C09  originos-fod.sh, originos-fod.rc in place
+PASS  C10  originos-display.sh, originos-display.rc in place
+PASS  C11  gcam-first-boot.sh, gcam-first-boot.rc, LMC8.4_R15_S20.xml in place
+WARN  C12  no rild in the vendor image: the radio cannot start
+            -> use a vendor image that holds the Samsung radio binaries (docs/NETWORK.md)
+WARN  C05  init asks libfs_mgr.so for 30 symbol(s) it does not export, e.g. _ZN7android6fs_mgr12ReadMetadataERKNS0_16IPartitionOpenerERKNSt3__112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEEj, _ZN7android6fs_mgr13FindPartitionERKNS0_10LpMetadataERKNSt3__112basic_stringIcNS4_11char_traitsIcEENS4_9allocatorIcEEEE, _ZN7android6fs_mgr15MetadataBuilder12AddPartitionENSt3__117basic_string_viewIcNS2_11char_traitsIcEEEES6_j (non bloquant)
+            -> use the init/libfs_mgr pair of one build; docs/BOOT-PATCHES.md 4.3 gives the comm command
+
+20 PASS, 0 FAIL, 4 WARN
+PRÊT À FLASHER - 4 contenu(s) non prouvé(s) : C07, C08, C12, C05

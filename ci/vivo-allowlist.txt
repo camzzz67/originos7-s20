@@ -1,0 +1,64 @@
+# Services the builder keeps even when their name or path has a vivo marker.
+#
+# One glob per line, matched against the service name and against the file name
+# of its executable. A line that starts with # is a comment: the sentence after
+# the pattern says why the service stays.
+#
+# The list covers the nine groups the owner named. A service that is not here
+# and has a vivo marker is neutralised by ci/vivo-neutralize.sh.
+
+# --- Fingerprint -----------------------------------------------------------
+*fingerprint*          the lock screen and the fingerprint sensor; no PIN and no unlock without it
+*fod*                  the under-screen fingerprint reader of the S20
+*goodix*               the Goodix sensor driver and its test service of the S20
+*udfps*                the same sensor under its AOSP name
+
+# --- Camera ----------------------------------------------------------------
+*camera*               the camera provider; the framework waits for it and the app opens it at first use
+*cameraserver*         the AOSP camera server: no picture, no GCam, no video call without it
+
+# --- Display ---------------------------------------------------------------
+*display*              the composer and the panel service; a missing one is a black screen
+*surfaceflinger*       the AOSP composer: nothing is drawn without it
+*gralloc*              the buffer allocator behind every frame
+*hwcomposer*           the AOSP composer HAL of the S20
+
+# --- Audio -----------------------------------------------------------------
+*audio*                the audio HAL: no sound, and the call chain stops on a missing HAL
+*media.audio*          the AOSP audio service name of the vendor HAL
+*codec*                the codec service: no playback and no recording
+
+# --- Battery ---------------------------------------------------------------
+*battery*              the battery and charger HAL; without it the framework cannot read the charge
+*charger*              the charger daemon
+*power*                the power service of the vendor
+
+# --- Sensors ---------------------------------------------------------------
+*sensor*               the sensor hub: rotation, proximity, the screen going off in a call
+*sensors*              the AOSP sensor service name
+
+# --- Connectivity ----------------------------------------------------------
+*wifi*                 Wi-Fi and its supplicant; also the MAC and the scan
+*wlan*                 the same link under its vendor name
+*bluetooth*            Bluetooth and its HAL
+*radio*                the modem and the RIL; no SIM, no call, no data without it
+*telephony*            the telephony service of the vendor
+*rild*                 the AOSP radio daemon
+*netd*                 the AOSP network daemon: the Play Store has no network without it
+*dns*                  the resolver behind every connection
+
+# --- Storage ---------------------------------------------------------------
+*vold*                 the AOSP volume daemon: no /data, no /sdcard
+*storage*              the storage HAL and the media provider it feeds
+*media*                the media provider; the Play Store installs through it
+*installd*             the AOSP installer: an app cannot be installed without it
+
+# --- Play Store and the Google services it needs ---------------------------
+*zygote*               the AOSP app runtime: no app starts without it
+*keystore*             the AOSP key store: accounts and the Play Store sign-in
+*gatekeeper*           the AOSP lock credential check, used by the account manager
+*servicemanager*       the AOSP binder registry
+*gms*                  Google Play services
+*vending*              the Play Store package itself
+*play*                 the Play Store support services
+*gsf*                  Google Services Framework, the account layer of the Play Store

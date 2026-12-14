@@ -1,0 +1,126 @@
+# SELinux rules for the fingerprint path on OriginOS 7 (x1s).
+#
+# EVERY RULE IS COMMENTED OUT ON PURPOSE. This file is a list of likely
+# denials, not a patch. Add one rule only after the phone prints that denial.
+# A blanket allow hides the real error and weakens the phone.
+#
+# These rules belong to the vendor policy (the HAL runs in the vendor domain),
+# not to the repacked system image. Give this file to the vendor policy build,
+# or turn it into a patch for the ArtisanROM device tree. A .te file inside an
+# image does nothing.
+#
+# Collect first, on the phone:
+#   adb shell dmesg | grep 'avc: denied'
+#   adb shell logcat -b all -d | grep -i 'avc: denied'
+#   adb shell ls -Z /efs /efs/biometrics /data/vendor/biometrics \
+#                 /vendor/bin/hw/*fingerprint* /sys/class/sec/tsp/cmd
+#
+# Read each denial as: scontext (who) -> tcontext (what) : tclass (kind).
+# The rule is the same sentence in policy language.
+
+# --- 1. The framework must be a client of the HAL ------------------------
+#
+# Symptom: no sensor in dumpsys biometric, HAL is in lshal, logcat says
+# "cannot find fingerprint HAL" or "Failed to get service".
+#
+# Denial: scontext=u:r:system_server:s0 tcontext=u:r:hal_fingerprint_default:s0
+#         tclass=binder  (or hwbinder)
+#
+# hal_client_domain(system_server, hal_fingerprint)
+
+# --- 2. The HAL reads the sensor identity on /efs ------------------------
+#
+# Symptom: HAL starts then exits; bauth error about sensor id or calibration.
+#
+# Denial: hal_fingerprint_default -> efs_file:dir search / file read
+#
+# allow hal_fingerprint_default efs_file:dir r_dir_perms;
+# allow hal_fingerprint_default efs_file:file r_file_perms;
+#
+# On some Samsung policies /efs/biometrics has its own type. If ls -Z shows
+# biometrics_efs_file instead of efs_file, use that name:
+# allow hal_fingerprint_default biometrics_efs_file:dir r_dir_perms;
+# allow hal_fingerprint_default biometrics_efs_file:file r_file_perms;
+
+# --- 3. The HAL reads and writes /data/vendor/biometrics -----------------
+#
+# Symptom: HAL exits on first enroll; "cannot create directory".
+#
+# Denial: hal_fingerprint_default -> vendor_data_file:dir { search write add_name }
+#                       vendor_data_file:file { create read write open getattr setattr }
+#
+# allow hal_fingerprint_default vendor_data_file:dir create_dir_perms;
+# allow hal_fingerprint_default vendor_data_file:file create_file_perms;
+#
+# Newer Samsung policies use biometrics_vendor_data_file for this path:
+# allow hal_fingerprint_default biometrics_vendor_data_file:dir create_dir_perms;
+# allow hal_fingerprint_default biometrics_vendor_data_file:file create_file_perms;
+
+# --- 4. The HAL starts the TEE session ------------------------------------
+#
+# Symptom: "teecl" or "tzdaemon" errors, no session, HAL gives up.
+#
+# allow hal_fingerprint_default tee_device:chr_file rw_file_perms;
+
+# --- 5. The HAL reads its config and the permission XML ------------------
+#
+# Symptom: HAL starts, no sensor type, "cannot open config".
+#
+# allow hal_fingerprint_default vendor_configs_file:dir r_dir_perms;
+# allow hal_fingerprint_default vendor_configs_file:file r_file_perms;
+
+# --- 6. The HAL registers with servicemanager ----------------------------
+#
+# Normally covered by hal_server_domain(). Add only if the denial names it.
+#
+# allow hal_fingerprint_default hwservicemanager:service_manager find;
+# allow hal_fingerprint_default servicemanager:service_manager find;
+# add_hwservice(hal_fingerprint_default, hal_fingerprint_hwservice)
+
+# --- 7. Our script writes the touch panel node ---------------------------
+#
+# The HAL does not send fod_enable. The shell script does, in the su domain.
+# Denial: scontext=u:r:su:s0 tcontext=u:object_r:sysfs_sec_touchscreen:s0
+#         tclass=dir  or  tcontext=u:object_r:sysfs_touchscreen_writable:s0
+#         tclass=file
+#
+# allow su sysfs_sec_touchscreen:dir r_dir_perms;
+# allow su sysfs_touchscreen_writable:file rw_file_perms;
+#
+# If the domain is magisk instead of su, copy the two lines with magisk.
+# Better: make the write an init service so the domain is not su.
+
+# --- 8. Our script mounts /efs (only with root) --------------------------
+#
+# Denial: scontext=u:r:su:s0 tcontext=u:object_r:efs_file:s0 tclass=dir
+#         permission mounton
+#
+# allow su efs_file:dir mounton;
+# allow su labeledfs:filesystem mount;
+#
+# If this is refused, do not fight it: /efs is normally mounted by vold or by
+# the vendor fstab at boot. Check "mount | grep efs" first.
+
+# --- 9. Properties -------------------------------------------------------
+#
+# The script sets fingerprint properties with resetprop. With KernelSU or
+# Magisk in enforcing mode a denial may name vendor_default_prop or
+# vendor_fingerprint_prop. Read the real type first:
+#
+#   adb shell getprop -Z ro.vendor.fingerprint.sensor_location
+#
+# allow su vendor_default_prop:property_service set;
+
+# --- 10. The HAL talks back to system_server ----------------------------
+#
+# Only if the HAL starts but the callback never arrives.
+#
+# binder_call(hal_fingerprint_default, system_server)
+
+# --- What NOT to do ------------------------------------------------------
+#
+# Do not set SELinux permissive. The rinusho ColorOS rebuild moved from
+# permissive to enforcing; permissive hides every other error on the way.
+# Do not declare a type here. hal_fingerprint, hal_fingerprint_default,
+# hal_fingerprint_default_exec, tee_device, efs_file and vendor_data_file
+# already exist. A second type declaration fails the policy build.

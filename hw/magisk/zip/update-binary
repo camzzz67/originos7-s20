@@ -1,0 +1,70 @@
+#!/sbin/sh
+# update-binary for the Magisk boot zip.
+#
+# It writes the boot partition and nothing else. Before writing it checks the
+# model, the device name and the SHA256 of boot.img, then it saves the current
+# boot to /sdcard/OriginOS7-backup/. After writing it reads the partition back
+# and compares the hash. A failed read-back stops with an error.
+#
+# TWRP runs a shell update-binary directly. No edify is used.
+
+OUTFD=${2:-}
+ui_print() {
+    if [ -n "$OUTFD" ]; then
+        eval "echo \"ui_print $1\" >&$OUTFD"
+        eval "echo \"ui_print\" >&$OUTFD"
+    else
+        echo "$1"
+    fi
+}
+abort() {
+    ui_print "! $1"
+    exit 1
+}
+
+cd "$(dirname "$0")" 2>/dev/null || abort "cannot enter the package directory"
+
+MODEL=$(getprop ro.boot.em.model)
+DEVICE=$(getprop ro.product.device)
+[ -n "$DEVICE" ] || DEVICE=$(getprop ro.build.product)
+ui_print "Origin OS 7 - Magisk boot"
+ui_print "model: ${MODEL:-unknown}, device: ${DEVICE:-unknown}"
+
+case "$MODEL" in
+    SM-G980F|SM-G981B) ;;
+    *) abort "this package is only for SM-G980F / SM-G981B" ;;
+esac
+case "$DEVICE" in
+    x1s) ;;
+    *) abort "this package is only for x1s" ;;
+esac
+
+BOOT=""
+for p in /dev/block/by-name/boot /dev/block/bootdevice/by-name/boot; do
+    [ -b "$p" ] && BOOT="$p" && break
+done
+[ -n "$BOOT" ] || abort "boot partition not found"
+
+[ -s boot.img ] || abort "boot.img missing from the package"
+EXPECT=$(awk 'NF {print $1; exit}' boot.sha256 2>/dev/null)
+[ -n "$EXPECT" ] || abort "boot.sha256 missing or empty"
+GOT=$(sha256sum boot.img 2>/dev/null | awk '{print $1}')
+[ "$GOT" = "$EXPECT" ] || abort "boot.img in the zip is damaged (sha256 mismatch)"
+
+ui_print "backing up the current boot..."
+mkdir -p /sdcard/OriginOS7-backup || abort "cannot create /sdcard/OriginOS7-backup"
+dd if="$BOOT" of=/sdcard/OriginOS7-backup/boot-before-magisk.img bs=1048576 \
+    || abort "boot backup failed, nothing written"
+ui_print "backup: /sdcard/OriginOS7-backup/boot-before-magisk.img"
+
+ui_print "writing boot..."
+dd if=boot.img of="$BOOT" bs=1048576 conv=fsync || abort "boot write failed, restore the backup in TWRP"
+
+SIZE=$(stat -c%s boot.img)
+COUNT=$(( (SIZE + 1048575) / 1048576 ))
+GOT2=$(dd if="$BOOT" bs=1048576 count="$COUNT" 2>/dev/null | head -c "$SIZE" | sha256sum | awk '{print $1}')
+[ "$GOT2" = "$EXPECT" ] || abort "read-back mismatch. Do NOT reboot: restore /sdcard/OriginOS7-backup/boot-before-magisk.img"
+
+ui_print "done: boot patched, nothing else was written."
+ui_print "reboot to system. To remove Magisk, flash the backup above."
+exit 0

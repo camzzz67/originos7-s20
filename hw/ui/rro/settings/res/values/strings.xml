@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Strings for the About phone screen of the Settings app.
+
+  Every name here is an AOSP name. vivo may have renamed it, and a name the
+  target does not have is silently ignored: the overlay still installs and
+  nothing changes on screen.
+
+  Run probe.sh FIRST. It dumps the resource names of the real Settings APK,
+  and it tells you whether the resource is overlayable. Then keep the names
+  that exist and delete the others.
+
+  What the row shows as a value comes from code, not from here. For the Build
+  number row the value is Build.DISPLAY, which is ro.build.display.id, set by
+  ci/brand.sh to:
+    Origin OS 7 for S20 by camzzz | TikTok: flobrg59
+-->
+<resources>
+
+    <!-- Row label, AOSP name. Value of the row = Build.DISPLAY = the credit. -->
+    <string name="build_number">Ported by</string>
+
+    <!-- Same row in some builds; harmless if absent. -->
+    <string name="build_number_title">Ported by</string>
+
+    <!-- Screen title. Keep the vivo title if you only want the credit line:
+         an overlay can make the list look shorter than the phone expects. -->
+    <!-- <string name="about_settings">About phone</string> -->
+
+    <!-- Battery capacity, only if the vivo UI prints a fixed string instead of
+         the fuel gauge value. Find the real name with probe.sh, then uncomment
+         and edit. Do not guess: a name that does not exist does nothing. -->
+    <!-- <string name="battery_capacity">4000 mAh</string> -->
+
+</resources>

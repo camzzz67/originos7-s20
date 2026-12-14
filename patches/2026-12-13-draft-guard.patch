@@ -1,0 +1,20 @@
+diff --git a/tools/release/publish-release.sh b/tools/release/publish-release.sh
+index fcf4b8d..b84d7a4 100644
+--- a/tools/release/publish-release.sh
++++ b/tools/release/publish-release.sh
+@@ -138,7 +138,14 @@ fi
+ 
+ if [ "$DRY" = 0 ]; then
+   if gh release view "$TAG" --repo "$SLUG" >/dev/null 2>&1; then
+-    fail "the release $TAG already exists. A published release is never replaced: give a new --tag (rom-v2, rom-v3 ...)."
++    # A draft of this tag can hold the files of a run that stopped before
++    # publishing. That draft is reused, and its files are replaced. A release
++    # that is already public is never touched.
++    IS_DRAFT=$(gh release view "$TAG" --repo "$SLUG" --json isDraft --jq .isDraft 2>/dev/null)
++    if [ "$IS_DRAFT" != "true" ]; then
++      fail "the release $TAG already exists. A published release is never replaced: give a new --tag (rom-v2, rom-v3 ...)."
++    fi
++    say "== 0. a draft of $TAG exists: the files are replaced in it, nothing is deleted"
+   fi
+ fi
+ 

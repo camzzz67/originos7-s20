@@ -1,0 +1,49 @@
+ORIGIN OS 7 FOR SAMSUNG GALAXY S20 (SM-G980F / SM-G981B)
+=======================================================
+
+THE ROM - ONE FILE, FLASH IT IN TWRP, REBOOT
+--------------------------------------------
+
+Link   : https://gofile.io/d/3PdAGrAW
+Size   : read sha256.txt on the release page, or docs/DOWNLOAD.md
+SHA256 : read sha256.txt on the release page, or docs/DOWNLOAD.md
+Name   : OriginOS7-S20.zip
+
+Mirror (same zip, 4 parts + sha256.txt):
+https://github.com/florojidfj/originos7-s20/releases/tag/v0.1.0-pre
+
+Check the file before you flash it:
+  sha256sum OriginOS7-S20.zip
+
+Read docs/INSTALL.md before you flash: the model check, the partition
+checks, the boot/dtbo backup and the rollback are all in there.
+
+WHAT IS IN THIS PACK
+--------------------
+
+docs/HANDOFF.md    full handoff in French: state, tree, rebuild steps,
+                   SELinux label history and fix, first-boot procedure
+docs/PROMPTS.md    journal of every request that moved the project
+docs/INSTALL.md    flash and rollback, for the phone owner
+docs/STATUS.md     feature by feature: what the build checks, what a phone must show
+docs/SOURCES.md    source phone, OTA build, ArtisanROM inputs, tools, budget
+odin/README.md     ArtisanROM Odin pack: contents, link, flash steps
+releases/          release index, notes, changelog
+ci/                build scripts, in workflow order
+assets/            TWRP installer script
+tools/README.md    tool inventory
+reports/           last-run.md (measured sizes and labels), download.txt
+README.md          project overview (EN, FR, ZH)
+CONTRIBUTING.md    reports from phones, and changes
+CREDITS.md         credits and licences
+
+REBUILD
+-------
+
+Cloud: GitHub Actions > Build Origin OS 7 for S20 > Run workflow.
+Local : docs/HANDOFF.md section 6, with the exact commands.
+
+REPO
+----
+
+https://github.com/florojidfj/originos7-s20

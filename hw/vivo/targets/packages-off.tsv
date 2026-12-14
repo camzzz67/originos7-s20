@@ -1,0 +1,24 @@
+# vivo packages to remove from the image, one line per package.
+#
+#   relative path | package name | reason | source
+#
+# Sizes are measured on the vivo OTA of 2026-09-19 (vivo PD2609, SDK 37), with
+# the EROFS inode size of every file of the package directory. They are logical
+# bytes: the compressed image gains less.
+#
+# Owner's rule: keep vivo file sharing (VivoShare), the store (BBKAppStore), the
+# cloud (BBKCloud), the themes (VivoThemeRes), the music app and JoviIme. Remove
+# the vivo browser, CarLife and the useless Chinese services. CarLife is not in
+# this image, so it has no line here.
+
+system/priv-app/VivoBrowser|VivoBrowser|vivo browser, replaced by any third-party browser (owner's request).|image:/system/priv-app/VivoBrowser
+system/app/Vivo3rdAlgoService|Vivo3rdAlgoService|Calls vivo ISP algorithm libraries the S20 does not have; loops and blocks the gallery.|image:/system/app/Vivo3rdAlgoService, docs/BOOT-PATCHES.md
+system/app/VivoUnionApk|VivoUnionApk|BBK union SDK: Chinese ads and account prompts, no user feature.|image:/system/app/VivoUnionApk
+system/app/VivoGptAgent|VivoGptAgent|vivo GPT agent: Chinese cloud AI, no backend outside China.|image:/system/app/VivoGptAgent
+system/app/vivogamespace|vivogamespace|vivo game centre, Chinese store front.|image:/system/app/vivogamespace
+system/app/vivoPay|vivoPay|vivo Pay, Chinese payment service.|image:/system/app/vivoPay
+system/app/com.vivo.quickpay|com.vivo.quickpay|QuickPay stub behind vivo Pay.|image:/system/app/com.vivo.quickpay
+system/app/IqooPowerSaving|IqooPowerSaving|iQOO brand power-saving UI, no iQOO device here.|image:/system/app/IqooPowerSaving
+system/app/vivoDemoVideo|vivoDemoVideo|Demo videos for store shelves; no code.|image:/system/app/vivoDemoVideo
+system/app/Goodix9916_thp_RawCheck|Goodix9916_thp_RawCheck|Goodix 9916 touch self-test for the vivo panel; the S20 panel is Samsung.|image:/system/app/Goodix9916_thp_RawCheck
+system/app/Goodix9916_thp_SensorCheck|Goodix9916_thp_SensorCheck|Goodix 9916 touch self-test for the vivo panel; the S20 panel is Samsung.|image:/system/app/Goodix9916_thp_SensorCheck

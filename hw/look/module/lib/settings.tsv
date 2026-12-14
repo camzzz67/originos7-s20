@@ -1,0 +1,13 @@
+# Settings applied by the look pack, in this order.
+# Columns, tab separated: scope, key, value, note.
+# A line that starts with # is a comment.
+#
+# The value found before the first write is saved in
+# <state>/settings.old, and uninstall.sh puts it back. A key that the base
+# refuses is logged and left as it is; nothing here can stop a boot.
+#
+# These are the three real animation keys. `animation_duration_scale`, which
+# some checklists name, does not exist (see docs/UI.md section 4).
+global	window_animation_scale	0.85	Window open and close. 1.0 is the base value; below 0.5 the UI looks broken.
+global	transition_animation_scale	0.85	One activity to another.
+global	animator_duration_scale	0.85	View and object animations, including the launcher.

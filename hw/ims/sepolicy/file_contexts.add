@@ -1,0 +1,20 @@
+# File contexts for the radio files this kit can add.
+#
+# Only needed if a file lands outside a path the vendor policy already labels.
+# The Samsung files below are already labeled by the vendor: do not relabel
+# them, a wrong label turns a working RIL into a dead one.
+#
+# Format of each line: <regex> <context>
+# Merge into the vendor file_contexts of the build.
+
+# A sehradiomanager binary dropped in the vendor bin directory.
+/vendor/bin/hw/sehradiomanager                u:object_r:hal_samsung_radio_default_exec:s0
+
+# Its init script.
+/vendor/etc/init/sehradiomanager\.rc          u:object_r:vendor_configs_file:s0
+
+# Its configuration, if one is ever needed.
+/vendor/etc/sehradiomanager\.conf             u:object_r:vendor_configs_file:s0
+
+# Added properties live in the existing vendor build.prop: no new label.
+# Added APNs live in the existing apns-conf.xml: no new label.

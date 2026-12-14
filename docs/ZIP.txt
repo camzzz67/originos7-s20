@@ -1,0 +1,15 @@
+# The numbers of the last zip the build produced.
+#
+# This file is written by tools/release/update-docs.sh at the end of every run
+# that makes a zip. Nothing else may write it, and no other page carries the
+# size or the SHA256 of the zip: docs/DOWNLOAD.md shows them to the owner, and
+# this file is what tools/release/verify-zip.sh reads before a publication.
+#
+# Empty of numbers until a build runs in this copy of the repository. A page
+# that quotes a size or a hash by hand goes stale on the next build: that is the
+# fault this file exists to prevent.
+#
+# size: <bytes>
+# sha256: <64 hex characters>
+# url: <https://...>
+# date: <ISO 8601>

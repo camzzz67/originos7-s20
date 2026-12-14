@@ -1,0 +1,2 @@
+/vendor/bin/hw/android\.hardware\.audio\.service          u:object_r:hal_audio_default_exec:s0
+/product/bin/gcam-first-boot\.sh                          u:object_r:product_file:s0

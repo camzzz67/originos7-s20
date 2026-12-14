@@ -1,0 +1,2 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+error: services.jar not found: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/framework/services.jar

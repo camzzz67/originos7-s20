@@ -1,0 +1,28 @@
+# SELinux additions for the fingerprint path.
+#
+# Add to the vendor policy of the build, for example as
+# device/samsung/exynos990-common/sepolicy/vendor/fingerprint.te.
+#
+# These are allow rules only. A duplicate of a rule that Samsung's vendor policy
+# already has is harmless. Do not declare a type here: hal_fingerprint,
+# hal_fingerprint_default and hal_fingerprint_default_exec already exist in the
+# AOSP policy and in the Samsung vendor policy.
+#
+# Apply only after an `avc: denied` line names the rule. See
+# docs/FINGERPRINT.md section 5, case B.
+
+# The framework (system_server) must be a client of the fingerprint HAL.
+# AOSP platform policy has this. A vendor fork may not.
+hal_client_domain(system_server, hal_fingerprint)
+
+# The HAL reads its configuration and its vendor data.
+allow hal_fingerprint_default vendor_configs_file:file r_file_perms;
+allow hal_fingerprint_default vendor_data_file:dir rw_dir_perms;
+allow hal_fingerprint_default vendor_data_file:file create_file_perms;
+
+# The HAL talks to the TEE client.
+allow hal_fingerprint_default tee_device:chr_file rw_file_perms;
+
+# The HAL reads the sensor calibration from persist.
+allow hal_fingerprint_default persist_file:dir r_dir_perms;
+allow hal_fingerprint_default persist_file:file r_file_perms;

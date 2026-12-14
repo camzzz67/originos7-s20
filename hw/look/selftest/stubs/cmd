@@ -1,0 +1,26 @@
+#!/bin/sh
+# Fake cmd for selftest.sh.
+#   cmd package resolve-activity --brief -a ... -c ...   -> $FAKE/home
+#   cmd package query-activities --brief -a ... -c ...  -> one line per apk in
+#                                                           $FAKE/queries
+#   cmd package set-home-activity <pkg>/<cls>           -> writes $FAKE/home
+#   cmd uimode night <yes|no>                           -> records the call
+fake=${FAKE:?}
+case "$1 $2" in
+    "package resolve-activity")
+        cat "$fake/home" 2>/dev/null
+        ;;
+    "package query-activities")
+        cat "$fake/queries" 2>/dev/null
+        ;;
+    "package set-home-activity")
+        printf '%s\n' "${3:-}" > "$fake/home"
+        ;;
+    "uimode night")
+        printf 'night %s\n' "${3:-}" >> "$fake/calls.log"
+        ;;
+    *)
+        echo "fake cmd: unsupported: $*" >&2
+        exit 2
+        ;;
+esac

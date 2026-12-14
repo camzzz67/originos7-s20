@@ -1,0 +1,29 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+mode: apply
+
+[1] product/bin/originos-fod.sh
+
+[2] product/etc/init/originos-fod.rc
+
+[3] file_contexts
+    Add these lines to the product file_contexts of the build:
+      /product/bin/originos-fod\.sh    u:object_r:product_file:s0
+      /product/etc/init/originos-fod\.rc u:object_r:product_file:s0
+
+    Before you use them, read the real type on the image:
+      ls -Z /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/bin | head
+      ls -Z /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/etc/init | head
+    If those files use another type, copy that type instead. The service
+    label and the script must stay readable by init.
+
+[4] policy
+    Compile /home/runner/work/originos7-s20/originos7-s20/hw/fingerprint/coloros-fod/sepolicy/origin_fod_service.te into the vendor policy.
+    It declares the originos_fod domain used by the .rc. Without it, the
+    service does not start; the init commands in the .rc still run.
+
+[5] after the first boot
+    adb logcat -s OriginFOD
+    adb shell dmesg | grep -E 'originos-fod|avc: denied'
+    adb shell getprop | grep -i fingerprint
+

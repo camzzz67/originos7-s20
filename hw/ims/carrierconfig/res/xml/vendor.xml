@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Carrier configuration for the four French mobile networks.
+
+  One block per MCC/MNC. The flag names are the CarrierConfigManager bundle
+  keys, used verbatim in XML. A key AOSP does not know is ignored without an
+  error.
+
+  Kept deliberately small. Each value must be defensible:
+    carrier_volte_available_bool      four operators offer VoLTE
+    carrier_wfc_ims_available_bool    no ePDG stack in this port
+    carrier_vt_available_bool         video calling needs the same IMS stack
+    show_4g_for_lte_data_icon_bool    expected display in France
+
+  Deliberately absent: carrier_volte_provisioning_required_bool (contract
+  dependent), volte_replacement_rat_int (AOSP default is fine), MMS keys (they
+  belong to the APN), emergency calling keys (prefix not verified).
+-->
+<carrier_config_list>
+
+    <!-- Orange: 208-01, 208-02. 208-00 is listed by AOSP for the same brand. -->
+    <carrier_config mcc="208" mnc="01">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+        <boolean name="show_4g_for_lte_data_icon_bool" value="true" />
+    </carrier_config>
+    <carrier_config mcc="208" mnc="02">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+        <boolean name="show_4g_for_lte_data_icon_bool" value="true" />
+    </carrier_config>
+
+    <!-- SFR: 208-09, 208-10, 208-11, 208-13. -->
+    <carrier_config mcc="208" mnc="09">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+    <carrier_config mcc="208" mnc="10">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+    <carrier_config mcc="208" mnc="11">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+    <carrier_config mcc="208" mnc="13">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+
+    <!-- Bouygues Telecom: 208-20, 208-21, 208-88. -->
+    <carrier_config mcc="208" mnc="20">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+    <carrier_config mcc="208" mnc="21">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+    <carrier_config mcc="208" mnc="88">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+
+    <!-- Free Mobile: 208-15. 208-16 is a second Free MNC seen in databases;
+         kept for completeness, harmless if unused. -->
+    <carrier_config mcc="208" mnc="15">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+        <boolean name="show_4g_for_lte_data_icon_bool" value="true" />
+    </carrier_config>
+    <carrier_config mcc="208" mnc="16">
+        <boolean name="carrier_volte_available_bool" value="true" />
+        <boolean name="carrier_wfc_ims_available_bool" value="false" />
+        <boolean name="carrier_vt_available_bool" value="false" />
+    </carrier_config>
+
+    <!-- MVNOs have no MNC of their own: they use the host network's values.
+         NRJ, Cdiscount, Auchan, Lycamobile -> Bouygues. La Poste Mobile,
+         Coriolis, Lebara -> SFR. Carrefour, Akeo, bazile -> Orange. Nothing
+         specific to add: the host block already applies. -->
+</carrier_config_list>

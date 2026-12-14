@@ -1,0 +1,28 @@
+--- a/assets/updater-script
++++ b/assets/updater-script
+@@ -43,9 +43,25 @@
+   abort("E1002: super check failed. The super partition of this phone is missing, unreadable, or smaller than this image. Nothing was written. Do not reboot to system: flash a stock firmware with Odin.");
+ endif;
+ ui_print("Size check passed: the image fits in super.");
++ui_print("Checking the boot and dtbo partitions...");
++# Existence and size, before anything is written. /sbin/sh reads the real size
++# from sysfs, in bytes. A missing node would make package_extract_file create a
++# file in RAM and report success, so it is refused here.
++if (run_program("/sbin/sh", "-c", "B=/dev/block/by-name/boot; D=/dev/block/by-name/dtbo; [ -e $B ] || exit 21; [ -e $D ] || exit 22; N=$(basename $(readlink -f $B)); S=$(cat /sys/class/block/$N/size 2>/dev/null); [ x$S = x ] && exit 23; S=$((S * 512)); [ $S -ge 67108864 ] || exit 23; N=$(basename $(readlink -f $D)); S=$(cat /sys/class/block/$N/size 2>/dev/null); [ x$S = x ] && exit 24; S=$((S * 512)); [ $S -ge 8388608 ] || exit 24; exit 0") != "0") then
++  abort("E1003: boot or dtbo is missing or smaller than the image (codes 21 to 24). Nothing was written. Do not reboot: reflash this zip in TWRP, or flash a stock firmware with Odin.");
++endif;
++ui_print("boot and dtbo look correct: at least 64 MiB and 8 MiB.");
+ ui_print("Writing the super partition, one image, no partition table step...");
+ assert(package_extract_file("super.img", "/dev/block/by-name/super"), "E1001: super write failed. Boot and dtbo are backed up; reflash the zip in TWRP.");
+ ui_print("super written.");
++ui_print("Reading super back to compare it with the zip. This takes a few minutes...");
++# Read-back: hash the bytes that are on the partition and compare them with the
++# sha256 of super.img in images.sha256. A short write that still reports success
++# is caught here, before boot and dtbo.
++if (run_program("/sbin/sh", "-c", "[ x$0 = x ] && exit 30; L=$0; W=$(grep super.img $L | awk '{print $1}'); Z=$(grep super.img $L | awk '{print $2}'); [ x$W = x ] && exit 31; [ x$Z = x ] && exit 32; C=$((Z / 1048576)); R=$((Z % 1048576)); H=$( { dd if=/dev/block/by-name/super bs=1048576 count=$C 2>/dev/null; dd if=/dev/block/by-name/super bs=4096 count=$((R / 4096)) skip=$((C * 256)) 2>/dev/null; } | sha256sum | cut -d' ' -f1 ); [ x$H = x$W ] || exit 33; exit 0", package_extract_file("images.sha256")) != "0") then
++  abort("E1004: the super read-back does not match images.sha256 (codes 30 to 33). boot and dtbo were not written. Reflash this zip in TWRP, or flash a stock firmware with Odin.");
++endif;
++ui_print("super read-back matches the zip.");
+ 
+ ui_print("Flashing boot...");
+ package_extract_file("boot.img", "/dev/block/by-name/boot") || abort("E1001: boot failed");

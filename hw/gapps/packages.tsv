@@ -1,0 +1,24 @@
+# Google packages of MindTheGapps 17.0.0 arm64 (2026-11-27), measured from the
+# zip. Sizes are uncompressed file sizes, in MiB. "class" is what
+# gapps-inject.sh uses: required = Play Store works, core = account and sync,
+# optional = apps, setupwizard = never installed by a profile.
+#
+# module	package	class	google_signed	size_mib	note
+apex:com.google.android.gmssystem.prodvic.apex	com.google.android.gms	required	yes	139.7	GMS core, as an APEX on /product/apex
+Phonesky	com.android.vending	required	yes	102.0	Play Store. Re-signing it breaks updates and Play Integrity
+GoogleServicesFramework	com.google.android.gsf	required	yes	1.1	accounts and Google login
+GooglePartnerSetup	com.google.android.partnersetup	core	yes	1.7	partner customization, some apps wait for it
+GoogleCalendarSyncAdapter	com.google.android.syncadapters.calendar	core	yes	3.0	calendar sync, no UI, no conflict
+GoogleContactsSyncAdapter	com.google.android.syncadapters.contacts	core	yes	1.4	contacts sync, no UI, no conflict
+GoogleFeedback	com.google.android.feedback	optional	yes	0.5	crash reports
+SetupWizard	com.google.android.setupwizard	setupwizard	yes	17.4	a second setup wizard conflicts with the vivo one
+Velvet	com.google.android.googlequicksearchbox	optional	yes	232.4	Google app; too big for the super budget
+VelvetTitan	com.google.android.googlequicksearchbox	optional	yes	377.7	second Google app payload; too big
+SpeechServicesByGoogle	com.google.android.tts	optional	yes	71.5	speech synthesis and recognition
+talkback	com.google.android.marvin.talkback	optional	yes	42.4	accessibility
+FamilyLinkParentalControls	com.google.android.apps.kids.familylinkhelper	optional	yes	29.9	parental controls
+GoogleRestore	com.google.android.apps.restore	optional	yes	27.7	restore during setup
+Wellbeing	com.google.android.apps.wellbeing	optional	yes	24.5	digital wellbeing
+AndroidAutoStub	com.google.android.projection.gearhead	optional	yes	3.9	Android Auto stub
+PrebuiltExchange3Google	com.google.android.gm.exchange	optional	yes	0.5	Exchange accounts in Gmail
+config	-	required	mixed	1.2	permissions, sysconfig, default-permissions, overlays, init rc, fsverity cert

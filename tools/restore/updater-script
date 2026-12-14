@@ -1,0 +1,7 @@
+# The real work is in update-binary, a shell script. This file only needs to be
+# present and non-empty for recoveries that read updater-script before running
+# the package.
+#
+# This package writes the super partition only, and only to put its partition
+# table back to the five stock partitions, with no data in them. It does not
+# touch boot, dtbo, vbmeta, recovery, the bootloader, the modem or EFS.

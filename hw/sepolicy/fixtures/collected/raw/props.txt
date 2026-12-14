@@ -1,0 +1,9 @@
+# props as 03-collect-denials.sh writes them
+ro.build.type=user
+ro.debuggable=0
+ro.boot.selinux=
+ro.vendor.build.version.sdk=37
+getenforce=Enforcing
+enforce=1
+policyvers=36
+boot_completed=1

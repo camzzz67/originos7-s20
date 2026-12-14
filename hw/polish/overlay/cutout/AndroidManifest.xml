@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static runtime resource overlay (RRO) for the framework of the OriginOS 7 S20
+  port.
+
+  Why it exists: the vivo framework is built for the punch hole of a vivo phone.
+  Its cutout path is in the wrong place for the S20, so the status bar is drawn
+  under the physical hole. This overlay declares the hole the S20 really has.
+
+  Target: "android", the framework package. That is where
+  config_mainBuiltInDisplayCutout lives.
+
+  Placement: /product/overlay or /system_ext/overlay, mode 0644, root:root.
+  A static overlay applies at boot with no user action.
+
+  Limit: an RRO replaces a resource the target declares overlayable. If vivo
+  does not mark this resource overlayable, the overlay is rejected and logcat
+  says "not overlayable". Check with:
+      adb shell cmd overlay list | grep -i originos7
+      adb logcat -b all | grep -iE 'overlay|not overlayable|targetName'
+  In that case the only route left is a patched framework-res.apk, which is
+  build-side work outside this folder.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.originos7.cutout.overlay">
+
+    <overlay
+        android:targetPackage="android"
+        android:isStatic="true"
+        android:priority="1" />
+
+    <application android:hasCode="false" />
+</manifest>

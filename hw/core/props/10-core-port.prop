@@ -1,0 +1,24 @@
+# Core properties for the OriginOS 7 S20 port.
+#
+# Only uncommented lines are applied by the build. Every active line must pass
+# one test: is something on this ROM reading it? If the answer is "probably",
+# the line stays commented.
+#
+# Format: key=value, one per line. These are vendor properties: add them to the
+# vendor property file written by ci/build4.sh, not to a system property file.
+
+# --- Active -------------------------------------------------------------
+
+# Init multiplies its service timeouts by this value. A port often loses the
+# boot because a service starts slower than init expects; this gives it room.
+# Read by init in the first stage, so a build-time value is required.
+# No effect when nothing is slow, and no known side effect.
+ro.hw_timeout_multiplier=10
+
+# The vendor must say which API level it serves: preflight C03 refuses a vendor
+# without it. The LineageOS 24.0 x1s vendor declares ro.vendor.build.version.sdk
+# = 37, so the level is 37. Written by ci/vendorprops.sh, after the vendor image
+# is in place.
+ro.vendor.api_level=37
+
+# --- Experimental: commented, needs evidence before use -----------------

@@ -1,0 +1,11 @@
+# Images the vendor replacement zip carries.
+#
+# vendor.img: LineageOS 24.0 nightly for x1s, build 20261211 (Android 17,
+# ro.vendor.build.version.sdk=37, VINTF target-level 7). Extracted from
+# lineage-24.0-20261211-nightly-x1s-signed.zip (sha256
+# e2ad35f2f789182b351649c0c3b017ef1c65eb2a5d485fd66f16749b02465480,
+# 1222111228 bytes) with vendor.new.dat.br -> brotli -> sdat2img.
+#
+# odm.img is optional and not listed here. The LineageOS build makes no odm
+# partition: /odm is a directory inside vendor. See docs/VENDOR.md.
+6c2103a13647cba3166ba19744908745ea0db5bb876f116261b48d653195246a  253452288  vendor.img

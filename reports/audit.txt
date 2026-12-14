@@ -1,0 +1,69 @@
+
+AUDIT OF out/OriginOS7-S20.zip
+device S20: super 9432989696, boot 67108864, dtbo 8388608, min free 50331648
+zip: 7845026390 bytes
+kind: edify zip
+
+1. Contents
+  [ OK ]  super.img present (9382658048 bytes)
+  [ OK ]  boot.img present (67108864 bytes)
+  [ OK ]  dtbo.img present (8388608 bytes)
+  [ OK ]  super.img present (9382658048 bytes)
+  [ OK ]  META-INF/com/google/android/updater-script present (5594 bytes)
+  [ OK ]  META-INF/com/google/android/update-binary present (2392288 bytes)
+  [ OK ]  check-super.sh present (1356 bytes)
+  [ OK ]  images.sha256 present (610 bytes)
+  [ OK ]  FLASH-INFO.txt present (1152 bytes)
+
+2. Sizes against the S20 partitions
+  [ OK ]  super.img is 9382658048 bytes, fits in the super partition (9432989696), 48 MiB free
+  [ OK ]  boot.img fills the boot partition exactly (67108864), which is normal for this partition
+  [ OK ]  dtbo.img fills the dtbo partition exactly (8388608), which is normal for this partition
+
+3. Shape of super.img
+  [ OK ]  super.img is raw (first bytes 00000000, no sparse header)
+  [ OK ]  liblp geometry magic gDla at offset 4096
+  [ OK ]  liblp metadata header magic found in the metadata area
+
+4. Install script
+  [ OK ]  line 55 writes super.img to /dev/block/by-name/super at offset 0, and stops on error
+  [ OK ]  line 67 writes boot.img to /dev/block/by-name/boot at offset 0, and stops on error
+  [ OK ]  line 70 writes dtbo.img to /dev/block/by-name/dtbo at offset 0, and stops on error
+  [ OK ]  line 22 runs dd to /sdcard/OriginOS7-backup/boot.img (backup file, not a device)
+  [ OK ]  line 23 runs dd to /sdcard/OriginOS7-backup/dtbo.img (backup file, not a device)
+  [ OK ]  line 27 runs dd to /external_sd/OriginOS7-backup/boot.img (backup file, not a device)
+  [ OK ]  line 28 runs dd to /external_sd/OriginOS7-backup/dtbo.img (backup file, not a device)
+  [ OK ]  line 34 runs dd to /usb-otg/OriginOS7-backup/boot.img (backup file, not a device)
+  [ OK ]  line 35 runs dd to /usb-otg/OriginOS7-backup/dtbo.img (backup file, not a device)
+  [ OK ]  boot backup (line 22) runs before the first write (line 55)
+  [ OK ]  super size check (line 42) runs before the first write (line 55)
+  [ OK ]  a failed size check aborts the install
+
+5. Phone-side size check
+  [ OK ]  check-super.sh expects the real super.img size (9382658048 bytes)
+  [WARN]  check-super.sh checks super only: boot and dtbo have no size check
+  [ OK ]  check-super.sh refuses a partition smaller than the image
+
+6. Manifests
+  [WARN]  images.sha256 lists system.img, the zip has no such file
+  [WARN]  images.sha256 lists system_ext.img, the zip has no such file
+  [WARN]  images.sha256 lists product.img, the zip has no such file
+  [WARN]  images.sha256 lists vendor.img, the zip has no such file
+  [WARN]  images.sha256 lists odm.img, the zip has no such file
+  [ OK ]  images.sha256 sizes match the files in the zip
+  [ OK ]  FLASH-INFO.txt agrees with the zip for super (9382658048 bytes)
+  [ OK ]  FLASH-INFO.txt agrees with the zip for boot (67108864 bytes)
+  [ OK ]  FLASH-INFO.txt agrees with the zip for dtbo (8388608 bytes)
+
+7. Deep scan of super.img (reads the whole image)
+  [ OK ]  deep: read 9382658048 bytes, sha256 b493acdfe6f2505c2e758a721305d3022e4887ad4d8d9a945d2bd566162829d3
+  [ OK ]  deep: last non-zero byte at 9333915619, 46 MiB of zero tail
+  [WARN]  deep: the zero tail is smaller than 48 MiB: the cut may have removed data
+
+WRITE PLAN (read from updater-script; every write starts at offset 0)
+  line target                       image          size
+  55   /dev/block/by-name/super     super.img      9382658048
+  67   /dev/block/by-name/boot      boot.img       67108864
+  70   /dev/block/by-name/dtbo      dtbo.img       8388608
+
+VERDICT: PASS - 35 check(s) passed, 7 warning(s)

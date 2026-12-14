@@ -1,0 +1,19 @@
+diff --git a/drivers/soc/samsung/cal-if/fvmap.c b/drivers/soc/samsung/cal-if/fvmap.c
+index e04431c..cbefe93 100644
+--- a/drivers/soc/samsung/cal-if/fvmap.c
++++ b/drivers/soc/samsung/cal-if/fvmap.c
+@@ -18,7 +18,13 @@
+ void __iomem *fvmap_base;
+ void __iomem *sram_fvmap_base;
+ 
+-static int init_margin_table[MAX_MARGIN_ID];
++#ifndef EXYNOS_UV_BIG_PERCENT
++#define EXYNOS_UV_BIG_PERCENT (-2)
++#endif
++
++static int init_margin_table[MAX_MARGIN_ID] = {
++	[MARGIN_BIG] = EXYNOS_UV_BIG_PERCENT,
++};
+ static int volt_offset_percent = 0;
+ static int percent_margin_table[MAX_MARGIN_ID];
+ 

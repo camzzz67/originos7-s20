@@ -1,0 +1,23 @@
+# vivo apps removed by name, content build only (CONTENT=1).
+# One folder name per line, checked in /system/app and /system/priv-app by
+# ci/build4.sh.
+#
+# Kept on purpose, and protected by the KEEP list in ci/build6.sh:
+#   JoviIme (keyboard: no Google password can be typed without it),
+#   VivoEasyShare, the vivo store, the vivo cloud, the themes, the music player,
+#   the launcher, Settings, the phone, the SMS app, the contacts app.
+
+# Browser: no user on this port. Removed by hw/vivo/targets/packages-off.tsv
+# (stage 14), not here: when two stages remove one package, the second one
+# finds it absent and stops, which is what the 2026-12-14 rehearsal caught.
+
+
+# Car projection: needs a compatible car, useless otherwise.
+CarLife
+
+# China-only services: payment, local feed, local guide, local AI.
+VivoShop
+VivoWallet
+VivoCommunity
+VivoGuide
+VivoAIGC

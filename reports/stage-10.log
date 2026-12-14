@@ -1,0 +1,8 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+tree:   /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+dest:   /product/overlay
+apk:    (built by this script)
+mode:   apply
+
+error: aapt2, zipalign and apksigner are needed (Android build-tools).
+  Install build-tools or pass --sdk, or pass a ready APK with --apk.

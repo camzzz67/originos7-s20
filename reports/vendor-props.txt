@@ -1,0 +1,14 @@
+ro.product.marketname=Galaxy S20 5G
+ro.soc.manufacturer=Samsung
+ro.soc.model=2.73 GHz Exynos 990 Octa-core
+ro.surface_flinger.supports_background_blur=1
+debug.renderengine.blur_algorithm=kawase2
+ro.surface_flinger.supports_background_blur=1
+debug.renderengine.blur_algorithm=kawase2
+ro.product.marketname=Galaxy S20 5G
+ro.soc.manufacturer=Samsung
+ro.soc.model=2.73 GHz Exynos 990 Octa-core
+ro.hw_timeout_multiplier=10
+ro.debuggable=0
+ro.adb.secure=1
+persist.sys.usb.config=mtp

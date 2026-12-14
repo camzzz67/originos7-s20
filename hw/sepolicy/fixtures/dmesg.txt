@@ -1,0 +1,12 @@
+# A first-boot dmesg, reduced to the lines that matter.
+# Synthetic: two domains are refused, one refusal repeats, one was already
+# allowed because its domain was permissive, one line is a grant, not a denial.
+
+[    3.812345] audit: type=1400 audit(1789000001.120:41): avc:  denied  { read } for  pid=612 comm="android.hardware.audio.service" name="mixer_paths.xml" dev="dm-4" ino=1234 scontext=u:r:hal_audio_default:s0 tcontext=u:object_r:vendor_configs_file:s0 tclass=file permissive=0
+[    3.812901] audit: type=1400 audit(1789000001.121:42): avc:  denied  { open } for  pid=612 comm="android.hardware.audio.service" path="/vendor/etc/mixer_paths.xml" dev="dm-4" ino=1234 scontext=u:r:hal_audio_default:s0 tcontext=u:object_r:vendor_configs_file:s0 tclass=file permissive=0
+[    3.913004] audit: type=1400 audit(1789000001.222:43): avc:  denied  { read } for  pid=612 comm="android.hardware.audio.service" name="mixer_paths.xml" dev="dm-4" ino=1234 scontext=u:r:hal_audio_default:s0 tcontext=u:object_r:vendor_configs_file:s0 tclass=file permissive=0
+[    4.004412] audit: type=1400 audit(1789000001.310:44): avc:  denied  { find } for  pid=701 comm="cameraserver" name="camera" dev="tmpfs" ino=88 scontext=u:r:cameraserver:s0 tcontext=u:object_r:camera_device:s0 tclass=dir permissive=0
+[    4.104900] audit: type=1400 audit(1789000001.410:45): avc:  denied  { ioctl read write } for  pid=805 comm="vendor.samsung.hardware.camera.provider" name="video0" dev="tmpfs" ino=190 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:camera_device:s0 tclass=chr_file permissive=1
+[    4.204411] audit: type=1400 audit(1789000001.510:46): avc:  denied  { set } for  property=persist.vendor.camera.debug scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:vendor_camera_prop:s0 tclass=property_service permissive=0
+[    5.010002] audit: type=1400 audit(1789000002.100:47): avc:  granted  { getattr } for  pid=910 comm="init" path="/sys/class/leds" scontext=u:r:init:s0 tcontext=u:object_r:sysfs_leds:s0 tclass=dir
+[    5.111300] audit: type=1400 audit(1789000002.200:48): avc:  denied  { create } for  pid=910 comm="init" name="red" scontext=u:r:init:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=0

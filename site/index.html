@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OriginOS 7 pour Galaxy S20 — téléchargement et état</title>
+<meta name="description" content="La page unique pour OriginOS 7 sur Galaxy S20 : ROM, restauration super, pack Odin, notice en français et état réel du projet.">
+<meta name="color-scheme" content="light">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#telecharger">Aller au téléchargement</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <p class="kicker">Projet non officiel · SM-G980F / SM-G981B</p>
+    <h1>OriginOS 7 pour Galaxy S20</h1>
+    <p class="sub">Un seul lien pour tout : la ROM, la restauration de la table <code>super</code>, le pack Odin et la notice d'installation en français.</p>
+    <a class="repo-link" href="https://github.com/florojidfj/originos7-s20" rel="noopener">Dépôt GitHub : florojidfj/originos7-s20</a>
+  </div>
+</header>
+
+<main class="wrap" id="contenu">
+
+  <div class="alert" role="alert">
+    <h2>Ce que ce zip fait, et ce que cette page ne peut pas montrer</h2>
+    <p>Le fichier se construit, les cinq images sont contrôlées (labels SELinux, tailles, place dans <code>super</code>) et l'installateur vérifie chaque partition avant d'écrire. <strong>Aucune fonction du téléphone n'a de mesure ici</strong> : ni l'écran, ni le tactile, ni le Wi-Fi, ni les appels.</p>
+    <p>Garde ton zip d'Evolution X sur la carte SD. Le retour arrière est décrit dans <code>docs/INSTALL.md</code>.</p>
+  </div>
+
+  <div class="layout">
+
+    <div class="main-col" id="telecharger">
+
+      <!-- 1. ROM -->
+      <section class="card" aria-labelledby="rom-titre">
+        <h2 id="rom-titre">1. La ROM OriginOS 7 <span class="state state-wait" id="rom-state" role="status" aria-live="polite">Pas encore disponible</span></h2>
+        <p class="lead" id="rom-detail">La release <code>rom-v1</code> n'est pas encore publiée. Le zip est en construction ailleurs. Cette page affichera les liens, les tailles et les empreintes dès que la release existera, sans modifier la page.</p>
+
+        <div class="files" aria-label="Fichiers de la ROM">
+          <div class="file" data-part="OriginOS7-S20.zip">
+            <div>
+              <div class="fname">OriginOS7-S20.zip <span class="muted">(un seul fichier)</span></div>
+              <div class="fmeta"><span>Taille : <span data-size>—</span></span><span>SHA256 : <span class="hash" data-hash>voir la ligne « OriginOS7-S20.zip » de sha256.txt</span></span></div>
+            </div>
+            <div class="faction" data-action><span class="btn btn-wait" aria-disabled="true">Pas encore disponible</span></div>
+          </div>
+          <div class="file" data-part="OriginOS7-look">
+            <div>
+              <div class="fname">Le pack look <span class="muted">(module Magisk, optionnel)</span></div>
+              <div class="fmeta"><span>Taille : <span data-size>—</span></span><span>SHA256 : <span class="hash" data-hash>—</span></span></div>
+            </div>
+            <div class="faction" data-action><span class="btn btn-wait" aria-disabled="true">Pas encore disponible</span></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <a class="btn btn-line" id="sha-link" href="https://github.com/florojidfj/originos7-s20/releases" rel="noopener" hidden>Télécharger sha256.txt</a>
+          <a class="btn btn-line" id="sizes-link" href="https://github.com/florojidfj/originos7-s20/releases" rel="noopener" hidden>Télécharger sizes.txt</a>
+          <a class="btn btn-line" id="release-page" href="https://github.com/florojidfj/originos7-s20/releases/tag/rom-v1" rel="noopener" hidden>Voir la page de la release</a>
+        </div>
+
+        <p class="note"><strong>Un seul fichier, rien à joindre.</strong> La ROM est publiée en un seul zip, servi par un lien direct que donne la page de la release. Aucun fichier découpé, aucune commande <code>cat</code>. N'utilise aucun ancien lien <code>gofile</code> ou <code>v0.1.0-pre</code> : ces pages répondent 404. Les packs de root (Magisk, APatch, KernelSU-Next, ReSukiSU) sont sur la page de la release : voir <a href="https://github.com/florojidfj/originos7-s20/blob/main/docs/ROOT.md" rel="noopener">docs/ROOT.md</a>. La taille et l'empreinte du zip sont celles écrites par le build dans <code>docs/DOWNLOAD.md</code> et dans la ligne du zip de <code>sha256.txt</code> : cette page ne recopie aucun chiffre.</p>
+
+        <noscript>
+          <p class="note"><strong>JavaScript est désactivé.</strong> Cette page ne peut donc pas vérifier si la release <code>rom-v1</code> existe. Aucun lien de ROM n'est affiché. Ouvre la page des releases du dépôt et cherche le tag <code>rom-v1</code> : <a href="https://github.com/florojidfj/originos7-s20/releases" rel="noopener">github.com/florojidfj/originos7-s20/releases</a>. La restauration, le pack Odin et la notice restent disponibles ci-dessous.</p>
+        </noscript>
+      </section>
+
+      <!-- 2. Restore -->
+      <section class="card" aria-labelledby="restore-titre">
+        <h2 id="restore-titre">2. Restauration de la table <code>super</code></h2>
+        <p class="lead">À utiliser seulement si TWRP ne voit plus la zone <code>super</code>, ou si l'installation de la ROM refuse de démarrer. Ce zip remet une table de partitions vide et <strong>ne contient aucun système</strong> : après lui, le téléphone ne démarre que sur TWRP.</p>
+
+        <div class="files">
+          <div class="file">
+            <div>
+              <div class="fname">OriginOS7-restore-super-x1s.zip</div>
+              <div class="fmeta">
+                <span>Taille : 69 065 octets</span>
+                <span>SHA256 : <span class="hash">ee344c3448453d4ef8cc1e57c7d47bd5690c0383ba76e106aa1cb35b13509fd7</span></span>
+              </div>
+            </div>
+            <div class="faction">
+              <a class="btn" href="https://github.com/florojidfj/originos7-s20/releases/download/restore-v1.0.0/OriginOS7-restore-super-x1s.zip">Télécharger</a>
+            </div>
+          </div>
+        </div>
+        <p class="note">Publié dans la release <a href="https://github.com/florojidfj/originos7-s20/releases/tag/restore-v1.0.0" rel="noopener">restore-v1.0.0</a>. Taille et empreinte vérifiées le 13 décembre 2026. Ce fichier ne répare pas la table GPT du téléphone : si <code>boot</code>, <code>dtbo</code> ou <code>super</code> manquent, il faut Odin et le firmware stock.</p>
+      </section>
+
+      <!-- 3. Odin -->
+      <section class="card" aria-labelledby="odin-titre">
+        <h2 id="odin-titre">3. Pack Odin (base ArtisanROM)</h2>
+        <p class="lead">À utiliser seulement pour installer TWRP et le <code>vbmeta</code> sur un S20 d'origine. Si TWRP fonctionne déjà, saute cette étape. Ce pack n'est pas hébergé par ce dépôt.</p>
+
+        <div class="files">
+          <div class="file">
+            <div>
+              <div class="fname">ArtisanROM_SM-G980F_SM-G981B_20260202.tar</div>
+              <div class="fmeta">
+                <span>Taille : 69 021 696 octets (65,8 Mio)</span>
+                <span>SHA256 : <span class="hash">654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d</span></span>
+              </div>
+            </div>
+            <div class="faction">
+              <a class="btn" href="https://pixeldrain.com/api/file/J9kMZ5zY?download" rel="noopener">Télécharger</a>
+            </div>
+          </div>
+        </div>
+        <p class="note">Hébergé par ArtisanROM sur <a href="https://pixeldrain.com/u/J9kMZ5zY" rel="noopener">pixeldrain</a>. Un fichier sans téléchargement pendant 60 jours peut disparaître. Source : <a href="https://github.com/ArtisanROM/ArtisanROM/releases/tag/v4.0.2" rel="noopener">ArtisanROM Aether 4.0.2</a>. Dans Odin, mets ce fichier dans <strong>AP</strong>. Ne coche pas « Repartition ».<br>Empreinte lue dans <a href="https://github.com/florojidfj/originos7-s20/blob/main/odin/sha256.txt" rel="noopener">odin/sha256.txt</a>. Le fichier n'a pas été retéléchargé pour cette page.</p>
+      </section>
+
+      <!-- 4. Notice -->
+      <section class="card" aria-labelledby="notice-titre">
+        <h2 id="notice-titre">4. La notice d'installation en français</h2>
+        <p class="lead">La notice complète est sur le dépôt. Elle est faite pour être lue sur le téléphone, dans TWRP. Elle dit à chaque étape ce que tu dois voir, et quoi faire si tu ne le vois pas.</p>
+        <div class="btn-row">
+          <a class="btn" href="https://github.com/florojidfj/originos7-s20/blob/main/docs/INSTALL-FR.md" rel="noopener">Lire la notice complète</a>
+          <a class="btn btn-line" href="#etat">Voir ce qui marche</a>
+        </div>
+        <p class="note">La notice commence par la même vérité que cette page : <strong>si tu n'as pas déjà le zip, arrête-toi</strong>. Ne flashe rien et ne formate rien tant que la ROM n'est pas publiée.</p>
+      </section>
+
+    </div>
+
+    <!-- aside -->
+    <aside class="aside" aria-label="Résumé de la notice">
+      <div class="card">
+        <h2>Avant de flasher</h2>
+        <p class="muted small-link">Le résumé. La notice complète fait foi.</p>
+        <ol class="steps">
+          <li><strong>Vérifie l'empreinte</strong> du zip. Dans TWRP : <code>Advanced</code> &gt; <code>Terminal</code>, puis <code>sha256sum /external_sd/OriginOS7-S20.zip</code>.</li>
+          <li><strong>Copie le zip</strong> sur la carte microSD ou une clé USB. Pas dans le stockage interne : il sera effacé.</li>
+          <li><strong>Sauvegarde</strong> <code>Boot</code> et <code>Dtbo</code> : <code>Backup</code>, rien d'autre.</li>
+          <li><strong>Formate les données</strong> : <code>Wipe</code> &gt; <code>Format Data</code> &gt; tape <code>yes</code>.</li>
+          <li><strong>Installe le zip</strong> : <code>Install</code> &gt; choisis le zip &gt; glisse pour confirmer. Compte 10 à 20 minutes.</li>
+          <li><strong>Redémarre</strong> : <code>Reboot</code> &gt; <code>System</code>. Écran noir les 30 à 60 premières secondes.</li>
+        </ol>
+        <h3>Si ça ne démarre pas</h3>
+        <p class="small-link">Reste dans TWRP. Remets <code>boot.img</code> et <code>dtbo.img</code> sur <code>Boot</code> et <code>Dtbo</code>, puis réinstalle Evolution X. La notice complète donne l'ordre exact, sans ordinateur.</p>
+        <p class="small-link"><strong>Ne formate pas</strong> la carte SD avant la fin.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- status -->
+  <section id="etat" aria-labelledby="etat-titre">
+    <h2 id="etat-titre" style="margin:28px 0 4px;font-size:1.45rem;">Ce qui marche, et ce qui ne marche pas encore</h2>
+    <p class="muted" style="margin-top:0;">Sans détour. Une ligne ne passe à « marche » qu'après un relevé gardé dans <code>reports/</code> sur un vrai SM-G980F ou SM-G981B.</p>
+
+    <div class="two-col">
+      <section class="card status-card ok-card" aria-labelledby="ok-titre">
+        <h2 id="ok-titre">Ce qui marche aujourd'hui</h2>
+        <ul class="plain">
+          <li>Le zip de ROM <strong>se construit</strong> et ses empreintes se vérifient sur la machine de construction.</li>
+          <li>Les étiquettes SELinux des cinq images sont contrôlées en intégration continue.</li>
+          <li>Le zip de restauration <code>super</code> est publié, et sa taille et son empreinte répondent.</li>
+          <li>Le pack Odin est publié par ArtisanROM.</li>
+        </ul>
+        <p class="never">Sur le téléphone : aucune ligne. Cette page ne coche que ce que le build mesure.</p>
+      </section>
+
+      <section class="card status-card bad-card" aria-labelledby="bad-titre">
+        <h2 id="bad-titre">Ce qui ne marche pas encore</h2>
+        <ul class="plain">
+          <li><strong>Le démarrage.</strong> Aucun relevé. Tant qu'il n'y en a pas, le reste ne peut pas être coché.</li>
+          <li><strong>La ROM n'est pas publiée.</strong> Il n'y a rien à télécharger pour l'instant.</li>
+          <li><strong>Le Play Store</strong> n'est pas dedans, et ne s'installe pas proprement après coup.</li>
+          <li><strong>KernelSU</strong> ne fonctionne pas sur ce noyau 4.19.</li>
+          <li><strong>Aucune mise à jour.</strong> Une nouvelle version veut dire reflasher.</li>
+          <li><strong>Appels, SMS, 4G, VoLTE, empreinte</strong> : difficiles, aucune mesure.</li>
+          <li><strong>Appareil photo, écran, tactile, Wi-Fi, Bluetooth</strong> : probables, non prouvés.</li>
+          <li><strong>Applis bancaires et certaines applis Google</strong> : refusées, parce que le bootloader est déverrouillé.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="nonverifie-titre">
+      <h2 id="nonverifie-titre">Ce que cette page ne peut pas montrer</h2>
+      <ul class="plain">
+        <li>Le premier démarrage, et sa durée.</li>
+        <li>Les messages exacts affichés pendant le flash : ils viennent de la documentation du dépôt, pas d'une capture sur ce téléphone.</li>
+        <li>Le retour par Evolution X sur cet appareil.</li>
+        <li>La remise du root avec Magisk sur un téléphone.</li>
+        <li>Toutes les fonctions du tableau ci-dessus. « Probable » est un pronostic, pas un résultat.</li>
+      </ul>
+      <p class="note">Un lien vérifié n'est pas une ROM qui démarre. Vérifier les octets ne prouve pas le démarrage.</p>
+    </section>
+  </section>
+
+  <footer class="foot">
+    <p>Projet non officiel. Sans lien avec vivo ou Samsung. Flasher annule la garantie et déclenche Knox. Aucun fichier propriétaire vivo ou Samsung n'est stocké dans le dépôt.</p>
+    <p>Cette page ne pose aucun cookie, n'utilise aucun traceur et ne charge aucune police distante. Le seul appel réseau est l'API publique GitHub, pour savoir si la release <code>rom-v1</code> existe. Si cet appel échoue, la page reste sur « pas encore disponible » et n'affiche aucun faux lien.</p>
+    <p><a href="https://github.com/florojidfj/originos7-s20" rel="noopener">Code source</a> · <a href="https://github.com/florojidfj/originos7-s20/blob/main/docs/DOWNLOAD.md" rel="noopener">Comment télécharger</a> · <a href="https://github.com/florojidfj/originos7-s20/blob/main/docs/ROOT.md" rel="noopener">Le root</a> · Licence MIT pour les scripts et les documents.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var REPO = 'florojidfj/originos7-s20';
+  var TAG = 'rom-v1';
+  var TOTAL = 'OriginOS7-S20.zip';
+  var MODULE = 'OriginOS7-look';   // the real name is OriginOS7-look-<version>.zip
+
+  var rows = {};
+  var list = document.querySelectorAll('[data-part]');
+  for (var i = 0; i < list.length; i++) {
+    rows[list[i].getAttribute('data-part')] = list[i];
+  }
+
+  function setText(root, selector, text) {
+    var el = root ? root.querySelector(selector) : null;
+    if (el) { el.textContent = text; }
+  }
+
+  function bytes(n) {
+    if (typeof n !== 'number' || !isFinite(n)) { return '—'; }
+    var exact;
+    try { exact = n.toLocaleString('fr-FR'); }
+    catch (e) { exact = String(n); }
+    return exact + ' octets (' + (n / 1073741824).toFixed(2).replace('.', ',') + ' Gio)';
+  }
+
+  function hashOf(asset) {
+    var d = asset && asset.digest ? String(asset.digest) : '';
+    if (d.indexOf('sha256:') === 0) { return d.slice(7); }
+    return '';
+  }
+
+  function setState(kind, text) {
+    var el = document.getElementById('rom-state');
+    if (!el) { return; }
+    el.className = 'state state-' + kind;
+    el.textContent = text;
+  }
+
+  function setDetail(text) {
+    var el = document.getElementById('rom-detail');
+    if (el) { el.textContent = text; }
+  }
+
+  function showLink(id, href) {
+    var el = document.getElementById(id);
+    if (!el) { return; }
+    el.href = href;
+    el.hidden = false;
+  }
+
+  function addButton(cell, href, label) {
+    if (!cell) { return; }
+    cell.textContent = '';
+    var a = document.createElement('a');
+    a.className = 'btn';
+    a.href = href;
+    a.rel = 'noopener';
+    a.textContent = label;
+    cell.appendChild(a);
+  }
+
+  function markWaiting(cell, label) {
+    if (!cell) { return; }
+    cell.textContent = '';
+    var span = document.createElement('span');
+    span.className = 'btn btn-wait';
+    span.setAttribute('aria-disabled', 'true');
+    span.textContent = label;
+    cell.appendChild(span);
+  }
+
+  function fillRow(name, asset, label) {
+    var row = rows[name];
+    if (!row) { return; }
+    setText(row, '[data-size]', bytes(asset.size));
+    var h = hashOf(asset);
+    setText(row, '[data-hash]', h || 'non fournie par l\u2019API — voir sha256.txt');
+    addButton(row.querySelector('[data-action]'), asset.browser_download_url, label || 'Télécharger');
+  }
+
+  // Default state is already in the HTML: "Pas encore disponible".
+  // Nothing here writes a link until the release is confirmed to exist.
+  var api = 'https://api.github.com/repos/' + REPO + '/releases/tags/' + TAG;
+
+  fetch(api, { headers: { 'Accept': 'application/vnd.github+json' }, cache: 'no-store' })
+    .then(function (res) {
+      if (res.status === 404) {
+        setDetail('Vérifié à l\u2019instant : la release rom-v1 n\u2019existe pas encore. Cette page affichera les liens, les tailles et les empreintes automatiquement après sa publication.');
+        return null;
+      }
+      if (!res.ok) { throw new Error('HTTP ' + res.status); }
+      return res.json();
+    })
+    .then(function (rel) {
+      if (!rel) { return; }
+
+      var assets = {};
+      (rel.assets || []).forEach(function (a) { assets[a.name] = a; });
+
+      // A zip over 2 GiB is not a GitHub asset: the release notes carry the one
+      // direct link. Under it, the asset itself is the link. Either way: one file.
+      var rom = assets[TOTAL];
+      var link = '';
+      if (rom) {
+        link = rom.browser_download_url;
+      } else {
+        var m = String(rel.body || '').match(/https?:\/\/[^\s)<>"']+OriginOS7-S20\.zip/);
+        if (m) { link = m[0]; }
+      }
+
+      if (link) {
+        setState('ok', 'Disponible');
+        setDetail('La release rom-v1 est publiée : un seul zip, aucun fichier à joindre. Le lien direct et son empreinte SHA256 sont ci-dessous. Les packs de root sont sur la page de la release.');
+        var z = rows[TOTAL];
+        if (z) {
+          setText(z, '[data-size]', rom ? bytes(rom.size) : 'voir sha256.txt');
+          setText(z, '[data-hash]', rom ? (hashOf(rom) || 'non fournie par l\u2019API — voir sha256.txt')
+                                       : 'ligne « OriginOS7-S20.zip » de sha256.txt');
+          addButton(z.querySelector('[data-action]'), link, 'Télécharger le zip');
+        }
+      } else {
+        setState('warn', 'Lien absent');
+        setDetail('La release rom-v1 existe, mais elle ne donne aucun lien vers le zip. N\u2019utilise pas un fichier trouvé ailleurs.');
+      }
+
+      var mod = '';
+      for (var n in assets) {
+        if (n.indexOf(MODULE + '-') === 0 && /\.zip$/.test(n)) { mod = n; break; }
+      }
+      if (mod) { fillRow(MODULE, assets[mod], 'Télécharger le module'); }
+
+      if (assets['sha256.txt']) { showLink('sha-link', assets['sha256.txt'].browser_download_url); }
+      if (assets['sizes.txt']) { showLink('sizes-link', assets['sizes.txt'].browser_download_url); }
+      if (rel.html_url) { showLink('release-page', rel.html_url); }
+    })
+    .catch(function () {
+      // Keep the safe default: no link, no false promise.
+      setDetail('La page n\u2019a pas pu interroger GitHub (réseau ou limite de l\u2019API). Aucun lien de ROM n\u2019est affiché tant que la release n\u2019est pas confirmée. Réessaie plus tard.');
+    });
+})();
+</script>
+</body>
+</html>

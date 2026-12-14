@@ -1,0 +1,23 @@
+# vivo system apps removed by the build.
+# One folder name per line. Checked in /system/app and /system/priv-app.
+#
+# The owner keeps vivo file sharing (VivoEasyShare, VivoShare), the store
+# (VivoAppStore), the cloud (BBKCloud), the themes (VivoThemes) and the music
+# player (VivoMusic). They are not in this list: stage 4 runs before stage 6,
+# so its list would remove them before the KEEP list of stage 6 is read.
+
+VivoShell
+VivoGameCenter
+VivoWallet
+VivoSmartAssistant
+VivoShop
+VivoVideo
+VivoTips
+VivoFeedback
+VivoCommunity
+VivoGuide
+VivoPush
+VivoAIGC
+CarLife
+Jovi
+JoviVision

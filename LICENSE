@@ -1,0 +1,32 @@
+GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+Copyright (C) 2026 camzzz (Matt) — port OriginOS 7 pour Galaxy S20 (x1s)
+
+Les scripts, les outils et la documentation écrits pour ce projet sont un
+logiciel libre. Vous pouvez les redistribuer et les modifier selon les termes
+de la GNU General Public License, version 3 ou toute version ultérieure,
+publiée par la Free Software Foundation.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Le texte complet de la licence est disponible ici :
+<https://www.gnu.org/licenses/gpl-3.0.txt>
+
+Portée de cette licence :
+
+- Elle couvre le code et les scripts de ce dépôt : `ci/`, `assets/`, `hw/`,
+  `kernel/`, `tools/`, `site/` et la documentation.
+- Elle ne couvre pas les fichiers propriétaires vivo, Samsung, ArtisanROM ou
+  Google. Ces fichiers ne sont pas redistribués ici et restent la propriété de
+  leurs ayants droit.
+- Le noyau ArtisanKRNL est un noyau Linux : il garde sa propre licence,
+  GPL-2.0. Voir <https://github.com/Android-Artisan/android_kernel_samsung_exynos990>.
+- Les fichiers tiers du module look gardent leur licence propre : Lawnchair
+  (Apache-2.0) et la police Inter (SIL OFL 1.1).

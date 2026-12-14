@@ -1,0 +1,35 @@
+# Fingerprint preparation at boot for the Galaxy S20 (x1s) on OriginOS 7.
+#
+# Installed as /product/etc/init/originos-fod.rc by install-product.sh.
+#
+# Two parts:
+#   1. init commands that need no SELinux policy: create the biometrics
+#      directories, copy sensor_id from EFS, put the touch panel in FOD mode.
+#   2. the originos-fod service, which runs the shell script for the rest:
+#      properties, HAL start, library check, logcat report.
+#
+# The service needs the small domain in sepolicy/origin_fod_service.te. If the
+# build does not compile it, init logs an error for that service and part 1
+# still runs.
+#
+# Idempotent: mkdir does nothing when the directory exists, copy overwrites the
+# same value, and the script checks everything before it acts.
+
+on property:sys.boot_completed=1
+    mkdir /data/vendor/biometrics 0770 system system
+    mkdir /data/vendor/biometrics/fp 0770 system system
+    mkdir /data/vendor/biometrics/fp/User_0 0770 system system
+    mkdir /data/vendor/biometrics/meta 0770 system system
+    copy /efs/biometrics/meta/sensor_id /data/vendor/biometrics/meta/sensor_id
+    chown system system /data/vendor/biometrics/meta/sensor_id
+    chmod 0660 /data/vendor/biometrics/meta/sensor_id
+    write /sys/class/sec/tsp/cmd fod_enable,1
+    start originos-fod
+
+service originos-fod /system/bin/sh /product/bin/originos-fod.sh
+    class late_start
+    user root
+    group root system
+    oneshot
+    disabled
+    seclabel u:r:originos_fod:s0

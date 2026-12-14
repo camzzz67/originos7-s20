@@ -1,0 +1,27 @@
+# boot-services.tsv - what the first boot must serve, keep or drop.
+#
+# One line per entry of the device matrix (vendor/etc/vintf/compatibility_matrix.xml).
+# Columns, separated by tabs:
+#
+#   action   serve | replace | remove
+#   entry    matrix label, exactly as serve-required.py prints it
+#   version  the version the matrix must carry, for "replace" only
+#   reason   why, with the file the evidence comes from
+#
+# serve    the entry stays required and must stay, the system already serves it
+# replace  the entry stays required, its <version> is rewritten
+# remove   the <hal> block is deleted from the matrix
+#
+# Measured on 2026-12-13: vendor LineageOS 24.0 x1s, system vivo PD2609
+# (OriginOS 7, Android 17) read from its OTA. See docs/VENDOR-BOOT-SERVICES.md.
+#
+# action	entry	version	reason
+serve	android.frameworks.sensorservice@1.0::ISensorManager/default		declare par vivo: system/etc/vintf/manifest.xml, max-level 8
+serve	android.hidl.memory@1.0::IMapper/ashmem		declare par vivo: system/etc/vintf/manifest.xml, max-level 7
+serve	android.system.wifi.keystore@1.0::IKeystore/default		declare par vivo: system/etc/vintf/manifest.xml
+serve	android.hidl.allocator@1.0::IAllocator/ashmem		declare par vivo: fragment system/etc/vintf/manifest/android.hidl.allocator@1.0-service.xml
+replace	android.hidl.manager@1.0::IServiceManager/default	1.2	vivo sert 1.2 (system/etc/vintf/manifest.xml); la matrice demande 1.0
+remove	android.frameworks.displayservice@1.0::IDisplayService/default		absent des 19 manifestes vivo, aucune bibliotheque dans /system/lib64: le vendor ne la lie pas
+remove	android.frameworks.schedulerservice@1.0::ISchedulingPolicyService/default		absent des 19 manifestes vivo: le vendor ne la lie pas
+remove	android.hardware.graphics.composer@2.1::IComposer/vr		aucun manifeste vivo ne declare composer ni l'instance vr; aee_aed ne fait que nommer le paquet
+remove	android.hidl.token@1.0::ITokenManager/default		declare par vivo, mais hwservicemanager dit "Not registering android.hidl.token service because it is no longer supported"

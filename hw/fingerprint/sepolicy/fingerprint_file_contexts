@@ -1,0 +1,9 @@
+# Labels for the fingerprint HAL. Merge into vendor_file_contexts.
+#
+# The Samsung vendor image already labels these files. Use this file only if
+# probe.sh shows the binary with a generic label such as vendor_file, or if the
+# service fails with "no label" in logcat.
+
+/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint@2\.3-service\.samsung    u:object_r:hal_fingerprint_default_exec:s0
+/(vendor|system/vendor)/bin/hw/vendor\.samsung\.hardware\.biometrics\.fingerprint@[0-9.]*-service  u:object_r:hal_fingerprint_default_exec:s0
+/(vendor|system/vendor)/etc/init/android\.hardware\.biometrics\.fingerprint@2\.3-service\.samsung\.rc u:object_r:vendor_configs_file:s0

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Fake getprop for selftest.sh. Reads $FAKE/props, one key=value per line.
+props=${FAKE:?}/props
+[ -f "$props" ] || exit 0
+awk -F= -v k="$1" '$1 == k { print substr($0, length($1) + 2); exit }' "$props"

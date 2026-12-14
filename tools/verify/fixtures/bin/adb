@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# adb - fake adb for tools/verify. This is NOT adb and never talks to a phone.
+#
+# It answers like an S20 (x1s) that finished its boot. It refuses to run
+# without ORIGINOS_FIXTURE=1, so no real script can reach it by accident.
+# Set ADB_FAKE_LOG to a file to record every call.
+
+set -u
+
+if [ "${ORIGINOS_FIXTURE:-0}" != "1" ]; then
+    printf 'fake adb: reserved for tools/verify (set ORIGINOS_FIXTURE=1)\n' >&2
+    exit 97
+fi
+
+if [ -n "${ADB_FAKE_LOG:-}" ]; then
+    printf '%s\n' "$*" >> "$ADB_FAKE_LOG"
+fi
+
+SERIAL=""
+case "${1:-}" in
+    -s) SERIAL=${2:-}; shift 2 ;;
+esac
+CMD=${1:-}
+[ $# -gt 0 ] && shift
+
+props() {
+    cat <<'EOF'
+ro.product.device=x1s
+ro.boot.em.model=SM-G980F
+ro.product.model=SM-G980F
+ro.product.manufacturer=samsung
+ro.build.version.sdk=37
+ro.build.version.release=17
+ro.build.fingerprint=vivo/x1s/x1s:17/PD2609/20260919:user/release-keys
+ro.vendor.build.fingerprint=vivo/x1s/x1s:17/PD2609/20260919:user/release-keys
+ro.system.build.fingerprint=vivo/x1s/x1s:17/PD2609/20260919:user/release-keys
+sys.boot_completed=1
+ro.twrp.boot=
+ro.boot.mode=
+ro.boot.verifiedbootstate=green
+ro.hardware=exynos990
+ro.surface_flinger.supports_background_blur=1
+ro.control_privapp_permissions=enforce
+EOF
+}
+
+one_prop() {
+    props | awk -F= -v k="$1" '$1 == k { print $2; exit }'
+}
+
+settings_value() { # scope key
+    case "$2" in
+        device_name) echo "Origin OS 7" ;;
+        window_animation_scale|transition_animation_scale|animator_duration_scale) echo "1.0" ;;
+        peak_refresh_rate|min_refresh_rate) echo "120.0" ;;
+        *) echo "null" ;;
+    esac
+}
+
+shell_cmd() {
+    c=$1
+    case "$c" in
+        getprop) props ;;
+        "getprop ro.product.device") echo "x1s" ;;
+        "getprop ro.boot.em.model") echo "SM-G980F" ;;
+        "getprop ro.product.model") echo "SM-G980F" ;;
+        "getprop ro.build.version.sdk") echo "37" ;;
+        "getprop ro.build.version.release") echo "17" ;;
+        "getprop sys.boot_completed") echo "1" ;;
+        "getprop ro.twrp.boot") echo "" ;;
+        "getprop ro.boot.mode") echo "" ;;
+        getprop\ *) one_prop "${c#getprop }" ;;
+        "settings get global device_name") echo "Origin OS 7" ;;
+        settings\ get\ *)
+            set -- $c
+            settings_value "${3:-}" "${4:-}" ;;
+        "settings put global device_name 'Origin OS 7'") echo "" ;;
+        settings\ put\ *) echo "" ;;
+        settings\ delete\ *) echo "" ;;
+        "pm list packages app.lawnchair") echo "package:app.lawnchair" ;;
+        pm\ list\ packages*) echo "package:app.lawnchair" ;;
+        "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME")
+            echo "app.lawnchair/app.lawnchair.LawnchairLauncher" ;;
+        cmd\ package\ resolve-activity*) echo "app.lawnchair/app.lawnchair.LawnchairLauncher" ;;
+        "ls /sdcard/OriginOS7-look") printf 'fonts\nwallpapers\n' ;;
+        "ls /sdcard/OriginOS7-look 2>/dev/null") printf 'fonts\nwallpapers\n' ;;
+        wm\ density*) echo "Physical density: 480" ;;
+        cmd\ uimode\ night*) echo "Night mode: no" ;;
+        getenforce) echo "Enforcing" ;;
+        "cut -d\" \" -f1 /proc/uptime") echo "1234.56 4567.89" ;;
+        for\ p\ in*)
+            printf 'sys.boot_completed: 1\n'
+            printf 'ro.product.model: SM-G980F\n'
+            printf 'ro.product.device: x1s\n'
+            printf 'ro.build.fingerprint: vivo/x1s/x1s:17/PD2609/20260919:user/release-keys\n'
+            printf 'ro.vendor.build.fingerprint: vivo/x1s/x1s:17/PD2609/20260919:user/release-keys\n'
+            printf 'ro.boot.verifiedbootstate: green\n'
+            printf 'ro.boot.mode: \n'
+            printf 'ro.hardware: exynos990\n'
+            printf 'est_selinux: Enforcing\n'
+            printf 'uptime: 1234.56\n' ;;
+        service\ list*|dumpsys*|logcat*|dmesg*|cat\ /proc*|ls\ -*|test\ -*)
+            printf 'fixture: %s\n' "$c" ;;
+        *)
+            printf 'fixture: %s\n' "$c" ;;
+    esac
+}
+
+case "$CMD" in
+    version)
+        echo "Android Debug Bridge version 1.0.41 (fixture, no phone)"
+        ;;
+    devices)
+        printf 'List of devices attached\nFIXTURE01\tdevice\n\n'
+        ;;
+    get-state)
+        echo "device"
+        ;;
+    wait-for-device)
+        ;;
+    start-server|kill-server)
+        ;;
+    shell)
+        shell_cmd "$*"
+        ;;
+    push)
+        dest=${2:-}
+        [ -n "$dest" ] && mkdir -p "$dest" 2>/dev/null
+        echo "1 file pushed (fixture)"
+        ;;
+    pull)
+        remote=${1:-}
+        dest=${2:-.}
+        mkdir -p "$dest" 2>/dev/null
+        printf 'fixture pull of %s\n' "$remote" > "$dest/$(basename "${remote%/}")" 2>/dev/null
+        echo "1 file pulled (fixture)"
+        ;;
+    *)
+        printf 'fake adb: unsupported command: %s\n' "${CMD:-none}" >&2
+        exit 1
+        ;;
+esac
+exit 0

@@ -1,0 +1,14 @@
+d0ea5febf9e765666465e2caa8b6c1244f9745f21ebcb7c0ba9e6c80fb8ef10d  ./.gitignore
+fcda257bbb570cf6137747a1c9965905c6ee6369306eefa3e0a7af74b0f03fc6  ./01-gallery-algo.sh
+8c61ee68270bc72896c92e425f0af6a2f1e8f4129a17d147650877967b70c170  ./02-vibration.sh
+80b5b611f3a5f3ea718c17748f379282f540ea5b1eb54ebb72d706ffefa9ef2a  ./03-cutout.sh
+4bb4b17dd94fbdcf54c2777df712576105d7fc80c4c33d7277e4247bfff7ca3b  ./04-brightness.sh
+73b760295a7e6c0660ccc3ca2921dcbb4627fabad7bbfc09e7b1db8dad456fb1  ./README.md
+636102873b9182bf677b7cf99ea3cc429f097d3fa0893cedbebf71d61f96463b  ./brightness/curve.tsv
+fea19ac00a87adc0be69fafc5c2ed197733b7340a7c96b70b7ea7ce07de21623  ./brightness/display_id_4633128672291735937.xml
+a61a4b32c11089dad87b61aab63b9925f18fbb3137800cf904510adbce0e94e6  ./check/check-device.sh
+6b2b1640322f0bf243895373c00bceea9b88ac13cf66e3120184a0f3944acba0  ./lib/polish-kit.sh
+fb1f6ac154ac383d5521dcc203cd6791df9df6ec8b80b95f088570fae034a4fb  ./overlay/cutout/AndroidManifest.xml
+c6bcff05b15e54238e9b6d8ae88d70562da951f2a317a07a4e34235b0821e3ed  ./overlay/cutout/res/values/config.xml
+4063cb6e4592c57fc7e78f2874f7e9b1037120a29dc87b2287be9e9b8d5aecbe  ./verify-polish.sh
+812a0fa2531470e9db33005453d3d1bb4daaf0f9e2afee51313eea4388420fb1  ../../docs/POLISH.md

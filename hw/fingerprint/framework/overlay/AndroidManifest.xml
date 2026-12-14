@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static runtime resource overlay (RRO) for the framework resource
+  config_biometric_sensors.
+
+  The AOSP biometric stack does not look for a HIDL fingerprint HAL by itself.
+  AuthService reads the framework resource config_biometric_sensors and builds
+  one sensor per entry. An entry has three fields:
+
+      <sensorId>:<modality>:<strength>
+
+  modality 2 is TYPE_FINGERPRINT. strength 15 is BIOMETRIC_STRONG (0xF).
+  So "0:2:15" declares sensor 0, fingerprint, strong.
+
+  With that entry, FingerprintService asks for the HIDL HAL instance "default"
+  and the Samsung HAL is used. Without it, the framework reports no sensor even
+  when the HAL runs.
+
+  Target: android (framework-res). Static, so it applies at boot with no user
+  action. It must live in /system_ext/overlay, /system/overlay or
+  /product/overlay. A /vendor overlay cannot target the framework.
+
+  Risk: since Android 10 an overlay may only replace resources that the target
+  marks as overlayable. If vivo does not mark config_biometric_sensors, the
+  overlay is rejected and logcat says "not overlayable". Then use the
+  framework-res patch in ../README.md instead.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.originos7.fingerprint.overlay">
+
+    <overlay
+        android:targetPackage="android"
+        android:isStatic="true"
+        android:priority="1" />
+
+    <application android:hasCode="false" />
+</manifest>

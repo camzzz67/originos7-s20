@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  French APNs for the OriginOS 7 / SM-G980F port, ready for the first boot.
+
+  This is a FRAGMENT. Merge it into the apns-conf.xml that the image already
+  carries (/product/etc/apns-conf.xml, else /system/etc/apns-conf.xml) with
+  ../apns/build-apns-conf.sh. Do not replace the whole file: it also holds the
+  roaming APNs.
+
+  Why it must be in the image before the first boot: TelephonyProvider reads
+  apns-conf.xml when it creates its database, on the first boot. Adding the file
+  later needs a database reset (see docs/NETWORK.md, section 1.5).
+
+  Every value comes from the LineageOS APN list, file
+  vendor/lineage/prebuilt/common/etc/apns-conf.xml, branch lineage-22.1,
+  https://github.com/LineageOS/android_vendor_lineage
+  (raw: prebuilt/common/etc/apns-conf.xml). The block name is quoted on each
+  entry so the value can be traced back. Values that are NOT in that file are
+  marked "derived" and explained in OPERATORS.md.
+
+  Carrier names all start with "FR-" so build-apns-conf.sh can find and replace
+  its own entries on the next run. The name is what the APN screen shows; it has
+  no effect on the network.
+
+  Attributes used:
+    mcc / mnc        network identity, 208 = France
+    apn              APN name sent to the gateway
+    type             default,supl = data; mms = picture messages
+    protocol         IP stack for the data session; IP is the Android default
+                     and what LineageOS ships (it sets no protocol attribute)
+    roaming_protocol same while roaming
+    mmsc/mmsproxy/mmsport  MMS centre and its proxy
+    user/password    only where the operator's own block has them
+-->
+<apns version="8">
+
+    <!-- ===================================================== Orange, 208-01 -->
+    <!-- LineageOS block "Orange France" (208-01): apn orange, user/password
+         orange. Kept as-is: the user and password are in the source block. -->
+    <apn carrier="FR-Orange"
+         mcc="208" mnc="01"
+         apn="orange"
+         user="orange" password="orange"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "Orange FR-MMS" (208-01): apn orange.acte,
+         mmsc http://mms.orange.fr, proxy 192.168.10.200:8080. -->
+    <apn carrier="FR-Orange MMS"
+         mcc="208" mnc="01"
+         apn="orange.acte"
+         mmsc="http://mms.orange.fr"
+         mmsproxy="192.168.10.200" mmsport="8080"
+         user="orange" password="orange"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ===================================================== Orange, 208-02 -->
+    <!-- LineageOS block "Orange GPRS ISP" (208-02): apn orange.fr, no user. -->
+    <apn carrier="FR-Orange"
+         mcc="208" mnc="02"
+         apn="orange.fr"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "MMS Orange GPRS" (208-02). -->
+    <apn carrier="FR-Orange MMS"
+         mcc="208" mnc="02"
+         apn="orange.acte"
+         mmsc="http://mms.orange.fr/"
+         mmsproxy="192.168.10.200" mmsport="8080"
+         user="orange" password="orange"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ======================================================== SFR, 208-09 -->
+    <!-- LineageOS block "SFR" (208-09): apn sl2sfr. -->
+    <apn carrier="FR-SFR"
+         mcc="208" mnc="09"
+         apn="sl2sfr"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "SFR MMS" (208-09): mmsc http://mms1, proxy
+         10.151.0.1:8080. -->
+    <apn carrier="FR-SFR MMS"
+         mcc="208" mnc="09"
+         apn="mmssfr"
+         mmsc="http://mms1"
+         mmsproxy="10.151.0.1" mmsport="8080"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ======================================================== SFR, 208-10 -->
+    <!-- LineageOS block "SFR" (208-10). -->
+    <apn carrier="FR-SFR"
+         mcc="208" mnc="10"
+         apn="sl2sfr"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "SFR MMS" (208-10). -->
+    <apn carrier="FR-SFR MMS"
+         mcc="208" mnc="10"
+         apn="mmssfr"
+         mmsc="http://mms1"
+         mmsproxy="10.151.0.1" mmsport="8080"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ======================================================== SFR, 208-11 -->
+    <!-- LineageOS block "ACCESS DATA" (208-11): this MNC uses websfr, not
+         sl2sfr. Copying sl2sfr here would break data on that SIM. -->
+    <apn carrier="FR-SFR"
+         mcc="208" mnc="11"
+         apn="websfr"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "MMS" (208-11). -->
+    <apn carrier="FR-SFR MMS"
+         mcc="208" mnc="11"
+         apn="mmssfr"
+         mmsc="http://mms1"
+         mmsproxy="10.151.0.1" mmsport="8080"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ======================================================== SFR, 208-13 -->
+    <!-- LineageOS block "ACCESS DATA" (208-13): websfr, same as 208-11. -->
+    <apn carrier="FR-SFR"
+         mcc="208" mnc="13"
+         apn="websfr"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "MMS" (208-13). -->
+    <apn carrier="FR-SFR MMS"
+         mcc="208" mnc="13"
+         apn="mmssfr"
+         mmsc="http://mms1"
+         mmsproxy="10.151.0.1" mmsport="8080"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ============================================== Bouygues, 208-20 -->
+    <!-- LineageOS block "Bouygues Telecom" (208-20): one APN carries data and
+         MMS. The source block has mvno_type="spn" mvno_match_data="Bouygues
+         Telecom"; those two attributes are dropped so a normal Bouygues SIM
+         matches the entry without an SPN lookup. -->
+    <apn carrier="FR-Bouygues"
+         mcc="208" mnc="20"
+         apn="mmsbouygtel.com"
+         mmsc="http://mms.bouyguestelecom.fr/mms/wapenc"
+         mmsproxy="62.201.129.226" mmsport="8080"
+         type="default,supl,mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ============================================== Bouygues, 208-21 -->
+    <!-- LineageOS block "BouyguesGPRS ISP" (208-21): apn ebouygtel.com. -->
+    <apn carrier="FR-Bouygues"
+         mcc="208" mnc="21"
+         apn="ebouygtel.com"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "MMS Bouygues" (208-21). -->
+    <apn carrier="FR-Bouygues MMS"
+         mcc="208" mnc="21"
+         apn="mmsbouygtel.com"
+         mmsc="http://mms.bouyguestelecom.fr/mms/wapenc"
+         mmsproxy="62.201.129.226" mmsport="8080"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ============================================== Bouygues, 208-88 -->
+    <!-- LineageOS block "BouyguesGPRS ISP" (208-88). -->
+    <apn carrier="FR-Bouygues"
+         mcc="208" mnc="88"
+         apn="ebouygtel.com"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "MMS Bouygues" (208-88). -->
+    <apn carrier="FR-Bouygues MMS"
+         mcc="208" mnc="88"
+         apn="mmsbouygtel.com"
+         mmsc="http://mms.bouyguestelecom.fr/mms/wapenc"
+         mmsproxy="62.201.129.226" mmsport="8080"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ======================================================== Free, 208-15 -->
+    <!-- LineageOS block "Free Mobile" (208-15): apn free, no user. -->
+    <apn carrier="FR-Free"
+         mcc="208" mnc="15"
+         apn="free"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- LineageOS block "Free Mobile MMS" (208-15): mmsc http://mms.free.fr,
+         no proxy in the source block. -->
+    <apn carrier="FR-Free MMS"
+         mcc="208" mnc="15"
+         apn="mmsfree"
+         mmsc="http://mms.free.fr"
+         type="mms"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+    <!-- ======================================================== Free, 208-16 -->
+    <!-- DERIVED, not in the LineageOS list: 208-16 is a Free Mobile MNC, and
+         the block is a copy of the 208-15 one. Harmless when unused. See
+         OPERATORS.md. -->
+    <apn carrier="FR-Free"
+         mcc="208" mnc="16"
+         apn="free"
+         type="default,supl"
+         protocol="IP" roaming_protocol="IP"
+         carrier_enabled="1" />
+
+</apns>

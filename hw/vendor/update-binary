@@ -1,0 +1,156 @@
+#!/sbin/sh
+# update-binary for the vendor replacement zip (Galaxy S20, x1s).
+#
+# It writes the vendor partition, and odm too when the package carries an
+# odm image. Nothing else: no boot, no dtbo, no super, no GPT partition table,
+# no bootloader, no recovery, no vbmeta, no modem, no EFS. It never erases or
+# formats.
+#
+# Before the first write it checks the model, every image against
+# images.sha256, and the presence and real size of every target partition
+# (check-vendor.sh). It saves the current vendor to
+# /sdcard/OriginOS7-backup/ when /sdcard has room. After the write it reads the
+# partition back and compares the SHA256. A failure stops the install before
+# the next write.
+#
+# vendor and odm are dynamic partitions on this phone: they live inside super.
+# The script uses /dev/block/mapper/vendor and /dev/block/mapper/odm when the
+# super table is already mapped, and /dev/block/by-name/vendor and
+# /dev/block/by-name/odm otherwise. With no super table at all, it stops and
+# says so. Nothing is written in that case.
+#
+# TWRP runs a shell update-binary directly. No edify is used.
+
+OUTFD=${2:-}
+ui_print() {
+    if [ -n "$OUTFD" ]; then
+        eval "echo \"ui_print $1\" >&$OUTFD"
+        eval "echo \"ui_print\" >&$OUTFD"
+    else
+        echo "$1"
+    fi
+}
+abort() {
+    ui_print "! $1"
+    exit 1
+}
+
+cd "$(dirname "$0")" 2>/dev/null || abort "E1000: cannot enter the package directory"
+
+# A package made by tools/verify carries FIXTURE-MARKER.txt. Only
+# hw/vendor/selftest.sh, which writes to a fake /dev/block, sets FIXTURE_OK=1.
+if [ -e FIXTURE-MARKER.txt ] && [ "${FIXTURE_OK:-0}" != "1" ]; then
+    abort "E1000: this package is a verification fixture (FIXTURE-MARKER.txt): refusing to write."
+fi
+
+MODEL=$(getprop ro.boot.em.model)
+DEVICE=$(getprop ro.product.device)
+[ -n "$DEVICE" ] || DEVICE=$(getprop ro.build.product)
+ui_print "Origin OS 7 - replace the vendor layer"
+ui_print "model: ${MODEL:-unknown}, device: ${DEVICE:-unknown}"
+
+case "$MODEL" in
+    SM-G980F|SM-G981B) ;;
+    *) abort "E3004: this package is only for SM-G980F / SM-G981B. Nothing was written." ;;
+esac
+case "$DEVICE" in
+    x1s) ;;
+    *) abort "E3004: this package is only for x1s. Nothing was written." ;;
+esac
+
+# ---------------------------------------------------------------- 1. images
+[ -s vendor.img ] || abort "E1000: vendor.img is missing from the package. Nothing was written."
+[ -s images.sha256 ] || abort "E1000: images.sha256 is missing from the package. Nothing was written."
+ODM_IMG=0
+[ -s odm.img ] && ODM_IMG=1
+
+ui_print "checking the images against images.sha256..."
+while read -r EXPECT SIZE NAME; do
+    [ -n "${NAME:-}" ] || continue
+    [ -s "$NAME" ] || abort "E1000: $NAME is missing from the package. Nothing was written."
+    GOT=$(sha256sum "$NAME" 2>/dev/null | awk '{print $1}')
+    [ "$GOT" = "$EXPECT" ] || abort "E1000: $NAME in the zip is damaged (sha256 mismatch). Nothing was written."
+    REAL_SZ=$(stat -c%s "$NAME")
+    [ "$REAL_SZ" = "$SIZE" ] || abort "E1000: $NAME is $REAL_SZ bytes, the manifest says $SIZE. Nothing was written."
+done < images.sha256
+ui_print "images: ok"
+
+# ------------------------------------------------------------- 2. targets
+if [ -e /dev/block/mapper/vendor ]; then
+    VENDOR_TARGET=/dev/block/mapper/vendor
+    VENDOR_MAPPED=1
+elif [ -e /dev/block/by-name/vendor ]; then
+    VENDOR_TARGET=/dev/block/by-name/vendor
+    VENDOR_MAPPED=0
+else
+    abort "E1002: no vendor partition: the super table is empty or missing. Run the ROM zip first. Nothing was written."
+fi
+ODM_TARGET=""
+if [ "$ODM_IMG" = 1 ]; then
+    if [ -e /dev/block/mapper/odm ]; then
+        ODM_TARGET=/dev/block/mapper/odm
+    elif [ -e /dev/block/by-name/odm ]; then
+        ODM_TARGET=/dev/block/by-name/odm
+    else
+        abort "E1002: the package carries odm.img but this phone has no odm partition. Nothing was written."
+    fi
+fi
+ui_print "vendor target: $VENDOR_TARGET"
+[ -n "$ODM_TARGET" ] && ui_print "odm target: $ODM_TARGET"
+
+ui_print "checking the size of every partition before the first write..."
+sh check-vendor.sh || abort "E1002: a partition is missing or smaller than its image. Nothing was written."
+
+# ------------------------------------------------------------ 3. backup
+ui_print "saving the current vendor to /sdcard/OriginOS7-backup/..."
+mkdir -p /sdcard/OriginOS7-backup || abort "E5001: cannot create /sdcard/OriginOS7-backup. Nothing was written."
+VSZ=$(stat -c%s "$VENDOR_TARGET")
+FREE_KB=$(df -k /sdcard/ 2>/dev/null | awk 'NR == 2 { print $4 }')
+NEED_KB=$(( VSZ / 1024 + 262144 ))
+if [ -n "$FREE_KB" ] && [ "$FREE_KB" -gt "$NEED_KB" ]; then
+    if [ "$VENDOR_MAPPED" = 1 ]; then
+        dd if=/dev/block/mapper/vendor of=/sdcard/OriginOS7-backup/vendor-before-vendorzip.img bs=1048576 \
+            || ui_print "warning: vendor backup failed, the install continues"
+    else
+        dd if=/dev/block/by-name/vendor of=/sdcard/OriginOS7-backup/vendor-before-vendorzip.img bs=1048576 \
+            || ui_print "warning: vendor backup failed, the install continues"
+    fi
+else
+    ui_print "warning: not enough room on /sdcard for the vendor backup; rollback is the base zip (hw/base)"
+fi
+
+# ------------------------------------------------------------ 4. vendor
+ui_print "writing vendor..."
+if [ "$VENDOR_MAPPED" = 1 ]; then
+    dd if=vendor.img of=/dev/block/mapper/vendor bs=1048576 conv=fsync || abort "E1001: vendor write failed. Reflash the base zip to roll back."
+else
+    dd if=vendor.img of=/dev/block/by-name/vendor bs=1048576 conv=fsync || abort "E1001: vendor write failed. Reflash the base zip to roll back."
+fi
+SZ=$(stat -c%s vendor.img)
+N=$(( (SZ + 1048575) / 1048576 ))
+G=$(dd if="$VENDOR_TARGET" bs=1048576 count="$N" 2>/dev/null | head -c "$SZ" | sha256sum | awk '{print $1}')
+E=$(awk '$3 == "vendor.img" {print $1; exit}' images.sha256)
+[ "$G" = "$E" ] || abort "E1003: vendor read-back mismatch. Do NOT reboot: reflash the base zip."
+
+# --------------------------------------------------------------- 5. odm
+if [ "$ODM_IMG" = 1 ]; then
+    ui_print "writing odm..."
+    if [ -e /dev/block/mapper/odm ]; then
+        dd if=odm.img of=/dev/block/mapper/odm bs=1048576 conv=fsync || abort "E1001: odm write failed. Reflash the base zip to roll back."
+    else
+        dd if=odm.img of=/dev/block/by-name/odm bs=1048576 conv=fsync || abort "E1001: odm write failed. Reflash the base zip to roll back."
+    fi
+    SZ=$(stat -c%s odm.img)
+    N=$(( (SZ + 1048575) / 1048576 ))
+    G=$(dd if="$ODM_TARGET" bs=1048576 count="$N" 2>/dev/null | head -c "$SZ" | sha256sum | awk '{print $1}')
+    E=$(awk '$3 == "odm.img" {print $1; exit}' images.sha256)
+    [ "$G" = "$E" ] || abort "E1003: odm read-back mismatch. Do NOT reboot: reflash the base zip."
+else
+    ui_print "odm: no image in this package, the odm partition is left as it is."
+fi
+
+ui_print "done: vendor is the LineageOS 24.0 x1s image (Android 17, target-level 7)."
+[ "$ODM_IMG" = 1 ] && ui_print "done: odm was replaced too."
+ui_print "not touched: boot, dtbo, super, GPT table, bootloader, recovery, vbmeta, modem, EFS."
+ui_print "delete /data/dalvik-cache or format Data before the first boot if the ROM needs it."
+exit 0

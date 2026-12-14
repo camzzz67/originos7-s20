@@ -1,0 +1,13 @@
+#!/bin/sh
+# Test double: mkfs.erofs. The last argument is the source directory and the
+# one before it is the output image. Every option is ignored, the image is the
+# 8 KiB EROFS-shaped header of ci/rehearse/mkimg.py plus a tar of the source.
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+eval "last=\${$#}"
+eval "prev=\${$(($# - 1))}"
+if [ -z "$last" ] || [ -z "$prev" ]; then
+  echo "mkfs.erofs (test double): need <out.img> <srcdir>" >&2
+  exit 1
+fi
+[ -d "$last" ] || { echo "mkfs.erofs (test double): not a directory: $last" >&2; exit 1; }
+exec python3 "$HERE/mkimg.py" pack "$prev" "$last"

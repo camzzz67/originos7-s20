@@ -1,0 +1,54 @@
+# SELinux domain for the automatic fingerprint service (x1s, OriginOS 7).
+#
+# This file is ACTIVE, unlike sepolicy/origin_fod.te: the service in
+# product/etc/init/originos-fod.rc runs as u:r:originos_fod:s0, and that domain
+# must exist or init refuses to start the service.
+#
+# Compile it into the vendor policy, with the other vendor .te files. It is 40
+# lines and it grants only what the boot script does.
+#
+# Read the real type names on the image before you compile. The ones below are
+# AOSP and Samsung names; if one is missing from this policy, the build stops
+# with "unknown type". Check with:
+#
+#   adb shell ls -Z /product/bin/originos-fod.sh
+#   adb shell ls -Z /product/etc/init/originos-fod.rc
+#   adb shell ls -Z /efs /efs/biometrics /data/vendor/biometrics \
+#                 /sys/class/sec/tsp /sys/class/sec/tsp/cmd
+#
+# If product_file is not defined here, replace it with the type that
+# ls -Z prints for the script.
+
+type originos_fod, domain;
+type originos_fod_exec, exec_type, file_type;
+init_daemon_domain(originos_fod)
+
+# --- run the script ------------------------------------------------------
+# init starts /system/bin/sh; the script is read, not executed by the kernel.
+allow originos_fod shell_exec:file rx_file_perms;
+allow originos_fod toolbox_exec:file rx_file_perms;
+allow originos_fod product_file:file r_file_perms;
+
+# --- /efs: read the sensor identity --------------------------------------
+allow originos_fod efs_file:dir r_dir_perms;
+allow originos_fod efs_file:file r_file_perms;
+
+# --- /data/vendor/biometrics: create the dirs, read and write sensor_id ---
+allow originos_fod vendor_data_file:dir rw_dir_perms;
+allow originos_fod vendor_data_file:file create_file_perms;
+
+# --- Samsung touch panel: write fod_enable,1 -----------------------------
+allow originos_fod sysfs_sec_touchscreen:dir r_dir_perms;
+allow originos_fod sysfs_touchscreen_writable:file rw_file_perms;
+
+# --- TEE session, used by the HAL when it starts -------------------------
+allow originos_fod tee_device:chr_file rw_file_perms;
+
+# --- properties and logging ----------------------------------------------
+set_prop(originos_fod, vendor_default_prop)
+unix_socket_connect(originos_fod, logd, logd)
+allow originos_fod logdw_socket:sock_file write;
+
+# --- if the framework must reach the HAL, the client side is the platform
+# domain, not this one: keep hal_client_domain(system_server, hal_fingerprint)
+# in the platform/vendor policy, see docs/FINGERPRINT.md section 4.4.

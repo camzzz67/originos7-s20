@@ -1,0 +1,11 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+package: Vivo3rdAlgoService
+mode: apply
+
+[system/system/app/Vivo3rdAlgoService]
+  already removed by hw/boot/02-vivo-services.sh; nothing to do
+
+done.
+Next: rebuild the image in ci/ (this folder does not build), then flash.
+Check on the phone: bash hw/polish/check/check-device.sh gallery

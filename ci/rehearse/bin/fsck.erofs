@@ -1,0 +1,43 @@
+#!/bin/sh
+# Test double: fsck.erofs. Reads the image written by ci/rehearse/bin/mkfs.erofs
+# and unpacks it. Understands: [--extract=DIR] [--path=P] IMG
+HERE=$(cd "$(dirname "$0")/.." && pwd)
+DIR=""
+WANT=""
+IMG=""
+for a in "$@"; do
+  case "$a" in
+    --extract=*) DIR=${a#--extract=} ;;
+    --path=*)    WANT=${a#--path=} ;;
+    --*)         ;;
+    *)           IMG=$a ;;
+  esac
+done
+[ -n "$IMG" ] || { echo "fsck.erofs (test double): no image" >&2; exit 1; }
+[ -f "$IMG" ] || { echo "fsck.erofs (test double): no such image: $IMG" >&2; exit 1; }
+TMP=$(mktemp -d) || exit 1
+trap 'rm -rf "$TMP"' EXIT INT TERM
+python3 "$HERE/mkimg.py" unpack "$IMG" "$TMP" || exit 1
+[ -z "$DIR" ] && exit 0
+rm -rf "$DIR"; mkdir -p "$DIR" || exit 1
+if [ -z "$WANT" ]; then
+  cp -a "$TMP"/. "$DIR"/ 2>/dev/null || true
+  exit 0
+fi
+rel=${WANT#/}
+base=$(basename "$rel")
+found=0
+for c in "$TMP/$rel" "$TMP/system/$rel" "$TMP/${rel#system/}"; do
+  [ -e "$c" ] || continue
+  mkdir -p "$DIR/$(dirname "$rel")"
+  cp -a "$c" "$DIR/$rel" && found=1 && break
+done
+if [ "$found" = 0 ]; then
+  src=$(find "$TMP" -name "$base" -print -quit 2>/dev/null)
+  if [ -n "$src" ] && [ -f "$src" ]; then
+    mkdir -p "$DIR"
+    cp -a "$src" "$DIR/$base" && found=1
+  fi
+fi
+[ "$found" = 1 ] || exit 1
+exit 0

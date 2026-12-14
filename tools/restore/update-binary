@@ -1,0 +1,78 @@
+#!/sbin/sh
+# update-binary for the restore zip.
+#
+# It writes one partition: super. It replaces the dynamic partition table with
+# an empty one, so a ROM zip can install again. It does not write boot, dtbo,
+# vbmeta, recovery, the bootloader, the modem or EFS.
+#
+# Before writing it checks the model, the presence of super.img, its SHA256 and
+# the real size of the super partition. It saves boot and dtbo to
+# /sdcard/OriginOS7-backup/ first. After writing it reads the partition back and
+# compares the SHA256. Any failure stops before the next step.
+#
+# TWRP runs a shell update-binary directly. No edify is used.
+
+OUTFD=${2:-}
+ui_print() {
+    if [ -n "$OUTFD" ]; then
+        eval "echo \"ui_print $1\" >&$OUTFD"
+        eval "echo \"ui_print\" >&$OUTFD"
+    else
+        echo "$1"
+    fi
+}
+abort() {
+    ui_print "! $1"
+    exit 1
+}
+
+cd "$(dirname "$0")" 2>/dev/null || abort "E1000: cannot enter the package directory"
+
+MODEL=$(getprop ro.boot.em.model)
+DEVICE=$(getprop ro.product.device)
+[ -n "$DEVICE" ] || DEVICE=$(getprop ro.build.product)
+ui_print "Origin OS 7 - restore the super partition"
+ui_print "model: ${MODEL:-unknown}, device: ${DEVICE:-unknown}"
+
+case "$MODEL" in
+    SM-G980F|SM-G981B) ;;
+    *) abort "E3004: this package is only for SM-G980F / SM-G981B" ;;
+esac
+case "$DEVICE" in
+    x1s) ;;
+    *) abort "E3004: this package is only for x1s" ;;
+esac
+
+SUPER=/dev/block/by-name/super
+[ -b "$SUPER" ] || abort "E1002: no super partition on this phone. Nothing was written."
+
+[ -s super.img ] || abort "E1000: super.img is missing from the package. Nothing was written."
+EXPECT=$(awk 'NF {print $1; exit}' super.sha256 2>/dev/null)
+[ -n "$EXPECT" ] || abort "E1000: super.sha256 is missing from the package. Nothing was written."
+GOT=$(sha256sum super.img 2>/dev/null | awk '{print $1}')
+[ "$GOT" = "$EXPECT" ] || abort "E1000: super.img in the zip is damaged (sha256 mismatch). Nothing was written."
+
+ui_print "checking the size of the super partition..."
+sh check-super.sh || abort "E1002: the super partition is missing or smaller than the image. Nothing was written."
+
+ui_print "saving boot and dtbo to /sdcard/OriginOS7-backup/..."
+mkdir -p /sdcard/OriginOS7-backup || abort "E5001: cannot create /sdcard/OriginOS7-backup. Nothing was written."
+dd if=/dev/block/by-name/boot of=/sdcard/OriginOS7-backup/boot-before-restore.img bs=1048576 \
+    || abort "E5001: boot backup failed. Nothing was written."
+dd if=/dev/block/by-name/dtbo of=/sdcard/OriginOS7-backup/dtbo-before-restore.img bs=1048576 \
+    || abort "E5002: dtbo backup failed. Nothing was written."
+ui_print "backup: /sdcard/OriginOS7-backup/boot-before-restore.img and dtbo-before-restore.img"
+
+ui_print "writing the super table..."
+dd if=super.img of=/dev/block/by-name/super bs=1048576 conv=fsync || abort "E1001: super write failed. Boot and dtbo are backed up; reflash the zip."
+
+SIZE=$(stat -c%s super.img)
+COUNT=$(( (SIZE + 1048575) / 1048576 ))
+GOT2=$(dd if=/dev/block/by-name/super bs=1048576 count="$COUNT" 2>/dev/null | head -c "$SIZE" | sha256sum | awk '{print $1}')
+[ "$GOT2" = "$EXPECT" ] || abort "E1003: read-back mismatch. Do NOT reboot: the table may be incomplete. Reflash the zip."
+
+ui_print "done: the super table has its five stock partitions, with no data in them."
+ui_print "this does not restore any file, and it does not boot Android by itself."
+ui_print "next: flash the ROM zip (OriginOS7-S20.zip) or another ROM."
+ui_print "not touched: boot, dtbo, vbmeta, recovery, bootloader, modem, EFS."
+exit 0

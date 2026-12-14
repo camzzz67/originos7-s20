@@ -1,0 +1,49 @@
+# Camera properties for the OriginOS 7 S20 port.
+#
+# Only uncommented lines are applied by the build. Every line below must pass
+# one test: does something on this ROM read it? If the answer is "probably" or
+# "it works on Qualcomm", the line stays commented.
+#
+# Format: key=value, one per line. Vendor properties go in a vendor prop file,
+# not in a system prop file.
+
+# --- Active -------------------------------------------------------------
+
+# None yet.
+#
+# The Samsung camera HAL reads the model and the vendor feature profile. The
+# port already writes ro.product.model=S20 in ci/build4.sh. Keep the vendor
+# identity consistent: a vendor prop file that claims a vivo product confuses
+# the Samsung HAL feature checks that read /vendor/etc/floating_feature.xml.
+# Nothing needs to be added here for that to be true.
+
+# --- Experimental: commented, needs evidence before use -----------------
+
+# Extra Samsung camera IDs. Read only by a PATCHED CameraProviderManager
+# (phh-style GSI). OriginOS does not contain that patch, so this property has
+# no effect today. Kept as a note, not as a fix.
+#persist.sys.phh.samsung.camera_ids=0,2,3,52
+
+# Auxiliary camera package allowlist. This is a Qualcomm/MediaTek convention
+# (vendor.camera.aux.packagelist). The Samsung HAL does not read it; Samsung
+# gates auxiliary lenses by camera ID list, not by package name. Some GCam
+# builds still read it for their own lens selection.
+#vendor.camera.aux.packagelist=com.google.android.GoogleCamera,com.samsung.android.ruler
+
+# vivo-side allowlists, taken from vivo device trees. They matter only if the
+# vivo camera app is ever re-added to the ROM. The property name is verified in
+# vivo device trees; the Samsung HAL ignores it.
+#vendor.camera.privapp.list=com.android.camera
+
+# OTP state property seen in vivo init.rc. Writing it without vivo OTP data
+# would make the vivo app believe calibration is ready when it is not. Do not
+# enable it.
+#vendor.camera.otp.status=1
+
+# --- What actually decides auxiliary lens access -----------------------
+#
+# 1. The camera ID list returned by the HAL. Samsung's extra IDs are only
+#    reachable through getSecCameraIdList(), which the AOSP framework never
+#    calls. Fixing that needs a provider or framework change, not a property.
+# 2. The GCam package name. Samsung treats a few package names as allowed for
+#    auxiliary cameras. See hw/camera/gcam/README.md.

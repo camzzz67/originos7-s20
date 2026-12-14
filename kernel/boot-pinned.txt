@@ -1,0 +1,18 @@
+# The boot.img the ROM workflow packs (ci/kernel-boot.sh).
+#
+# This is the boot.img of our own kernel, built by kernel/build-kernel.sh:
+#   ArtisanKRNL, exynos990 x1s, bpf111 @ 0fc53c9a554ec990732c0cdf9cc9e434a15139dd,
+#   no overclock, no undervolt, CONFIG_EROFS_FS=y CONFIG_EROFS_FS_ZIP=y,
+#   header version 2, page 2048, ramdisk 693 598 bytes.
+# Its own report was kernel/out/<tag>/report.txt and verify.txt (all PASS,
+# offline).
+#
+# The ROM workflow downloads the artifact of the last successful kernel.yml run
+# and refuses any boot.img whose size or sha256 is not the line below. Never
+# edit the sha by hand: measure it again.
+#
+# New kernel build -> new pin, in one command:
+#   bash ci/kernel-boot.sh --pin kernel/out/<tag>/boot.img
+#
+# bytes sha256 origin
+44994560 c69ca9c2147c3e037a73680d93a01493a007d9ecf95b1692f8b496420c7239a3 stock/boot.img (bpf111 @ 0fc53c9a5, EROFS proved, 2026-12-13)

@@ -1,0 +1,49 @@
+# SELinux domain for the boot-time 120 Hz service (x1s, OriginOS 7).
+#
+# This file is ACTIVE, unlike hw/display/sepolicy notes elsewhere: the service
+# in product/etc/init/originos-display.rc runs as u:r:originos_display:s0, and
+# that domain must exist or init refuses to start the service.
+#
+# Compile it into the vendor policy with the other vendor .te files. Keep it
+# small: it grants what the boot script does and nothing else.
+#
+# Read the real type names on the image before you compile. The names below are
+# AOSP and Samsung names. If one is missing, the build stops with "unknown
+# type". Check with:
+#
+#   adb shell ls -Z /product/bin/originos-display.sh
+#   adb shell ls -Z /data/local/tmp
+#   adb shell ls -Z /sys/class/panel_drv/panel_drv_0/display_mode
+#
+# If a step is still denied after the first boot, the denial is the source:
+#   adb shell dmesg | grep 'avc: denied' | grep originos_display
+# Add one rule for that denial, then reboot.
+
+type originos_display, domain;
+type originos_display_exec, exec_type, file_type;
+init_daemon_domain(originos_display)
+
+# --- run the script and its helpers --------------------------------------
+allow originos_display shell_exec:file rx_file_perms;
+allow originos_display toolbox_exec:file rx_file_perms;
+allow originos_display product_file:file r_file_perms;
+# `dumpsys` and `cmd` are separate executables with their own labels.
+allow originos_display dumpsys_exec:file rx_file_perms;
+
+# --- talk to system_server: cmd display, settings put --------------------
+binder_call(originos_display, system_server)
+
+# --- log file under /data/local/tmp --------------------------------------
+allow originos_display shell_data_file:dir create_dir_perms;
+allow originos_display shell_data_file:file create_file_perms;
+
+# --- read the panel mode node (never written) ----------------------------
+# Narrow this to the real label once ls -Z prints it, e.g.
+# sysfs_sec_panel or sysfs_display.
+allow originos_display sysfs:file r_file_perms;
+
+# --- properties and logging ----------------------------------------------
+set_prop(originos_display, system_prop)
+set_prop(originos_display, shell_prop)
+unix_socket_connect(originos_display, logd, logd)
+allow originos_display logdw_socket:sock_file write;

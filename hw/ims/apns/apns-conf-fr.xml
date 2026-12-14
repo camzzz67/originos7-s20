@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  French data APNs for the OriginOS 7 S20 port.
+
+  Data only (default,supl). MMS APNs are commented out: their proxy and port
+  vary by offer, and a wrong value fails silently.
+
+  Merge the <apn> lines into the existing apns-conf.xml of the vivo system.
+  Do not replace the file: it also holds APNs needed for roaming.
+
+  Attributes used:
+    carrier         display name
+    mcc / mnc       network identity
+    apn             APN name
+    type            default,supl for data
+    protocol        IP stack for the PDP context
+    roaming_protocol same, while roaming
+    carrier_enabled 1 unless the operator says otherwise
+-->
+<apns version="8">
+
+    <!-- Orange -->
+    <apn carrier="Orange FR"
+         mcc="208" mnc="01"
+         apn="orange"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <apn carrier="Orange FR"
+         mcc="208" mnc="02"
+         apn="orange"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <!-- SFR -->
+    <apn carrier="SFR FR"
+         mcc="208" mnc="10"
+         apn="sl2sfr"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <apn carrier="SFR FR"
+         mcc="208" mnc="13"
+         apn="sl2sfr"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <!-- Bouygues Telecom -->
+    <apn carrier="Bouygues FR"
+         mcc="208" mnc="20"
+         apn="mmsbouygtel.com"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <apn carrier="Bouygues FR"
+         mcc="208" mnc="21"
+         apn="mmsbouygtel.com"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <!-- Free Mobile -->
+    <apn carrier="Free FR"
+         mcc="208" mnc="15"
+         apn="free"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <apn carrier="Free FR"
+         mcc="208" mnc="16"
+         apn="free"
+         type="default,supl"
+         protocol="IPV4V6"
+         roaming_protocol="IPV4V6"
+         carrier_enabled="1" />
+
+    <!--
+      MMS template. Fill it from the operator's published settings, never from
+      a guess. The IMS APN (type="ims") is not an APN in this file: VoLTE uses
+      the IMS PDN, declared by the IMS stack, not by the APN database.
+
+      <apn carrier="Orange MMS"
+           mcc="208" mnc="01"
+           apn="orange.acte"
+           type="mms"
+           mmsc="http://mms.orange.fr"
+           mmsproxy="<proxy>"
+           mmsport="<port>"
+           protocol="IPV4V6" />
+    -->
+</apns>

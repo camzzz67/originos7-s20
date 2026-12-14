@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<!--
+  LMC8.4 R15 settings for the Galaxy S20 / S20 5G (x1s, Exynos 990) on the
+  OriginOS 7 port. Starting point, not a measured result.
+
+  GCam reads this file only after the user imports it:
+    /sdcard/LMC8.4/LMC8.4_R15_S20.xml
+  LMC8.4 has no auto-apply. See configs/README.md.
+
+  Camera IDs are the expected values for this family:
+    0  main wide (S5K2LD)
+    2  ultrawide (S5K2LA)
+    52 telephoto (S5KGW2), hidden by the Samsung provider; may stay absent
+    1  front (S5K3J1)
+  If the probe shows other IDs, edit only these lines and check the file again
+  with apkcheck.py, as shown in configs/README.md.
+
+  Every key below is present in LMC8.4_R15_ruler.apk. apkcheck.py enforces it.
+-->
+<map>
+    <!-- Lenses: manual ID list, auxiliary buttons on. -->
+    <string name="pref_manual_cameraid_key">1</string>
+    <string name="pref_enable_manual_array_key">1</string>
+    <string name="pref_manual_array_key">0,2,52</string>
+    <string name="pref_manual_cameraid_back_1_key">0</string>
+    <string name="pref_manual_cameraid_back_2_key">2</string>
+    <string name="pref_manual_cameraid_back_3_key">52</string>
+    <string name="pref_manual_cameraid_front_1_key">1</string>
+    <string name="pref_manual_camera_name_key_2">0.6x</string>
+    <string name="pref_manual_camera_name_key_3">3x</string>
+    <string name="pref_aux_key">1</string>
+    <string name="pref_aux_wide_key">1</string>
+    <string name="pref_aux_tele_key">1</string>
+
+    <!-- Processing: HDR+ always on, 15 frames, Sabre merge, JPEG 100. -->
+    <string name="pref_camera_hdr_plus_key">on</string>
+    <string name="pref_frames_hdr_key">15</string>
+    <string name="pref_sabre_key_main">1</string>
+    <string name="pref_sabre_key_wide">1</string>
+    <string name="pref_sabre_key_tele">1</string>
+    <string name="pref_qjpg_key">100</string>
+    <string name="pref_camera_resolution">full</string>
+
+    <!-- Video: 1080p30 by default, 4K at 30 fps when selected. 4K60 is not
+         enabled: it is unproven on this vendor and often fails on Exynos. -->
+    <string name="pref_video_resolution">RES_1080P</string>
+    <string name="pref_video_fps_key">FPS_30</string>
+    <string name="pref_video_fps_4k_key">FPS_30</string>
+    <string name="pref_video_stabilization_key">1</string>
+</map>

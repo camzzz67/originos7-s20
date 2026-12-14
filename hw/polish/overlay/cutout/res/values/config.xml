@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cutout of the Galaxy S20 (SM-G980F / SM-G981B, x1s).
+
+  The values are copied from the LineageOS device tree for this exact model, on
+  the Android 17 branch, so they are not an estimate:
+    android_device_samsung_x1s, branch lineage-24.0,
+    rro_overlays/FrameworkResOverlayDevice/res/values/config.xml
+
+  The path uses the framework's default origin: the centre of the top edge.
+  So H -12 is 12 dp left of the centre, V 35 is 35 dp down, H 12 closes the
+  right side. Origin at centre is why the hole is centred by construction.
+
+  Do not add @left or @right: those markers move the origin to a corner and
+  the hole would sit at the left or right edge.
+-->
+<resources>
+
+    <!-- Bounding path of the centred punch hole.
+         24 dp wide, 35 dp tall. At 560 dpi: 84 px by 122.5 px.
+         The real hole is round; the framework only needs the bounding box. -->
+    <string name="config_mainBuiltInDisplayCutout">M 0,0 H -12 V 35 H 12 V 0 H 0 Z @dp</string>
+
+    <!-- The hole is physical. Painting it black would draw a second, software
+         hole on top of it, with a visible edge. Keep false. -->
+    <bool name="config_fillMainBuiltInDisplayCutout">false</bool>
+
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Framework compatibility matrix fragment: HIDL fingerprint 2.3.
+
+  Merge this <hal> block inside <compatibility-matrix> of
+  out/system/etc/vintf/compatibility_matrix.xml, and only if the file has no
+  entry for android.hardware.biometrics.fingerprint.
+
+  Check first:
+    grep -c 'biometrics.fingerprint' out/system/etc/vintf/compatibility_matrix.xml
+
+  The Samsung vendor for x1s serves HIDL 2.3, instance default. AOSP Android 17
+  still supports it: frameworks/base keeps HidlFingerprintSensorConfig and
+  AuthService registers HIDL configs unless isHidlDisabled() is true.
+-->
+<hal format="hidl">
+    <name>android.hardware.biometrics.fingerprint</name>
+    <version>2.3</version>
+    <interface>
+        <name>IBiometricsFingerprint</name>
+        <instance>default</instance>
+    </interface>
+</hal>

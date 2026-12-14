@@ -1,0 +1,11 @@
+# Expected SHA256 of the input boot.img: the ArtisanROM Aether 4.0.2 (x1s)
+# boot.img that the ROM zip writes. Taken from reports/last-run.md section 17
+# (organised in CI on 2026-12-12), file size 67108864 bytes.
+#
+# magisk-boot.sh refuses to patch a boot.img whose hash is different: a patched
+# boot from another kernel does not boot on this ROM.
+#
+# If the build downloads another ArtisanROM version, update this line with the
+# "boot.img" hash of the new reports/last-run.md. Do not copy a hash from a
+# forum post.
+df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243  boot.img

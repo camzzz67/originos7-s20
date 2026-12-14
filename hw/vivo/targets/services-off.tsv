@@ -1,0 +1,31 @@
+# vivo services to neutralise in /system/etc/init, one line per file.
+#
+#   rc file | service name | reason | source
+#
+# Each line comes from the vivo OTA of 2026-09-19 (OriginOS 7, SDK 37, vivo
+# PD2609): the .rc file and the service name are read in the image.
+# A neutralised file is renamed <file>.rc.off; init does not load *.off.
+# Nothing else in the file changes, so --revert is exact.
+
+aisealhostservice.rc|aisealhostservice|Registers AIDL "aiseal_host", absent from the framework VINTF manifest. Starts when sys.boot_completed=1 and service.aiseal.enable=1, so it can kill servicemanager at the end of the boot.|image:/system/etc/init/aisealhostservice.rc, image:/system/etc/vintf/manifest.xml
+anywherecontrol.rc|anywherecontrol|vivo remote-control daemon, disabled by default, needs vivo peer services.|image:/system/etc/init/anywherecontrol.rc
+bbk_atrace.rc|bbk_atrace|BBK trace wrapper, no BBK logger on the S20.|image:/system/etc/init/bbk_atrace.rc
+blank_screen.rc|blank_screen|vivo blank-screen helper, no class, started by the vivo framework only.|image:/system/etc/init/blank_screen.rc
+catselog.rc|catselog|Secure Element log collector for the vivo eSE, the S20 eSE driver is Samsung's.|image:/system/etc/init/catselog.rc
+customcenter.rc|customcenter|Registers AIDL "customcenter", absent from the framework VINTF manifest; vivo customisation daemon, disabled by default.|image:/system/etc/init/customcenter.rc, image:/system/etc/vintf/manifest.xml
+dcdiming.rc|dcdiming|Display dimming tied to surfaceflinger state, restarted on every surfaceflinger change, waits for the vivo display HAL.|image:/system/etc/init/dcdiming.rc
+hidservice.rc|hidservice|Registers AIDL "hidservice", absent from the framework VINTF manifest.|image:/system/etc/init/hidservice.rc, image:/system/etc/vintf/manifest.xml
+mediavivocodec.rc|media.vivocodec|vivo codec service, needs vivo codec libraries the Samsung vendor does not carry.|image:/system/etc/init/mediavivocodec.rc
+misctrl.rc|misctrl|class core, root, reads the vivo misc partition layout at boot.|image:/system/etc/init/misctrl.rc
+netboosterd.rc|netboosterd|vivo network booster, hooks vivo netd extensions.|image:/system/etc/init/netboosterd.rc
+roundphone.rc|roundphone|class core, vivo round-screen geometry; the S20 panel is flat.|image:/system/etc/init/roundphone.rc
+vendor.factory.hardware.vivoatcmd-service.rc|vivoatcmd-hal-1|vivo factory AT-command HAL, declared in VINTF, needs a vivo factory partition.|image:/system/etc/init/vendor.factory.hardware.vivoatcmd-service.rc
+vendor.vivo.hardware.camera.cameralog@1.0-service.rc|hal_cameralog_default|vivo camera log HAL, class main, started at boot, no vivo camera HAL on the S20.|image:/system/etc/init/vendor.vivo.hardware.camera.cameralog@1.0-service.rc
+vendor.vivo.hardware.nativecamera.provider@1.0-service.rc|hal_nativecamera_default|vivo native camera provider, started by persist.sys.nativecamera=1.|image:/system/etc/init/vendor.vivo.hardware.nativecamera.provider@1.0-service.rc
+virtual_camera.hal.rc|virtual_camera|Registers AIDL "virtual_camera" and android.hardware.camera.provider/virtual/0, both absent from the framework VINTF manifest.|image:/system/etc/init/virtual_camera.hal.rc, image:/system/etc/vintf/manifest.xml
+vivocameraserver.rc|vivocameraserver|Camera daemon with onrestart class_restart cameraWatchdog; without the vivo camera HAL it restarts the camera class in a loop.|image:/system/etc/init/vivocameraserver.rc
+vivonrtservice.rc|vivo_nrt_service|class core, vivo NRT scheduler, needs vivo kernel interfaces.|image:/system/etc/init/vivonrtservice.rc
+vivoperfservice.rc|vendor.vivoperfservice|class main, vivo performance daemon, reads vivo perf kernel nodes.|image:/system/etc/init/vivoperfservice.rc
+vivosymphonyservice.rc|vendor.vivosymphonyservice|Runs as u:r:artd:s0, vivo ART scheduler, no use on a Samsung vendor.|image:/system/etc/init/vivosymphonyservice.rc
+vspflinger.rc|vspflinger|A second display flinger from vivo. The S20 display is driven by surfaceflinger and the Samsung composer.|image:/system/etc/init/vspflinger.rc
+vspr.rc|vsp_service|vivo VSP renderer, property gated, no vivo display pipeline.|image:/system/etc/init/vspr.rc

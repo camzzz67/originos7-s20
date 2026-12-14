@@ -1,0 +1,92 @@
+#!/sbin/sh
+# Universal TWRP & Magisk Flashable Installer
+# S20 Ultra ColorOS 16 Hotfix (Gestures & Fingerprint)
+# By @sushnac
+
+OUTFD=$2
+ZIPFILE=$3
+
+# Detect Magisk Manager environment
+if [ -n "$BOOTMODE" ] || [ -f "/data/adb/magisk/magisk" ] && [ -d "/data/adb/modules_update" ]; then
+    # Running inside Magisk App
+    MODPATH="/data/adb/modules/s20u_gestures_fingerprint_fix"
+    [ -d "/data/adb/modules_update" ] && MODPATH="/data/adb/modules_update/s20u_gestures_fingerprint_fix"
+    mkdir -p "$MODPATH" 2>/dev/null
+    
+    unzip -o "$ZIPFILE" -d "$MODPATH" 2>/dev/null
+    chmod 755 "$MODPATH"/*.sh 2>/dev/null
+    chmod 755 "$MODPATH"/system/bin/* 2>/dev/null
+    
+    mkdir -p /data/adb/service.d 2>/dev/null
+    cp "$MODPATH/system/bin/s20_init.sh" /data/adb/service.d/00_s20_fixes.sh 2>/dev/null
+    chmod 755 /data/adb/service.d/00_s20_fixes.sh 2>/dev/null
+    
+    echo "- S20 Ultra Hotfix successfully installed via Magisk!"
+    exit 0
+fi
+
+# Running inside TWRP Recovery
+ui_print() {
+    if [ -n "$OUTFD" ]; then
+        echo "ui_print $1" > &$OUTFD
+        echo "ui_print" > &$OUTFD
+    else
+        echo "$1"
+    fi
+}
+
+ui_print "=========================================="
+ui_print "  S20 Ultra ColorOS 16 Ultimate Hotfix    "
+ui_print "  Fix: Gestures & Ultrasonic Fingerprint  "
+ui_print "  Author: @sushnac                        "
+ui_print "=========================================="
+
+ui_print "- Mounting partitions..."
+mount /data 2>/dev/null
+mount /system_root 2>/dev/null || mount /system 2>/dev/null
+mount /vendor 2>/dev/null
+
+TMPDIR="/tmp/s20_hotfix"
+rm -rf "$TMPDIR" 2>/dev/null
+mkdir -p "$TMPDIR" 2>/dev/null
+unzip -o "$ZIPFILE" -d "$TMPDIR" 2>/dev/null
+
+ui_print "- Installing Magisk Service & Modules..."
+mkdir -p /data/adb/service.d 2>/dev/null
+mkdir -p /data/adb/post-fs-data.d 2>/dev/null
+mkdir -p /data/adb/modules/s20u_gestures_fingerprint_fix 2>/dev/null
+
+# 1. Update Magisk service
+cp "$TMPDIR/system/bin/s20_init.sh" /data/adb/service.d/00_s20_fixes.sh 2>/dev/null
+chmod 755 /data/adb/service.d/00_s20_fixes.sh 2>/dev/null
+
+# 2. Update Magisk module
+cp -rf "$TMPDIR"/* /data/adb/modules/s20u_gestures_fingerprint_fix/ 2>/dev/null
+chmod 755 /data/adb/modules/s20u_gestures_fingerprint_fix/*.sh 2>/dev/null
+chmod 755 /data/adb/modules/s20u_gestures_fingerprint_fix/system/bin/* 2>/dev/null
+
+# 3. Direct write to system if rw
+for s_dir in /system /system_root/system; do
+    if [ -d "$s_dir/bin" ]; then
+        cp "$TMPDIR/system/bin/s20_init.sh" "$s_dir/bin/s20_init.sh" 2>/dev/null
+        chmod 755 "$s_dir/bin/s20_init.sh" 2>/dev/null
+    fi
+    if [ -d "$s_dir/etc/permissions" ]; then
+        cp "$TMPDIR/system/etc/permissions/com.oplus.software.fp.ultrasonic_support.xml" "$s_dir/etc/permissions/" 2>/dev/null
+        chmod 644 "$s_dir/etc/permissions/com.oplus.software.fp.ultrasonic_support.xml" 2>/dev/null
+    fi
+    if [ -d "$s_dir/etc/s20_fixes" ]; then
+        cp "$TMPDIR/system/etc/permissions/com.oplus.software.fp.ultrasonic_support.xml" "$s_dir/etc/s20_fixes/" 2>/dev/null
+        chmod 644 "$s_dir/etc/s20_fixes/com.oplus.software.fp.ultrasonic_support.xml" 2>/dev/null
+    fi
+done
+
+ui_print "[OK] Navigation Bar & Gestures Enforced (qemu.hw.mainkeys=0)"
+ui_print "[OK] Ultrasonic Fingerprint Sensor Configured (Qualcomm 3D)"
+ui_print "[OK] Permissions & Services Installed!"
+ui_print "=========================================="
+ui_print " Done! Reboot system now."
+ui_print "=========================================="
+
+rm -rf "$TMPDIR" 2>/dev/null
+exit 0

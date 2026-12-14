@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <feature name="com.oplus.software.fp.ultrasonic_support" />
+    <feature name="oplus.software.fingerprint.ultrasonic_underwater_shutter" />
+</permissions>

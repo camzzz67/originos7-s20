@@ -1,0 +1,17 @@
+# Release values for USB and ADB. Apply before daily use.
+#
+# Put these in the vendor property file instead of props/20-usb-debug.prop.
+# They are the Android defaults for a user build; do not remove them "because
+# it is easier to debug".
+
+# No adb root, no adbd at boot.
+ro.debuggable=0
+
+# The RSA key prompt is back: only an authorized PC can use adb.
+ro.adb.secure=1
+
+# File transfer by default. 'adb' is still one tap away in the vivo menu.
+persist.sys.usb.config=mtp
+
+# SELinux: return to enforcing for daily use, and keep the collected avc list
+# with the build. A permissive phone that "works" hides the real failures.

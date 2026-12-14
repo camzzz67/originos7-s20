@@ -1,0 +1,34 @@
+# SELinux domain for the GCam first-boot copier (x1s, OriginOS 7).
+#
+# This file is ACTIVE: product/etc/init/gcam-first-boot.rc starts the script as
+# u:r:gcam_config:s0. If the build does not compile this file, init logs an
+# error for that service. The init copy commands in the .rc still run, and
+# verify-camera.py can push the settings file over adb.
+#
+# Compile it into the vendor policy with the other .te files.
+#
+# Read the real type names on the image before compiling. The names below are
+# AOSP/Samsung names. If product_file is not defined in this policy, replace
+# it with the type that `ls -Z /product/bin/gcam-first-boot.sh` prints.
+#
+# This domain can only: run /system/bin/sh, read the staged config under
+# /product, and create one file under /data/media/0/LMC8.4. It cannot read the
+# camera, the sensors or the user's data.
+
+type gcam_config, domain;
+init_daemon_domain(gcam_config)
+
+# --- run the script ------------------------------------------------------
+# init starts /system/bin/sh and passes the script path; the script is read.
+allow gcam_config shell_exec:file rx_file_perms;
+allow gcam_config toolbox_exec:file rx_file_perms;
+allow gcam_config product_file:dir r_dir_perms;
+allow gcam_config product_file:file r_file_perms;
+
+# --- /data/media/0/LMC8.4: the only place this domain writes -------------
+allow gcam_config media_rw_data_file:dir rw_dir_perms;
+allow gcam_config media_rw_data_file:file create_file_perms;
+
+# --- logcat --------------------------------------------------------------
+unix_socket_connect(gcam_config, logd, logd)
+allow gcam_config logdw_socket:sock_file write;

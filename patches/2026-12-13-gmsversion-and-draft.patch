@@ -1,0 +1,107 @@
+diff --git a/ci/build7.sh b/ci/build7.sh
+index 4eb356a..627b7db 100644
+--- a/ci/build7.sh
++++ b/ci/build7.sh
+@@ -104,8 +104,15 @@ if [ -d "$P/app" ] || [ -d "$P/priv-app" ]; then
+   # apex: the vivo apex is 36.18.00. This runs after the injection, because the
+   # file arrives with the GApps.
+   if [ -f "$P/etc/init/gapps.rc" ]; then
+-    sudo sed -i 's/^\(setprop ro\.com\.google\.gmsversion\).*/\1 36.18.00/' "$P/etc/init/gapps.rc"
+-    echo "- gapps.rc: $(sudo grep -m1 gmsversion "$P/etc/init/gapps.rc" || echo none)" >> "$R"
++    # The line is indented in the file, so no ^ anchor: measured on the file.
++    sudo sed -i 's/\(setprop ro\.com\.google\.gmsversion\).*/\1 36.18.00/' "$P/etc/init/gapps.rc"
++    LINE=$(sudo grep -m1 gmsversion "$P/etc/init/gapps.rc" || echo none)
++    echo "- gapps.rc: $LINE" >> "$R"
++    case "$LINE" in
++      *"36.18.00"*) ;;
++      *) echo "ECHEC: gapps.rc still says something else than 36.18.00: $LINE" >> "$R"
++         echo "ERROR: gapps.rc gmsversion not set"; exit 1 ;;
++    esac
+   else
+     echo "- no gapps.rc in the product tree: gmsversion not written" >> "$R"
+   fi
+diff --git a/releases/RELEASE_NOTES.md b/releases/RELEASE_NOTES.md
+index 07efc88..df051ad 100644
+--- a/releases/RELEASE_NOTES.md
++++ b/releases/RELEASE_NOTES.md
+@@ -5,14 +5,12 @@ no S20 has started this ROM. Treat it as experimental.
+ 
+ ## Download
+ 
+-One file, flash it in TWRP, reboot.
++The size, the SHA256 and the file names are at the top of this page: they are
++read from the uploaded file, not copied by hand.
+ 
+-- Link: <https://gofile.io/d/3PdAGrAW>
+-- Size: 7 571 766 351 bytes (7.05 GiB)
+-- SHA256: `43acc4cd602b925c761c977658320348c6358895abe25bf4e3d06e4aff06aedf`
+-
+-The four `OriginOS7-S20.zip.part*` files below are a mirror of the same zip.
+-Join them only if the single link fails.
++This release holds `OriginOS7-S20.zip.part00` to `part03`, plus `sha256.txt` and
++`sizes.txt`. Join the four parts in name order, then compare the SHA256 with the
++line of `sha256.txt` that names `OriginOS7-S20.zip`.
+ 
+ ### Base step: ArtisanROM Odin pack
+ 
+diff --git a/tools/release/publish-release.sh b/tools/release/publish-release.sh
+index 07482f2..fcf4b8d 100644
+--- a/tools/release/publish-release.sh
++++ b/tools/release/publish-release.sh
+@@ -275,14 +275,32 @@ say
+ say "== 4. create the draft $TAG and upload"
+ pre=()
+ [ "$PRERELEASE" = 1 ] && pre=(--prerelease)
+-gh release create "$TAG" --repo "$SLUG" --draft --title "$TITLE" \
+-  --notes-file "$NOTES_OUT" >/dev/null \
+-  || fail "cannot create the draft $TAG. Nothing is published."
+-
+ UPLOAD=()
+ for p in "${PARTS[@]}"; do UPLOAD+=("$WORK/$p"); done
+ UPLOAD+=("$WORK/sha256.txt" "$WORK/sizes.txt")
+-if ! gh release upload "$TAG" --repo "$SLUG" "${UPLOAD[@]}"; then
++
++# A draft of the same tag can exist: an earlier run uploaded the files and then
++# stopped before publishing. The files are replaced in that draft, never
++# deleted, and a published release is never touched.
++REUSE=0
++if gh release view "$TAG" --repo "$SLUG" >/dev/null 2>&1; then
++  IS_DRAFT=$(gh release view "$TAG" --repo "$SLUG" --json isDraft --jq .isDraft 2>/dev/null)
++  if [ "$IS_DRAFT" = "true" ]; then
++    REUSE=1
++    say "   draft $TAG already exists: its files are replaced, nothing is deleted"
++    gh release edit "$TAG" --repo "$SLUG" --draft --title "$TITLE" \
++      --notes-file "$NOTES_OUT" >/dev/null \
++      || fail "cannot update the draft $TAG. Nothing is published."
++  else
++    fail "$TAG is already a published release. Publish a new tag; a release is never replaced."
++  fi
++fi
++if [ "$REUSE" = 0 ]; then
++  gh release create "$TAG" --repo "$SLUG" --draft --title "$TITLE" \
++    --notes-file "$NOTES_OUT" >/dev/null \
++    || fail "cannot create the draft $TAG. Nothing is published."
++fi
++if ! gh release upload "$TAG" --repo "$SLUG" --clobber "${UPLOAD[@]}"; then
+   say
+   say "The upload stopped. The draft $TAG stays, with the files that arrived."
+   say "Nothing is published, and nothing was deleted."
+@@ -294,8 +312,16 @@ fi
+ # ------------------------------------------- 7. check the draft through API
+ say
+ say "== 5. check every uploaded file (size and server digest)"
+-API_JSON=$(gh api "repos/$SLUG/releases/tags/$TAG" 2>/dev/null) || {
+-  say "The API did not answer. The draft stays, nothing is published."; exit 1; }
++API_JSON=""
++for try in 1 2 3 4 5; do
++  API_JSON=$(gh api "repos/$SLUG/releases/tags/$TAG" 2>/dev/null) && [ -n "$API_JSON" ] && break
++  say "   API try $try failed, retrying in 15 s"
++  sleep 15
++done
++[ -n "$API_JSON" ] || {
++  say "The API did not answer five times. The draft stays, nothing is published."
++  say "Run this script again: it replaces the files in the same draft."
++  exit 1; }
+ python3 - "$WORK" "$API_JSON" <<'PY'
+ import json, os, sys
+ work, raw = sys.argv[1], sys.argv[2]

@@ -1,0 +1,52 @@
+#!/bin/sh
+# Fake pm for selftest.sh.
+#   pm list packages [pkg]      installed set in $FAKE/packages
+#   pm install -r -g --user 0 <apk>   package name from $FAKE/apkmap
+#   pm uninstall --user 0 <pkg>
+fake=${FAKE:?}
+pkgs=$fake/packages
+map=$fake/apkmap
+touch "$pkgs"
+case "$1" in
+    list)
+        # pm list packages [filter]
+        filter=${3:-}
+        if [ -n "$filter" ]; then
+            grep -x "$filter" "$pkgs" 2>/dev/null | sed 's/^/package:/'
+        else
+            sed 's/^/package:/' "$pkgs"
+        fi
+        ;;
+    install)
+        apk=""
+        for a in "$@"; do
+            case "$a" in */*.apk|*.apk) apk=$a ;; esac
+        done
+        base=${apk##*/}
+        base=${base%.apk}
+        pkg=$(awk -F= -v b="$base" '$1 == b { print $2; exit }' "$map" 2>/dev/null)
+        [ -n "$pkg" ] || { echo "Failure [INSTALL_FAILED_INVALID_APK: no map for $base]"; exit 1; }
+        grep -qx "$pkg" "$pkgs" || printf '%s\n' "$pkg" >> "$pkgs"
+        echo "Success"
+        ;;
+    uninstall)
+        # pm uninstall [--user 0] <pkg>: the package is the last argument.
+        pkg=""
+        for a in "$@"; do
+            case "$a" in --user|0|[0-9]*) continue ;; esac
+            pkg=$a
+        done
+        if grep -qx "$pkg" "$pkgs" 2>/dev/null; then
+            grep -vx "$pkg" "$pkgs" > "$pkgs.new"
+            mv "$pkgs.new" "$pkgs"
+            echo "Success"
+        else
+            echo "Failure [not installed for 0]"
+            exit 1
+        fi
+        ;;
+    *)
+        echo "fake pm: unknown command $1" >&2
+        exit 2
+        ;;
+esac

@@ -1,0 +1,18 @@
+# File labels for the 120 Hz boot service.
+#
+# Merge these two lines into the product file_contexts of the build, then
+# rebuild the product file labels (make selinux_policy, or the step that runs
+# secilc for product).
+#
+# The type is product_file, the AOSP type of every file under /product. init
+# reads the .rc and the shell reads the script; no new type is needed, so this
+# file adds no rule to the policy.
+#
+# Check after the flash:
+#   adb shell ls -Z /product/etc/init/originos-display.rc
+#   adb shell ls -Z /product/bin/originos-display.sh
+# Both must print u:object_r:product_file:s0. A generic label such as
+# u:object_r:system_file:s0 means the .rc is not read by init.
+
+/product/bin/originos-display\.sh          u:object_r:product_file:s0
+/product/etc/init/originos-display\.rc     u:object_r:product_file:s0

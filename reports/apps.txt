@@ -1,0 +1,10 @@
+apps the owner wants, as they are in out/system.img
+
+priv-app/JoviIme 171 MiB
+priv-app/VivoShare 45 MiB
+app/BBKAppStore 92 MiB
+app/BBKCloud 64 MiB
+app/BBKThemeLite 63 MiB
+app/VivoThemeRes 159 MiB
+app/BBKLauncher2 79 MiB
+app dirs: 117, priv-app dirs: 66

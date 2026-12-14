@@ -1,0 +1,7 @@
+# The real work is in update-binary, a shell script. This file only needs to be
+# present and non-empty for recoveries that read updater-script before running
+# the package.
+#
+# This package writes vendor only, and odm too when it carries an odm image.
+# It does not touch boot, dtbo, super, the GPT partition table, the bootloader,
+# the recovery, vbmeta, the modem or EFS. It never erases or formats.

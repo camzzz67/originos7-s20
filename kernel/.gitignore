@@ -1,0 +1,4 @@
+# Build inputs and outputs live here, never in Git.
+src/
+out/
+.toolchain/

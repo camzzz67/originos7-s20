@@ -1,0 +1,34 @@
+# FHD 120 Hz at boot for the Galaxy S20 (x1s) on OriginOS 7.
+#
+# Installed as /product/etc/init/originos-display.rc by install.sh.
+# The script is /product/bin/originos-display.sh. Design: docs/DISPLAY.md 2.6.
+#
+# Why a service and not stock init commands:
+#   - the mode is chosen by the framework, not by a sysfs write, so the work is
+#     `cmd display` plus `settings put`, two commands that need a shell;
+#   - the vivo refresh service (rms) can vote the rate down after boot, so the
+#     script has to watch for a while and re-apply. `write` and `setprop` in a
+#     .rc cannot loop with a delay;
+#   - the fallback to 60 Hz needs a decision, and that is a script.
+#
+# Idempotent: mkdir does nothing when the directory exists, and every action in
+# the script checks the current state first. A second start changes nothing.
+#
+# SELINUX: the seclabel line needs the domain from
+# sepolicy/originos_display.te, compiled into the vendor policy. A .te copied
+# into the image does nothing: precompiled_sepolicy is compiled. Without the
+# domain, init logs "cannot setexeccon" and the service does not start; the
+# phone boots normally. Exact steps: install.sh step 4, docs/DISPLAY.md 8.2.
+# Do not guess another label: no stock domain is known to allow this service.
+
+on property:sys.boot_completed=1
+    mkdir /data/local/tmp/originos-display 0770 root root
+    start originos-display
+
+service originos-display /system/bin/sh /product/bin/originos-display.sh
+    class late_start
+    user root
+    group root system
+    oneshot
+    disabled
+    seclabel u:r:originos_display:s0

@@ -1,0 +1,159 @@
+#!/sbin/sh
+# update-binary for the base restore zip (Galaxy S20, x1s).
+#
+# It writes four partitions and nothing else: boot, dtbo, vendor, odm. These
+# are the ArtisanROM Aether 4.0.2 hardware layer files of this ROM.
+#
+# It does NOT write: super, the GPT partition table, the bootloader, the
+# recovery, vbmeta, the modem or EFS. It does not erase or format anything.
+#
+# Before the first write it checks the model, the presence of every image, the
+# SHA256 of every image, the presence of every target partition and its real
+# size. It saves boot and dtbo to /sdcard/OriginOS7-backup/ first. After every
+# write it reads the partition back and compares the SHA256. A failure stops
+# the install before the next write.
+#
+# vendor and odm are dynamic partitions on this phone: they live inside super.
+# The script uses /dev/block/mapper/vendor and /dev/block/mapper/odm when the
+# super table is already mapped, and /dev/block/by-name/vendor and
+# /dev/block/by-name/odm otherwise. With no super table at all, it stops and
+# says so. Nothing is written in that case.
+#
+# TWRP runs a shell update-binary directly. No edify is used.
+
+OUTFD=${2:-}
+ui_print() {
+    if [ -n "$OUTFD" ]; then
+        eval "echo \"ui_print $1\" >&$OUTFD"
+        eval "echo \"ui_print\" >&$OUTFD"
+    else
+        echo "$1"
+    fi
+}
+abort() {
+    ui_print "! $1"
+    exit 1
+}
+
+cd "$(dirname "$0")" 2>/dev/null || abort "E1000: cannot enter the package directory"
+
+# A package made by tools/verify carries FIXTURE-MARKER.txt. Only
+# hw/base/selftest.sh, which writes to a fake /dev/block, sets FIXTURE_OK=1.
+if [ -e FIXTURE-MARKER.txt ] && [ "${FIXTURE_OK:-0}" != "1" ]; then
+    abort "E1000: this package is a verification fixture (FIXTURE-MARKER.txt): refusing to write."
+fi
+
+MODEL=$(getprop ro.boot.em.model)
+DEVICE=$(getprop ro.product.device)
+[ -n "$DEVICE" ] || DEVICE=$(getprop ro.build.product)
+ui_print "Origin OS 7 - restore the ArtisanROM base"
+ui_print "model: ${MODEL:-unknown}, device: ${DEVICE:-unknown}"
+
+case "$MODEL" in
+    SM-G980F|SM-G981B) ;;
+    *) abort "E3004: this package is only for SM-G980F / SM-G981B. Nothing was written." ;;
+esac
+case "$DEVICE" in
+    x1s) ;;
+    *) abort "E3004: this package is only for x1s. Nothing was written." ;;
+esac
+
+# ---------------------------------------------------------------- 1. images
+for img in boot.img dtbo.img vendor.img odm.img; do
+    [ -s "$img" ] || abort "E1000: $img is missing from the package. Nothing was written."
+done
+[ -s images.sha256 ] || abort "E1000: images.sha256 is missing from the package. Nothing was written."
+
+ui_print "checking the four images against images.sha256..."
+while read -r EXPECT SIZE NAME; do
+    [ -n "${NAME:-}" ] || continue
+    [ -s "$NAME" ] || abort "E1000: $NAME is missing from the package. Nothing was written."
+    GOT=$(sha256sum "$NAME" 2>/dev/null | awk '{print $1}')
+    [ "$GOT" = "$EXPECT" ] || abort "E1000: $NAME in the zip is damaged (sha256 mismatch). Nothing was written."
+    REAL_SZ=$(stat -c%s "$NAME")
+    [ "$REAL_SZ" = "$SIZE" ] || abort "E1000: $NAME is $REAL_SZ bytes, the manifest says $SIZE. Nothing was written."
+done < images.sha256
+ui_print "images: ok"
+
+# ------------------------------------------------------------- 2. targets
+[ -e /dev/block/by-name/boot ] || abort "E1002: no boot partition on this phone. Nothing was written."
+[ -e /dev/block/by-name/dtbo ] || abort "E1002: no dtbo partition on this phone. Nothing was written."
+VENDOR_TARGET=""
+if [ -e /dev/block/mapper/vendor ]; then
+    VENDOR_TARGET=/dev/block/mapper/vendor
+elif [ -e /dev/block/by-name/vendor ]; then
+    VENDOR_TARGET=/dev/block/by-name/vendor
+else
+    abort "E1002: no vendor partition: the super table is empty or missing. Run the ROM zip first. Nothing was written."
+fi
+ODM_TARGET=""
+if [ -e /dev/block/mapper/odm ]; then
+    ODM_TARGET=/dev/block/mapper/odm
+elif [ -e /dev/block/by-name/odm ]; then
+    ODM_TARGET=/dev/block/by-name/odm
+else
+    abort "E1002: no odm partition: the super table is empty or missing. Run the ROM zip first. Nothing was written."
+fi
+ui_print "vendor target: $VENDOR_TARGET"
+ui_print "odm target: $ODM_TARGET"
+
+ui_print "checking the size of every partition before the first write..."
+sh check-base.sh || abort "E1002: a partition is missing or smaller than its image. Nothing was written."
+
+# ------------------------------------------------------------ 3. backup
+ui_print "saving boot and dtbo to /sdcard/OriginOS7-backup/..."
+mkdir -p /sdcard/OriginOS7-backup || abort "E5001: cannot create /sdcard/OriginOS7-backup. Nothing was written."
+dd if=/dev/block/by-name/boot of=/sdcard/OriginOS7-backup/boot-before-base.img bs=1048576 \
+    || abort "E5001: boot backup failed. Nothing was written."
+dd if=/dev/block/by-name/dtbo of=/sdcard/OriginOS7-backup/dtbo-before-base.img bs=1048576 \
+    || abort "E5002: dtbo backup failed. Nothing was written."
+ui_print "backup: /sdcard/OriginOS7-backup/boot-before-base.img and dtbo-before-base.img"
+
+# ------------------------------------------------------------- 4. boot
+ui_print "writing boot..."
+dd if=boot.img of=/dev/block/by-name/boot bs=1048576 conv=fsync || abort "E1001: boot write failed. Boot was backed up; reflash the zip."
+SZ=$(stat -c%s boot.img)
+N=$(( (SZ + 1048575) / 1048576 ))
+G=$(dd if=/dev/block/by-name/boot bs=1048576 count="$N" 2>/dev/null | head -c "$SZ" | sha256sum | awk '{print $1}')
+E=$(awk '$3 == "boot.img" {print $1; exit}' images.sha256)
+[ "$G" = "$E" ] || abort "E1003: boot read-back mismatch. Do NOT reboot: reflash this zip."
+
+# ------------------------------------------------------------- 5. dtbo
+ui_print "writing dtbo..."
+dd if=dtbo.img of=/dev/block/by-name/dtbo bs=1048576 conv=fsync || abort "E1001: dtbo write failed. Boot and dtbo are backed up; reflash the zip."
+SZ=$(stat -c%s dtbo.img)
+N=$(( (SZ + 1048575) / 1048576 ))
+G=$(dd if=/dev/block/by-name/dtbo bs=1048576 count="$N" 2>/dev/null | head -c "$SZ" | sha256sum | awk '{print $1}')
+E=$(awk '$3 == "dtbo.img" {print $1; exit}' images.sha256)
+[ "$G" = "$E" ] || abort "E1003: dtbo read-back mismatch. Do NOT reboot: reflash this zip."
+
+# ------------------------------------------------------------ 6. vendor
+ui_print "writing vendor..."
+if [ -e /dev/block/mapper/vendor ]; then
+    dd if=vendor.img of=/dev/block/mapper/vendor bs=1048576 conv=fsync || abort "E1001: vendor write failed. Boot and dtbo are back; reflash the ROM zip."
+else
+    dd if=vendor.img of=/dev/block/by-name/vendor bs=1048576 conv=fsync || abort "E1001: vendor write failed. Reflash the ROM zip."
+fi
+SZ=$(stat -c%s vendor.img)
+N=$(( (SZ + 1048575) / 1048576 ))
+G=$(dd if="$VENDOR_TARGET" bs=1048576 count="$N" 2>/dev/null | head -c "$SZ" | sha256sum | awk '{print $1}')
+E=$(awk '$3 == "vendor.img" {print $1; exit}' images.sha256)
+[ "$G" = "$E" ] || abort "E1003: vendor read-back mismatch. Do NOT reboot: reflash the ROM zip."
+
+# --------------------------------------------------------------- 7. odm
+ui_print "writing odm..."
+if [ -e /dev/block/mapper/odm ]; then
+    dd if=odm.img of=/dev/block/mapper/odm bs=1048576 conv=fsync || abort "E1001: odm write failed. Reflash the ROM zip."
+else
+    dd if=odm.img of=/dev/block/by-name/odm bs=1048576 conv=fsync || abort "E1001: odm write failed. Reflash the ROM zip."
+fi
+SZ=$(stat -c%s odm.img)
+N=$(( (SZ + 1048575) / 1048576 ))
+G=$(dd if="$ODM_TARGET" bs=1048576 count="$N" 2>/dev/null | head -c "$SZ" | sha256sum | awk '{print $1}')
+E=$(awk '$3 == "odm.img" {print $1; exit}' images.sha256)
+[ "$G" = "$E" ] || abort "E1003: odm read-back mismatch. Do NOT reboot: reflash the ROM zip."
+
+ui_print "done: boot, dtbo, vendor and odm are the ArtisanROM 4.0.2 files."
+ui_print "not touched: super, GPT table, bootloader, recovery, vbmeta, modem, EFS."
+ui_print "next: the super table (OriginOS7-restore-super-x1s.zip), then the ROM zip."
+exit 0

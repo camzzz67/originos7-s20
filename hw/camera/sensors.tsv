@@ -1,0 +1,11 @@
+# Camera sensor / camera2 ID map for x1s (SM-G980F, SM-G981B)
+# Tab separated. expected_* = from public sources. measured_* = fill after
+# probe/cam-probe.sh, from probe-report/03-characteristics.txt.
+# Leave a measured_* cell empty until it is measured. Do not guess.
+#
+# role	sensor	tuning_file	expected_pixels	expected_aperture	expected_focal_35mm	measured_camera_id	measured_focal_mm	measured_max_jpeg	measured_zoom_range_note
+main_wide	S5K2LD	setfile_2ld.bin	12MP	1.8	26			4000x3000	
+ultrawide	S5K2LA	setfile_2la.bin	12MP	2.2	13			4000x3000	120 deg, fixed focus
+tele_crop	S5KGW2	setfile_gw2.bin	64MP	2.0	28			9248x6936	3x is a crop + remosaic
+front	S5K3J1	setfile_3j1.bin	10MP	2.2	25			3648x2736	risk: often missing on One UI vendor
+depth_tof	IMX516	n/a	VGA	n/a	n/a			n/a	n/a	S20+ only, not a normal camera2 device

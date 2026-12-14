@@ -1,0 +1,41 @@
+# Radio properties for the OriginOS 7 S20 port.
+#
+# No line is active. Set a property only after probe.sh shows that the
+# framework or the RIL reads it. A wrong radio property costs a boot loop and
+# looks like a broken modem.
+#
+# Where this goes: the vendor prop file the build already writes. Never in a
+# system prop file: the Samsung vendor checks its own identity.
+
+# --- Already set by the vendor, do not repeat --------------------------------
+# These exist in the ArtisanROM vendor. Copying them here can only break them.
+# vendor.sec.rild.libpath=/vendor/lib64/libsec-ril.so
+# vendor.sec.rild.libpath2=/vendor/lib64/libsec-ril-dsds.so
+# ro.vendor.epdg.support=true
+
+# --- Candidate, enable only with evidence -----------------------------------
+
+# Number of SIM slots the framework must expect. The SM-G980F is single SIM.
+# The vendor manifest declares slot1 and slot2, so a dual-SIM framework may
+# wait for slot2 forever. Check first:
+#   adb shell getprop ro.telephony.sim_slots.count
+#   adb shell getprop persist.radio.multisim.config
+# Then set the value that matches the phone, not the manifest.
+# ro.telephony.sim_slots.count=1
+# persist.radio.multisim.config=ss
+
+# Preferred RAT at boot. 9 is LTE only, 12 is LTE/UMTS. On a French SIM in
+# 2026, leaving the vendor default is safer than forcing LTE.
+# ro.telephony.default_network=9
+
+# --- Debug only, never ship -------------------------------------------------
+# Forces the VoLTE capability flag in AOSP telephony. It does not create an IMS
+# stack and does not register anything: it only makes the setting visible.
+# Useful once, to prove CarrierConfig is read at all.
+# persist.dbg.volte_avail_ovr=1
+# persist.dbg.wfc_avail_ovr=1
+
+# --- vivo properties, read from the system image, do not guess --------------
+# The vivo framework may carry persist.radio.* or ro.telephony.* values that
+# conflict with the Samsung vendor. Dump them before writing anything:
+#   adb shell getprop | grep -E 'persist\.radio|ro\.telephony|ro\.vendor\.ril'

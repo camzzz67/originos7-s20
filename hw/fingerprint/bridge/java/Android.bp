@@ -1,0 +1,26 @@
+// Build the fingerprint bridge for a source build.
+//
+// This project repacks images and does not build Android. Use this file only if
+// you build the bridge inside an AOSP tree. For the repack workflow, use
+// ../build.sh instead.
+//
+// The output is a jar that REPLACES the vivo HAL jar in system/framework. It
+// must contain both the vivo classes and the bridge classes, so it is built as
+// one library and merged with the original jar afterwards.
+
+java_library {
+    name: "originos7-fingerprint-bridge",
+    srcs: [
+        "java/org/originos7/fingerprint/*.java",
+        "out/vivo/**/*.java",
+    ],
+    // The Samsung HAL Java stubs. Present in the ROM, and in an AOSP tree as
+    // android.hardware.biometrics.fingerprint@2.1-java and @2.3-java.
+    libs: [
+        "android.hardware.biometrics.fingerprint@2.1-java",
+        "android.hardware.biometrics.fingerprint@2.2-java",
+        "android.hardware.biometrics.fingerprint@2.3-java",
+    ],
+    sdk_version: "system_server_current",
+    installable: false,
+}

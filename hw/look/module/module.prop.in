@@ -1,0 +1,6 @@
+id=originos7_look
+name=OriginOS 7 look pack (plan B)
+version=@VERSION@
+versionCode=@VERSION_CODE@
+author=camzzz (port OriginOS 7 for S20)
+description=@DESCRIPTION@

@@ -1,0 +1,56 @@
+# Allow-rule template for the hardware core.
+#
+# EVERY RULE BELOW IS COMMENTED OUT ON PURPOSE. Do not add a rule before an
+# avc: denied names it. A broad allow hides the real cause and weakens the
+# device. Collect first:
+#
+#   adb shell dmesg | grep 'avc:'
+#   adb logcat -b all -d | grep -i 'avc: denied'
+#
+# These rules belong to the vendor policy (ci/), because the vendor HAL runs
+# there. They cannot be added to the repacked system image here.
+#
+# The type names below are AOSP attributes. The vivo system policy uses its own
+# types, so the client side may need a vivo type, which the probe must print.
+
+# --- Audio --------------------------------------------------------------
+#
+# Symptom: "AudioFlinger could not open HAL" or no device list.
+# Typical denial: audioserver -> hal_audio_default (binder call)
+#
+# hal_client_domain(audioserver, hal_audio)
+#
+# Samsung extension, used by the HAL itself:
+# hal_client_domain(hal_audio_default, hal_audio)
+
+# --- Sensors ------------------------------------------------------------
+#
+# Symptom: no sensor at all in dumpsys sensorservice.
+# Typical denial: system_server -> hal_sensors_default (binder call)
+#
+# hal_client_domain(system_server, hal_sensors)
+#
+# The sensor hub character device, used by the sub-HAL:
+# allow hal_sensors_default sensorhub_device:chr_file rw_file_perms
+# allow hal_sensors_default shub_device:chr_file rw_file_perms
+
+# --- Vibrator -----------------------------------------------------------
+#
+# Symptom: dumpsys vibrator_manager shows the service, no movement.
+#
+# hal_client_domain(system_server, hal_vibrator)
+# allow hal_vibrator timed_output_dev:chr_file rw_file_perms
+
+# --- USB ----------------------------------------------------------------
+#
+# Symptom: charging only, no function switch, no MTP.
+#
+# hal_client_domain(system_server, hal_usb)
+# allow hal_usb_default usb_gadget_configfs:dir r_dir_perms
+
+# --- Camera (torch) -----------------------------------------------------
+#
+# The torch follows the camera. If the camera provider is denied, the torch
+# dies with it.
+#
+# hal_client_domain(cameraserver, hal_camera)

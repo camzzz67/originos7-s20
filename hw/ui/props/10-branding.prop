@@ -1,0 +1,83 @@
+# Branding properties for the "About phone" screen.
+# OriginOS 7 on Galaxy S20 (SM-G980F / SM-G981B, x1s, Exynos 990).
+#
+# Read docs/BRANDING.md and ci/brand.sh before you change a line here.
+#
+# ci/brand.sh ALREADY writes these keys. This file must not repeat them: two
+# writers for one key means the last one wins, and that depends on the build
+# order.
+#   ro.product.model / .system.model / .vendor.model / .odm.model = S20
+#   ro.product.device / .system.device                          = x1s
+#   ro.build.display.id = Origin OS 7 for S20 by camzzz | TikTok: flobrg59
+#   ro.build.flavor, ro.camzzz.rom / .author / .tiktok
+#
+# What each About phone row reads, on AOSP Android 12 to 17:
+#   Model        Build.MODEL               <- ro.product.model      (ci/brand.sh)
+#   Processor    Build.SOC_MANUFACTURER
+#                Build.SOC_MODEL           <- ro.soc.manufacturer + ro.soc.model
+#   Build number Build.DISPLAY             <- ro.build.display.id   (ci/brand.sh)
+#   RAM          ActivityManager.MemoryInfo    <- measured, no property
+#   Storage      StorageStatsManager           <- measured, no property
+#   Battery      BatteryManager CHARGE_FULL_DESIGN <- fuel gauge, no property
+#   Device name  Settings.Global.DEVICE_NAME   <- runtime setting, no property
+#
+# A vivo build of Settings can read other keys. Check before you add one:
+#   adb shell getprop | grep -E 'marketname|soc\.|camzzz'
+#
+# --- Active ---------------------------------------------------------------
+
+# Market name shown by the Settings app when it reads ro.product.marketname
+# (listed as the About phone market name in docs/BRANDING.md). It does NOT
+# replace ro.product.model, so apps that check the model still see "S20" and
+# the installer's model check keeps working.
+# Check: adb shell getprop ro.product.marketname
+ro.product.marketname=Galaxy S20 5G
+
+# Processor row. Build.SOC_MANUFACTURER and Build.SOC_MODEL are read from
+# these two keys by the framework (certain, AOSP Build.java). The vivo tree
+# probably carries the SoC of the X500 here, so both lines are needed.
+# AOSP joins the two values, so the row can read
+#   "Samsung 2.73 GHz Exynos 990 Octa-core".
+# If you want the exact string "2.73 GHz Exynos 990 Octa-core" and nothing
+# else, comment the manufacturer line out and check what the row shows.
+# Exynos 990 big cores run at 2.73 GHz: this is the real clock, not a claim.
+ro.soc.manufacturer=Samsung
+ro.soc.model=2.73 GHz Exynos 990 Octa-core
+
+# --- No property exists for these three lines -----------------------------
+#
+# Battery capacity: 4000 mAh on the S20 (both models). Settings reads the fuel
+# gauge (BATTERY_PROP_CHARGE_FULL_DESIGN), not a property. No AOSP key carries
+# a capacity. Do not invent one: a wrong value would only show a number that
+# the hardware contradicts. The gauge already reports 4000 mAh on this phone.
+# Check: adb shell dumpsys batterystats | grep -iE "capacity|charge full"
+# A fixed number in the vivo UI would be a resource: use the RRO, see
+# ../rro/settings/README.md.
+#
+# Device name "Origin OS 7" is Settings.Global.DEVICE_NAME, not a property. It
+# is written after the first boot by ../firstboot.sh:
+#   adb shell settings put global device_name "Origin OS 7"
+# Bluetooth shows the same name, because it reads the same setting.
+#
+# Credit "Ported by camzzz - TikTok: flobrg59": no AOSP property prints a
+# credit line. It is already visible in the Build number row, because
+# ci/brand.sh sets
+#   ro.build.display.id = Origin OS 7 for S20 by camzzz | TikTok: flobrg59
+# The RRO relabels that row to "Ported by" so the credit reads as its own line.
+# ro.camzzz.author and ro.camzzz.tiktok also exist, but no stock app reads
+# them; they are for scripts and for `getprop`.
+
+# --- Do not set in this file ----------------------------------------------
+#
+# ro.build.fingerprint   vendor/system matching, dexopt, Play Integrity
+# ro.build.version.sdk   API level the framework expects
+# ro.product.cpu.abilist*, abilist32, abilist64   real native libraries
+# ro.hardware            HAL set loaded by hwservicemanager
+# ro.board.platform      vendor init and kernel module loading
+# ro.product.device      must stay x1s (VINTF, installer)
+# ro.product.name        must stay as the build sets it
+# persist.*              written once, survives a flash, hard to undo
+# ro.vivo.*              framework vivo, IMS, account, camera read them
+#
+# Also do not switch ro.product.model away from S20: ci/brand.sh owns it, and
+# the installer and docs/STATUS.md report that value.

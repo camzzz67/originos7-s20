@@ -1,0 +1,69 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+mode: apply
+
+[1] init service
+  /home/runner/work/originos7-s20/originos7-s20/hw/display/force/originos-display.rc
+    -> /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/etc/init/originos-display.rc
+    OK    mode 0644
+    OK    owner root:root
+
+[2] boot script
+  /home/runner/work/originos7-s20/originos7-s20/hw/display/force/originos-display.sh
+    -> /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/bin/originos-display.sh
+    OK    mode 0755
+    OK    owner root:root
+
+[3] file labels
+  Merge these two lines into the product file_contexts of the image
+  (the file is the one the build already feeds to `make selinux_policy` /
+  `secilc` for product; it lives next to the product tree, not in it):
+
+    /product/bin/originos-display\.sh          u:object_r:product_file:s0
+    /product/etc/init/originos-display\.rc     u:object_r:product_file:s0
+
+  Without them the files get the label of their directory (usually
+  product_file). If `adb shell ls -Z /product/bin/originos-display.sh`
+  already prints u:object_r:product_file:s0, nothing is needed.
+
+[4] SELinux domain, compiled into the vendor policy
+  The domain must exist before the service starts. A .te copied into an
+  image does nothing: vendor/etc/selinux/precompiled_sepolicy is compiled.
+
+  4a. Put the rule file in the vendor policy sources of the device tree:
+      cp /home/runner/work/originos7-s20/originos7-s20/hw/display/force/sepolicy/originos_display.te \
+         device/samsung/exynos990/sepolicy/originos_display.te
+
+  4b. Check that this exact line is present in
+      device/samsung/exynos990/BoardConfig.mk:
+         BOARD_VENDOR_SEPOLICY_DIRS += device/samsung/exynos990/sepolicy
+
+      If your device tree uses another folder, put the file in the folder
+      already listed there. Do not add a second policy directory.
+
+  4c. Rebuild and repack the vendor image:
+         m vendor_sepolicy
+
+  Without 4a to 4c the phone still boots, but the service stops on
+  "cannot setexeccon". The mode can then be proven by hand, in the shell
+  domain, exactly what adb shell is allowed to do:
+      adb shell sh /product/bin/originos-display.sh
+
+== Recap: what the image must contain ==
+
+  product/etc/init/originos-display.rc   0644 root:root  u:object_r:product_file:s0
+  product/bin/originos-display.sh        0755 root:root  u:object_r:product_file:s0
+  file_contexts                          the two lines of file_contexts.add
+  vendor policy (not in the image)       originos_display.te, compiled
+
+  init starts it on: on property:sys.boot_completed=1
+  service name: originos-display (oneshot, class late_start, user root)
+
+== After the first boot ==
+
+  adb shell getprop persist.sys.originos_display.status   # ok, fallback_60, ...
+  adb logcat -s OriginDisplay
+  bash hw/display/verify/display-verify.sh --reboot
+
+  Rollback from the PC: bash hw/display/verify/rollback.sh --remove
+

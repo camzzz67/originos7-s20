@@ -1,0 +1,20 @@
+# File labels for the fingerprint work.
+#
+# Result: no new rule is needed for the files this kit adds.
+#
+#   system_ext/overlay/OriginOS7FingerprintOverlay.apk  -> system_ext_file
+#   system/framework/vendor.vivo...-java.jar            -> system_file
+#   system/etc/vintf/compatibility_matrix.xml           -> system_file
+#   vendor/build.prop                                   -> vendor_file
+#
+# All four come from the existing contexts of their directories.
+#
+# The rules below are for the Samsung HAL itself. The Samsung vendor image
+# already labels those files. Use them only if probe.sh shows a generic label
+# (vendor_file) on the HAL binary, or if logcat says the service has no label.
+#
+# Merge into vendor_file_contexts, then rebuild vendor policy.
+
+/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint@2\.3-service\.samsung    u:object_r:hal_fingerprint_default_exec:s0
+/(vendor|system/vendor)/bin/hw/vendor\.samsung\.hardware\.biometrics\.fingerprint@[0-9.]*-service  u:object_r:hal_fingerprint_default_exec:s0
+/(vendor|system/vendor)/etc/init/android\.hardware\.biometrics\.fingerprint@2\.3-service\.samsung\.rc u:object_r:vendor_configs_file:s0

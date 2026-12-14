@@ -1,0 +1,29 @@
+# Packages the final system image can lose, one path per line.
+#
+# Read by ci/fit.sh, which runs after the last debloat stage and before the
+# last mkfs.erofs of the system image, so what is written here is what the zip
+# carries. Path is relative to the system tree (work/vivo/root/system/system).
+#
+# Rules this file follows, set by the owner:
+#   keep the Play Store, the Google Play services, JoviIme (keyboard),
+#   VivoMusic, Easy Share (VivoEasyShare, VivoShare), the themes, the cloud
+#   and WebView. None of them is named here.
+#
+# The sizes are the du -sm values measured on the tree of the 2026-12-13 build
+# (reports/measure.txt, section 7b and the largest-directory listing). The
+# image keeps most of them: an APK, its .odex and its .vdex are already
+# compressed, so mkfs.erofs -zlz4hc shrinks them very little.
+#
+# Checked on 2026-12-14 against the published S20+ reference system image
+# (docs/REFERENCE-IMAGE.md, archive sha256 fa4b7f4c…cb21e1, one ext4 of
+# 7 585 669 120 bytes with 20.7 MiB free): custom/app/JoviCopilot is there and
+# is 237.2 MiB, so the number below is right. The three others are absent from
+# that port, which its author had already debloated: absent there does not prove
+# absent from the vivo OTA this tree comes from, so the lines stay. A path that
+# is not in the tree costs nothing; a path that is in the tree is cut.
+#
+# path|size seen (MiB)|what breaks without it|why the boot still holds
+custom/app/JoviCopilot|237|the vivo AI assistant app. No button opens it. It is not a service and has no .rc.|the assistant is an ordinary app of custom/app. Stage 11 already removed AiAgent, AIService and VivoGptAgent: the framework path to the assistant is gone in this build already, and the system booted the same way.
+custom/priv-app/Baidu|138|the preinstalled Baidu app: search box of the Chinese browser and its window. The browser itself (VivoBrowser) is already absent.|nothing starts it at boot. custom/priv-app only decides which apps init installs at first boot; a missing folder is logged by PackageManagerService and skipped. Play Store and Play services are not involved.
+custom/app/vivogame|104|the vivo game box UI. Games still install from the Play Store and run.|the game box is opened by the vivo game manager on demand, never by init. The table hw/vivo/boot-min/targets/boot-min.tsv gives the game centre as "safe": absent means no game mode, no boot error.
+custom/app/IqooSecure|103|the iQOO security app (phone cleaner, virus scan). This S20 is an x1s: vivo's own security settings remain.|it is a foreground app of custom/app with no service and no .rc. hw/vivo/boot-min/targets/boot-min.tsv lists the iQOO power-saving package as "risqué" only for power management, not for boot; this one is the UI, and its removal is the same shape.

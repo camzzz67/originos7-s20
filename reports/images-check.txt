@@ -1,0 +1,23 @@
+IMAGES - 2026-12-13T18:42:46+00:00
+
+== 1. EROFS: superblock, readability, and the four bytes at 9296
+   system: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: 1600105f
+      not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+   system_ext: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: 6f722e76
+      not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+   product: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: c5480026
+      not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+   vendor: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: 00000000
+      compression code in {0,1}: the measurement holds here
+   odm: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: c00c0061
+      not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+
+== 2. odm precompiled policy against the system policy
+   odm    precompiled: ce604792a5d11583da397cdeed1a82a7ca4871b12b626997ca4d7032b0e74078
+   system platform: 0756670a58b2a62b3484b82538f32dc3a96d94e51018d69b029daafa5dddc29f
+   VERDICT: different, init compiles the policy itself
+
+== 3. boot.img as produced (fstab and prop.default inside the ramdisk)
+   system rows [('ext4', 'wait,logical,first_stage_mount'), ('erofs', 'wait,logical,first_stage_mount')] | product rows [('erofs', 'nofail,logical,first_stage_mount')] | density 600
+
+VERDICT: PASS

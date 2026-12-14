@@ -1,0 +1,29 @@
+# USB and ADB debug profile. Use while debugging only.
+#
+# These keys are read at boot. A ro.* key cannot be changed at runtime: you
+# must rebuild and flash the image to change it back. The release file
+# props/30-usb-release.prop holds the values to restore.
+#
+# Security: ro.adb.secure=0 means any USB cable can drive the phone with no
+# "Allow USB debugging?" prompt. That is fine on a test phone on your desk. It
+# is not fine on a phone you carry every day.
+
+# adbd runs at boot, adb root works, and full logs are available.
+ro.debuggable=1
+
+# No RSA key authorization. The prompt never appears.
+ro.adb.secure=0
+
+# Ask for file transfer and debugging at boot.
+persist.sys.usb.config=mtp,adb
+
+# --- Runtime changes, no rebuild needed ---------------------------------
+#
+# adb shell su -c 'setprop persist.sys.usb.config mtp,adb'
+# adb shell su -c 'setprop persist.sys.usb.config adb'      # debug only
+#
+# Unplug and replug the cable after the change.
+#
+# selinux: use 'su -c setenforce 0' for a debug session. It resets at reboot,
+# which is the point. Do not put permissive in the boot command line until the
+# avc list is collected.

@@ -1,0 +1,33 @@
+# The preflight checklist. One line per control.
+#
+#   ID <TAB> blocking(yes|no) <TAB> what it decides <TAB> where the requirement comes from
+#
+# blocking=yes: a FAIL stops the flash (exit 1).
+# blocking=no : a FAIL is printed as WARN and does not stop the flash.
+#
+# preflight.py prints this table with --list, and checks that every control it
+# runs has a line here. Add a line before you add a control.
+Z01	yes	the zip opens and every part is present and complete	tools/audit/README.md, docs/AUDIT.md 1
+Z02	yes	the zip holds the five partition images, boot.img, dtbo.img and the installer its script names	tools/release/verify-zip.sh, assets/updater-script, assets/install-logical.sh
+Z03	yes	super.img fits in the super partition, with the build margin	docs/AUDIT.md 1 (BUDGET), ci/build12.sh, tools/audit/devices.conf
+Z04	yes	super.img is a raw image, not a sparse image	tools/audit/audit-zip.sh 3
+Z05	yes	the liblp geometry at offset 4096 is valid (magic, size, checksum)	docs/BOOT-PATCHES.md 4.1, docs/AUDIT.md 2
+Z06	yes	the liblp metadata header and its table checksums are valid	docs/AUDIT.md 2, AOSP fs_mgr liblp
+Z07	yes	the liblp table declares system, system_ext, product, vendor and odm, inside the image	docs/VENDOR-LEVEL.md 0
+Z08	yes	the partition bytes match the sha256 written in images.sha256	docs/BOOT-PATCHES.md 4.1, tools/release/verify-zip.sh
+Z09	yes	boot.img is a raw Android boot image that fits in the boot partition	docs/AUDIT.md 2, tools/audit/devices.conf
+Z10	yes	dtbo.img is a raw DTBO image that fits in the dtbo partition	docs/AUDIT.md 2, docs/BOOT-DIAG.md
+Z11	yes	the installer writes only the logical partitions, boot and dtbo, and checks every size first	docs/AUDIT.md 2, assets/updater-script, assets/install-logical.sh
+Z12	yes	FLASH-INFO.txt and images.sha256 agree with the files in the zip	tools/release/verify-zip.sh
+C13	yes	vendor and odm are the factory images of the x1s, sha256 for sha256	tools/preflight/stock-images.conf, docs/STOCK-VENDOR-X1S.md 2
+C14	yes	system/etc/selinux/mapping/30.0.cil and 30.0.compat.cil are in the packed system image, sha256 for sha256	hw/sepolicy/mapping/README.md, docs/PREFLIGHT.md
+C15	yes	system/apex/com.android.vndk.v30.apex is in the packed system image, sha256 af0c5575...	docs/VNDK-APEX.md, hw/vndk/fetch.sh
+C04	yes	the boot trio init / libfs_mgr.so / libfs_mgr_binder.so is in the system	docs/BOOT-PATCHES.md 3
+C05	no	the trio fits together: ELF, SONAME, libraries, symbols init asks for	docs/BOOT-PATCHES.md 4.3
+C06	yes	the blocking service Vivo3rdAlgoService is removed	docs/BOOT-PATCHES.md 1 patch 4, hw/boot/targets/vivo-services.tsv
+C07	yes	services.jar has LogicalDisplayMapper.updateLogicalDisplaysLocked()V patched	docs/BOOT-PATCHES.md 1 patch 5, 4.5
+C08	no	framework.jar has PrebakedSegment.getEffectId()I patched	docs/BOOT-PATCHES.md 1 patch 6, 4.5
+C09	no	the fingerprint files are where the service looks for them	hw/fingerprint/coloros-fod/install-product.sh
+C10	no	the display boot service files are in product	hw/display/force/install.sh
+C11	no	the camera files are in product	hw/camera/gcam/gcam.conf, hw/camera/gcam/install.sh
+C12	no	the network files are in product and vendor	hw/network/README.md, docs/NETWORK.md

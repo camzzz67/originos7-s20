@@ -1,0 +1,17 @@
+#!/bin/sh
+# Test double: getfattr. Every file has the same SELinux label, so the stages
+# that read labels run their comparison path instead of their empty path.
+VAL="u:object_r:system_file:s0"
+ONLY=0
+for a in "$@"; do
+  case "$a" in
+    --only-values) ONLY=1 ;;
+    -n|--name) shift ;;
+  esac
+done
+if [ "$ONLY" = 1 ]; then
+  printf '%s' "$VAL"
+else
+  printf 'security.selinux="%s"\n' "$VAL"
+fi
+exit 0

@@ -1,0 +1,42 @@
+#!/bin/sh
+# Fake settings for selftest.sh. Stores scope<TAB>key<TAB>value in
+# $FAKE/settings.db. Same call shape as the real binary:
+#   settings get <scope> <key>
+#   settings put <scope> <key> <value>
+#   settings delete <scope> <key>
+#   settings list <scope>
+db=${FAKE:?}/settings.db
+tab=$(printf '\t')
+touch "$db"
+cmd=${1:-}
+scope=${2:-}
+key=${3:-}
+value=${4:-}
+has() { awk -F"$tab" -v s="$scope" -v k="$key" '$1 == s && $2 == k { f = 1 } END { exit(f ? 0 : 1) }' "$db"; }
+case "$cmd" in
+    get)
+        row=$(awk -F"$tab" -v s="$scope" -v k="$key" '$1 == s && $2 == k { print $3; exit }' "$db")
+        printf '%s\n' "${row:-null}"
+        ;;
+    put)
+        if has; then
+            awk -F"$tab" -v s="$scope" -v k="$key" -v v="$value" \
+                -v OFS="$tab" '{ if ($1 == s && $2 == k) $3 = v; print }' "$db" > "$db.new"
+            mv "$db.new" "$db"
+        else
+            printf '%s\t%s\t%s\n' "$scope" "$key" "$value" >> "$db"
+        fi
+        ;;
+    delete)
+        awk -F"$tab" -v s="$scope" -v k="$key" \
+            '!($1 == s && $2 == k)' "$db" > "$db.new"
+        mv "$db.new" "$db"
+        ;;
+    list)
+        awk -F"$tab" -v s="$scope" '$1 == s { print $2 "=" $3 }' "$db"
+        ;;
+    *)
+        echo "fake settings: unknown command $cmd" >&2
+        exit 2
+        ;;
+esac

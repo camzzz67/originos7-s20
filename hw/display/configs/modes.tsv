@@ -1,0 +1,37 @@
+# Display modes of the S20 panel (SM-G980F, x1s), as the vendor composer
+# publishes them. One line per mode, tab separated.
+#
+# Panel: Samsung S6E3HAB "hubble1", panel ID 81 01 03 (96.5 MHz oscillator
+# variant). The VRR table lives in the Samsung downstream kernel, in
+#   drivers/video/fbdev/exynos/panel/s6e3hab/s6e3hab_hubble1_a3_s0_panel.h
+# 120 HS (high speed) exists only at 1080x2400 and 720x1600. WQHD+ tops out at
+# 60 NS. That is the whole reason 1440p at 120 Hz is impossible here.
+#
+# Columns:
+#   mode_id  width_px  height_px  fps  panel_kind  source  seen_in_dump  chosen_ok  note
+#
+# panel_kind: HS = high speed clock region (120, 96), NS = normal speed (60, 52, 48).
+# source:
+#   hubble1  = mode present in the s6e3hab hubble1 panel table in the vendor kernel
+#   dumpsys  = id observed in `dumpsys display` on a stock S20 under One UI (2020-03)
+#   measured = rate measured by another SM-G980F project on real hardware (2026-11)
+# seen_in_dump / chosen_ok: set to yes only from your own
+#   `bash hw/display/verify/display-verify.sh` output. Nothing here is yes yet.
+#
+# The mode IDs are assigned by the vendor HWC, in the order of the panel table.
+# Same driver, same order: expected identical to stock. Read your own dump
+# before you trust them.
+1	1440	3200	60	NS	hubble1+dumpsys	no	not tried	WQHD+ native boot mode, the stock boot state
+2	1440	3200	48	NS	hubble1+dumpsys	no	not tried	WQHD+ low rate, 1440x3200 also has 52 NS in the table
+3	1080	2400	120	HS	hubble1+dumpsys+measured	no	not tried	FHD+ 120 Hz, the target of the boot service
+4	1080	2400	96	HS	hubble1+dumpsys	no	not tried	FHD+ 96 Hz, hidden, no stock switch
+5	1080	2400	60	NS	hubble1+dumpsys	no	not tried	FHD+ 60 Hz, the normal FHD mode
+6	1080	2400	48	NS	hubble1+dumpsys	no	not tried	FHD+ low rate
+7	720	1600	120	HS	hubble1+dumpsys+measured	no	not tried	HD+ 120 Hz, works, soft picture
+8	720	1600	96	HS	hubble1+dumpsys	no	not tried	HD+ 96 Hz, hidden
+9	720	1600	60	NS	hubble1+dumpsys	no	not tried	HD+ 60 Hz
+10	720	1600	48	NS	hubble1+dumpsys	no	not tried	HD+ low rate
+#
+# Not in this table, and not reachable:
+#   1440x3200 at 96 or 120 Hz. The panel table has no such mode. A property,
+#   a settings key or a framework resource cannot create one.

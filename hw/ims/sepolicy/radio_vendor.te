@@ -1,0 +1,41 @@
+# SELinux rules for the radio path.
+#
+# Add these to the vendor policy of a build, for example as
+# device/samsung/x1s/sepolicy/vendor/radio.te.
+#
+# DO NOT add them before an `avc: denied` line asks for them. The type names
+# below come from LineageOS and from the Samsung vendor; they are NOT verified
+# on our vendor. A rule for a type that does not exist stops the policy build.
+#
+# Read the real names first:
+#   adb shell ls -Z /vendor/bin/hw/rild
+#   adb shell ls -Z /vendor/lib64/libsec-ril.so
+#   adb shell dmesg | grep avc
+#
+# Then add only the denies that appear. Duplicates of existing rules are
+# harmless; a missing type is not.
+
+# --- system_server must reach the Samsung radio HAL --------------------------
+# hal_samsung_radio is the attribute LineageOS uses for
+# vendor.samsung.hardware.radio@2.x::ISehRadio. Confirm it exists before use:
+#   adb shell ls /vendor/etc/selinux | grep -i radio
+# hal_client_domain(system_server, hal_samsung_radio)
+
+# --- rild, if the vendor policy does not already allow it -------------------
+# allow rild hal_samsung_radio_hwservice:hwservice_manager find;
+# allow rild hal_samsung_radio_default:binder { call transfer };
+# allow rild hal_radio_default:binder { call transfer };
+
+# --- radio properties the framework reads ----------------------------------
+# get_prop(system_server, radio_prop)
+# set_prop(system_server, radio_prop)
+
+# --- device nodes used by the modem ----------------------------------------
+# allow hal_samsung_radio_default radio_device:chr_file rw_file_perms;
+# allow hal_samsung_radio_default efs_file:dir r_dir_perms;
+# allow hal_samsung_radio_default efs_file:file r_file_perms;
+
+# --- diagnostic: who is denied -------------------------------------------
+# Rather than adding a broad allow, find the exact source:
+#   adb shell dmesg | grep 'avc: denied' | grep -i radio
+#   adb shell ausearch -m avc -ts recent   # if auditd is present, usually not

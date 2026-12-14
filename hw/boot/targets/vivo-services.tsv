@@ -1,0 +1,11 @@
+# Packages that cannot work on this port.
+#
+# One line per package, tab separated:
+#   package <TAB> path <TAB> alternate path <TAB> reason <TAB> source
+#
+# Only add a line when a log or a published port names the package. A package
+# removed "because it looks vivo" often takes a working feature with it.
+#
+# The script backs up the whole path, so --revert puts the package back.
+
+Vivo3rdAlgoService	system/system/app/Vivo3rdAlgoService	system/app/Vivo3rdAlgoService	Calls vivo ISP algorithm libraries that do not exist on the S20. Loops on start and blocks the gallery.	https://andgeek.jizhiku.net/archives/338

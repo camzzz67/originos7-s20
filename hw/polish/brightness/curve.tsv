@@ -1,0 +1,48 @@
+# Auto-brightness curve of the S20, as used by
+# hw/polish/brightness/display_id_4633128672291735937.xml
+#
+# Columns: lux <TAB> nits
+# Read by DisplayDeviceConfig as autoBrightness/displayBrightnessMapping.
+#
+# Provenance, honestly:
+#   - the shape (which lux values matter, where the curve is steep) follows the
+#     usual auto-brightness scales: room 50-300 lux, office 400-1200 lux,
+#     outdoors 5 klux, direct sun 50-120 klux;
+#   - 2 nits is the readable floor of an AMOLED panel;
+#   - 400 nits is about the full-white manual maximum of this panel;
+#   - 1200 nits is Samsung's published peak brightness for the S20 panel.
+#
+# NONE of that is a measurement of THIS panel. Treat the nits column as the
+# starting point of a calibration, not as the S20 curve.
+#
+# Calibration, on the phone, in a dark room first:
+#   1. turn auto brightness off, set the slider to a known step;
+#   2. read the light behind the screen with an external lux meter (a phone
+#      light-meter app is not accurate enough below 20 lux);
+#   3. measure the screen with a luminance meter, or use the value the HAL
+#      reports: adb shell dumpsys display | grep -i -E "nits|brightness";
+#   4. edit this table, then rerun 04-brightness.sh --apply on a fresh tree.
+#
+# Keep the table increasing in lux. The installer refuses a table that is not.
+
+0	2
+5	6
+10	9
+20	13
+50	22
+100	33
+200	50
+400	75
+800	110
+1200	140
+2000	185
+3000	230
+5000	290
+8000	360
+12000	430
+20000	520
+30000	620
+50000	760
+80000	950
+120000	1150
+200000	1200

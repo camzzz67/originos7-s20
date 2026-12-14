@@ -1,0 +1,5 @@
+# Build and test output of the look pack. Nothing here is published.
+work/
+out/
+__pycache__/
+*.pyc

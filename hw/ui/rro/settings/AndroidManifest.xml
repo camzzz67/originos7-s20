@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Static runtime resource overlay (RRO) for the Settings app of the
+  OriginOS 7 S20 port.
+
+  Why it exists: two lines of the About phone screen cannot come from a build
+  property.
+    1. "Ported by" does not exist as a row. The credit is already the value of
+       the Build number row, because ci/brand.sh sets ro.build.display.id to
+       "Origin OS 7 for S20 by camzzz | TikTok: flobrg59". This overlay
+       relabels that row so the credit reads as its own line, at the same
+       place at the end of the list.
+    2. A fixed battery capacity, if the vivo UI prints one from a string
+       instead of the fuel gauge, is a resource too.
+
+  Target: the package that owns About phone. It is normally
+  com.android.settings. Check it first, because vivo can rename it:
+      adb shell pm list packages | grep -i settings   (see probe.sh)
+  If the name is different, change android:targetPackage in this manifest and
+  the target in build.sh; nothing else changes.
+
+  Placement: /product/overlay or /system_ext/overlay, mode 0644, root:root.
+  A static overlay applies at boot with no user action. A /vendor overlay
+  cannot target a system app.
+
+  Limit, and it is the important one: an RRO changes the TEXT of a resource.
+  It cannot add a preference row, cannot read the fuel gauge, and cannot touch
+  a value the app computes in code. If vivo does not mark a resource as
+  overlayable, the overlay is rejected for that resource and logcat says so.
+  probe.sh prints the overlayable groups of the target.
+
+  Android 12 and later: if the target declares named overlayable groups, add
+      android:targetName="<group>"
+  to the <overlay> tag, with the name printed by probe.sh. Without it the
+  overlay is rejected with "targetName" in logcat. Left out here because the
+  group name of the vivo Settings build is unknown.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.originos7.settings.overlay">
+
+    <overlay
+        android:targetPackage="com.android.settings"
+        android:isStatic="true"
+        android:priority="1" />
+
+    <application android:hasCode="false" />
+</manifest>

@@ -1,0 +1,15 @@
+// Runtime resource overlay for the Settings app of the OriginOS 7 S20 port.
+//
+// Use this file only if the ROM is ever built inside an AOSP tree. The build in
+// this repository repacks images, so build.sh is the path that matters here.
+//
+// A static RRO goes in the product partition: it targets com.android.settings,
+// and a /vendor overlay cannot overlay a system app.
+runtime_resource_overlay {
+    name: "OriginOS7SettingsOverlay",
+    manifest: "AndroidManifest.xml",
+    resource_dirs: ["res"],
+    product_specific: true,
+    sdk_version: "current",
+    certificate: "platform",
+}

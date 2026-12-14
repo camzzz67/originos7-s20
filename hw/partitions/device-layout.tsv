@@ -1,0 +1,30 @@
+# The logical partitions on the phone, and the size each one has.
+#
+# Where these numbers come from: the super.img of the ROM release v0.1.0-pre,
+# read in its liblp metadata by tools/super/lp-read.py (docs/BASE.md, "Dans le
+# zip de ROM"; provenance in docs/IMAGES.md section 9). Five partitions, five
+# sizes, byte for byte:
+#
+#   system     7 258 865 664   extent starts at 1 048 576
+#   system_ext   357 175 296   extent starts at 7 260 340 224
+#   product      391 098 368   extent starts at 7 617 904 640
+#   vendor     1 072 431 104   extent starts at 8 009 023 488
+#   odm              540 672   extent starts at 9 081 716 736
+#
+# This is the table of rom-v1, the ROM the phone had. The build no longer writes
+# into it: ci/make-super.sh builds a new table with sizes taken from the images
+# (rounded up to 1 MiB) and the installer writes that super.img in one pass.
+# These five sizes are now information only, printed by ci/images-fit.sh.
+#
+# The old route is still in assets/install-logical.sh as a fallback, for a zip
+# without super.img: it writes each image into /dev/block/mapper/<name> and
+# refuses when the image is bigger than the partition (exit 35). Against this
+# table, system.img and product.img are too big: that is why the build stopped
+# using it.
+#
+# name<TAB>bytes<TAB>source
+system	7258865664	super.img of rom-v1 (liblp metadata)
+system_ext	357175296	super.img of rom-v1 (liblp metadata)
+product	391098368	super.img of rom-v1 (liblp metadata)
+vendor	1072431104	super.img of rom-v1 (liblp metadata)
+odm	540672	super.img of rom-v1 (liblp metadata)

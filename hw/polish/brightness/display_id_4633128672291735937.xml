@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Per-display configuration for the Galaxy S20 (SM-G980F / SM-G981B, x1s).
+  Placed at /vendor/etc/displays/display_id_4633128672291735937.xml.
+
+  Read by com.android.server.display.DisplayDeviceConfig (AOSP). The display id
+  is the one the S20 publishes: the LineageOS x1s tree ships a file with this
+  exact name, so the id is not a guess.
+
+  What this file changes: only the automatic brightness curve. It carries no
+  densityMapping: the brightness scale of the UI is not this file's business,
+  and a second writer for density is how two fixes cancel each other.
+
+  Values: see curve.tsv for the table and its provenance. THE NITS COLUMN IS A
+  STARTING POINT, NOT A MEASUREMENT. Calibrate on the phone before trusting it.
+
+  Failure mode: if the parser rejects the file, system_server logs an error and
+  falls back to the config.xml curve. No boot loss. To undo, run
+  04-brightness.sh with the revert option.
+-->
+<displayConfiguration>
+
+    <!-- Ambient light to display brightness, in nits.
+         lux is a non-negative integer; nits is a decimal.
+         Points must be in increasing lux order. -->
+    <autoBrightness enable="true">
+
+        <!-- Wait this long before a brightening step. Longer than darkening:
+             a passing cloud must not make the screen jump. -->
+        <brighteningLightDebounceMillis>2000</brighteningLightDebounceMillis>
+        <darkeningLightDebounceMillis>1000</darkeningLightDebounceMillis>
+
+        <displayBrightnessMapping>
+
+            <!-- Dark room. 2 nits is the readable floor of an AMOLED panel. -->
+            <displayBrightnessPoint><lux>0</lux><nits>2</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>5</lux><nits>6</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>10</lux><nits>9</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>20</lux><nits>13</nits></displayBrightnessPoint>
+
+            <!-- Indoor evening, then a lit room. -->
+            <displayBrightnessPoint><lux>50</lux><nits>22</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>100</lux><nits>33</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>200</lux><nits>50</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>400</lux><nits>75</nits></displayBrightnessPoint>
+
+            <!-- Office light. The curve is steeper here: this is where a
+                 generic curve feels dim. -->
+            <displayBrightnessPoint><lux>800</lux><nits>110</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>1200</lux><nits>140</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>2000</lux><nits>185</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>3000</lux><nits>230</nits></displayBrightnessPoint>
+
+            <!-- Overcast outdoors, then sunlight. 400 nits is about the
+                 full-white manual maximum of this panel. -->
+            <displayBrightnessPoint><lux>5000</lux><nits>290</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>8000</lux><nits>360</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>12000</lux><nits>430</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>20000</lux><nits>520</nits></displayBrightnessPoint>
+
+            <!-- Direct sun. Above 40 klux the panel needs its high brightness
+                 mode; 1200 nits is Samsung's published peak for this panel. -->
+            <displayBrightnessPoint><lux>30000</lux><nits>620</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>50000</lux><nits>760</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>80000</lux><nits>950</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>120000</lux><nits>1150</nits></displayBrightnessPoint>
+            <displayBrightnessPoint><lux>200000</lux><nits>1200</nits></displayBrightnessPoint>
+
+        </displayBrightnessMapping>
+    </autoBrightness>
+
+</displayConfiguration>

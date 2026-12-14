@@ -1,0 +1,80 @@
+# Animation, blur and frame-rate properties.
+# OriginOS 7 on Galaxy S20 (x1s, Exynos 990, Mali-G77 MP11).
+#
+# Two different things live on this screen and they must not be confused:
+#
+#   1. Animation scales are Settings.Global keys, not properties. No property
+#      sets them. Use ../firstboot.sh or:
+#        adb shell settings put global window_animation_scale 0.85
+#        adb shell settings put global transition_animation_scale 0.85
+#        adb shell settings put global animator_duration_scale 0.85
+#
+#   2. Blur is SurfaceFlinger plus the UI that asks for it. The properties
+#      below only allow the feature; they do not draw anything. If the vivo
+#      notification panel, control centre and recents never ask for a blur
+#      region, nothing changes on screen.
+#
+# Read docs/UI.md section 3 before you enable blur.
+
+# --- Active: blur allowed -----------------------------------------------
+
+# Read by SurfaceFlinger at boot (certain: SurfaceFlinger.cpp,
+# property_get("ro.surface_flinger.supports_background_blur")); it sets
+# mSupportsBlur, and a layer blur request is dropped when it is 0. The default
+# is 0, so without this line the panel blur cannot happen even if the vivo UI
+# asks for it. The render engine must still have blur support compiled in.
+# Check: adb shell dumpsys SurfaceFlinger | grep -iE "blur|Blur"
+# To undo: comment the line and reboot. No risk to the boot.
+ro.surface_flinger.supports_background_blur=1
+
+# Blur algorithm for the SurfaceFlinger render engine (certain name: the
+# RenderEngine source reads debug.renderengine.blur_algorithm; "kawase2" is the
+# dual-filter Kawase path, cheaper than a full gaussian). Android 12 and later
+# already default to Kawase, so this line mainly protects against a vendor
+# default of "gaussian" on a GPU with no headroom for it.
+# Values seen in the source: gaussian, kawase2, none.
+debug.renderengine.blur_algorithm=kawase2
+
+# --- Candidate: trade switch, read the result before keeping it ----------
+
+# Read by SurfaceFlinger (certain: the property_get call is next to the blur
+# one in SurfaceFlinger.cpp). It tells the system that blur is costly, so the
+# system avoids blur where it can. On the Exynos 990 this is what a light
+# device would set. It can also remove the effect you want, so measure it:
+# enable, open the panel, look, then decide. Not active on purpose.
+# ro.sf.blurs_are_expensive=1
+
+# Launcher and window blur keys. Seen in device build.props, not documented in
+# AOSP, and no vivo code is known to read them. Do not activate without a
+# before/after measurement.
+# ro.launcher.blur.appLaunch=0
+# persist.sys.sf.blur_supported=true
+
+# --- Already the default: do not add a line -----------------------------
+
+# debug.sf.enable_gl_backpressure    GPU composition backpressure. Default is
+#                                    true since Android 14; setting it adds
+#                                    nothing on OriginOS 7.
+# debug.sf.luma_sampling             already 1 by default.
+# debug.sf.predict_hwc_composition_strategy
+#                                    already 1 by default.
+# ro.surface_flinger.max_frame_buffer_acquired_buffers
+#                                    buffer count the composer owns; the
+#                                    Samsung composer picks its own.
+# ro.surface_flinger.enable_frame_rate_override
+#                                    already on since Android 12.
+
+# --- 120 Hz is not a property -------------------------------------------
+#
+# The rate is chosen at run time from the mode list the Samsung composer
+# publishes. A property cannot add a mode. See hw/display/props/
+# 10-display-port.prop and docs/DISPLAY.md section 2.3 for the working route:
+#   adb shell cmd display set-user-preferred-display-mode 1080 2400 120
+#   adb shell settings put system peak_refresh_rate 120.0
+#   adb shell settings put system min_refresh_rate 120.0
+# The vivo service rms can override both; check with
+#   adb shell dumpsys SurfaceFlinger | grep -iE "refresh|fps"
+#
+# Blur plus 120 Hz on this GPU is the worst case. Measure both ways: blur at
+# 60 Hz, then blur at 120 Hz. Blur is a full-screen GPU pass per frame, so the
+# frame budget at 120 Hz is 8.3 ms, not 16.7 ms.

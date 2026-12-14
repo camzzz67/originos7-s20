@@ -1,0 +1,5 @@
+#!/bin/sh
+# Test double: setfiles. The rehearsal cannot write security.selinux xattrs
+# without root, and the stages only need the exit status.
+echo "setfiles (test double): labels not written"
+exit 0

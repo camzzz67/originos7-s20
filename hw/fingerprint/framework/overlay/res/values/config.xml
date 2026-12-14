@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Overlay of the framework resource that declares biometric sensors.
+
+  One entry: 0:2:15
+    0  = sensor id
+    2  = BiometricAuthenticator.TYPE_FINGERPRINT
+    15 = BiometricManager.Authenticators.BIOMETRIC_STRONG (0xF)
+
+  The Samsung S20 sensor is a Class 3 (strong) in-display sensor, so 15 is the
+  right strength. Use 255 (BIOMETRIC_WEAK) only if the framework rejects 15.
+
+  Do not add a face or iris entry. The Samsung face HAL is a different stack and
+  is not part of this work.
+-->
+<resources>
+    <string-array name="config_biometric_sensors" translatable="false">
+        <item>0:2:15</item>
+    </string-array>
+</resources>

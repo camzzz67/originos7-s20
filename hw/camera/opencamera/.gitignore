@@ -1,0 +1,4 @@
+# The APK is downloaded by install.sh and checked against opencamera.conf.
+# The signed file stays out of Git: the pin is the size, the sha256 and the
+# signer certificate, not the bytes.
+cache/

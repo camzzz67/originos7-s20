@@ -1,0 +1,118 @@
+#!/sbin/sh
+# update-binary - the installer of this shell zip.
+#
+# This zip carries its own installer. It needs no file from another ROM: the
+# script below, assets/install-logical.sh and assets/check-super.sh are enough.
+#
+# TWRP runs this file directly. The updater-script beside it is a stub: a zip
+# with a shell update-binary does not go through an edify interpreter.
+#
+# What it does, in this order:
+#   1. checks the model (SM-G980F / SM-G981B, device x1s)
+#   2. finds the zip and reads its central directory
+#   3. backs up boot and dtbo to /sdcard/OriginOS7-backup/
+#   4. runs check-super.sh: is super.img smaller than the super partition?
+#   5. runs install-logical.sh: five checks, one write of super, one read-back
+#   6. writes boot.img and dtbo.img, then reads both back
+#
+# Every log line goes to /tmp/update-binary.log and to the screen.
+#
+# Exit codes:
+#   0  every check passed, super, boot and dtbo are written and read back
+#   3  wrong model, no readable zip, missing tool, or a zip entry that is absent
+#  35  a logical partition is smaller than its image (install-logical.sh)
+#  36  dd failed while writing boot or dtbo
+#  37  boot or dtbo read back with another sha256 than images.sha256
+#  39  the boot or dtbo backup failed
+#  41  images.sha256 has no line for super/boot/dtbo
+#  42  no super partition on this phone, or it is not a block device
+#  43  the size of the super partition cannot be read
+#  45  the write of super.img failed
+#  46  the read-back of super differs from images.sha256
+
+set -u
+LOG=/tmp/update-binary.log
+: > "$LOG"
+say() { echo "$*" | tee -a "$LOG"; }
+abort() { say "ABORT: $*"; say "REFUSED code 3"; exit 3; }
+die() { say "$2"; say "REFUSED code $1"; exit "$1"; }
+
+say "Origin OS 7 for Samsung Galaxy S20 - shell installer"
+say "log: $LOG"
+
+# ------------------------------------------------------------- 1. the model
+MODEL=$(getprop ro.boot.em.model 2>/dev/null)
+DEVP=$(getprop ro.product.device 2>/dev/null)
+case "$MODEL" in
+  SM-G980F|SM-G981B) ;;
+  *) [ "${DEVP:-}" = x1s ] || abort "E3004: this package is only for SM-G980F / SM-G981B (x1s), this phone says model='${MODEL:-?}' device='${DEVP:-?}'." ;;
+esac
+say "model $MODEL, device $DEVP"
+
+# --------------------------------------------------------------- 2. the zip
+Z="${ZIPFILE:-}"
+if [ -z "$Z" ] || [ ! -r "$Z" ]; then
+  for c in /tmp/*.zip /sdcard/*.zip /external_sd/*.zip; do
+    [ -r "$c" ] || continue
+    if unzip -l "$c" super.img >/dev/null 2>&1; then Z="$c"; break; fi
+  done
+fi
+[ -n "${Z:-}" ] && [ -r "$Z" ] || abort "E3003: no readable zip with super.img (ZIPFILE='${ZIPFILE:-}')."
+ZIPFILE="$Z"; export ZIPFILE
+say "zip $Z ($(stat -c%s "$Z" 2>/dev/null) bytes)"
+
+for t in unzip dd sha256sum; do
+  command -v "$t" >/dev/null 2>&1 || abort "E3005: $t is missing from this recovery."
+done
+
+# ------------------------------------------------------------ 3. the backup
+BK=/sdcard/OriginOS7-backup
+mkdir -p "$BK" 2>/dev/null || abort "E5000: cannot create $BK."
+say "backup of boot and dtbo to $BK"
+dd if=/dev/block/by-name/boot of=/sdcard/OriginOS7-backup/boot.img bs=1048576 2>>"$LOG" || abort "E5001: boot backup failed. Nothing was written."
+dd if=/dev/block/by-name/dtbo of=/sdcard/OriginOS7-backup/dtbo.img bs=1048576 2>>"$LOG" || abort "E5002: dtbo backup failed. Nothing was written."
+say "backup done"
+
+# --------------------------------------------- 4. the size of super, first
+unzip -p "$Z" check-super.sh > /tmp/check-super.sh 2>>"$LOG" || abort "E1002: check-super.sh is not in the zip. Nothing was written."
+chmod 0755 /tmp/check-super.sh
+say "running check-super.sh"
+sh /tmp/check-super.sh >>"$LOG" 2>&1 || abort "E1002: the super partition is too small for this image, or its size cannot be read. Nothing was written."
+tail -2 "$LOG" | sed 's/^/  /'
+
+# ------------------------------------------ 5. five checks, one write of super
+unzip -p "$Z" install-logical.sh > /tmp/install-logical.sh 2>>"$LOG" || abort "E1100: install-logical.sh is not in the zip. Nothing was written."
+chmod 0755 /tmp/install-logical.sh
+say "running install-logical.sh (its own log: /tmp/install-logical.log)"
+sh /tmp/install-logical.sh >>"$LOG" 2>&1
+rc=$?
+[ "$rc" = 0 ] || die "$rc" "E1100: install refused or incomplete (code $rc). Read /tmp/install-logical.log. boot and dtbo are backed up; nothing was written after the refusal."
+say "super written and read back"
+
+# --------------------------------------------------------- 6. boot and dtbo
+BSZ=$(unzip -l "$Z" boot.img 2>/dev/null | awk '$4=="boot.img"{print $1; exit}')
+DSZ=$(unzip -l "$Z" dtbo.img 2>/dev/null | awk '$4=="dtbo.img"{print $1; exit}')
+[ -n "${BSZ:-}" ] && [ "${BSZ:-0}" -gt 0 ] || abort "E1001: boot.img is not in the zip."
+[ -n "${DSZ:-}" ] && [ "${DSZ:-0}" -gt 0 ] || abort "E1001: dtbo.img is not in the zip."
+
+say "writing boot.img ($BSZ bytes)"
+unzip -p "$Z" boot.img | dd of=/dev/block/by-name/boot bs=4194304 conv=fsync,notrunc 2>>"$LOG" || exit 36
+say "writing dtbo.img ($DSZ bytes)"
+unzip -p "$Z" dtbo.img | dd of=/dev/block/by-name/dtbo bs=4194304 conv=fsync,notrunc 2>>"$LOG" || exit 36
+
+WANT_B=$(unzip -p "$Z" images.sha256 2>/dev/null | awk '$3=="boot.img"{print $1; exit}')
+WANT_D=$(unzip -p "$Z" images.sha256 2>/dev/null | awk '$3=="dtbo.img"{print $1; exit}')
+[ -n "${WANT_B:-}" ] || die 41 "no fingerprint for boot.img in images.sha256 (code 41)"
+[ -n "${WANT_D:-}" ] || die 41 "no fingerprint for dtbo.img in images.sha256 (code 41)"
+
+GOT_B=$(dd if=/dev/block/by-name/boot bs=1048576 count=$(( (BSZ + 1048575) / 1048576 )) 2>/dev/null | head -c "$BSZ" | sha256sum | cut -d' ' -f1)
+[ "$GOT_B" = "$WANT_B" ] || die 37 "boot: read back $GOT_B, want $WANT_B (code 37)"
+say "read back ok: boot, $BSZ bytes, sha256 $GOT_B"
+
+GOT_D=$(dd if=/dev/block/by-name/dtbo bs=1048576 count=$(( (DSZ + 1048575) / 1048576 )) 2>/dev/null | head -c "$DSZ" | sha256sum | cut -d' ' -f1)
+[ "$GOT_D" = "$WANT_D" ] || die 37 "dtbo: read back $GOT_D, want $WANT_D (code 37)"
+say "read back ok: dtbo, $DSZ bytes, sha256 $GOT_D"
+
+say "done: super, boot and dtbo are written and read back"
+say "format data if you have not done it, then reboot to system"
+exit 0

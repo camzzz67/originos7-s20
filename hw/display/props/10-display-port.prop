@@ -1,0 +1,82 @@
+# Display properties for the OriginOS 7 S20 port (SM-G980F / SM-G981B, x1s).
+#
+# Only uncommented lines are applied by the build. Every applied line must pass
+# one test: does something on THIS ROM read it, and does the value come from a
+# measurement? "It works on Qualcomm" is not a reason.
+#
+# Where each key goes:
+#   ro.*                  -> build.prop of the partition that owns the feature
+#                            (system for the framework, vendor for the vendor HAL)
+#   persist.*             -> vendor/build.prop; survives a flash, hard to undo
+#   settings keys         -> not properties. See docs/DISPLAY.md section 2.1.
+
+# --- Active: none yet ---------------------------------------------------
+#
+# No line is active. The display chain is untested; a wrong value here can turn
+# a working 60 Hz screen into a black screen or a boot loop.
+
+# --- Samsung vendor side: already set by ArtisanROM ---------------------
+#
+# These exist in the exynos990 vendor.prop that ships with the vendor image.
+# Do not duplicate them in the system tree: a second value in system/build.prop
+# can shadow the vendor one depending on the load order.
+#
+# vendor.hwc.exynos.vsync_mode=0
+# debug.hwc.winupdate=1
+# persist.sys.sf.native_mode=2          # SurfaceFlinger colour mode selector
+# ro.surface_flinger.use_content_detection_for_refresh_rate=false
+#
+# Check first, then decide:  adb shell getprop persist.sys.sf.native_mode
+#
+# No Samsung property selects a panel mode. The composer publishes the mode
+# list and the framework picks from it. See docs/DISPLAY.md section 2.3.
+
+# --- AOSP, read by SurfaceFlinger (certain, AOSP source) -----------------
+#
+# read by  SurfaceFlinger.cpp  (SurfaceFlingerProperties.sysprop)
+# effect   lets an app ask for a frame rate through Surface.setFrameRate
+# caveat   on Android 12+ the feature is on by default; setting it again is
+#          harmless but adds nothing. Keep it commented until the probe shows
+#          the property is absent and the rate does not follow app requests.
+# ro.surface_flinger.enable_frame_rate_override=true
+
+# --- vivo side, unverified effect --------------------------------------
+#
+# The names are real: they are in the vivo build.prop of a Funtouch 12 dump
+# (vivo_2120_dump, system/build.prop). The values are from a cheap MTK phone
+# (fps_max=60, panel_max_nit=0, panel_type=tft) and MUST NOT be copied as is.
+#
+# The vivo refresh-rate service `rms` (com.vivo.services.rrm.RefreshRateAdjuster
+# inside vivo-services.jar) is the likely reader. No public source confirms which
+# key it reads on OriginOS 7, and the X500 values are not in this repository.
+#
+# Measure on the device before enabling:
+#   adb shell getprop | grep -E "persist.vivo.phone"
+#   adb shell dumpsys SurfaceFlinger | grep -i "refresh"
+#
+# persist.vivo.phone.fps_max=120
+# persist.vivo.phone.screen_size=120
+# persist.vivo.phone.fps_default=1
+
+# --- Density: a resource, not a free choice ----------------------------
+#
+# ro.sf.lcd_density sets the software density at boot. The vivo value belongs to
+# a different panel and gives a wrong UI on a 1440x3200 screen. The S20 needs a
+# density that keeps about 411 dp of width:
+#
+#   1440 px wide -> 560 dpi     1080 px wide -> 420 dpi     720 px wide -> 280 dpi
+#
+# Read the real value first (adb shell wm density), then change it in ONE build,
+# and not together with a resolution change.
+#
+# ro.sf.lcd_density=420
+
+# --- Do not set ---------------------------------------------------------
+#
+# ro.hardware                    chooses the HAL set loaded by hwservicemanager
+# ro.board.platform              read by vendor init and kernel module loading
+# ro.product.device              must stay x1s (VINTF and the installer)
+# ro.build.fingerprint           vendor/system matching, dexopt, Play Integrity
+# persist.sys.peak_refresh_rate  not a key. The real keys are Settings.System
+#                                peak_refresh_rate / min_refresh_rate, and they
+#                                are set at runtime, not at build time.

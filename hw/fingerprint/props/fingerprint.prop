@@ -1,0 +1,24 @@
+# Fingerprint properties for OriginOS 7 on x1s.
+#
+# No line is active. Set a property only after probe.sh shows that the
+# framework reads it. See docs/FINGERPRINT.md section 4, step 6.
+#
+# Where this goes: the build appends it to vendor/build.prop, or to
+# system/build.prop if the framework is the reader. Say which in the commit.
+
+# --- AOSP, certain -----------------------------------------------------------
+# The legacy fingerprint module loader reads this to find fingerprint.<name>.so.
+# The Samsung vendor uses a HIDL service, so this is only needed if the vivo
+# framework uses the legacy loader. Read the vivo value first:
+#   grep -i 'ro.hardware.fingerprint' out/system/build.prop out/vendor/build.prop
+# ro.hardware.fingerprint=<value from the vivo build.prop>
+
+# --- must not change ---------------------------------------------------------
+# Some Samsung HALs check the build fingerprint. The vendor is Samsung, so this
+# value must stay Samsung's. Listed here as a reminder, not to be set.
+# ro.vendor.build.fingerprint=<Samsung value, already set by the vendor>
+
+# --- unverified, do not set --------------------------------------------------
+# vendor.fingerprint.cali=1        # OnePlus and Xiaomi enrollment gate. Not Samsung.
+# persist.sys.bauth=...            # No public source. Do not invent it.
+# ro.vivo.fingerprint...           # No public source. Read it from the vivo image.

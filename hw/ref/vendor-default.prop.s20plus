@@ -1,0 +1,25 @@
+#
+# ADDITIONAL VENDOR DEFAULT PROPERTIES
+#
+ro.vndk.version=30
+ro.surface_flinger.has_wide_color_display=true
+ro.surface_flinger.has_HDR_display=true
+ro.surface_flinger.use_color_management=true
+ro.vendor.power.timeslice=100
+debug.sf.show_refresh_rate_overlay_render_rate=true
+ro.surface_flinger.game_default_frame_rate_override=60
+ro.surface_flinger.use_content_detection_for_refresh_rate=false
+ro.surface_flinger.enable_frame_rate_override=true
+persist.sys.usb.config=mtp,conn_gadget,adb
+ro.zygote=zygote64
+ro.logd.size.stats=64K
+log.tag.stats_log=I
+ro.bionic.arch=arm64
+ro.bionic.cpu_variant=generic
+ro.bionic.2nd_arch=arm
+ro.bionic.2nd_cpu_variant=cortex-a15
+persist.sys.dalvik.vm.lib.2=libart.so
+dalvik.vm.isa.arm64.variant=generic
+dalvik.vm.isa.arm64.features=default
+dalvik.vm.isa.arm.variant=cortex-a15
+dalvik.vm.isa.arm.features=default

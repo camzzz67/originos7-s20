@@ -1,0 +1,6 @@
+id=s20u_gestures_fingerprint_fix
+name=S20 Ultra ColorOS 16 Gestures & Fingerprint Hotfix
+version=v1.0
+versionCode=10
+author=@sushnac
+description=Fixes navigation bar, full-screen gestures, and ultrasonic fingerprint on Galaxy S20 Ultra (G988B) running ColorOS 16.

@@ -1,0 +1,23 @@
+# Sources of the OriginOS 7 look pack.
+#
+# One line per file the build puts in the zip. Tab separated:
+#   id        short name
+#   file      path under hw/look/work/sources/
+#   url       pinned download, never "latest"
+#   sha256    the exact hash of that file
+#   size      bytes
+#   license   SPDX name
+#   redist    yes | no   (no means: never put this file in the zip)
+#   check     for an APK: the package name the manifest must contain
+#             for a font: a string that `file` must print
+#
+# fetch-sources.sh refuses a file whose hash or size does not match, and
+# refuses every row with redist=no.
+#
+# What is NOT here, on purpose, is in docs/LOOK.md section 2: the vivo
+# OriginOS assets (icons, vivo Sans, sounds, wallpapers, launcher) are
+# proprietary and are not redistributed.
+
+lawnchair	apk/Lawnchair.apk	https://github.com/LawnchairLauncher/lawnchair/releases/download/v15.0.0-beta3.0/Lawnchair.15.0.0.Beta.3.0.apk	d4200d0985169fd79ba1bd225d653f2a2fe7b50aa07cb0d05ca64c7623f86059	17314003	Apache-2.0	yes	app.lawnchair
+
+inter	fonts/Inter-var.ttf	https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf	29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031	876576	OFL-1.1	yes	TrueType Font data

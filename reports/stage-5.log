@@ -1,0 +1,23 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+mode: apply
+
+[1] Samsung radio files in vendor/
+warning: no vendor/ in this tree: radio file checks skipped.
+
+[2] framework compatibility matrix
+warning: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/etc/vintf/compatibility_matrix.xml not found: VINTF step skipped.
+
+[3] IMS APK
+  no --ims-apk: skipped.
+  The stock Samsung imsservice.apk cannot run on the vivo framework.
+  A patched APK is needed; see docs/BOOT-PATCHES.md section 4.
+
+Not automated: binding the package to the framework.
+  The framework binds an ImsService by config_ims_mmtel_package
+  (packages/services/Telephony). It lives in Telephony.apk on a vivo
+  build. The exact vivo package name must be read on the phone:
+    adb shell pm list packages | grep -i ims
+  Then build the RRO with that value. Until then, IMS stays unbound.
+
+done.

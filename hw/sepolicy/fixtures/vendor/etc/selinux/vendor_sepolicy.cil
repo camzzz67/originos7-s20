@@ -1,0 +1,13 @@
+; A vendor policy text, reduced to what the tools read.
+; Real vendor_sepolicy.cil is secilc output: one statement per line.
+
+(type hal_audio_default)
+(type hal_camera_default)
+(type vendor_camera_prop)
+(typeattributeset domain (hal_audio_default))
+(typeattributeset domain (hal_camera_default))
+(typeattributeset system_writes_vendor_properties (vendor_camera_prop))
+
+(allow hal_audio_default vendor_configs_file (file (read open getattr)))
+(allow hal_camera_default camera_device (chr_file (read write ioctl)))
+(allow hal_camera_default vendor_camera_prop (property_service (set)))

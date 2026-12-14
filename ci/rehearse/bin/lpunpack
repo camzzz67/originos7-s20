@@ -1,0 +1,6 @@
+#!/bin/sh
+# Test double: lpunpack <super.img> <outdir>. Nothing to read in the test
+# double's super image, so it creates nothing and succeeds.
+[ -n "${2:-}" ] && mkdir -p "$2"
+echo "lpunpack (test double): nothing to extract" >&2
+exit 0

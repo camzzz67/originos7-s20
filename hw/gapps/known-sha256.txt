@@ -1,0 +1,10 @@
+# SHA256 of GApps zips already checked. One line: hash, two spaces, file name.
+# gapps-inject.sh reads this file when --sha256 is not given.
+#
+# MindTheGapps 17.0.0 arm64, release 2026-11-27, 544284491 bytes.
+# Source: https://github.com/MindTheGapps/17.0.0-arm64/releases
+3e4cbb79d9b5caf74ebbbfaacf2097a59c48ad9432eaeff4c879842fda3bbd75  MindTheGapps-17.0.0-arm64-20261127_104311.zip
+#
+# NikGapps Android 17: the project publishes several variants (core, basic,
+# omni, stock, full) and rebuilds often. Do not pin a hash from memory: read the
+# SHA256 on the download page and pass it with --sha256. Then add it here.

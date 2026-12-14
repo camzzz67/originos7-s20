@@ -1,0 +1,11 @@
+work/
+out/
+sources/
+tools/bin/
+*.img
+*.tar
+*.tar.md5
+*.zip
+*.bin
+config/port.env
+!handoff/*.zip

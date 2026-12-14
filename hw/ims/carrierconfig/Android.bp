@@ -1,0 +1,14 @@
+// RRO overlay for French carrier configuration on the OriginOS 7 S20 port.
+//
+// The target package is the AOSP carrier config provider. Confirm the name on
+// the vivo image before building:
+//   adb shell pm list packages | grep -i carrierconfig
+
+runtime_resource_overlay {
+    name: "CarrierConfigFranceOverlay",
+    sdk_version: "current",
+    product_specific: true,
+    certificate: "platform",
+    manifest: "AndroidManifest.xml",
+    resource_dirs: ["res"],
+}

@@ -1,0 +1,74 @@
+# Minimum vital du demarrage : ce qui est deja coupe, et ce qui ne doit pas l'etre.
+#
+# Une ligne par element, champs separes par un trait vertical :
+#
+#   genre | cle | nom | verdict | evidence | demarreur | note
+#
+# genre    : service (fichier .rc de /system/etc/init) ou package (dossier d'app)
+# cle      : nom du fichier .rc, ou chemin relatif du dossier de l'app
+# verdict  : safe    coupure sure, deja faite, a garder telle quelle
+#            risky   coupure deja faite, peut casser quelque chose : a tester
+#            never   coupure a ne pas faire : audit.sh sort en erreur si elle est faite
+# evidence : prouve  lu dans un fichier du depot ou dans le .rc cite par
+#                    docs/VIVO-SERVICES.md (lu dans l'OTA du 2026-09-19)
+#            suppose  deduit du comportement d'init ou d'un autre port, non vu ici
+# demarreur: qui lance le service, ou qui appelle le paquet
+# note     : la raison, courte
+#
+# Aucune ligne n'ajoute une coupure. Les lignes "safe" et "risky" reprennent la
+# liste deja appliquee par hw/vivo/targets/. Les lignes "never" sont les
+# elements que le proprietaire garde.
+#
+# Mesure et raisonnement : docs/VIVO-BOOT-MIN.md
+
+# ---------------------------------------------------------------- services (22)
+# Tous : /system/etc/init/<cle>, charges par init au demarrage.
+service|aisealhostservice.rc|aisealhostservice|safe|prouve|on property:sys.boot_completed=1, avec service.aiseal.enable=1|Demarre apres boot_completed: il ne peut pas bloquer la chaine. Il enregistre l'AIDL aiseal_host, non declaree dans le manifeste VINTF: addService repond LOG(FATAL) et servicemanager meurt, avec l'affichage.
+service|customcenter.rc|customcenter|safe|prouve|disabled dans le .rc|init ne le lance pas; seul un ctl.start du framework vivo le demarrerait. Il enregistre l'AIDL customcenter, non declaree.
+service|hidservice.rc|hidservice|safe|prouve|disabled dans le .rc|idem: jamais lance au demarrage. Il enregistre l'AIDL hidservice, non declaree.
+service|virtual_camera.hal.rc|virtual_camera|safe|prouve|disabled dans le .rc|idem. Il enregistre deux AIDL, virtual_camera et camera.provider/virtual: les deux sont un LOG(FATAL) si le service tourne.
+service|roundphone.rc|roundphone|safe|prouve|disabled dans le .rc|idem. Geometrie d'ecran rond; la dalle du S20 est plate.
+service|anywherecontrol.rc|anywherecontrol|safe|prouve|disabled, class main|idem. Telecommande vivo, sans pair sur ce port.
+service|blank_screen.rc|blank_screen|safe|prouve|aucune ligne class|Une classe absente veut dire qu'aucun class_start ne le prend. Seul un ctl.start nomme le lancerait, et init refuse alors sans bloquer.
+service|vivonrtservice.rc|vivo_nrt_service|safe|suppose|class core, demarre si persist.vivo.nrtservice=true|Ordonnanceur NRT vivo: lit des noeuds noyau vivo absents. S'il boucle, init journalise "restarting too fast" et arrete d'essayer; la chaine continue sauf si le .rc porte critical (non lu ici).
+service|misctrl.rc|misctrl|safe|suppose|class core, oneshot, root|Lit la partition misc au format vivo. oneshot: init ne l'attend pas. Risque residuel: une ligne exec dans son .rc bloquerait la file d'actions; le .rc n'a pas ete lu ligne par ligne.
+service|dcdiming.rc|dcdiming|safe|prouve|on property:init.svc.surfaceflinger=running|Le sens de la dependance est mesure: dcdiming attend surfaceflinger. Rien dans le .rc ne fait attendre surfaceflinger. Couper dcdiming ne retarde pas l'affichage.
+service|vspflinger.rc|vspflinger|risky|suppose|class main, sans propriete|Second flinger vivo. Le framework vivo (services.jar de l'image) appelle des HAL d'affichage vivo, dont IVivoDispColorAdapter. Qui implemente ces HAL n'est pas etabli. Si vspflinger en est une, son absence est une attente Binder non satisfaite: ecran noir sans message clair.
+service|vspr.rc|vsp_service|risky|suppose|class main, gate persist.vivo.vspservice=1|Moteur de rendu VSP. Meme question que vspflinger: une HAL d'affichage vivo peut etre servie par ce processus. Non etabli.
+service|vivosymphonyservice.rc|vendor.vivosymphonyservice|safe|suppose|class main, sans propriete, u:r:artd:s0|Tourne sous artd. Si le domaine artd ou les noeuds ART vivo manquent, init refuse l'exec et reprend la classe main: pas d'attente.
+service|vivoperfservice.rc|vendor.vivoperfservice|safe|suppose|class main, sans propriete|Lit des noeuds de performance vivo absents du noyau Samsung. Un processus qui ne fait pas d'exec ne peut pas servir de HAL: rien ne peut l'attendre.
+service|vivocameraserver.rc|vivocameraserver|risky|prouve|class main, sans propriete, onrestart class_restart cameraWatchdog|onrestart relance toute la classe cameraWatchdog a chaque mort. Coupe: cameraserver AOSP ne l'attend pas, mais si le framework vivo attend android.frameworks.vivocameraservice (declaree au VINTF), l'enumeration camera echoue. Pas de blocage de la chaine prouve.
+service|mediavivocodec.rc|media.vivocodec|risky|suppose|class main, sans propriete|Liste de codecs vivo. media.codec AOSP ne l'attend pas; le framework vivo peut l'interroger. Une attente Binder sur la liste de codecs bloquerait le premier MediaCodec cree, pas le demarrage.
+service|vendor.vivo.hardware.camera.cameralog@1.0-service.rc|hal_cameralog_default|safe|prouve|class main, sans propriete|HAL de journal camera, declaree au VINTF. Si sa bibliotheque manque, l'exec echoue, init la relance, class main continue. Une HAL declaree et absente n'arrete pas la chaine: init ne l'attend jamais.
+service|vendor.vivo.hardware.nativecamera.provider@1.0-service.rc|hal_nativecamera_default|safe|prouve|gate persist.sys.nativecamera=1|Fournisseur camera natif, gate par propriete. Rien a attendre d'un service qui ne demarre pas.
+service|vendor.factory.hardware.vivoatcmd-service.rc|vivoatcmd-hal-1|safe|suppose|class hal, sans propriete|HAL AT de production, declaree au VINTF, sans partition factory vivo. class hal demarre apres core et main; aucune attente.
+service|bbk_atrace.rc|bbk_atrace|safe|prouve|class main, sans propriete|Enveloppe atrace BBK: aucun journal BBK sur ce port, aucune HAL servie.
+service|netboosterd.rc|netboosterd|safe|suppose|class main, sans propriete|Extensions netd vivo absentes du vendor Samsung. Le framework ne l'attend pas: netd est un service AOSP distinct.
+service|catselog.rc|catselog|safe|suppose|class main, gate persist.vendor.vivo.catselog=start|Journal de l'eSE vivo; l'eSE du S20 est Samsung. Gate par propriete.
+
+# ---------------------------------------------------------------- paquets (11)
+# Deja retires par hw/vivo/targets/packages-off.tsv.
+package|system/priv-app/VivoBrowser|VivoBrowser|safe|prouve|aucun .rc, aucun appel du framework|Navigateur vivo. Retire sur demande du proprietaire. Un APK absent ne bloque pas PackageManager.
+package|system/app/Vivo3rdAlgoService|Vivo3rdAlgoService|safe|prouve|appele par la camera et la galerie vivo|Algorithmes ISP vivo absents. Port publie: le service boucle et fige la galerie. Le retrait est le remede mesure; la galerie perd son algo.
+package|system/app/VivoUnionApk|VivoUnionApk|safe|suppose|regie publicitaire BBK, appelee par des apps vivo|SDK de publicite. Absent, les apps qui l'appellent journalisent une erreur; aucun demarrage ne l'attend.
+package|system/app/VivoGptAgent|VivoGptAgent|safe|suppose|agent lance par l'assistant vivo|Cloud chinois sans backend hors de Chine. Aucun .rc ne le cite. C'est le plus gros gain de la liste.
+package|system/app/vivogamespace|vivogamespace|safe|suppose|lance par le GameManager vivo a la demande|Vitrine de jeux. Absent: pas de mode jeu, pas d'erreur de demarrage.
+package|system/app/vivoPay|vivoPay|safe|suppose|lance par l'UI, pas au demarrage|Paiement vivo. Aucun .rc, aucun provider declare.
+package|system/app/com.vivo.quickpay|com.vivo.quickpay|risky|suppose|appele par vivo Pay et par le compte BBK|643 Kio seulement: le gain est nul et un compte ou un cloud qui le lie peut journaliser un echec. A garder tant que le compte BBK est garde.
+package|system/app/IqooPowerSaving|IqooPowerSaving|risky|suppose|appele par le PowerManager vivo|8,9 Mio. Si le framework vivo lie son service d'economie d'energie, son absence deplace la panne vers la gestion d'alimentation. A tester avant de garder le retrait.
+package|system/app/vivoDemoVideo|vivoDemoVideo|safe|prouve|aucun code, seulement des videos|Aucun .rc, aucun appel. Le retrait est sur.
+package|system/app/Goodix9916_thp_RawCheck|Goodix9916_thp_RawCheck|safe|suppose|lance par le menu d'autotest de la dalle|Autotest de la dalle Goodix 9916 vivo; le S20 a une dalle Samsung. Absent: pas d'autotest, rien d'autre.
+package|system/app/Goodix9916_thp_SensorCheck|Goodix9916_thp_SensorCheck|safe|suppose|idem|idem.
+
+# ---------------------------------------------------------------- a ne pas couper
+# Absent de hw/vivo/targets/*.tsv. Presence exigee: audit.sh sort en erreur si
+# l'un manque, ou s'il apparait dans une liste de coupure.
+service|vdfs.rc|vdfs|never|prouve|init, class non lue; fichier garde par neutralize-boot-services.sh|Systeme de fichiers distribue vivo: c'est le partage que le proprietaire garde. Retire, VivoShare perd son transport.
+package|system/priv-app/VivoShare|VivoShare|never|prouve|paquet du partage vivo, com.vivo.easyshare|Le proprietaire garde le partage. ATTENTION: ci/build4.sh lit ci/debloat.txt, qui contient VivoEasyShare, et il tourne avant le keep de ci/build6.sh.
+package|system/priv-app/JoviIme|JoviIme|never|prouve|clavier systeme|Sans clavier, aucun mot de passe ne s'ecrit au premier demarrage. Protege par la liste KEEP de ci/build6.sh, et par rien d'autre.
+package|system/app/BBKAppStore|BBKAppStore|never|prouve|boutique gardee par le proprietaire|Le proprietaire garde la boutique BBK.
+package|system/app/BBKCloud|BBKCloud|never|prouve|cloud garde par le proprietaire|ATTENTION: ci/debloat.txt contient BBKCloud et ci/build4.sh le retire avant le keep de ci/build6.sh.
+package|system/app/VivoThemeRes|VivoThemeRes|never|prouve|ressources des themes gardees|Le proprietaire garde les themes. C'est le paquet de 158 Mio cite dans docs/VIVO-SERVICES.md, pas VivoThemes.
+package|system/app/VivoThemes|VivoThemes|never|suppose|moteur de themes vivo|La liste KEEP de ci/build6.sh le protege, mais ci/debloat.txt le retire avant, dans ci/build4.sh. A verifier apres le build.
+package|system/app/VivoMusic|VivoMusic|never|prouve|lecteur de musique garde par le proprietaire|ATTENTION: ci/debloat.txt contient VivoMusic et ci/build4.sh le retire avant le keep de ci/build6.sh. La musique du proprietaire part avec.
+package|system/app/VivoEasyShare|VivoEasyShare|never|suppose|transport du partage vivo|Meme liste debloat, meme ordre: retire par ci/build4.sh malgre la liste KEEP de ci/build6.sh.

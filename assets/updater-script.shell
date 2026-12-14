@@ -1,0 +1,9 @@
+# updater-script - stub for the shell zip.
+#
+# This zip installs itself with META-INF/com/google/android/update-binary, which
+# is a /sbin/sh script. TWRP runs that file directly; it does not read this one.
+# The file is here because every package of this repository carries the same
+# five entries, and tools/audit/audit-zip.sh reads its presence.
+#
+# The edify installer, for a zip built with ci/build12.sh (an edify package),
+# is assets/updater-script, and it is not this file.

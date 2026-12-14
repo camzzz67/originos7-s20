@@ -1,0 +1,55 @@
+gapps zip : gapps.zip (544284491 bytes)
+sha256    : 3e4cbb79d9b5caf74ebbbfaacf2097a59c48ad9432eaeff4c879842fda3bbd75 (matches)
+gapps     : Android SDK 37, arch arm64
+tree      : /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product
+system    : /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system (conflict checks only)
+system_ext: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext (conflict checks only)
+GMS       : already present, kept: work/vivo/root/product/apex/com.google.android.gmssystem.prodvic.apex
+            Play Store will use it. If Play Store refuses to start, re-run with --replace-gms.
+conflict  : GoogleServicesFramework already present with the same APK, skipped
+
+profile   : playstore, partition product, conflict policy skip
+payload   : 104 MiB to write
+budget    : 336 MiB free in super, reserve 48 MiB -> 152 MiB needed
+
+files to write:
+    102.0 MiB  priv-app/Phonesky/Phonesky.apk
+      1.1 MiB  lib64/libjni_latinimegoogle.so
+      0.0 MiB  overlay/GmsSetupWizardOverlay.apk
+      0.0 MiB  overlay/GmsSettingsProviderOverlay.apk
+      0.0 MiB  overlay/GmsSettingsOverlay.apk
+      0.0 MiB  overlay/GmsOverlay.apk
+      0.0 MiB  framework/com.google.android.dialer.support.jar
+      0.0 MiB  etc/sysconfig/wellbeing.xml
+      0.0 MiB  etc/sysconfig/sysconfig-mtg.xml
+      0.0 MiB  etc/sysconfig/google.xml
+      0.0 MiB  etc/sysconfig/google-hiddenapi-package-allowlist.xml
+      0.0 MiB  etc/sysconfig/d2d_cable_migration_feature.xml
+      0.0 MiB  etc/sysconfig/allowed_apex_com.google.android.gmssystem.xml
+      0.0 MiB  etc/security/fsverity/gms_fsverity_cert.der
+      0.0 MiB  etc/permissions/privapp-permissions-mtg.xml
+      0.0 MiB  etc/permissions/privapp-permissions-google-system_ext.xml
+      0.0 MiB  etc/permissions/privapp-permissions-google-product.xml
+      0.0 MiB  etc/permissions/com.google.android.dialer.support.xml
+      0.0 MiB  etc/init/gapps.rc
+      0.0 MiB  etc/default-permissions/default-permissions-mtg.xml
+      0.0 MiB  etc/default-permissions/default-permissions-google.xml
+
+privileged permission check (enforcement: absent, default enforce on user builds):
+  ok      com.android.vending
+
+kept      etc/permissions/privapp-permissions-google-product.xml (already present, different content)
+kept      etc/sysconfig/allowed_apex_com.google.android.gmssystem.xml (already present, different content)
+
+read-back:
+  ok      priv-app/Phonesky/Phonesky.apk
+
+written   : 16 file(s)
+
+next, in the build (not here):
+  1. rebuild the product image with its contexts, paths unchanged:
+     sudo mkfs.erofs -zlz4hc --mount-point=/product \
+       --file-contexts=/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/etc/selinux/product_file_contexts out/product.img /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product
+  2. after a mount, check a GApps file is labeled (u:object_r:system_file:s0):
+     sudo getfattr -n security.selinux --only-values /mnt/prod/priv-app/Phonesky/Phonesky.apk
+  3. do not add ro.control_privapp_permissions=disable.

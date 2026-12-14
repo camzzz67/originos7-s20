@@ -1,0 +1,41 @@
+# verdict.rules - regles de verdict communes a analyze.sh et analyze.ps1.
+#
+# Format, six champs separes par @@ :
+#   niveau@@minimum_de_lignes@@titre@@cause_probable@@prochaine_action@@motif
+#
+# Le motif est une expression reguliere etendue, insensible a la casse.
+# Les deux moteurs lisent ce fichier : le verdict est le meme sous Windows et
+# sous Linux ou macOS. Ne pas mettre @@ dans un champ.
+#
+# Niveau : BLOQUANT (empeche le demarrage), PROBABLE, A VERIFIER, INFO.
+# L'ordre des lignes est l'ordre de lecture du verdict : mettre le plus grave
+# d'abord. Texte en ASCII, sans accent, pour le terminal Windows.
+
+# --- flash et recovery ----------------------------------------------------
+BLOQUANT@@1@@Le flash a echoue@@Le zip n'a pas pu s'installer ou s'est installe a moitie (signature, place, hachage, montage).@@Verifie le SHA256 du zip (48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569), puis reflashe : Format Data d'abord, le zip ensuite.@@e3004|failed to verify whole-file signature|error installing zip|zip (file )?is corrupt|error applying update|not enough space|no space left on device|assert failed|sha256.*(fail|mismatch)
+
+BLOQUANT@@1@@Aucun systeme dans les partitions@@Le recovery ne trouve pas de systeme amorcable : les partitions dynamiques sont vides, ou le super n'a pas ete ecrit.@@Reflashe le zip TWRP complet. S'il manque encore une partition, reviens au firmware stock avec Odin avant de reessayer.@@no os installed|cannot boot into android|unable to find partition|unable to locate (system|super)|invalid sparse file
+
+# --- verification au demarrage (AVB) ---------------------------------------
+BLOQUANT@@1@@Verification AVB refusee au demarrage@@Le bootloader a refuse une image (boot, dtbo ou vbmeta) : la chaine de verification n'est pas satisfaite.@@Reflashe le vbmeta du pack ArtisanROM (odin/vbmeta.img, verification desactivee) sur la partition vbmeta, puis redemarre. Ne reverrouille pas le bootloader.@@avb_slot_verify|error verifying|ok_not_signed|verification failed|verifiedbootstate=green
+
+# --- noyau ----------------------------------------------------------------
+BLOQUANT@@1@@Le noyau a plante@@Kernel panic, erreur interne ou racine illisible : le noyau demarre puis s'arrete.@@Remets le boot.img et le dtbo.img d'ArtisanROM x1s, puis redemarre. Un noyau ou un dtbo d'un autre modele donne ces lignes.@@kernel panic|unable to handle kernel|vfs: cannot open root|no filesystem could mount|watchdog bite|internal error: oops
+
+# --- system_server --------------------------------------------------------
+BLOQUANT@@1@@system_server s'est arrete@@Le processus central d'Android est mort ou bloque : aucun service du framework ne repond, l'interface ne se lance jamais.@@Ouvre logcat-crash.txt et logcat.txt aux lignes FATAL EXCEPTION IN SYSTEM PROCESS. Cherche juste avant un refus avc: denied, un CANNOT LINK EXECUTABLE ou un service absent.@@fatal exception in system process|watchdog killing|system_server.*(crash|died|blocked)|zygote.*(died|crash)
+
+# --- verity, I/O ----------------------------------------------------------
+PROBABLE@@1@@Le noyau refuse une partition (verity ou E/S)@@dm-verity ne reconnait plus l'arbre de hachage d'une partition, ou un bloc est illisible. Le montage echoue en EIO.@@Formate les partitions dynamiques (Wipe > Format Data, puis reflashe le zip) et verifie que le noyau est celui d'ArtisanROM x1s, verity desactive.@@dm-verity|dm_verity|verity.*(corrupt|fail)|buffer i/o error|blk_update_request
+
+# --- service qui meurt ----------------------------------------------------
+PROBABLE@@1@@Un service ne demarre pas@@Le processus existe mais meurt au lancement : binaire absent, bibliotheque .so manquante, ou permission refusee.@@Ouvre logcat.txt a la premiere ligne Fatal signal ou CANNOT LINK. Un binaire qui ne trouve pas sa bibliotheque se repare en copiant la .so dans /vendor/lib64 (ou /vendor/lib). Un service qui sort en status 1 a un refus SELinux ou un fichier de configuration absent.@@cannot execve|cannot link executable|cannot locate symbol|library "[^"]*" not found|fatal signal|has died|exited with status [1-9]|service .* (failed|exited)
+
+# --- HAL et VINTF ---------------------------------------------------------
+PROBABLE@@1@@Un HAL manque au manifeste VINTF@@Le framework demande un HAL que le vendor ne declare pas, ou attend un service qui ne s'enregistre jamais. Sur un port cross-vendor, cela suffit a bloquer le demarrage.@@Verifie le nom exact du HAL dans services.txt, puis declare-le dans /vendor/etc/vintf/manifest.xml (modele : hw/ims/vintf/device_manifest_radio.xml). Si le HAL est declare, c'est son binaire dans /vendor/bin/hw qui ne demarre pas.@@not declared in the vintf manifest|is not declared in|waiting for service|failed to get service|does not exist in the vintf|incompatible.*(manifest|vintf)
+
+# --- montage --------------------------------------------------------------
+PROBABLE@@1@@Une partition ne se monte pas@@/data ou /metadata garde un chiffrement d'une autre ROM, ou une partition du super est illisible. Le systeme redemarre avant l'interface.@@Fais Wipe > Format Data (taper yes), puis redemarre. Si le message parle de metadata, reflashe le zip.@@failed to mount|mount.*(failed|error)|could not be mounted|invalid argument.*(userdata|metadata)|decrypt.*(fail|error)|fsck.*fail
+
+# --- defauts d'execution, une fois demarre --------------------------------
+PROBABLE@@1@@Un service Android est mort apres le demarrage@@Le systeme a demarre mais un processus d'application ou de vendor s'est arrete : defaut d'execution, pas blocage de boot.@@Regarde la pile dans logcat-crash.txt, puis les refus avc: denied du meme domaine dans selinux.txt. Corrige la dependance, pas le service.@@am_crash|am_proc_died|force stopping|anr in

@@ -1,0 +1,17 @@
+sudo: preserving the entire environment is not supported, '-E' is ignored
+tree:   /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
+file:   vendor/etc/displays/display_id_4633128672291735937.xml
+mode:   apply
+
+template: valid XML
+no display config for this id: creating vendor/etc/displays/display_id_4633128672291735937.xml
+checked: 21 points, lux increasing
+installed vendor/etc/displays/display_id_4633128672291735937.xml
+  action: add
+  sha256: fea19ac00a87adc0be69fafc5c2ed197733b7340a7c96b70b7ea7ce07de21623
+
+Next: rebuild the image in ci/ (this folder does not build), then flash.
+Check on the phone (no write):
+  bash hw/polish/check/check-device.sh brightness
+Revert:
+  bash hw/polish/04-brightness.sh --tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root --revert
