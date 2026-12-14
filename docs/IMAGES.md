@@ -108,8 +108,9 @@ en-tête v2, lu avec `struct.unpack_from('<10I', …)`, donne :
 | `ramdisk_size` | 693 377 octets |
 | `page_size` | 2048 |
 | `header_version` | 2 |
-| `dtb_size` | 0 |
-| octets utiles (en-tête + noyau + ramdisk) | 44 587 008 |
+| `dtb_size` | 340 940 octets, à l'offset 44 587 008 |
+| `dtb_addr` | 0x10000000 |
+| octets utiles (en-tête + noyau + ramdisk + DTB) | 44 927 948 |
 
 Après les données utiles, le fichier porte la chaîne `SEANDROIDENFORCE` à
 44 929 024, un pied `AVB0` à 44 933 120, puis **des zéros jusqu'à 67 108 864**,

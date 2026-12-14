@@ -484,3 +484,185 @@ par l'ACPM, et le comportement du noyau sur la ROM.
 
 Le premier point qui bloque est le premier à corriger. Un seul changement par
 build.
+
+## 8. What the shipped image proves
+
+Everything below was read back from the artifact of run `49376770166`, artifact
+`kernel-x1s-none-uv0`, file `stock/boot.img`:
+
+| Field | Value |
+|---|---|
+| `boot.img` | 44 994 560 bytes, sha256 `3521f615…dd9013652` |
+| kernel section (`Image`) | 43 954 192 bytes |
+| ramdisk | 693 594 bytes (gzip, 1 507 328 bytes unpacked) |
+| device tree | 340 940 bytes, one entry |
+| `dtbo.img` in the zip | 1 115 448 bytes, five entries |
+
+The boot image is the one pinned in `kernel/boot-pinned.txt`. The copy inside
+`ArtisanKRNL-x1s-stock-20261214-1950.zip` was extracted again and has the same
+sha256, so both packages carry the same kernel.
+
+### 8.1 Kernel configuration, read from the binary
+
+The kernel was built with `CONFIG_IKCONFIG=y` and `CONFIG_IKCONFIG_PROC=y`, so the
+configuration it was compiled with is embedded in the kernel section: the gzip
+stream between `IKCFG_ST` and `IKCFG_ED` starts at offset 20 314 664 of the
+`Image` and decompresses to 183 327 bytes, 6 755 lines. That is the configuration
+of this exact binary, not the `.config` file of the source tree.
+
+| Option | Value | Needed for |
+|---|---|---|
+| `CONFIG_EROFS_FS` | `y` | mounting `system`, `product`, `vendor`, `odm` as EROFS |
+| `CONFIG_EROFS_FS_XATTR` | `y` | extended attributes on EROFS |
+| `CONFIG_EROFS_FS_SECURITY` | `y` | `security.selinux` labels on EROFS files |
+| `CONFIG_EROFS_FS_ZIP` | `y` | compressed EROFS (`mkfs.erofs -zlz4hc`) |
+| `CONFIG_LZ4_DECOMPRESS` | `y` | the decompressor that compressed EROFS uses here |
+| `CONFIG_ZSTD_DECOMPRESS` | `y` | not used by our images, available |
+| `CONFIG_EROFS_FS_ZIP_LZMA` | absent | correct: no such option in 4.19; our images are not LZMA |
+| `CONFIG_BLK_DEV_DM` | `y` | device mapper, hence `dm-linear` for the logical partitions |
+| `CONFIG_DM_VERITY` | `y` | `dm-verity` target |
+| `CONFIG_DM_VERITY_FEC` | `y` | forward error correction for `dm-verity` |
+| `CONFIG_EXT4_FS` | `y` | `prism`, `optics`, `metadata`, `cache`, `efs`, `keydata`, `keyrefuge` |
+| `CONFIG_EXT4_FS_POSIX_ACL`, `CONFIG_EXT4_FS_SECURITY` | `y` | ACL and SELinux labels on those ext4 partitions |
+| `CONFIG_F2FS_FS` | `y` | `/data` |
+| `CONFIG_F2FS_FS_XATTR`, `_POSIX_ACL`, `_SECURITY` | `y` | labels and quota on `/data` |
+| `CONFIG_QUOTA`, `CONFIG_QFMT_V2` | `y` | the `quota` flag of the `/data` line |
+| `CONFIG_ANDROID_BINDERFS` | `y` | binder devices for Android 13 userspace |
+| `CONFIG_SECURITY_SELINUX_DEVELOP` | `y` | SELinux |
+| `CONFIG_OVERLAY_FS`, `CONFIG_TMPFS_XATTR` | `y` | overlay mounts used by the system |
+| `CONFIG_KSU` | `y` | the KernelSU driver is inside this image |
+| `CONFIG_SQUASHFS` | absent | not used by this port |
+
+Cross-check on the binary itself: the kernel section holds `erofs` 45 times,
+`dm-verity` 10, `linear` 16, `f2fs` 130 and `EXT4-fs` 33. Strings alone prove
+little; they agree with the configuration above, which is the proof.
+
+`dm-linear` has no configuration symbol of its own: it is always part of
+`dm-mod`, which is present as `CONFIG_BLK_DEV_DM=y`. `CONFIG_DM_VERITY` covers the
+verity target that the dynamic partitions of an Android 13 image are built with.
+
+### 8.2 What the ramdisk asks for
+
+The ramdisk of the same `boot.img` contains `fstab.exynos990` (2 917 bytes). The
+four dynamic partitions are listed three times each, EROFS first:
+
+```
+system   /system   erofs  ro  wait,logical,first_stage_mount
+system   /system   ext4   ro  wait,logical,first_stage_mount
+system   /system   f2fs   ro  wait,logical,first_stage_mount
+product  /product  erofs  ro  wait,logical,first_stage_mount
+vendor   /vendor   erofs  ro  wait,logical,first_stage_mount
+odm      /odm      erofs  ro  wait,logical,first_stage_mount
+```
+
+The rest of the table mounts `prism` and `optics` as ext4, `metadata` as ext4,
+`/data` as f2fs with `quota,reservedsize=128M,checkpoint=fs,length=-20480`, and
+`efs`, `cpefs`, `keydata`, `keyrefuge` as ext4. First-stage init maps the logical
+partitions through `dm-linear` and mounts them read-only, EROFS first.
+
+So the kernel of this build carries every read path that the `fstab` of this
+`boot.img` can take: EROFS read with xattr, SELinux xattr and LZ4 decompression,
+`dm-linear`, `dm-verity`, ext4 and f2fs.
+
+### 8.3 What section 8 does not prove
+
+- That the EROFS images inside the ROM zip use the on-disk format of Linux 4.19.
+  An image written by a recent `mkfs.erofs` with 5.4-era features is refused with
+  `unsupported feature` even by a kernel with `CONFIG_EROFS_FS=y`.
+- That first-stage init reaches the end of the `fstab` and hands over to
+  `system/bin/init`.
+- That the SELinux policy of the port accepts the labels carried by the images.
+- That the bootloader accepts the image, and that the phone boots. Nothing was
+  flashed here.
+
+## 9. Command line and device tree
+
+The header of `boot.img` carries `androidboot.hardware=exynos990 loop.max_part=7`.
+The S20 bootloader ignores it: LineageOS says so in the field it leaves
+commented, and the kernel tree does the same. The command line that reaches the
+kernel is the `chosen/bootargs` of the device tree inside `boot.img`:
+
+```
+androidboot.hardware=exynos990 bcm_setup=0xffffff80f8e00000 firmware_class.path=/vendor/firmware
+reserve-fimc=0xffffff90f9fe0000 nohugeiomap epx_activate=true fpsimd_check_context=y
+rcupdate.rcu_expedited=1 corememsize=8G cgroup.memory=nokmem loop.max_part=7
+```
+
+Read back from the `dtb` of this image: container of 340 940 bytes with one
+entry, a 340 876-byte flattened tree, 1 817 nodes and 11 737 properties, root
+`compatible = "samsung,armv8"`, `dtb-hw_rev = 0`, and the `/chosen` node holding
+the line above plus `linux,initrd-start` and `linux,initrd-end`.
+
+What the userspace needs from it:
+
+| Parameter | Consumer |
+|---|---|
+| `androidboot.hardware=exynos990` | `ro.boot.hardware`, matched against the `vendor` partition by init and the HALs |
+| `firmware_class.path=/vendor/firmware` | request_firmware for the Wi-Fi, modem and camera blobs |
+| `loop.max_part=7` | loop devices for the vendor images |
+| `cgroup.memory=nokmem` | the memory cgroup layout Android 13 expects |
+| `corememsize=8G` | the reserved memory layout of the board |
+
+Nothing the system asks for is missing from this tree. The properties that do
+not appear here (`androidboot.selinux`, `androidboot.veritymode`,
+`androidboot.serialno`, the slot and boot-mode flags) are not in any `boot.img`:
+the bootloader adds them at boot. This tree is the one the port's vendor layer was
+built against, and the tree was kept as it is apart from the two frequency
+values.
+
+Not proven: that this bootloader passes exactly these properties with
+verification disabled, and that the vendor layer accepts the result.
+
+## 10. Flashing `boot` alone
+
+Two packages carry the same `boot.img`:
+
+| Package | Path | Use |
+|---|---|---|
+| `boot-x1s-fit.tar` | Odin, **AP** slot, nothing else selected | writes `boot` only |
+| `ArtisanKRNL-x1s-stock-20261214-1950.zip` | TWRP, *Install*, zip | `package_extract_file("files/boot.img", "/dev/block/by-name/boot")`, nothing else |
+
+Both fit the partition: 44 994 560 bytes written into 61 865 984. Neither touches
+`super`, `dtbo`, `vbmeta` or `userdata`.
+
+### 10.1 From a shell with root, without Odin
+
+Works in TWRP (already root) or in a booted ROM with `su`:
+
+```bash
+adb push boot.img /tmp/boot.img
+adb shell "sha256sum /tmp/boot.img"
+# 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652  /tmp/boot.img
+adb shell "blockdev --getsize64 /dev/block/by-name/boot"
+# 61865984
+adb shell "dd if=/tmp/boot.img of=/dev/block/by-name/boot bs=1M"
+# 44994560 bytes (42 MiB) copied, ...
+adb shell sync
+adb reboot
+```
+
+Read the `dd` output: it must report 44 994 560 bytes copied. A short write leaves
+a mix of the old and the new kernel in the partition. The partition is not A/B:
+there is no slot to fall back to, and `boot` is the only copy.
+
+With `su` on a booted ROM, prefix the three `adb shell` commands with `su -c`.
+
+### 10.2 From Odin
+
+1. Power off. Hold **Volume down + Power** until the warning screen, then
+   **Volume up** to enter download mode.
+2. In Odin, load `boot-x1s-fit.tar` in **AP**. Leave `BL`, `CP`, `CSC` and `USERDATA`
+   empty, and leave *Repartition*, *Nand Erase* and *EFS Clear* unchecked.
+3. Start. Odin writes one partition, `boot`, and reboots.
+
+A wrong `boot` does not brick the phone: download mode stays reachable with
+Volume down + Power, and the stock `boot.img` of the ROM puts it back.
+
+### 10.3 Check the package before writing it
+
+```bash
+sha256sum boot-x1s-fit.tar    # must match the value in sha256sums.txt
+ tar -tvf boot-x1s-fit.tar    # one member: boot.img, 44994560 bytes
+```
+
+A tar with any other member is not an AP package for this job.
