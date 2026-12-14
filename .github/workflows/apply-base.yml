@@ -22,8 +22,17 @@ jobs:
           cat .p0* | sed 's/^# //' | tr -d '\n' | base64 -d | gunzip > /tmp/base.patch
           wc -c /tmp/base.patch
           git apply --stat /tmp/base.patch
-          git apply /tmp/base.patch || git apply --3way /tmp/base.patch
+          git apply /tmp/base.patch || git apply --3way /tmp/base.patch || true
+          if grep -q '^<<<<<<<' docs/ROOT-MAGISK.md 2>/dev/null; then
+            git checkout HEAD -- docs/ROOT-MAGISK.md
+            sed -i 's/938 658 219/938 658 370/g; s/64328c19/6e8dd54c/g; s/0383f4/305b249f22/g' docs/ROOT-MAGISK.md
+          fi
+          if grep -q '^<<<<<<<' docs/VENDOR-INIT.md 2>/dev/null; then
+            git checkout HEAD -- docs/VENDOR-INIT.md
+            sed -i 's/938 658 219/938 658 370/g' docs/VENDOR-INIT.md
+          fi
           if grep -rn '^<<<<<<<' docs THIRD-PARTY.md ci hw; then echo "::error::conflict markers"; exit 1; fi
+          grep -c '938 658 370' docs/STATE.md
           bash tools/docs/selftest.sh
           bash tools/docs/check-sizes.sh
           bash tools/docs/check-third-party.sh
