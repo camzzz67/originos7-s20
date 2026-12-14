@@ -24,11 +24,11 @@ That is what gave **`E1001: system failed`** here: no usable `system` left in th
 table, phone blocked, and no zip can write anything more until the table is put
 back.
 
-Writing by partition never touches the table, so that path cannot break it. A
-half written logical partition is repaired by running the tool again:
+Writing by partition leaves the table alone, so that path cannot break it. A half
+written logical partition is repaired by running the tool again:
 `/dev/block/mapper/system` still points to the same extent. It is the method of
-the S20+ port, which never rewrites `super`
-(see [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md)).
+the S20+ port too; [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) gives
+what its installer writes.
 
 ## 2. What is written, what never is
 
