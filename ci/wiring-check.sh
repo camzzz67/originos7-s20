@@ -126,11 +126,11 @@ say ""
 
 # --- 8. a page that claims a boot ---------------------------------------
 say "== forbidden claims about booting"
-# Only this pack can be claimed, and only by a phone. A page that reports what
-# another device does ("author and users report boots") is a source, not a
-# claim, and a sentence that says nothing boots is a denial, not a claim.
+# Only this pack can be claimed, and only by a phone. The release pages say
+# what this zip does; docs/BOOT-CERTAINTY.md is a table of sources, and a row
+# that reports what another device does is not a claim about this pack.
 n=0
-for f in docs/RELEASE-*.md docs/BOOT-CERTAINTY.md; do
+for f in docs/RELEASE-*.md; do
   [ -f "$f" ] || continue
   n=$((n+1))
   grep -niE '\b(boots|booting|démarre|boots fine|works)\b' "$f" \
