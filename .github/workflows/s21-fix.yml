@@ -1,0 +1,40 @@
+name: fix section 21 shell name
+on: [workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replace sh by bash for the selftest
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          path = 'docs/BOOT-DIAG.md'
+          text = open(path, encoding='utf-8').read()
+          old = '`sh hw/vendor/selftest-rebuild.sh`'
+          new = '`bash hw/vendor/selftest-rebuild.sh`'
+          n = text.count(old)
+          print('occurrences:', n)
+          if n:
+              open(path, 'w', encoding='utf-8').write(text.replace(old, new))
+          PY
+          grep -c 'sh hw/vendor/selftest-rebuild.sh' docs/BOOT-DIAG.md || true
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "ArtisanKRNL CI"
+          git config user.email "ci@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo nothing to do; exit 0; }
+          git commit -m "docs: run the rebuild selftest with bash, as its shebang says"
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || exit 1
+            if git push origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 15
+          done
+          exit 1
