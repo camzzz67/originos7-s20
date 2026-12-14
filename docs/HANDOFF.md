@@ -1,174 +1,177 @@
-# Reprise du projet : OriginOS 7 pour Galaxy S20
+# Taking the project over: OriginOS 7 for Galaxy S20
 
-Document pour l'agent qui reprend le travail sur la machine de Matt, avec le
-téléphone branché en mode TWRP. Tout ce qui est écrit ici a été mesuré ou
-constaté. Ce qui n'a pas été testé est marqué comme tel.
+Document for the agent who takes the work over on Matt's machine, with the phone
+plugged in TWRP mode. Everything written here was measured or observed. What was
+not tested is marked as such.
 
-## 1. Le but exact
+## 1. The exact goal
 
-Une ROM **OriginOS 7** (vivo, Android 17) flashable sur Samsung Galaxy S20
+An **OriginOS 7** ROM (vivo, Android 17), flashable on the Samsung Galaxy S20
 `SM-G980F` / `SM-G981B` (codename `x1s`, Exynos 990).
 
-Le résultat attendu par Matt est simple :
+The result Matt expects is simple:
 
-1. il télécharge **un seul fichier** ;
-2. il le flashe dans TWRP ;
-3. il redémarre ;
-4. il a Origin OS 7.
+1. he downloads **one file**;
+2. he flashes it in TWRP;
+3. he reboots;
+4. he has Origin OS 7.
 
-Pas de recollage de morceaux, pas d'image à flasher une par une.
+No gluing pieces together, no image to flash one by one.
 
-Contraintes du projet :
+Project constraints:
 
-- dépôt : <https://github.com/camzzz67/originos7-s20>
-- tout le dépôt est en anglais (ce document est en français pour Matt) ;
-- branding : `Origin OS 7 for S20 by camzzz | TikTok: flobrg59` ;
-- `ro.product.model=S20` ;
-- modèles supportés : **SM-G980F et SM-G981B uniquement**, le script refuse
-  les autres ;
-- ne jamais écrire qu'une fonction « marche » sans test réel sur l'appareil.
+- repository: <https://github.com/camzzz67/originos7-s20>
+- the whole repository is in English;
+- branding: `Origin OS 7 for S20 by camzzz | TikTok: flobrg59`;
+- `ro.product.model=S20`;
+- supported models: **SM-G980F and SM-G981B only**, the script refuses the
+  others;
+- never write that a feature "works" without a real test on the device.
 
-## 2. État réel au 12 décembre 2026
+## 2. Real state on 12 December 2026
 
-### Mesuré et vérifié
+### Measured and checked
 
-| Point | Valeur | Où c'est vérifié |
+| Point | Value | Where it is checked |
 |---|---|---|
-| `system` dégraissé et reconstruit | 6 922 Mio | `reports/last-run.md` |
-| `product` reconstruit | 373 Mio | `reports/last-run.md` |
-| `system_ext` (image stock vivo) | 341 Mio | `reports/last-run.md` |
-| `vendor` (ArtisanROM) | 1 023 Mio | `reports/last-run.md` |
-| `odm` (ArtisanROM) | moins de 1 Mio | `reports/last-run.md` |
-| Total partitions | 8 660 Mio | section 15 du rapport |
-| Budget `super` du S20 | 9 000 Mio (9 437 184 000 octets) | mesuré (`blockdev`), `BOARD_SUPER_PARTITION_SIZE` ; [PARTITIONS.md](PARTITIONS.md) |
-| `super.img` construit par `lpmake` | 9 000 Mio | section 15 du rapport |
-| Labels SELinux sur `system.img` | types corrects | section 18 du rapport |
-| Labels SELinux sur `product.img` | contrôle ajouté le 12/12 | section 18 du rapport |
-| Zip flashable unique | ~7,05 Gio | section 18 du rapport |
+| `system`, bloated down and rebuilt | 6 922 MiB | `reports/last-run.md` |
+| `product`, rebuilt | 373 MiB | `reports/last-run.md` |
+| `system_ext` (vivo stock image) | 341 MiB | `reports/last-run.md` |
+| `vendor` (ArtisanROM) | 1 023 MiB | `reports/last-run.md` |
+| `odm` (ArtisanROM) | less than 1 MiB | `reports/last-run.md` |
+| Total of the partitions | 8 660 MiB | section 15 of the report |
+| `super` budget of the S20 | 9 000 MiB (9 437 184 000 bytes) | measured (`blockdev`), `BOARD_SUPER_PARTITION_SIZE`; [PARTITIONS.md](PARTITIONS.md) |
+| `super.img` built by `lpmake` | 9 000 MiB | section 15 of the report |
+| SELinux labels on `system.img` | correct types | section 18 of the report |
+| SELinux labels on `product.img` | check added on 12/12 | section 18 of the report |
+| Single flashable zip | about 7.05 GiB | section 18 of the report |
 
-Labels lus par montage noyau (`mount -t erofs -o loop,ro`) puis `getfattr` :
+Labels read by mounting with the kernel (`mount -t erofs -o loop,ro`) then
+`getfattr`:
 
-| Fichier | Label attendu | Constaté |
+| File | Expected label | Found |
 |---|---|---|
-| `bin/app_process64` | `u:object_r:zygote_exec:s0` | oui |
-| `bin/toybox` | `u:object_r:toolbox_exec:s0` | oui |
-| `etc/selinux/plat_file_contexts` | `u:object_r:file_contexts_file:s0` | oui |
-| `framework/framework.jar` | `u:object_r:system_file:s0` | oui |
-| `build.prop` | `u:object_r:system_file:s0` | oui |
+| `bin/app_process64` | `u:object_r:zygote_exec:s0` | yes |
+| `bin/toybox` | `u:object_r:toolbox_exec:s0` | yes |
+| `etc/selinux/plat_file_contexts` | `u:object_r:file_contexts_file:s0` | yes |
+| `framework/framework.jar` | `u:object_r:system_file:s0` | yes |
+| `build.prop` | `u:object_r:system_file:s0` | yes |
 
-### Ce que le build ne vérifie pas
+### What the build does not check
 
-- Les fonctions de l'appareil : écran, tactile, Wi-Fi, Bluetooth, données
-  mobiles, appels, son, caméra, empreinte, capteurs, charge rapide.
-- Le comportement du zip dans un TWRP réel.
-- Le portage cross-vendor peut échouer plus loin que les labels : HAL caméra,
-  IMS/VoLTE, empreinte, VINTF entre `system` vivo et `vendor` Samsung.
+The device features: screen, touch, Wi-Fi, Bluetooth, mobile data, calls,
+sound, camera, fingerprint, sensors, fast charging.
 
-C'est pour ça que le pack contient un garde-fou (sauvegarde `boot` + `dtbo`) et
-une procédure de retour arrière.
+The behaviour of the zip in a real TWRP.
 
-## 3. Arborescence du dépôt
+The cross-vendor port can fail further than the labels: camera HAL, IMS/VoLTE,
+fingerprint, VINTF between the vivo `system` and the Samsung `vendor`.
+
+That is why the pack carries a safety net (backup of `boot` + `dtbo`) and a
+rollback procedure.
+
+## 3. Repository tree
 
 ```
-.github/workflows/build.yml   build complet + publication de la release
-assets/updater-script         script TWRP (edify) : contrôle modèle, sauvegarde,
-                              update_dynamic_partitions, écriture des 7 partitions
-ci/build2.sh                  outils, téléchargement OTA, extraction payload,
-                              extraction des arbres erofs, budget
+.github/workflows/build.yml   full build + release publication
+assets/updater-script         TWRP script (edify): model check, backup,
+                              update_dynamic_partitions, write of the 7 partitions
+ci/build2.sh                  tools, OTA download, payload extraction,
+                              extraction of the erofs trees, budget
 ci/build4.sh                  overlay + props (branding, ro.product.model=S20)
-ci/build6.sh                  premier dégraissage du system vivo
-ci/build7.sh                  dégraissage product + reconstruction product.img
-                              (avec labels SELinux depuis le 12/12)
-ci/build9.sh                  dégraissage final + reconstruction system.img
-                              avec `mkfs.erofs --file-contexts`
-ci/build12.sh                 system_ext.img, super.img, zip TWRP, contrôle de complétude
-                              (seul propriétaire de ces trois fichiers)
-ci/build13.sh                 preuve des labels par montage noyau, upload gofile
-ci/debloat.txt                liste des paquets vivo retirés
-ci/build14.sh                 étape du workflow, après build4.sh
-ci/brand.sh                   branding, étape du workflow après build14.sh
-ci/build15.sh                 vendor et odm d'usine du x1s, depuis le zip de base
-ci/build16.sh                 boot/dtbo dans work/art, contrôle du mapping SELinux
-docs/INSTALL.md               installation et retour arrière, pour Matt
-docs/STATUS.md                ce que le build contrôle, étape par étape
-docs/BUILD.md                 compilation locale
-docs/SOURCES.md               sources, tailles, outils, budget super
-docs/PROMPTS.md               journal des demandes successives
-docs/HANDOFF.md               ce document
-odin/README.md                pack Odin ArtisanROM : contenu, lien, flash
-releases/README.md            index des releases, liens et sommes
-tools/README.md               inventaire des outils
-reports/last-run.md           rapport complet du dernier build (sections 1 à 18)
-reports/download.txt          3 lignes : taille, sha256, lien gofile du zip
-README.md / .fr.md / .zh-CN.md  présentation EN / FR / ZH
-releases/RELEASE_NOTES.md     notes de la release v0.1.0-pre
-releases/CHANGELOG.md         historique
-CONTRIBUTING.md, CREDITS.md   contributions, crédits
+ci/build6.sh                  first bloat removal pass on the vivo system
+ci/build7.sh                  product bloat removal + product.img rebuild
+                              (with SELinux labels since 12/12)
+ci/build9.sh                  final bloat removal + system.img rebuild
+                              with `mkfs.erofs --file-contexts`
+ci/build12.sh                 system_ext.img, super.img, TWRP zip, completeness check
+                              (sole owner of those three files)
+ci/build13.sh                 proof of the labels by kernel mount, gofile upload
+ci/debloat.txt                list of the vivo packages removed
+ci/build14.sh                 workflow step, after build4.sh
+ci/brand.sh                   branding, workflow step after build14.sh
+ci/build15.sh                 factory vendor and odm of the x1s, from the base zip
+ci/build16.sh                 boot/dtbo in work/art, SELinux mapping check
+docs/INSTALL.md               installation and rollback
+/docs/STATUS.md               what the build checks, step by step
+docs/BUILD.md                 local build
+docs/SOURCES.md               sources, sizes, tools, super budget
+docs/PROMPTS.md               log of the successive requests
+docs/HANDOFF.md               this document
+odin/README.md                ArtisanROM Odin pack: content, link, flash
+releases/README.md            index of the releases, links and sums
+tools/README.md               inventory of the tools
+reports/last-run.md           full report of the last build (sections 1 to 18)
+reports/download.txt          3 lines: size, sha256, gofile link of the zip
+README.md / .fr.md / .zh-CN.md  presentation EN / FR / ZH
+releases/RELEASE_NOTES.md     release notes of v0.1.0-pre
+releases/CHANGELOG.md         history
+CONTRIBUTING.md, CREDITS.md   contributions, credits
 ```
 
-Le workflow appelle, dans cet ordre :
-`build2.sh → build4.sh → build14.sh → build6.sh → brand.sh → build7.sh →
-build9.sh → build15.sh → build16.sh → build12.sh → build13.sh`.
+The workflow calls, in this order:
+`build2.sh -> build4.sh -> build14.sh -> build6.sh -> brand.sh -> build7.sh ->
+build9.sh -> build15.sh -> build16.sh -> build12.sh -> build13.sh`.
 
-Chaque fichier a un seul propriétaire, et ce propriétaire est appelé :
-`out/super.img` et `out/system_ext.img` sortent de `build12.sh` seul, `out/vendor.img`
-et `out/odm.img` de `build15.sh` seul. `ci/wiring-check.sh` échoue si un script de
-`ci/` n'est appelé par aucun workflow.
+Each file has a single owner, and that owner is called: `out/super.img` and
+`out/system_ext.img` come from `build12.sh` alone, `out/vendor.img` and
+`out/odm.img` from `build15.sh` alone. `ci/wiring-check.sh` fails if a script of
+`ci/` is not called by any workflow.
 
-`reports/last-run.md` est réécrit au début de `build2.sh`, puis chaque étape
-ajoute sa section. C'est la source de vérité des tailles et des labels.
+`reports/last-run.md` is rewritten at the start of `build2.sh`, then each step
+adds its section. It is the source of truth for the sizes and the labels.
 
 ## 4. Sources
 
-| Source | Détail | Taille |
+| Source | Detail | Size |
 |---|---|---|
-| OTA vivo X500 | OriginOS 7 `PD2609`, build `17.0.14.9.W10.V000L1` | ~12 570 Mo |
-| OTA, URL | `https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip` | |
-| ArtisanROM Aether 4.0.2 (`x1s`) | vendor, odm, boot, dtbo, update-binary | vendor 1 019 Mo, boot 64 Mo, dtbo 8 Mo |
-| ArtisanROM, URL | `https://pixeldrain.com/api/file/rdFK8ZWq?download` | |
+| vivo X500 OTA | OriginOS 7 `PD2609`, build `17.0.14.9.W10.V000L1` | ~12 570 MB |
+| OTA URL | `https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip` | |
+| ArtisanROM Aether 4.0.2 (`x1s`) | vendor, odm, boot, dtbo, update-binary | vendor 1 019 MB, boot 64 MB, dtbo 8 MB |
+| ArtisanROM URL | `https://pixeldrain.com/api/file/rdFK8ZWq?download` | |
 
-Détail complet des sources, des outils et du budget : `docs/SOURCES.md`.
+Full detail of the sources, the tools and the budget: `docs/SOURCES.md`.
 
-L'OTA vivo contient un `payload.bin` A/B : `payload-dumper-go -p
-system,product,system_ext` en sort les trois images erofs. ArtisanROM est un zip
-TWRP classique : `vendor.new.dat.br` + `vendor.transfer.list` (idem `odm`), plus
-`boot.img` et `dtbo.img` en clair.
+The vivo OTA holds an A/B `payload.bin`: `payload-dumper-go -p
+system,product,system_ext` takes the three erofs images out. ArtisanROM is a
+classic TWRP zip: `vendor.new.dat.br` + `vendor.transfer.list` (same for `odm`),
+plus `boot.img` and `dtbo.img` in clear.
 
-Le `update-binary` du zip final est celui d'ArtisanROM (binaire ELF TWRP). On ne
-le recompile pas : `img2sdat` n'est pas utilisable sur le runner (modules Python
-manquants), donc `system`, `product` et `system_ext` sont écrits en images erofs
-brutes par `package_extract_file`, et `vendor`/`odm` en sdat par
-`block_image_update`.
+The `update-binary` of the final zip is the ArtisanROM one (TWRP ELF binary). It
+is not rebuilt: `img2sdat` cannot be used on the runner (missing Python modules),
+so `system`, `product` and `system_ext` are written as raw erofs images by
+`package_extract_file`, and `vendor`/`odm` as sdat by `block_image_update`.
 
-## 5. Budget `super`
+## 5. `super` budget
 
-Le S20 a un `super` de **9 437 184 000 octets = 9 000 Mio**.
-Le system vivo d'origine fait **9 348 Mio à lui seul** : il ne rentre pas. Il
-faut retirer au moins 2,2 Gio.
+The S20 has a `super` of **9 437 184 000 bytes = 9 000 MiB**.
+The original vivo system is **9 348 MiB on its own**: it does not fit. At least
+2.2 GiB must go.
 
-Deux passes de dégraissage (`build6.sh`, `build9.sh`) plus la liste
-`ci/debloat.txt` amènent `system` à 6 922 Mio. Total des cinq partitions :
-**8 660 Mio**, soit 336 Mio de marge.
+Two bloat removal passes (`build6.sh`, `build9.sh`) plus the `ci/debloat.txt`
+list bring `system` to 6 922 MiB. Total of the five partitions: **8 660 MiB**,
+that is 336 MiB of margin.
 
-`mkfs.erofs -zlz4hc` compresse, mais la taille qui compte pour `lpmake` est la
-taille du fichier image, pas la taille de l'arbre.
+`mkfs.erofs -zlz4hc` compresses, but the size that counts for `lpmake` is the
+size of the image file, not the size of the tree.
 
-## 6. Relancer un build complet
+## 6. Starting a full build again
 
-### Option A : GitHub Actions (aucune machine à préparer)
+### Option A: GitHub Actions (no machine to prepare)
 
-1. Ouvrir <https://github.com/camzzz67/originos7-s20/actions>.
-2. Choisir **Build Origin OS 7 for S20** > **Run workflow**.
-3. Les deux entrées ont déjà les bonnes URL par défaut : valider.
-4. Le run dure ~45 min (téléchargement 12,5 Go, extraction, erofs, zip, upload).
-5. À la fin : `reports/last-run.md` est poussé, la release `v0.1.0-pre` est
-   recréée avec 4 parties + `sha256.txt`, et `reports/download.txt` donne le
-   lien du zip unique.
+1. Open <https://github.com/camzzz67/originos7-s20/actions>.
+2. Pick **Build Origin OS 7 for S20** > **Run workflow**.
+3. The two inputs already have the right default URLs: confirm.
+4. The run takes about 45 min (12.5 GB download, extraction, erofs, zip,
+   upload).
+5. At the end: `reports/last-run.md` is pushed, the `v0.1.0-pre` release is
+   recreated with 4 parts + `sha256.txt`, and `reports/download.txt` gives the
+   link of the single zip.
 
-Ne jamais lancer deux runs en même temps : les deux écrivent
-`reports/last-run.md` et se écrasent.
+Never start two runs at once: both write `reports/last-run.md` and overwrite each
+other.
 
-### Option B : machine locale (Ubuntu 22.04/24.04, 120 Go libres)
+### Option B: local machine (Ubuntu 22.04/24.04, 120 GB free)
 
 ```bash
 sudo apt-get update
@@ -186,7 +189,7 @@ cd originos7-s20
 export OTA_URL="https://sysupdxdl.vivo.com.cn/upgrade/oem/files/20260919214152e4ba49adf9db36886a6d44311a581940.zip"
 export ARTISAN_URL="https://pixeldrain.com/api/file/rdFK8ZWq?download"
 
-# sudo est nécessaire : mkfs.erofs, fsck.erofs et mount tournent en root
+# sudo is needed: mkfs.erofs, fsck.erofs and mount run as root
 sudo -E bash -c '
   export OTA_URL ARTISAN_URL
   bash ci/build2.sh
@@ -199,53 +202,53 @@ sudo -E bash -c '
 '
 ```
 
-Sorties : `out/system.img`, `out/product.img`, `out/system_ext.img`,
+Outputs: `out/system.img`, `out/product.img`, `out/system_ext.img`,
 `out/vendor.img`, `out/odm.img`, `out/super.img`, `out/OriginOS7-S20.zip`.
 
-`build13.sh` monte les images et écrit les labels dans le rapport, puis envoie
-le zip sur gofile et écrit `reports/download.txt` (taille, sha256, page). Il
-saute l'envoi si le sha256 du zip est déjà celui de `reports/download.txt`.
+`build13.sh` mounts the images and writes the labels into the report, then sends
+the zip to gofile and writes `reports/download.txt` (size, sha256, page). It
+skips the upload if the sha256 of the zip is already the one of
+`reports/download.txt`.
 
-## 7. Le problème des labels SELinux (important)
+## 7. The SELinux label problem (important)
 
-### Symptôme
+### Symptom
 
-`mkfs.erofs` sans `--file-contexts` écrit une image sans aucun xattr
-`security.selinux`. Au boot, le noyau ne trouve pas d'étiquette : SELinux refuse
-les accès, `init` n'arrive pas à lancer `zygote`, écran noir après le logo.
+`mkfs.erofs` without `--file-contexts` writes an image with no
+`security.selinux` xattr at all. At boot, the kernel finds no label: SELinux
+refuses the accesses, `init` cannot start `zygote`, black screen after the logo.
 
-### Première tentative, fausse
+### First attempt, wrong
 
-Ajouter `--file-contexts=plat_file_contexts` en retirant le préfixe `/system/`
-des chemins (`sed 's#^/system/#/#'`), en pensant que les chemins devaient être
-relatifs à l'image. Résultat : `getfattr` répondait
-`u:object_r:system_file:s0` **partout**, y compris sur `bin/app_process64`.
+Add `--file-contexts=plat_file_contexts` while removing the `/system/` prefix
+from the paths (`sed 's#^/system/#/#'`), thinking the paths had to be relative to
+the image. Result: `getfattr` answered `u:object_r:system_file:s0` **everywhere**,
+`bin/app_process64` included.
 
-### Cause réelle
+### Real cause
 
-Avec `--mount-point=/system`, `mkfs.erofs` préfixe le chemin par `/system`
-avant de chercher dans le fichier de contextes. Les règles réécrites en `/bin/...`
-ne correspondaient donc plus à rien. Seule la règle générale `system_file`
-(tous les fichiers non listés) s'appliquait. Le zip était flashable, mais
-`app_process64` n'avait pas `zygote_exec`, et le démarrage était perdu.
+With `--mount-point=/system`, `mkfs.erofs` prefixes the path with `/system`
+before it looks in the contexts file. The rules rewritten as `/bin/...` therefore
+matched nothing. Only the general `system_file` rule (all files not listed)
+applied. The zip was flashable, but `app_process64` had no `zygote_exec`, and the
+boot was lost.
 
-### Correction
+### Fix
 
 ```bash
 FC="$S/etc/selinux/plat_file_contexts"
 sudo mkfs.erofs -zlz4hc --mount-point=/system --file-contexts="$FC" out/system.img "$S"
 ```
 
-Les chemins gardent leur préfixe `/system/`. Ne pas les réécrire.
-Même logique pour `product` (`--mount-point=/product` +
-`product_file_contexts`, sinon une règle générale `system_file` en secours), et
-pour `system_ext` quand il est reconstruit.
+The paths keep their `/system/` prefix. Do not rewrite them.
+Same logic for `product` (`--mount-point=/product` +
+`product_file_contexts`, otherwise a general `system_file` rule as a fallback),
+and for `system_ext` when it is rebuilt.
 
-Important : `fsck.erofs --extract` **perd les xattrs**. Une vérification par
-extraction dit toujours « pas de label » et ne prouve rien. Il faut monter
-l'image.
+Important: `fsck.erofs --extract` **loses the xattrs**. A check by extraction
+always says "no label" and proves nothing. The image has to be mounted.
 
-### Vérifier le résultat
+### Check the result
 
 ```bash
 sudo mkdir -p /mnt/ero
@@ -256,57 +259,57 @@ sudo getfattr -n security.selinux --only-values /mnt/ero/etc/selinux/plat_file_c
 sudo umount /mnt/ero
 ```
 
-`build13.sh` fait exactement ça sur `system.img`, sur l'image stock et sur
-`product.img`, et écrit les valeurs dans la section 18 du rapport.
+`build13.sh` does exactly that on `system.img`, on the stock image and on
+`product.img`, and writes the values into section 18 of the report.
 
-## 8. Contenu du zip
+## 8. Content of the zip
 
 ```
-META-INF/com/google/android/update-binary   update-binary TWRP (Artisan)
-META-INF/com/google/android/updater-script  script edify du projet
+META-INF/com/google/android/update-binary   TWRP update-binary (Artisan)
+META-INF/com/google/android/updater-script  edify script of the project
 dynamic_partitions_op_list                  remove_all_groups + 5 partitions
-unsparse_super_empty.img                    métadonnées super vierges
-system.img / system_ext.img / product.img   images erofs brutes
-vendor.new.dat.br / vendor.transfer.list    sdat Artisan
-odm.new.dat.br / odm.transfer.list          sdat Artisan
-boot.img / dtbo.img                         kernel + overlays Artisan
+unsparse_super_empty.img                    empty super metadata
+system.img / system_ext.img / product.img   raw erofs images
+vendor.new.dat.br / vendor.transfer.list    Artisan sdat
+odm.new.dat.br / odm.transfer.list          Artisan sdat
+boot.img / dtbo.img                         kernel + Artisan overlays
 ```
 
-`build12.sh` refuse de créer le zip si un de ces fichiers est absent ou vide, et
-liste chacun avec sa taille dans le rapport.
+`build12.sh` refuses to create the zip if one of those files is missing or empty,
+and lists each one with its size in the report.
 
-Le script TWRP fait, dans l'ordre : contrôle `ro.boot.em.model`
-(SM-G980F/SM-G981B) et `ro.product.device` (`x1s`), sauvegarde `boot` et `dtbo`
-dans `/sdcard/OriginOS7-backup/`, `update_dynamic_partitions`, écriture des cinq
-partitions, écriture de `boot` et `dtbo`, message final.
+The TWRP script does, in this order: check of `ro.boot.em.model`
+(SM-G980F/SM-G981B) and of `ro.product.device` (`x1s`), backup of `boot` and
+`dtbo` into `/sdcard/OriginOS7-backup/`, `update_dynamic_partitions`, write of
+the five partitions, write of `boot` and `dtbo`, final message.
 
-## 9. Tester sur l'appareil
+## 9. Testing on the device
 
-Prérequis : bootloader déverrouillé, TWRP pour `x1s` déjà installé, batterie
-au-dessus de 50 %, sauvegarde des données (le flash formate `/data`).
+Prerequisites: unlocked bootloader, TWRP for `x1s` already installed, battery
+above 50 %, data backed up (the flash formats `/data`).
 
 ```bash
-# 1. le téléphone doit être vu
+# 1. the phone must be seen
 adb devices
 
-# 2. redémarrer en recovery
+# 2. reboot into recovery
 adb reboot recovery
 adb wait-for-device
-adb devices                 # doit afficher "recovery"
+adb devices                 # must show "recovery"
 
-# 3. pousser le zip et le flasher
+# 3. push the zip and flash it
 adb push OriginOS7-S20.zip /sdcard/
 adb shell twrp install /sdcard/OriginOS7-S20.zip
 
-# 4. récupérer le journal du flash
+# 4. get the flash log
 adb pull /tmp/recovery.log recovery.log
 
-# 5. formater les données puis redémarrer
+# 5. format the data then reboot
 adb shell twrp wipe data
 adb reboot
 ```
 
-Après le reboot, si adb répond :
+After the reboot, if adb answers:
 
 ```bash
 adb wait-for-device
@@ -314,19 +317,19 @@ adb shell getprop sys.boot_completed
 adb logcat -d > logcat.txt
 ```
 
-Si le téléphone reste noir ou boucle, retourner en TWRP et récupérer :
+If the phone stays black or loops, go back into TWRP and collect:
 
 ```bash
-adb shell "cat /proc/last_kmsg" > last_kmsg.txt        # si présent
-adb shell "ls /sys/fs/pstore"                          # sinon ramoops
+adb shell "cat /proc/last_kmsg" > last_kmsg.txt        # if present
+adb shell "ls /sys/fs/pstore"                          # otherwise ramoops
 adb shell "cat /sys/fs/pstore/console-ramoops-0" > ramoops.txt
 adb pull /tmp/recovery.log recovery.log
 ```
 
-### Retour arrière
+### Rollback
 
-Les deux fichiers sont dans `/sdcard/OriginOS7-backup/` (créés par le zip avant
-toute écriture) :
+Both files are in `/sdcard/OriginOS7-backup/` (written by the zip before any
+write):
 
 ```bash
 adb shell "dd if=/sdcard/OriginOS7-backup/boot.img of=/dev/block/by-name/boot"
@@ -335,41 +338,41 @@ adb shell twrp wipe data
 adb reboot
 ```
 
-Retour complet : flasher le firmware stock Android 13 du modèle exact
-(AP + BL + CP + CSC) avec Odin. C'est la seule méthode garantie.
+Full return: flash the stock Android 13 firmware of the exact model
+(AP + BL + CP + CSC) with Odin. It is the only guaranteed method.
 
-## 10. Ce qui reste à faire, par priorité
+## 10. What remains to be done, by priority
 
-1. **Premier boot** : flasher, récupérer `recovery.log` et le dernier log noyau,
-   identifier le point de blocage (SELinux, VINTF, HAL, props).
-2. **VINTF** : comparer `system/etc/vintf/manifest.xml` (vivo) avec le manifest
-   vendor Samsung. Un HAL déclaré côté system et absent côté vendor bloque
-   `hwservicemanager`.
-3. **Props** : `ro.product.model=S20`, `ro.product.device=x1s`,
-   `ro.build.fingerprint` cohérent avec le vendor.
-4. **Caméra / IMS / empreinte** : à traiter seulement après un boot réussi.
-5. Mettre à jour `docs/STATUS.md` après chaque test réel, avec le log.
+1. **First boot**: flash, collect `recovery.log` and the last kernel log,
+   identify the blocking point (SELinux, VINTF, HAL, props).
+2. **VINTF**: compare `system/etc/vintf/manifest.xml` (vivo) with the Samsung
+   vendor manifest. A HAL declared on the system side and absent on the vendor
+   side blocks `hwservicemanager`.
+3. **Props**: `ro.product.model=S20`, `ro.product.device=x1s`,
+   `ro.build.fingerprint` consistent with the vendor.
+4. **Camera / IMS / fingerprint**: to be handled only after a successful boot.
+5. Update `docs/STATUS.md` after each real test, with the log.
 
-## 11. Liens et commits utiles
+## 11. Useful links and commits
 
-- Dépôt : <https://github.com/camzzz67/originos7-s20>
-- Release : <https://github.com/camzzz67/originos7-s20/releases/tag/v0.1.0-pre>
-- Zip unique : voir `handoff/GET-THE-ROM.txt` et `reports/download.txt`
-- Rapport du dernier build :
+- Repository: <https://github.com/camzzz67/originos7-s20>
+- Release: <https://github.com/camzzz67/originos7-s20/releases/tag/v0.1.0-pre>
+- Single zip: see `handoff/GET-THE-ROM.txt` and `reports/download.txt`
+- Report of the last build:
   <https://github.com/camzzz67/originos7-s20/blob/main/reports/last-run.md>
-- Commits qui comptent :
-  - `81065242` contrôle de complétude du zip (`build12.sh`)
-  - `eeb5cc98` labels SELinux sur `product.img` (`build7.sh`)
-  - `411d2d79` contrôle des labels product (`build13.sh`)
-  - `02264b9d` correction des labels system : chemins `/system/` conservés
-  - `ddf9b669` envoi gofile seulement si le zip change
+- Commits that count:
+  - `81065242` completeness check of the zip (`build12.sh`)
+  - `eeb5cc98` SELinux labels on `product.img` (`build7.sh`)
+  - `411d2d79` check of the product labels (`build13.sh`)
+  - `02264b9d` fix of the system labels: `/system/` paths kept
+  - `ddf9b669` gofile upload only if the zip changes
 
-## 12. Règles à garder
+## 12. Rules to keep
 
-- Ne jamais écrire « fonctionne » sans test sur un SM-G980F ou SM-G981B.
-- Ne jamais réécrire les chemins de `file_contexts` : garder `/system/`,
-  `/product/`, `/system_ext/`.
-- Ne jamais vérifier les labels avec `fsck.erofs --extract` : monter l'image.
-- Un seul run de build à la fois.
-- Le zip doit rester un seul fichier pour Matt. Les 4 parties de la release ne
-  sont qu'un miroir.
+- Never write "works" without a test on an SM-G980F or an SM-G981B.
+- Never rewrite the paths of `file_contexts`: keep `/system/`, `/product/`,
+  `/system_ext/`.
+- Never check the labels with `fsck.erofs --extract`: mount the image.
+- One build run at a time.
+- The zip must stay one file for Matt. The 4 parts of the release are only a
+  mirror.
