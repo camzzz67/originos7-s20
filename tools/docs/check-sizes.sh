@@ -2,7 +2,7 @@
 # check-sizes.sh - one partition size, one image size, everywhere.
 #   9 437 184 000  the super partition of the S20 (SM-G981B, x1s)
 #   9 382 658 048  super.img in the zip, so 54 525 952 bytes (52 MiB) stay free
-# Fails when the old value 9 437 184 000 is back, when a code constant disagrees,
+# Fails when the old value 9 432 989 696 is back, when a code constant disagrees,
 # when the build no longer cuts the image to 9 382 658 048, when a document
 # gives the image size as the partition size, or when check-super.sh carries a
 # written number. reports/ holds dated logs and is not read.
@@ -15,7 +15,7 @@ ZIP=${1:-}
 P=9437184000
 I=9382658048
 M=$(( 52 * 1024 * 1024 ))
-OLD=9437184000
+OLD=9432989696
 PASS=0
 FAIL=0
 ok() { PASS=$((PASS + 1)); printf '  [ OK ]  %s\n' "$*"; }

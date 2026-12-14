@@ -183,4 +183,5 @@ quand les deux tailles ne sont pas celles-ci : 9 437 184 000 octets pour la
 partition `super`, 9 382 658 048 octets pour l'image `super.img`. `FLASH-INFO.txt`
 est écrit par `ci/build12.sh` : si le chiffre de la partition change, cette entrée
 doit être remplacée aussi (`zip -j OriginOS7-S20.zip FLASH-INFO.txt`, avec la
-sortie du build), sinon reconstruis le zip.
+sortie du build), sinon reconstruis le zip. Un zip plus ancien garde ses entrées et ne
+voit pas les corrections du dépôt.
