@@ -1,43 +1,42 @@
-# Niveau du vendor : les valeurs réelles
+# Vendor level: the real values
 
-Mesures du 2026-12-12. Toutes les valeurs ci-dessous viennent des images de la
-release, pas d'un nom de fichier ni d'une fiche de firmware. Les images ont été
-lues par requêtes HTTP range : le zip de ROM n'a pas été téléchargé en entier.
+Measurements of 2026-12-12. Every value below comes from the images of the
+release, not from a file name or a firmware sheet. The images were read by HTTP
+range requests: the ROM zip was not downloaded in full.
 
-## 0. Ce qui a été lu, et la preuve que c'est le bon vendor
+## 0. What was read, and the proof that it is the right vendor
 
-| Release | Fichier | Taille | Rôle |
+| Release | File | Size | Role |
 |---|---|---|---|
-| `v0.1.0-pre` | `OriginOS7-S20.zip.part00` … `part03` | 7 607 841 539 octets | zip de ROM, contient `super.img` |
-| `v0.1.0-pre` | `super.img` (dans le zip) | 9 382 658 048 octets, deflate | image dynamique, 5 partitions |
-| `base-v1.0.0` | `OriginOS7-base-x1s.zip` | 938 658 219 octets | contient `vendor.img` et `odm.img` |
-| `base-v1.0.0` | `vendor.img` | 1 072 431 104 octets | EROFS, `blkszbits` 12 |
-| `base-v1.0.0` | `odm.img` | 540 672 octets | EROFS |
+| `v0.1.0-pre` | `OriginOS7-S20.zip.part00` … `part03` | 7 607 841 539 bytes | ROM zip, contains `super.img` |
+| `v0.1.0-pre` | `super.img` (in the zip) | 9 382 658 048 bytes, deflate | dynamic image, 5 partitions |
+| `base-v1.0.0` | `OriginOS7-base-x1s.zip` | 938 658 219 bytes | contains `vendor.img` and `odm.img` |
+| `base-v1.0.0` | `vendor.img` | 1 072 431 104 bytes | EROFS, `blkszbits` 12 |
+| `base-v1.0.0` | `odm.img` | 540 672 bytes | EROFS |
 
-`super.img` porte 5 partitions (métadonnées LP, secteur de 512 octets) :
-`system` 7 258 865 664, `system_ext` 357 175 296, `product` 391 098 368,
-`vendor` 1 072 431 104 (extent physique 8 009 023 488 → 9 081 454 592),
-`odm` 540 672.
+`super.img` carries 5 partitions (LP metadata, 512 byte sectors): `system`
+7 258 865 664, `system_ext` 357 175 296, `product` 391 098 368, `vendor`
+1 072 431 104 (physical extent 8 009 023 488 → 9 081 454 592), `odm` 540 672.
 
-Ce sont les tailles de la **table de partitions** de `rom-v1`, pas celles des
-images que le build produit : au run du 2026-12-13, `system.img` fait
-7 313 661 952 octets et `product.img` 587 452 416. Les deux dépassent donc leur
-partition, et `ci/images-fit.sh` refuse ce zip. Le détail image par image, avec
-la source et les marqueurs : [IMAGES.md](IMAGES.md).
+These are the sizes of the **partition table** of `rom-v1`, not the ones of the
+images the build produces: at the run of 2026-12-13, `system.img` is
+7 313 661 952 bytes and `product.img` 587 452 416. Both therefore exceed their
+partition, and `ci/images-fit.sh` refuses that zip. The detail image by image,
+with the source and the markers: [IMAGES.md](IMAGES.md).
 
-Le `vendor` lu dans `super.img` et celui de `base-v1.0.0` sont le même fichier :
+The `vendor` read in `super.img` and the one of `base-v1.0.0` are the same file:
 
-| Image | SHA256 | Déclaré dans |
+| Image | SHA256 | Declared in |
 |---|---|---|
-| `vendor.img` | `1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2` | `images.sha256` du zip de ROM **et** du zip de base |
-| `odm.img` | `3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad` | idem |
+| `vendor.img` | `1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2` | `images.sha256` of the ROM zip **and** of the base zip |
+| `odm.img` | `3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad` | same |
 
-Les deux releases embarquent donc le même vendor et le même odm. Le reste des
-mesures ci-dessous vient de ce vendor (les deux chemins donnent le même octet).
+Both releases therefore ship the same vendor and the same odm. The rest of the
+measurements below come from that vendor (both paths give the same byte).
 
 ## 1. `vendor/build.prop`
 
-Lignes exactes, numérotées comme dans le fichier :
+Exact lines, numbered as in the file:
 
 ```
   3  ro.product.first_api_level=29
@@ -52,42 +51,42 @@ Lignes exactes, numérotées comme dans le fichier :
  24  ro.product.vendor.device=x1s
 ```
 
-| Propriété demandée | Ligne | Valeur brute |
+| Property asked | Line | Raw value |
 |---|---|---|
 | `ro.vendor.build.version.sdk` | 21 | `30` |
 | `ro.vendor.build.version.release` | 19 | `11` |
 | `ro.vendor.build.id` | 15 | `RP1A.200720.012` |
 | `ro.vendor.build.fingerprint` | 14 | `samsung/x1sxxx/x1s:11/RP1A.200720.012/G981BXXSNHYB1:user/release-keys` |
-| `ro.vendor.product.device` | — | **absente** du fichier (seule la ligne 24 existe : `ro.product.vendor.device=x1s`) |
-| `ro.vendor.api_level` | — | **absente** du fichier, absente aussi de `vendor/default.prop` et de `odm/etc/build.prop` |
+| `ro.vendor.product.device` | — | **absent** from the file (only line 24 exists: `ro.product.vendor.device=x1s`) |
+| `ro.vendor.api_level` | — | **absent** from the file, also absent from `vendor/default.prop` and from `odm/etc/build.prop` |
 
-`grep -rn "ro.vendor.product.device\|ro.vendor.api_level\|ro.board.api_level"
-sur tout le vendor et tout l'odm extraits ne renvoie rien.
+`grep -rn "ro.vendor.product.device\|ro.vendor.api_level\|ro.board.api_level"` on
+the whole extracted vendor and odm returns nothing.
 
-**Les deux mesures se réconcilient.** Le vendor se déclare Android 11 / SDK 30,
-avec un `build.id` Android 11 (`RP1A.200720.012`). Seuls le nom, la date de
-build et le patch reprennent la PDA Samsung de mars 2025
-(`G981BXXSNHYB1`, `2025-03-01`). Un vendor Android 13 de Samsung porterait un
-`build.id` `TP1A…` et `sdk=33`. La recherche qui dit « `G981BXXSNHYB1` =
-Android 13 / SDK 33 » décrit le firmware stock ; elle ne décrit pas cette
-partition vendor. Le chat qui a lu Android 11 / SDK 30 avait raison sur la
-valeur, et la recherche a raison sur le firmware d'origine de la PDA.
+**The two measurements reconcile.** The vendor declares itself Android 11 /
+SDK 30, with an Android 11 `build.id` (`RP1A.200720.012`). Only the name, the
+build date and the patch take the Samsung PDA of March 2025 (`G981BXXSNHYB1`,
+`2025-03-01`). A Samsung Android 13 vendor would carry a `TP1A…` `build.id` and
+`sdk=33`. The search that says "`G981BXXSNHYB1` = Android 13 / SDK 33" describes
+the stock firmware; it does not describe this vendor partition. The chat that
+read Android 11 / SDK 30 was right on the value, and the search is right on the
+original firmware of the PDA.
 
 ## 2. `vendor/etc/vintf/manifest.xml`
 
-Ligne exacte :
+Exact line:
 
 ```
  26  <manifest version="2.0" type="device" target-level="4">
 ```
 
-`target-level` = **4** (soit Android 10).
+`target-level` = **4** (that is, Android 10).
 
-HAL dans ce fichier : 48 entrées, dont 47 HIDL et 1 AIDL. Les versions
-répétées (`6.0` deux fois) et l'en-tête qui liste `manifest.xml` vingt fois
-viennent de la fusion des fragments ; c'est dans le fichier, tel quel.
+HALs in this file: 48 entries, of which 47 HIDL and 1 AIDL. The repeated
+versions (`6.0` twice) and the header that lists `manifest.xml` twenty times
+come from the merge of the fragments; that is in the file, as it is.
 
-| HAL (nom déclaré) | Format | Version | Transport |
+| HAL (declared name) | Format | Version | Transport |
 |---|---|---|---|
 | android.hardware.audio | HIDL | 6.0 | hwbinder |
 | android.hardware.audio.effect | HIDL | 6.0 | hwbinder |
@@ -138,16 +137,16 @@ viennent de la fusion des fragments ; c'est dans le fichier, tel quel.
 | vendor.samsung_slsi.hardware.epic | HIDL | 1.0 | hwbinder |
 | vendor.samsung_slsi.hardware.geoTransService | HIDL | 1.0 | hwbinder |
 
-## 3. Fragments et matrice de compatibilité du vendor
+## 3. Fragments and vendor compatibility matrix
 
-`vendor/etc/vintf/manifest/` contient 35 fichiers, 44 entrées HAL : 38 HIDL et
-6 AIDL. Aucun fragment ne porte de `target-level`.
+`vendor/etc/vintf/manifest/` holds 35 files, 44 HAL entries: 38 HIDL and
+6 AIDL. No fragment carries a `target-level`.
 
-| Fragment | HAL déclaré |
+| Fragment | HAL declared |
 |---|---|
 | `android.hardware.cas@1.2-service-lazy.xml` | android.hardware.cas 1.2, HIDL hwbinder |
 | `android.hardware.dumpstate@1.1-service-lazy.xml` | android.hardware.dumpstate 1.1, HIDL hwbinder |
-| `android.hardware.health@2.1-samsung.xml` | android.hardware.health (fqname `@2.1::IHealth/default`), HIDL hwbinder ; vendor.samsung.hardware.health 2.0, HIDL hwbinder |
+| `android.hardware.health@2.1-samsung.xml` | android.hardware.health (fqname `@2.1::IHealth/default`), HIDL hwbinder; vendor.samsung.hardware.health 2.0, HIDL hwbinder |
 | `android.hardware.sensors@2.0-multihal.xml` | android.hardware.sensors 2.0, HIDL hwbinder |
 | `android.hardware.usb@1.3-service.coral.xml` | android.hardware.usb 1.3, HIDL hwbinder |
 | `android.hardware.wifi.hostapd.xml` | android.hardware.wifi.hostapd 1.2, HIDL hwbinder |
@@ -162,16 +161,16 @@ viennent de la fusion des fragments ; c'est dans le fichier, tel quel.
 | `manifest_vendor.samsung.hardware.security.widevine.keyprov@1.0-service.xml` | vendor.samsung.hardware.security.widevine.keyprov 1.0, HIDL hwbinder |
 | `mppserver.xml` | vendor.samsung.hardware.media.mpp, AIDL (`ISehMppStore/default`) |
 | `power-samsung.xml` | android.hardware.power, AIDL (`IPower/default`) |
-| `sec.android.hardware.nfc@1.2-service.xml` | android.hardware.nfc 1.2 ; vendor.samsung.hardware.nfc 2.0, HIDL hwbinder |
+| `sec.android.hardware.nfc@1.2-service.xml` | android.hardware.nfc 1.2; vendor.samsung.hardware.nfc 2.0, HIDL hwbinder |
 | `sec_c2_manifest_default.xml` | android.hardware.media.c2 1.0, HIDL hwbinder |
 | `vaultkeeper_manifest.xml` | vendor.samsung.hardware.security.vaultkeeper 2.0, HIDL hwbinder |
 | `vendor.samsung.hardware.authfw@1.0-manifest.xml` | vendor.samsung.hardware.authfw 1.0, HIDL hwbinder |
 | `vendor.samsung.hardware.hqm@1.0-manifest.xml` | vendor.samsung.hardware.hqm 1.0, HIDL hwbinder |
 | `vendor.samsung.hardware.radio.exclude.slsi.xml` | vendor.samsung_slsi.hardware.radio, HIDL hwbinder |
-| `vendor.samsung.hardware.radio_manifest_2_30.xml` | android.hardware.radio.deprecated ; android.hardware.radio 1.5 (`slot1`, `slot2`) et 1.2 `ISap` ; android.hardware.radio.config 1.1, HIDL hwbinder |
+| `vendor.samsung.hardware.radio_manifest_2_30.xml` | android.hardware.radio.deprecated; android.hardware.radio 1.5 (`slot1`, `slot2`) and 1.2 `ISap`; android.hardware.radio.config 1.1, HIDL hwbinder |
 | `vendor.samsung.hardware.security.hdcp.wifidisplay-default.xml` | vendor.samsung.hardware.security.hdcp.wifidisplay, AIDL |
-| `vendor.samsung.hardware.sehradio_manifest_2_30.xml` | vendor.samsung.hardware.radio 2.2 ; .radio.channel 2.0 ; .radio.bridge 2.0, HIDL hwbinder |
-| `vendor.samsung.hardware.thermal@1.0-manifest.xml` | android.hardware.thermal 1.0/2.0 ; vendor.samsung.hardware.thermal 1.0, HIDL hwbinder |
+| `vendor.samsung.hardware.sehradio_manifest_2_30.xml` | vendor.samsung.hardware.radio 2.2; .radio.channel 2.0; .radio.bridge 2.0, HIDL hwbinder |
+| `vendor.samsung.hardware.thermal@1.0-manifest.xml` | android.hardware.thermal 1.0/2.0; vendor.samsung.hardware.thermal 1.0, HIDL hwbinder |
 | `vendor.samsung.hardware.tlc.ddar@1.0-manifest.xml` | vendor.samsung.hardware.tlc.ddar 1.0, HIDL hwbinder |
 | `vendor.samsung.hardware.tlc.hdm@1.1-manifest.xml` | vendor.samsung.hardware.tlc.hdm 1.1, HIDL hwbinder |
 | `vendor.samsung.hardware.tlc.iccc@1.0-manifest.xml` | vendor.samsung.hardware.tlc.iccc 1.0, HIDL hwbinder |
@@ -181,80 +180,75 @@ viennent de la fusion des fragments ; c'est dans le fichier, tel quel.
 | `vendor.samsung.hardware.wifi@2.0-service.xml` | vendor.samsung.hardware.wifi 2.3, HIDL hwbinder |
 | `vendor.samsung_slsi.hardware.ofi@2.1-service.xml` | vendor.samsung_slsi.hardware.ofi 2.1, HIDL hwbinder |
 
-`vendor/etc/vintf/compatibility_matrix.xml` (matrice côté appareil) :
+`vendor/etc/vintf/compatibility_matrix.xml` (the device side matrix):
 
 ```
 <compatibility-matrix version="2.0" type="device">
 ```
 
-- pas d'attribut `target-level` sur la racine ;
-- `<vendor-ndk><version>30</version></vendor-ndk>` ;
-- `<system-sdk><version>29</version></system-sdk>` ;
-- 12 HAL, toutes `optional="true"`, dont 11 HIDL et 1 AIDL
+- no `target-level` attribute on the root;
+- `<vendor-ndk><version>30</version></vendor-ndk>`;
+- `<system-sdk><version>29</version></system-sdk>`;
+- 12 HALs, all `optional="true"`, of which 11 HIDL and 1 AIDL
   (`vendor.samsung.frameworks.codecsolution`).
 
-`odm` n'a aucun fichier VINTF : `find odm_out -path '*vintf*'` ne renvoie rien.
+`odm` has no VINTF file: `find odm_out -path '*vintf*'` returns nothing.
 
-## 4. Ce qu'exige un système Android 17
+## 4. What an Android 17 system requires
 
-- `target-level` d'Android 17 : **202604** (`C = 202604` dans
-  `system/libvintf/include/vintf/Level.h`, branche `android17-release`).
-- Matrice correspondante :
-  `compatibility_matrix.202604.xml`, racine
-  `level="202604" type="framework"` : 92 HAL, **0 HIDL**, 90 obligatoires.
-- L'image système Android 17 embarque les matrices `7`, `8`, `202404`,
-  `202504`, `202604` (`compatibility_matrices/Android.bp`). Aucune ne porte le
-  niveau 4. C'est une règle de `checkvintf`, pas une condition de démarrage :
-  voir le point 1.
-- Un appareil qui sort avec Android 17 doit déclarer `202604`. Un appareil mis
-  à jour garde son niveau, mais il doit exister une matrice pour ce niveau.
+- `target-level` of Android 17: **202604** (`C = 202604` in
+  `system/libvintf/include/vintf/Level.h`, branch `android17-release`).
+- Matching matrix: `compatibility_matrix.202604.xml`, root
+  `level="202604" type="framework"`: 92 HALs, **0 HIDL**, 90 required.
+- The Android 17 system image ships the matrices `7`, `8`, `202404`, `202504`,
+  `202604` (`compatibility_matrices/Android.bp`). None carries level 4. That is
+  a rule of `checkvintf`, not a condition for booting: see point 1.
+- A device that ships with Android 17 must declare `202604`. An updated device
+  keeps its level, but a matrix must exist for that level.
 
-Comparaison avec ce vendor :
+Comparison with this vendor:
 
-1. `target-level="4"` : Android 17 ne livre plus de matrice pour ce niveau.
-   `checkvintf` échoue avec `Cannot find framework matrix at FCM version 4`.
-   Le message vient de `checkDeprecation()`, qui ne retient que les matrices
-   dont le niveau est **égal** à celui du `vendor`
-   (`system/libvintf/VintfObject.cpp:1009-1016`) ; une matrice sans attribut
-   `level` n'est remplie qu'ensuite, dans `CompatibilityMatrix::combine()`
-   (`CompatibilityMatrix.cpp:348-352`). Ce n'est donc pas un contrôle de
-   démarrage : `REFERENCE-VENDOR-VINTF.md` §6 mesure un port qui démarre avec
-   ce même niveau 4, et son système n'a pas de matrice de niveau 4
-   (`STOCK-VENDOR-X1S.md` §5). Le port livre
-   `hw/vintf/compatibility_matrix.4.xml`, une matrice vide avec `level="4"` :
-   elle ne demande rien au `vendor` et rend la paire cohérente pour le
-   contrôleur. Le `vendor` garde sa vraie valeur.
-2. Si le niveau était remonté à `202604` sans toucher aux HAL : la matrice
-   `202604` ne contient aucun HIDL, donc **les 47 entrées HIDL de
-   `manifest.xml` et les 38 entrées HIDL des fragments sont refusées**
-   (audio 6.0, audio.effect 6.0, camera.provider 2.6, keymaster 4.0,
-   health 2.0, graphics.allocator 2.0, graphics.composer 2.3,
-   graphics.mapper 2.1 passthrough, drm, gatekeeper, gnss, nfc, radio,
-   sensors, thermal, usb, wifi, soundtrigger, memtrack, neuralnetworks…).
-3. Les remplacements AIDL obligatoires manquent : `android.hardware.audio.core`,
+1. `target-level="4"`: Android 17 no longer ships a matrix for that level.
+   `checkvintf` fails with `Cannot find framework matrix at FCM version 4`. The
+   message comes from `checkDeprecation()`, which keeps only the matrices whose
+   level is **equal** to the one of the `vendor`
+   (`system/libvintf/VintfObject.cpp:1009-1016`); a matrix with no `level`
+   attribute is filled only afterwards, in `CompatibilityMatrix::combine()`
+   (`CompatibilityMatrix.cpp:348-352`). So this is not a boot check:
+   `REFERENCE-VENDOR-VINTF.md` section 6 measures a port that boots with this
+   very level 4, and its system has no level 4 matrix (`STOCK-VENDOR-X1S.md`
+   section 5). The port ships `hw/vintf/compatibility_matrix.4.xml`, an empty
+   matrix with `level="4"`: it asks nothing of the `vendor` and makes the pair
+   consistent for the checker. The `vendor` keeps its real value.
+2. If the level were raised to `202604` without touching the HALs: the `202604`
+   matrix contains no HIDL, so **the 47 HIDL entries of `manifest.xml` and the
+   38 HIDL entries of the fragments are refused** (audio 6.0, audio.effect 6.0,
+   camera.provider 2.6, keymaster 4.0, health 2.0, graphics.allocator 2.0,
+   graphics.composer 2.3, graphics.mapper 2.1 passthrough, drm, gatekeeper,
+   gnss, nfc, radio, sensors, thermal, usb, wifi, soundtrigger, memtrack,
+   neuralnetworks…).
+3. The required AIDL replacements are missing: `android.hardware.audio.core`,
    `android.hardware.bluetooth`, `android.hardware.camera.provider`,
    `android.hardware.graphics.composer3`, `android.hardware.graphics.allocator`,
    `android.hardware.security.keymint`, `android.hardware.health`,
-   `android.hardware.sensors`, `android.hardware.wifi`,
-   `android.hardware.radio.*`, `android.hardware.power.stats`, et le HAL natif
-   `mapper` 5.0.
-4. Seules trois HAL AOSP déjà en AIDL passent la barrière du format :
+   `android.hardware.sensors`, `android.hardware.wifi`, `android.hardware.radio.*`,
+   `android.hardware.power.stats`, and the native `mapper` 5.0 HAL.
+4. Only three AOSP HALs already in AIDL pass the format gate:
    `android.hardware.power`, `android.hardware.light`,
-   `android.hardware.vibrator`. Aucune ne déclare de version, donc la version
-   exigée par la matrice ne peut pas être confirmée.
-5. `ro.vendor.api_level` est absente : le vendor ne déclare pas de niveau d'API
-   vendor, alors qu'un appareil Android 17 doit en avoir un.
+   `android.hardware.vibrator`. None declares a version, so the version required
+   by the matrix cannot be confirmed.
+5. `ro.vendor.api_level` is absent: the vendor declares no vendor API level,
+   while an Android 17 device must have one.
 
 ## 5. Conclusion
 
-**Non, la base n'est pas conforme à un système Android 17** : elle se déclare
-Android 11 / SDK 30 avec `target-level="4"`, alors que le niveau Android 17 est
-202604 et que 7 est la plus ancienne matrice livrée. C'est un verdict de
-conformité, pas de démarrage : aucun composant du démarrage ne lit ce niveau
-(la référence de niveau 4 démarre), et `checkvintf` seul s'en sert. Le démarrage
-se décide sur les HAL et sur leur lien (voir `VENDOR-GAPS.md` §10 et
-`HAL-HIDL-ET-AIDL.md`).
+**No, the base is not compliant with an Android 17 system**: it declares itself
+Android 11 / SDK 30 with `target-level="4"`, while the Android 17 level is
+202604 and 7 is the oldest shipped matrix. That is a compliance verdict, not a
+boot one: no component of the boot reads that level (the level 4 reference
+boots), and only `checkvintf` uses it. The boot is decided on the HALs and on
+their link (see `VENDOR-GAPS.md` section 10 and `HAL-HIDL-ET-AIDL.md`).
 
-Il manque : un vendor reconstruit au niveau 202604 avec ses HAL AOSP en AIDL
-(audio, bluetooth, caméra, composer3, allocator + mapper 5.0, keymint, health,
-sensors, wifi, radio, power.stats), et la propriété `ro.vendor.api_level`.
+What is missing: a vendor rebuilt at level 202604 with its AOSP HALs in AIDL
+(audio, bluetooth, camera, composer3, allocator + mapper 5.0, keymint, health,
+sensors, wifi, radio, power.stats), and the `ro.vendor.api_level` property.
