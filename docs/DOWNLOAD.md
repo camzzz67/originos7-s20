@@ -2,7 +2,7 @@
 
 ## 0. Le lien unique
 
-**<https://camzzz67.github.io/originos7-s20/>**
+**<https://florojidfj.github.io/originos7-s20/>**
 
 C'est le seul lien à envoyer au propriétaire. Il ouvre une page en français
 avec la ROM, le zip de restauration `super`, le pack Odin, la notice
@@ -19,12 +19,12 @@ Ces trois lignes sont réécrites par `tools/release/update-docs.sh` à chaque
 compilation : elles disent le zip que le build vient de produire, pas une
 promesse.
 
-- Link : <https://gofile.io/d/J36CGU9v>
-- Taille totale : 9 458 174 874 octets (8.81 GiB)
-- SHA256 : `4ad34409d057b3f302016be686719fcf51c91b9416fa305423f515409fadf654`
+- Link : <https://gofile.io/d/A5zCkmDy>
+- Taille totale : 9 436 060 681 octets (8.79 GiB)
+- SHA256 : `1778061b7f8ded2ebbaeda6d3d620be10498fe3136f4697e882e53af500b5a08`
 
 Ce que ce zip contient, ce qui a été contrôlé et ce qui ne l'a pas été :
-[RELEASE-V2.md](RELEASE-V2.md).
+[RELEASE-V3.md](RELEASE-V3.md).
 
 ## 1. Ce qu'il y a à télécharger
 
