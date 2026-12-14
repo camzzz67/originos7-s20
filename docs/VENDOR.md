@@ -75,12 +75,13 @@ matrices suivantes :
 SYSTEM_MATRIX_DEPS_A17 = [ 7, 8, 202404, 202504, 202604, device.xml ]
 ```
 
-Donc 7 est bien la matrice la plus ancienne acceptée par un système Android 17,
-et Android 13 est le plus vieux `vendor` supporté. La matrice de niveau 4
-(Android 11) n'est plus livrée.
+7 est donc la plus ancienne matrice livrée par le framework Android 17, et la
+matrice de niveau 4 n'est plus livrée. Cela ne veut pas dire qu'un `vendor` de
+niveau 4 ne démarre pas : c'est `checkvintf` qui refuse la paire, et ce contrôle
+n'est pas sur le chemin de `init`. La référence `y2s` démarre avec un `vendor`
+de niveau 4 (`REFERENCE-VENDOR-VINTF.md` §6).
 
-Ce que fait libvintf quand aucune matrice ne correspond au niveau de l'appareil
-(`system/libvintf/VintfObject.cpp`) :
+Ce que fait `checkDeprecation()`, dans `system/libvintf/VintfObject.cpp` :
 
 ```cpp
 // matrices whose level == deviceLevel
@@ -90,16 +91,21 @@ if (targetMatrices.empty()) {
 }
 ```
 
-La vérification de compatibilité échoue donc avec
-`Cannot find framework matrix at FCM version 4`. Les matrices d'un niveau
-**supérieur** à l'appareil sont ajoutées en option (`addAllAsOptional`), ce qui
-explique qu'un `vendor` de niveau 7 reste valide sur un système 17.
+Le contrôle échoue donc avec `Cannot find framework matrix at FCM version 4`.
+Il ne retient que les matrices du niveau exact, et le remplissage d'une matrice
+sans attribut `level` se fait plus tard, dans `CompatibilityMatrix::combine()`
+(`CompatibilityMatrix.cpp:348-352`) : c'est pourquoi la matrice de niveau 4 du
+port doit porter `level="4"`. Les matrices d'un niveau **supérieur** à
+l'appareil, elles, sont ajoutées en option (`addAllAsOptional`), d'où le fait
+qu'un `vendor` de niveau 7 reste valide sur un système 17.
 
 Correction sur le VNDK, pour rester exact : le VNDK est déprécié depuis
 AOSP 15, mais notre système est en Android 17 et les APEX VNDK **30 à 34
 restent livrés** pour les `vendor` existants (`packages/modules/vndk/apex/Android.bp` sur `main`). Le VNDK 30 du
-`vendor` actuel n'est donc pas le premier blocage. Le blocage mesuré est le
-target-level 4.
+`vendor` actuel n'est donc pas le premier blocage. Le niveau 4 n'en est pas un
+non plus : le premier blocage mesuré est le lien des HAL, que l'APEX VNDK 30
+traite (`VNDK-APEX.md`, préflight `C15`), puis les interfaces que le framework
+17 demande et que ce vendor ne sert pas.
 
 ## 3. Source stock Android 13 pour SM-G980F
 
@@ -284,8 +290,8 @@ Points qui comptent, y compris contre la solution recommandée :
   d'un `vendor` 17 n'a pas de sens. Laisser `odm` en place est le choix le
   moins risqué, et c'est ce que fait le zip décrit plus bas.
 - **`vendor` stock Android 13.** C'est la réponse la plus propre côté VINTF
-  (7 est exactement le minimum accepté, et les matrices Samsung marquent
-  généralement les vieux HAL du framework en `optional`). Mais sa taille est
+  (7 est exactement la plus petite matrice livrée, et les matrices Samsung
+  marquent généralement les vieux HAL du framework en `optional`). Mais sa taille est
   inconnue, son téléchargement fait 7,4 Go, et il reste une génération 13
   derrière le système 17 : aucune interface n'a été mise à jour pour 17.
 

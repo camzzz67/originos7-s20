@@ -398,18 +398,20 @@ Ce que cela casse, dans l'ordre :
    client HIDL dans `services.jar` (§4.4). Un `vendor` ancien n'est donc pas
    condamné partout, mais ses HAL ne démarrent pas sans VNDK.
 
-**Niveau minimal accepté par ce système : FCM 7, c'est-à-dire Android 13
-(SDK 33).** C'est la plus ancienne matrice présente dans l'image
-(`compatibility_matrix.7.xml`) ; il n'y en a aucune sous 7. Le `vendor` de la
-release est au niveau 4 (Android 10) et bâti en SDK 30 : trois niveaux trop
-bas.
+**Le niveau VINTF n'est pas un contrôle de démarrage.** `checkvintf` échoue
+avec `Cannot find framework matrix at FCM version 4` parce que
+`checkDeprecation()` ne retient que les matrices du niveau exact du `vendor`
+(`system/libvintf/VintfObject.cpp:1009-1016`). La matrice de niveau 4 livrée par
+le port (`hw/vintf/compatibility_matrix.4.xml`, `level="4"`, aucune HAL exigée)
+suffit à lever ce message. Aucun composant du démarrage ne lit ce niveau : la
+référence `y2s` démarre avec le même `vendor` de niveau 4 et un système sans
+matrice de niveau 4 (`STOCK-VENDOR-X1S.md` §5, `REFERENCE-VENDOR-VINTF.md` §6).
 
 Conséquence pour la suite : le trio `init` / `libfs_mgr` n'est pas le premier
-obstacle. Même parfait, il monterait les partitions, puis `system_server`
-échouerait sur le contrôle VINTF et sur le lien des HAL. Il faut un `vendor`
-Android 13 ou plus récent pour `x1s` (le dernier firmware Samsung publié pour
-ce modèle), ou accepter l'échec au démarrage. La ligne exacte de l'échec est à
-lire sur l'appareil.
+obstacle. Même parfait, il monterait les partitions, puis le premier obstacle
+mesuré est le lien des HAL du `vendor` Android 11, que l'APEX VNDK 30 traite
+(préflight `C15`), puis les interfaces que le framework 17 demande et que ce
+`vendor` ne sert pas. La ligne exacte de l'échec est à lire sur l'appareil.
 
 ---
 

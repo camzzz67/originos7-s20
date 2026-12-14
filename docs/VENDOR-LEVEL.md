@@ -203,21 +203,27 @@ viennent de la fusion des fragments ; c'est dans le fichier, tel quel.
   `compatibility_matrix.202604.xml`, racine
   `level="202604" type="framework"` : 92 HAL, **0 HIDL**, 90 obligatoires.
 - L'image système Android 17 embarque les matrices `7`, `8`, `202404`,
-  `202504`, `202604` (`compatibility_matrices/Android.bp`). Le plus petit
-  `target-level` encore accepté au démarrage est donc **7**.
+  `202504`, `202604` (`compatibility_matrices/Android.bp`). Aucune ne porte le
+  niveau 4. C'est une règle de `checkvintf`, pas une condition de démarrage :
+  voir le point 1.
 - Un appareil qui sort avec Android 17 doit déclarer `202604`. Un appareil mis
   à jour garde son niveau, mais il doit exister une matrice pour ce niveau.
 
 Comparaison avec ce vendor :
 
-1. `target-level="4"` : Android 17 ne livre plus de matrice pour ce niveau
-   (4 < 7). Le contrôle de compatibilité d'AOSP échoue, et `checkvintf`
-   refuse le manifeste. Ce que le démarrage en fait n'est pas établi ici :
-   `REFERENCE-VENDOR-VINTF.md` §6 décrit un port qui démarre avec un vendor de
-   niveau 4, mais aucun journal de démarrage n'accompagne cette description.
-   Notre build ajoute une matrice de niveau 4
-   (`hw/vintf/compatibility_matrix.4.xml`), ce qui déplace la question au
-   niveau du système, pas du vendor.
+1. `target-level="4"` : Android 17 ne livre plus de matrice pour ce niveau.
+   `checkvintf` échoue avec `Cannot find framework matrix at FCM version 4`.
+   Le message vient de `checkDeprecation()`, qui ne retient que les matrices
+   dont le niveau est **égal** à celui du `vendor`
+   (`system/libvintf/VintfObject.cpp:1009-1016`) ; une matrice sans attribut
+   `level` n'est remplie qu'ensuite, dans `CompatibilityMatrix::combine()`
+   (`CompatibilityMatrix.cpp:348-352`). Ce n'est donc pas un contrôle de
+   démarrage : `REFERENCE-VENDOR-VINTF.md` §6 mesure un port qui démarre avec
+   ce même niveau 4, et son système n'a pas de matrice de niveau 4
+   (`STOCK-VENDOR-X1S.md` §5). Le port livre
+   `hw/vintf/compatibility_matrix.4.xml`, une matrice vide avec `level="4"` :
+   elle ne demande rien au `vendor` et rend la paire cohérente pour le
+   contrôleur. Le `vendor` garde sa vraie valeur.
 2. Si le niveau était remonté à `202604` sans toucher aux HAL : la matrice
    `202604` ne contient aucun HIDL, donc **les 47 entrées HIDL de
    `manifest.xml` et les 38 entrées HIDL des fragments sont refusées**
@@ -242,10 +248,12 @@ Comparaison avec ce vendor :
 ## 5. Conclusion
 
 **Non, la base n'est pas conforme à un système Android 17** : elle se déclare
-Android 11 / SDK 30 avec `target-level="4"`, alors que le minimum accepté est
-7 et que le niveau Android 17 est 202604. C'est le verdict de conformité, pas
-un verdict de démarrage : le démarrage ne se décide pas au niveau VINTF, il se
-décide sur les HAL (voir `VENDOR-GAPS.md` §10 et `HAL-HIDL-ET-AIDL.md`).
+Android 11 / SDK 30 avec `target-level="4"`, alors que le niveau Android 17 est
+202604 et que 7 est la plus ancienne matrice livrée. C'est un verdict de
+conformité, pas de démarrage : aucun composant du démarrage ne lit ce niveau
+(la référence de niveau 4 démarre), et `checkvintf` seul s'en sert. Le démarrage
+se décide sur les HAL et sur leur lien (voir `VENDOR-GAPS.md` §10 et
+`HAL-HIDL-ET-AIDL.md`).
 
 Il manque : un vendor reconstruit au niveau 202604 avec ses HAL AOSP en AIDL
 (audio, bluetooth, caméra, composer3, allocator + mapper 5.0, keymint, health,

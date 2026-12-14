@@ -105,15 +105,21 @@ sudo mkdir -p "$VD"
 sudo cp hw/vintf/compatibility_matrix.4.xml "$VD/compatibility_matrix.4.xml" \
   || { echo "ECHEC: cannot copy compatibility_matrix.4.xml" >> "$R"; echo "ERROR: cannot copy the matrix"; exit 1; }
 sudo chmod 0644 "$VD/compatibility_matrix.4.xml"
-# A matrix that does not parse is worse than none: it is refused here.
-python3 - "$VD/compatibility_matrix.4.xml" <<'PY' || { echo "ERROR: compatibility_matrix.4.xml does not parse"; exit 1; }
+# A matrix that does not parse is worse than none: it is refused here. So is a
+# matrix without level="4": checkDeprecation() only keeps the matrices whose
+# level is equal to the vendor level, and the auto-fill of an empty level
+# happens later, in CompatibilityMatrix::combine().
+python3 - "$VD/compatibility_matrix.4.xml" <<'PY' || { echo "ERROR: compatibility_matrix.4.xml is not a level-4 framework matrix"; exit 1; }
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 if root.tag != "compatibility-matrix":
     sys.exit("root is %s" % root.tag)
 if root.get("type") != "framework":
     sys.exit("type is %s" % root.get("type"))
+if root.get("level") != "4":
+    sys.exit('level is %r, expected "4": checkvintf would find no matrix for the vendor level'
+             % root.get("level"))
 PY
-echo "- matrix: ${VD#$W/}/compatibility_matrix.4.xml ($(stat -c%s "$VD/compatibility_matrix.4.xml") bytes, parses)" >> "$R"
+echo "- matrix: ${VD#$W/}/compatibility_matrix.4.xml ($(stat -c%s "$VD/compatibility_matrix.4.xml") bytes, type=framework, level=4)" >> "$R"
 echo "- date: $(date -Iseconds)" >> "$R"
 echo "PORTPROPS ok"

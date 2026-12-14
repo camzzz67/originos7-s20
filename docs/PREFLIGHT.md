@@ -8,7 +8,7 @@ une raison en une phrase, et la correction exacte. La dernière ligne est la
 seule qui compte :
 
 ```
-NE PAS FLASHER - 3 contrôle(s) bloquant(s) : C01, C02, C03
+NE PAS FLASHER - 1 contrôle(s) bloquant(s) : C13
 ```
 
 ou
@@ -53,7 +53,7 @@ Options :
 | `--device NOM` | une ligne de `tools/audit/devices.conf` (défaut : `S20`) |
 | `--conf FICHIER` | un autre fichier de tailles de partitions (`tools/preflight/selftest-devices.conf` pour les tests) |
 | `--min-vendor-sdk N` | SDK minimal du `vendor` (défaut : `33`, `docs/VENDOR-LEVEL.md` §4) |
-| `--min-fcm N` | `target-level` VINTF minimal (défaut : `7`, `docs/VENDOR-LEVEL.md` §4) |
+| `--min-fcm N` | sans effet : plus aucun contrôle ne lit le `target-level` |
 | `--no-scan` | pas de lecture du contenu de `super.img` : les contrôles de contenu passent en `WARN` |
 | `--list` | affiche le tableau des contrôles avec sa source, sans lire de zip |
 
@@ -113,9 +113,6 @@ lancer un contrôle qui n'y est pas.
 
 | ID | Bloque | Ce qui est décidé | Source de l'exigence |
 |---|---|---|---|
-| C01 | oui | `ro.vendor.build.version.sdk` est au moins 33 | `docs/VENDOR-LEVEL.md` §1 et §4 |
-| C02 | oui | le `target-level` du manifeste VINTF est au moins 7 | `docs/VENDOR-LEVEL.md` §2 et §4 |
-| C03 | oui | `ro.vendor.api_level` est déclaré, au niveau FCM du `vendor` | `docs/VENDOR-LEVEL.md` §4.5 |
 | C04 | oui | `init`, `libfs_mgr.so`, `libfs_mgr_binder.so` sont dans le `system` | `docs/BOOT-PATCHES.md` §3 |
 | C05 | non | le trio se tient : ELF 64 bits, `SONAME`, bibliothèques réclamées, symboles que `init` demande à `libfs_mgr` | `docs/BOOT-PATCHES.md` §4.3 |
 | C06 | oui | `Vivo3rdAlgoService` n'est plus dans l'image | `docs/BOOT-PATCHES.md` §1 patch 4, `hw/boot/targets/vivo-services.tsv` |
@@ -153,15 +150,13 @@ l'offset de chaque partition, sur le secteur de 512 octets. Les contrôles
 **Le contenu des partitions.** Une seule passe sur `super.img`, en flux, sans
 copie : elle calcule le SHA-256 de chaque partition inscrite dans
 `images.sha256`, et cherche des chaînes dans la zone de chaque partition —
-`ro.vendor.build.version.sdk=`, `target-level="`, `ro.vendor.api_level=`,
-`Vivo3rdAlgoService`, `libfs_mgr_binder.so`, les noms des fichiers de fonction.
-C'est ce qui permet à `C01`, `C02`, `C03`, `C06` et `C09` à `C12` de répondre
-sans arbre extrait. La passe s'arrête à la fin de la dernière partition : 8,46
+`Vivo3rdAlgoService`, `libfs_mgr_binder.so`, les noms des fichiers de fonction,
+les APN. C'est ce qui permet à `C06` et `C09` à `C12` de répondre sans arbre
+extrait. La passe s'arrête à la fin de la dernière partition : 8,46
 Gio pour le zip publié, environ 30 s mesurées sur la machine de test.
 
-**L'arbre (`--tree`).** `C01` à `C03` lisent `vendor/build.prop` et
-`vendor/etc/vintf/manifest.xml`. `C04` et `C05` lisent les trois fichiers du
-trio (`readelf` pour les symboles). `C06` regarde les deux chemins de
+**L'arbre (`--tree`).** `C04` et `C05` lisent les trois fichiers du trio
+(`readelf` pour les symboles). `C06` regarde les deux chemins de
 `Vivo3rdAlgoService`. `C07` et `C08` passent par l'outil du dépôt :
 `hw/boot/verify-boot-kit.sh --tree DIR`, qui relit `.boot-kit/applied.tsv` et
 le DEX. `C09` à `C12` vérifient la présence des fichiers installés.
@@ -169,16 +164,21 @@ le DEX. `C09` à `C12` vérifient la présence des fichiers installés.
 **Ce que le scan de texte ne sait pas faire.** Certains `build.prop` d'image
 Samsung ne sont pas lisibles comme du texte continu : une partie des lignes
 est dans une zone que le scan ne reconnaît pas. Le préflight le dit alors
-`WARN`, jamais `PASS`. Sur le `vendor` publié, `target-level` et
-`ro.vendor.build.version.fingerprint` sont lisibles ; `ro.vendor.build.version.sdk`
-et `ro.vendor.api_level` ne le sont pas dans le paquet de base `base-v1.0.0`.
-C'est pour cela que `--tree` reste la seule façon de fermer `C01` et `C03`.
+`WARN`, jamais `PASS`.
+
+**Trois contrôles retirés.** `C01`, `C02` et `C03` demandaient un `vendor` de
+niveau 7 au moins. Ils ne sont plus dans `checks.tsv`. Le niveau VINTF n'est
+pas un contrôle de démarrage : la référence `y2s` démarre avec un `vendor` de
+niveau 4 et un système sans matrice de niveau 4 (`docs/STOCK-VENDOR-X1S.md`
+§5). Le refus de `checkvintf` venait d'une matrice de niveau 4 sans attribut
+`level` ; il est traité à la source, dans `hw/vintf/compatibility_matrix.4.xml`,
+et `ci/portprops.sh` refuse désormais un fichier sans `level="4"`.
 
 ---
 
 ## 5. Les essais réels
 
-### 5.1 Le zip publié, `v0.1.0-pre`
+### 5.1 Le zip publié, `v0.1.0-pre` (code du 12 décembre 2026)
 
 **Le zip publié n'était plus téléchargeable au moment de l'essai.** Le
 2026-12-12 à 23:18, la release `v0.1.0-pre` existait : quatre parties,
@@ -218,14 +218,18 @@ WARN  C03  non prouvé: no ro.vendor.api_level in the vendor bytes
 NE PAS FLASHER - 1 contrôle(s) bloquant(s) : C02
 ```
 
-Le refus vient du `vendor` publié lui-même : son manifeste VINTF se déclare au
-niveau 4, et le système Android 17 embarqué ne garde aucune matrice sous le
-niveau 7. La correction affichée est celle de `docs/VENDOR-LEVEL.md` §4 :
-reconstruire le `vendor` au niveau 7 au moins.
+Cette sortie est celle du code du 12 décembre : `C01` à `C03` existaient
+encore. Depuis, les trois contrôles sont retirés et la matrice de niveau 4 est
+livrée avec `level="4"`. Le même zip ne produit donc plus de ligne `C02` ; il
+reste les `WARN` de contenu, que `--tree` ferme.
 
-`C01` et `C03` restent en `WARN` : le `vendor` publié ne laisse pas lire
-`ro.vendor.build.version.sdk` ni `ro.vendor.api_level` comme du texte continu.
-C'est le cas limite décrit au §4 ; le préflight ne le transforme pas en `PASS`.
+Le refus avait une cause précise : `hw/vintf/compatibility_matrix.4.xml`
+n'avait pas d'attribut `level`. `checkDeprecation()` ne garde que les matrices
+dont le niveau est égal à celui du `vendor`
+(`system/libvintf/VintfObject.cpp:1009-1016`) ; le remplissage d'une matrice
+sans niveau se fait plus tard, dans `combine()`
+(`CompatibilityMatrix.cpp:348-352`). L'attribut est maintenant présent, et
+`ci/portprops.sh` refuse un fichier qui le perd.
 
 Cet essai a trouvé deux défauts dans le code, corrigés depuis : la somme de
 contrôle des partitions comptait 4 Kio deux fois, et la magie DTBO était lue
@@ -243,6 +247,7 @@ bash tools/preflight/preflight.sh --part http://127.0.0.1:8765/p00 \
   --part http://127.0.0.1:8765/p03
 # source: 4 part(s) read by HTTP ranges, 937.7 Mio; nothing is written to disk
 # 17 PASS, 1 FAIL, 5 WARN — NE PAS FLASHER - C02, identique au fichier local
+# (même code du 12 décembre ; C02 n'existe plus)
 ```
 
 30 secondes, aucun octet écrit sur le disque.
@@ -269,14 +274,17 @@ FAIL  Z07  the super table has no vendor partition
 
 ```sh
 bash tools/preflight/selftest.sh
-# 16 ok, 0 failed
+# chaque ligne dit ok ou FAIL, la dernière les compte
 ```
 
 Onze zips fabriqués, tous jugés avec `--device TEST` : bon, sans `vendor`,
-`vendor` niveau 4, service vivo encore présent, `super` trop gros, `boot`
-absent, `dtbo` sans magie, géométrie liblp cassée, `super` sparse, installeur
-qui écrit sur `modem`, zip tronqué. Puis deux essais en mode arbre : un arbre
-correct, et un arbre dont le `vendor` est au niveau 4.
+`vendor` d'une autre source, service vivo encore présent, `super` trop gros,
+`boot` absent, `dtbo` sans magie, géométrie liblp cassée, `super` sparse,
+installeur qui écrit sur `modem`, zip tronqué. Le zip « bon » et l'arbre portent
+un `vendor` qui déclare `target-level="4"`, le niveau d'usine du `x1s` : ils
+doivent passer, et c'est le test de non-retour de `C02`. Puis un `vendor` dont
+l'empreinte n'est pas celle des images d'usine (`C13` échoue) et un fichier de
+mappage corrompu (`C14` échoue).
 
 ---
 

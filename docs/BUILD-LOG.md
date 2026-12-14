@@ -3,6 +3,22 @@
 One line per step, so a later run does not start from zero. English, like the
 rest of the repository. The user notes are in French.
 
+## 14 December 2026 - C02 is withdrawn, and the level-4 matrix carries its level
+
+`preflight` has no control on `target-level` any more, and the pages say why. A
+vendor at level 4 boots: the reference `y2s` does it with a system that has no
+level-4 matrix (`docs/STOCK-VENDOR-X1S.md` 5). The message `Cannot find
+framework matrix at FCM version 4` comes from `checkDeprecation()`, which keeps
+only the matrices whose level equals the vendor level (`VintfObject.cpp:1009`);
+an empty `level` is filled in later, inside `combine()`
+(`CompatibilityMatrix.cpp:348`).
+
+`hw/vintf/compatibility_matrix.4.xml` had no `level` attribute, so that check
+never saw it. It now declares `level="4"` and no `<hal>`, and
+`ci/portprops.sh` refuses the file when the attribute is absent or different.
+The preflight fixtures carry `target-level="4"` in the good zip and in the
+tree, so a control that gates on the level shows up.
+
 ## 13 December 2026
 
 ### Run 49100078247: 18 PASS, 2 FAIL, 4 WARN

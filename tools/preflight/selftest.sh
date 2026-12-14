@@ -124,7 +124,9 @@ else
     bad "mapping: hw/sepolicy/mapping/unpack.sh did not give 30.0.cil"
 fi
 printf 'ro.vendor.build.version.sdk=33\nro.vendor.api_level=33\n' > "$TREE/vendor/build.prop"
-printf '<manifest version="2.0" type="device" target-level="7">\n' > "$TREE/vendor/etc/vintf/manifest.xml"
+# The factory x1s vendor declares level 4. No control reads it: the tree must
+# still pass, which is the regression test for the withdrawn C02.
+printf '<manifest version="2.0" type="device" target-level="4">\n' > "$TREE/vendor/etc/vintf/manifest.xml"
 for f in product/bin/originos-fod.sh product/etc/init/originos-fod.rc \
          product/bin/originos-display.sh product/etc/init/originos-display.rc \
          product/bin/gcam-first-boot.sh product/etc/init/gcam-first-boot.rc \

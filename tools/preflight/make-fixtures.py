@@ -39,9 +39,12 @@ TEXT = {
               b"libfs_mgr.so\nlibfs_mgr_binder.so\nservices.jar\n",
     "product": b"apns-conf.xml\nmcc=\"208\"\ngcam-first-boot.rc\n"
                b"originos-fod.rc\noriginos-display.rc\n",
+    # target-level 4 is the real factory x1s vendor level (docs/VENDOR-LEVEL.md
+    # section 2). It is a regression case: no control gates on this number, so
+    # the "good" fixture must still pass with it.
     "vendor": b"ro.vendor.build.version.sdk=33\nro.vendor.build.version.release=13\n"
               b"ro.vendor.api_level=33\n"
-              b"<manifest version=\"2.0\" type=\"device\" target-level=\"7\">\n",
+              b"<manifest version=\"2.0\" type=\"device\" target-level=\"4\">\n",
     "system_ext": b"",
     "odm": b"",
 }

@@ -85,7 +85,7 @@ Légende des remarques :
 | [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | télécharger l'image vivo et reconstruire une partition | **référence** |
 | [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | le minimum vital du premier démarrage | **référence** |
 | [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | les 22 services vivo qui ne peuvent pas démarrer sur le S20 | **référence** |
-| [`SOURCES.md`](SOURCES.md) | sources, tailles, outils et budget des partitions | **anglais**, **référence** |
+| [`SOURCES.md`](SOURCES.md) | firmware vivo, TWRP requis, prérequis, outils et budget des partitions | **référence** |
 | [`BUILD.md`](BUILD.md) | construction et CI | **anglais**, **référence** |
 | [`KERNEL.md`](KERNEL.md) | noyau ArtisanKRNL : compilation, overclock, retour arrière | **référence** |
 | [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | le port `y2s` de redminote11tech, mesuré | **référence** |
