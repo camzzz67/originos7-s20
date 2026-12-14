@@ -26,12 +26,29 @@ promesse.
 Ce que ce zip contient, ce qui a été contrôlé et ce qui ne l'a pas été :
 [RELEASE-V3.md](RELEASE-V3.md).
 
+## 0c. L'archive Odin de `boot`
+
+`kernel/odin-tar.sh` écrit un tar d'un seul membre, `boot.img`, pour la case
+**AP** d'Odin. Il refuse une image plus grande que la partition `boot` et
+contrôle l'en-tête Android avant d'écrire l'archive.
+
+- Fichier : `boot-x1s-fit.tar`
+- Taille : 45 004 800 octets
+- SHA256 : `36cc44c7cec0e161738eb99d241e151848e6b31e24b4b07b0b47fc281c87a191`
+- Membre : `boot.img`, 44 994 560 octets, `3521f615…`
+
+Le pack complet `out/odin-pack.tar` (les trois images dans un seul tar) n'a pas
+été reconstruit : il demande 9 436 041 216 octets et il en restait 3 520 360 448,
+soit 5 915 680 768 octets de moins. C'est un tar simple de `super.img`,
+`boot.img` et `dtbo.img` : les trois fichiers sont dans le zip ci-dessus.
+
 ## 1. Ce qu'il y a à télécharger
 
 | Fichier | Rôle | Où |
 |---|---|---|
 | `OriginOS7-S20.zip` | la ROM, **un seul fichier** | le lien direct de la page de la release |
 | `sha256.txt` | l'empreinte du zip et de chaque fichier de la release | la release |
+| `boot-x1s-fit.tar` | l'image `boot` épinglée, pour la case AP d'Odin | voir 0c |
 | `OriginOS7-look-<version>.zip` | le pack look, module Magisk optionnel | la release |
 | `boot-magisk-*.img` | l'image `boot` rootée par Magisk | la release |
 | `boot-apatch.img` | l'image `boot` rootée par APatch, si le build a la clé | la release |
