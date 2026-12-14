@@ -1,11 +1,15 @@
 #!/bin/sh
 # check-sizes.sh - one partition size, one image size, everywhere.
 #   9 437 184 000  the super partition of the S20 (SM-G981B, x1s)
+#    61 865 984  the boot partition of the same phone (59 MiB)
 #   9 382 658 048  super.img in the zip, so 54 525 952 bytes (52 MiB) stay free
-# Fails when the old value 9 432 989 696 is back, when a code constant disagrees,
-# when the build no longer cuts the image to 9 382 658 048, when a document
-# gives the image size as the partition size, or when check-super.sh carries a
-# written number. reports/ holds dated logs and is not read.
+# Fails when the old value 9 432 989 696 is given as the super partition, when a
+# code constant disagrees, when the build no longer cuts the image to
+# 9 382 658 048, when a document gives the image size as the partition size, or
+# when check-super.sh carries a written number. reports/ holds dated logs and is
+# not read. 9 432 989 696 is the maximum of the logical group, not a partition:
+# it may appear only in docs/PARTITIONS.md and hw/partitions/device-layout.tsv,
+# and only on a line that names it as the group.
 # Usage: sh tools/docs/check-sizes.sh [OriginOS7-S20.zip]
 set -u
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -16,6 +20,7 @@ P=9437184000
 I=9382658048
 M=$(( 52 * 1024 * 1024 ))
 OLD=9432989696
+B=61865984
 PASS=0
 FAIL=0
 ok() { PASS=$((PASS + 1)); printf '  [ OK ]  %s\n' "$*"; }
@@ -24,10 +29,18 @@ bad() { FAIL=$((FAIL + 1)); printf '  [FAIL]  %s\n' "$*"; }
 printf '\n1. The two values\n'
 [ "$(( P - I ))" = "$M" ] && ok "partition $P = image $I + $M" \
   || bad "partition $P minus image $I is $(( P - I )), margin is $M"
+G="9 ?432 ?989 ?696"
 h=$(git ls-files | grep -v '^reports/' | grep -v '^tools/docs/check-sizes.sh$' \
-    | xargs grep -n -E "9 ?432 ?989 ?696|$OLD" 2>/dev/null)
-[ -z "$h" ] && ok "no file outside reports/ says $OLD" \
+    | grep -v '^docs/PARTITIONS.md$' | grep -v '^hw/partitions/device-layout.tsv$' \
+    | xargs grep -n -E "$G|$OLD" 2>/dev/null)
+[ -z "$h" ] && ok "no file outside reports/ gives the group size as a partition" \
   || { printf '%s\n' "$h" | head -5; bad "the old value $OLD is back"; }
+for f in docs/PARTITIONS.md hw/partitions/device-layout.tsv; do
+  grep -qE "$G" "$f" && ok "$f gives the group size" || bad "$f does not give $OLD"
+  g=$(grep -nE "$G" "$f" | grep -viE 'groupe|group|budget|maximum')
+  [ -z "$g" ] && ok "$f names it as the group" \
+    || { printf '%s\n' "$g" | head -3; bad "$f gives $OLD without saying it is the group"; }
+done
 
 printf '\n2. The code constants\n'
 c() { # file sed-expr label want
@@ -50,7 +63,14 @@ for f in tools/boot-diag/diag-avant-flash.sh tools/boot-diag/diag-apres-flash.sh
   c "$f" 's/^SUPER_BUDGET=\([0-9]*\)$/\1/p' SUPER_BUDGET "$P"
 done
 c tools/audit/devices.conf 's/.*super=\([0-9]*\).*/\1/p' super "$P"
+c tools/audit/devices.conf 's/.*boot=\([0-9]*\).*/\1/p' boot "$B"
 c tools/audit/devices.conf 's/.*min_free=\([0-9]*\).*/\1/p' min_free "$M"
+# boot is a physical partition, not part of super: one size, four places.
+for f in ci/build12.sh ci/kernel-boot.sh kernel/build-kernel.sh; do
+  c "$f" 's/^BOOT_MAX="\${BOOT_MAX:-\([0-9]*\)}"$/\1/p' BOOT_MAX "$B"
+done
+c hw/base/check-base.sh 's/^EXPECTED_BOOT=\([0-9]*\)$/\1/p' EXPECTED_BOOT "$B"
+c hw/root/root-image.sh 's/.*-le \$((\([0-9]*\))).*$/\1/p' "root-image limit" "$B"
 
 printf '\n3. The image the build cuts\n'
 grep -q '^TARGET=\$(( BUDGET - MARGIN ))$' ci/build12.sh && ok "TARGET = BUDGET - MARGIN" \

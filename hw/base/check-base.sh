@@ -8,7 +8,7 @@
 # Exit codes: 0 every image fits, 10 a partition is too small,
 #             11 a partition is missing, 12 a size cannot be read.
 
-EXPECTED_BOOT=67108864
+EXPECTED_BOOT=61865984
 EXPECTED_DTBO=8388608
 EXPECTED_VENDOR=1072431104
 EXPECTED_ODM=540672

@@ -91,20 +91,23 @@ Relevés sur l'appareil le 14 décembre 2026, et dans les fichiers nommés.
 | Bootloader déverrouillé | OEM unlock activé, `KG state` différent de `Prenormal` | écran de download |
 | `vbmeta` | vérification désactivée par le `vbmeta.img` du pack Odin | `odin/README.md` |
 | Recovery | TWRP 3.7.1_12 pour `x1s`, `ro.twrp.boot=1` | §2 |
-| Partition `super` | 9 437 184 000 octets (9 000 MiB) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`, `tools/audit/devices.conf` |
+| Partition `super` | **9 437 184 000 octets**, mesurée sur l'appareil | `blockdev --getsize64` ; `BOARD_SUPER_PARTITION_SIZE` (LineageOS) ; [PARTITIONS.md](PARTITIONS.md) |
 | Partition `boot` | **61 865 984 octets**, mesurée sur l'appareil | `/proc/partitions` dans TWRP |
 | Image `boot` du build | 67 108 864 octets | `docs/BASE.md` §1, `boot.img` du zip |
 | `data` | formaté depuis TWRP avant le premier démarrage | `docs/INSTALL-FR.md` |
 | Batterie | au-dessus de 50 % | `odin/README.md` |
 | Sauvegarde | `boot` et `dtbo` sur la carte microSD | `docs/BASE.md` §2 |
 
-**L'écart sur `boot` n'est pas tranché ici.** L'image du build fait
-67 108 864 octets, la partition mesurée sur l'appareil 61 865 984. Une image
-plus grande que sa partition ne s'écrit pas : TWRP s'arrête, et `boot` reste
-l'image précédente. `tools/audit/devices.conf` porte encore 67 108 864 pour
-`boot`, donc les contrôles `Z09` et `C04` jugent avec cette valeur. Tant que
-l'écart existe, une image `boot` de 67 108 864 octets ne peut pas être écrite
-sur cet appareil. C'est un chantier séparé ; aucun chiffre n'est corrigé ici.
+**L'écart sur `boot` est tranché : la partition est la bonne, l'image est trop
+grosse.** L'image de 67 108 864 octets vient du `boot.img` du pack ArtisanROM,
+recopié tel quel ; c'est une image de 64 Mio. La partition fait 61 865 984
+(59 Mio). Une image plus grande que sa partition ne s'écrit pas : TWRP
+s'arrête à `No space left on device` et `boot` garde l'image précédente. Ce
+n'est donc pas un firmware différent (le CSC et la révision ne changent pas les
+tailles : voir [PARTITIONS.md](PARTITIONS.md)), c'est la recette : produire un
+`boot` de 61 865 984 octets au plus. `kernel/build-kernel.sh` et
+`ci/build12.sh` refusent désormais au-delà, et `tools/audit/devices.conf` porte
+61 865 984.
 
 Ordre d'installation : base ArtisanROM, table `super` si elle est abîmée, puis
 le zip de ROM. Détail et cas de reprise : [`BASE.md`](BASE.md).
@@ -199,7 +202,7 @@ Le runner utilise Ubuntu, et les paquets `erofs-utils`, `brotli`, `attr`,
 
 | Élément | Valeur |
 |---|---|
-| Taille de `super` (`BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`) | 9 437 184 000 octets = 9 000 MiB |
+| Taille de `super` (`BOARD_SUPER_PARTITION_SIZE`) | 9 437 184 000 octets = 9 000 MiB |
 | Somme des cinq partitions (build du 2026-12-12) | 8 660 MiB |
 | Marge | environ 340 MiB |
 

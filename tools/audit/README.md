@@ -16,7 +16,7 @@ bash tools/audit/audit-zip.sh OriginOS7-S20.zip --deep
 ```
 
 - sizes of `super.img`, `boot.img`, `dtbo.img` against the S20 partitions
-  (9 437 184 000 / 67 108 864 / 8 388 608);
+  (9 437 184 000 / 61 865 984 / 8 388 608);
 - refuses an image bigger than its partition;
 - refuses a sparse `super.img`, or one with no liblp geometry at offset 4096;
 - reads `updater-script` line by line: a write to anything other than

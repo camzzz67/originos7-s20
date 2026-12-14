@@ -134,7 +134,7 @@ script d'analyse refuse un zip qui en contient un.
 Lit le zip, sans téléphone et sans le décompresser en entier.
 
 - taille de chaque fichier, comparée aux partitions du S20 (super
-  9 437 184 000, boot 67 108 864, dtbo 8 388 608) ;
+  9 437 184 000, boot 61 865 984, dtbo 8 388 608) ;
 - refus si un fichier dépasse sa partition : « the write goes past the end » ;
 - refus si `super.img` est creux (sparse) ou sans géométrie liblp à l'offset
   4096 ;

@@ -8,10 +8,10 @@
 +# Existence and size, before anything is written. /sbin/sh reads the real size
 +# from sysfs, in bytes. A missing node would make package_extract_file create a
 +# file in RAM and report success, so it is refused here.
-+if (run_program("/sbin/sh", "-c", "B=/dev/block/by-name/boot; D=/dev/block/by-name/dtbo; [ -e $B ] || exit 21; [ -e $D ] || exit 22; N=$(basename $(readlink -f $B)); S=$(cat /sys/class/block/$N/size 2>/dev/null); [ x$S = x ] && exit 23; S=$((S * 512)); [ $S -ge 67108864 ] || exit 23; N=$(basename $(readlink -f $D)); S=$(cat /sys/class/block/$N/size 2>/dev/null); [ x$S = x ] && exit 24; S=$((S * 512)); [ $S -ge 8388608 ] || exit 24; exit 0") != "0") then
++if (run_program("/sbin/sh", "-c", "B=/dev/block/by-name/boot; D=/dev/block/by-name/dtbo; [ -e $B ] || exit 21; [ -e $D ] || exit 22; N=$(basename $(readlink -f $B)); S=$(cat /sys/class/block/$N/size 2>/dev/null); [ x$S = x ] && exit 23; S=$((S * 512)); [ $S -ge 61865984 ] || exit 23; N=$(basename $(readlink -f $D)); S=$(cat /sys/class/block/$N/size 2>/dev/null); [ x$S = x ] && exit 24; S=$((S * 512)); [ $S -ge 8388608 ] || exit 24; exit 0") != "0") then
 +  abort("E1003: boot or dtbo is missing or smaller than the image (codes 21 to 24). Nothing was written. Do not reboot: reflash this zip in TWRP, or flash a stock firmware with Odin.");
 +endif;
-+ui_print("boot and dtbo look correct: at least 64 MiB and 8 MiB.");
++ui_print("boot and dtbo look correct: at least 59 MiB and 8 MiB.");
  ui_print("Writing the super partition, one image, no partition table step...");
  assert(package_extract_file("super.img", "/dev/block/by-name/super"), "E1001: super write failed. Boot and dtbo are backed up; reflash the zip in TWRP.");
  ui_print("super written.");

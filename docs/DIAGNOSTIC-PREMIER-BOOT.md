@@ -110,7 +110,8 @@ les 7 Gio du zip.
 - Les tailles physiques de `boot`, `dtbo`, `vbmeta`, `super`, `userdata`,
   `metadata`, `persist`, lues dans `/sys/class/block/*/size`.
 - La somme des partitions logiques comparée au budget `super` de
-  `9 437 184 000` octets (9 000 Mio). `boot` doit faire 64 Mio, `dtbo` 8 Mio.
+  `9 437 184 000` octets (9 000 Mio). `boot` doit faire 61 865 984 octets
+  (59 Mio), `dtbo` 8 Mio.
 - `images.sha256` : trois colonnes, `sha256  octets  nom`.
 - Les dernières lignes du flash précédent, si `/tmp/recovery.log` existe.
 

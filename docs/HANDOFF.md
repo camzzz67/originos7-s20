@@ -40,7 +40,7 @@ Contraintes du projet :
 | `vendor` (ArtisanROM) | 1 023 Mio | `reports/last-run.md` |
 | `odm` (ArtisanROM) | moins de 1 Mio | `reports/last-run.md` |
 | Total partitions | 8 660 Mio | section 15 du rapport |
-| Budget `super` du S20 | 9 000 Mio (9 437 184 000 octets) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE` |
+| Budget `super` du S20 | 9 000 Mio (9 437 184 000 octets) | mesuré (`blockdev`), `BOARD_SUPER_PARTITION_SIZE` ; [PARTITIONS.md](PARTITIONS.md) |
 | `super.img` construit par `lpmake` | 9 000 Mio | section 15 du rapport |
 | Labels SELinux sur `system.img` | types corrects | section 18 du rapport |
 | Labels SELinux sur `product.img` | contrôle ajouté le 12/12 | section 18 du rapport |

@@ -1,4 +1,4 @@
-# The logical partitions on the phone, and the size each one has.
+# The partitions on the phone, and the size each one has.
 #
 # Where these numbers come from: the super.img of the ROM release v0.1.0-pre,
 # read in its liblp metadata by tools/super/lp-read.py (docs/BASE.md, "Dans le
@@ -24,21 +24,38 @@
 #
 # --- Physical partitions, written directly, outside super -------------------
 #
-# These three are not in any liblp table: they are fixed by the partition table
-# of the firmware (PIT), and an image one byte bigger is not written at all.
-# boot was read on the phone of this project (SM-G981B, G981BXXSNHYB1):
+# These are fixed by the partition table of the firmware (PIT): an image one
+# byte bigger than its partition is not written at all.
+#
+# boot was read on the phone of this project (SM-G981B, x1s, G981BXXSNHYB1,
+# Android 13, CSC BOG, RP SWREV B:23 K:23 S:23):
 #   blockdev --getsize64 /dev/block/by-name/boot = 61865984   (59 MiB)
 # A dd of a 67 108 864 byte image (the 64 MiB ArtisanROM boot.img) stopped at
 # 59+0 records out with No space left on device, which is this number.
 # The same boot size is BOARD_BOOTIMAGE_PARTITION_SIZE in the LineageOS device
 # tree of x1s (android_device_samsung_universal9830-common,
-# BoardConfigCommon.mk, branch lineage-23.2), and recovery and dtbo match it
+# BoardConfigCommon.mk, branch lineage-24.0), and recovery and dtbo match it
 # byte for byte. boot is smaller than recovery on this firmware.
+#
+# super was read the same way on the same phone:
+#   blockdev --getsize64 /dev/block/by-name/super = 9437184000   (9000 MiB)
+# The same size is BOARD_SUPER_PARTITION_SIZE in the LineageOS tree and
+# TARGET_SUPER_PARTITION_SIZE in ExtremeROM target/x1s/config.sh (Android 13).
+# 9 432 989 696 (8 996 MiB) is NOT this partition: it is the maximum size of
+# the logical group (BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE,
+# TARGET_SUPER_GROUP_SIZE), exactly 4 MiB under the partition. See
+# docs/PARTITIONS.md.
+#
+# CSC and bootloader revision: no source shows a size that changes with them.
+# One PIT covers every European SM-G981B, and the two values above hold for
+# Android 13 and for RP SWREV 22 as well as for this rev-23 phone.
 #
 # name<TAB>bytes<TAB>source
 boot	61865984	blockdev --getsize64 on SM-G981B G981BXXSNHYB1; LineageOS BoardConfigCommon.mk
 recovery	69009408	LineageOS BoardConfigCommon.mk (BOARD_RECOVERYIMAGE_PARTITION_SIZE)
 dtbo	8388608	LineageOS BoardConfigCommon.mk (BOARD_DTBOIMG_PARTITION_SIZE)
+super	9437184000	blockdev --getsize64 on SM-G981B G981BXXSNHYB1; LineageOS BOARD_SUPER_PARTITION_SIZE; ExtremeROM target/x1s/config.sh
+super_group	9432989696	LineageOS BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE; ExtremeROM TARGET_SUPER_GROUP_SIZE; group maximum, not a partition (super less 4 MiB)
 
 # --- Logical partitions of the old super table (information only) ------------
 #

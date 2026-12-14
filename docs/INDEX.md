@@ -1,6 +1,6 @@
 # Index de la documentation
 
-Les 63 pages de `docs/` sont classées par thème, `INDEX.md` compris. Aucune
+Les pages de `docs/` sont classées par thème, `INDEX.md` compris. Aucune
 page n'a été supprimée : les pages périmées et les doublons restent en place,
 avec une marque dans la colonne « Remarque ». Les liens cassés seraient un
 défaut d'index, pas une raison de retirer une page.
@@ -21,6 +21,7 @@ Légende des remarques :
 | [`INSTALL-FR.md`](INSTALL-FR.md) | notice pour le téléphone seul, sans PC | **référence** pour le propriétaire. Son chapitre 0 date du 13 décembre 2026 : à revérifier au moment de la publication. |
 | [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | que faire quand le téléphone ne démarre pas, TWRP, Odin | **référence**. Son chapitre 11 donne les codes `E3004`, `E5001`, `E5002`, `E1100`, `E1001` et les codes internes 30 à 41 (`E1030`–`E1041`). |
 | [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | zip de restauration de la table `super` d'origine | **référence** |
+| [`PARTITIONS.md`](PARTITIONS.md) | tailles réelles de `boot` et `super` du `x1s`, sources, CSC, révision, écart de 4 MiB | **référence** |
 | [`BASE.md`](BASE.md) | remettre la base ArtisanROM depuis TWRP | **référence** |
 | [`FLASH-MODE.md`](FLASH-MODE.md) | écrire chaque partition sur son périphérique, sans réécrire `super` | **référence** |
 | [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | procédure TWRP, retour arrière et limites de `hw/flash/` | **doublon partiel** de `FLASH-MODE.md` : c'est son mode d'emploi. |

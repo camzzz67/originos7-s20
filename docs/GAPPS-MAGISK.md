@@ -24,7 +24,7 @@ Lire d'abord [ROOT-GMS.md](ROOT-GMS.md) (décision Magisk seul) et
 
 | Élément | Valeur | Source |
 |---|---|---|
-| Budget `super` du S20 | 9 437 184 000 octets = 9 000 MiB | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE` |
+| Budget `super` du S20 | 9 437 184 000 octets = 9 000 MiB | mesuré (`blockdev`), `BOARD_SUPER_PARTITION_SIZE` ; [PARTITIONS.md](PARTITIONS.md) |
 | Partitions du run du 2026-12-13 18:33 | 9 331 261 440 octets = 8 899 MiB | `reports/last-run.md`, section 17 |
 | Table de `super.img`, arrondie à 1 Mio | 9 333 374 976 octets = 8 901 MiB | `ci/make-super.sh` ; détail dans [IMAGES.md](IMAGES.md) §8 |
 | Marge libre | 99 614 720 octets = 95 MiB | différence entre la partition et la table |

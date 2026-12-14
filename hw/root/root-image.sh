@@ -107,7 +107,7 @@ case "$MODE" in
     [ -s "$W/new-boot.img" ] || fail "no new-boot.img"
     [ "$(head -c8 "$W/new-boot.img")" = "ANDROID!" ] || fail "the output lost the Android boot magic"
     SZ=$(stat -c%s "$W/new-boot.img")
-    [ "$SZ" -le $((64 * 1024 * 1024)) ] || fail "the output is $SZ bytes, the boot partition is 64 MiB"
+    [ "$SZ" -le $((61865984)) ] || fail "the output is $SZ bytes, the boot partition is 61 865 984 (59 MiB)"
     [ "$(sha256 "$W/kernel")" != "$(sha256 "$W/kernel-stock")" ] || fail "the kernel did not change"
     mkdir -p "$OUT" || fail "cannot create $OUT"
     cp "$W/new-boot.img" "$OUT/boot-apatch.img" || fail "cannot write $OUT/boot-apatch.img"
