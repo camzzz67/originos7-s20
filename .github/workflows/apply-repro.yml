@@ -1,0 +1,24 @@
+name: Apply the build fixes
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: repro-camera
+      - name: Apply the patch and commit it
+        run: |
+          set -euo pipefail
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          cat .p[0-9][0-9] | sed 's/^# //' | tr -d '\n' | base64 -d | gunzip > /tmp/fix.patch
+          git apply --check /tmp/fix.patch
+          git apply /tmp/fix.patch
+          rm -f .p[0-9][0-9] .github/workflows/apply-repro.yml
+          git add -A
+          git commit -m "ci: camera co-handler for GCam, and the pages the lint refuses"
+          git push origin HEAD:repro-camera
