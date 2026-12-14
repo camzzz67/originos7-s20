@@ -2,21 +2,29 @@
 <!--
   Framework compatibility matrix for target-level 4.
 
-  The vendor of the x1s declares <manifest version="2.0" type="device"
-  target-level="4"> (docs/VENDOR-LEVEL.md section 1), and the vivo system
-  ships matrices for level 7 and newer only. Android reads the matrix of the
-  vendor level when it is present and falls back to the nearest one when it is
-  not: this file makes the level explicit.
+  The factory vendor of the x1s declares <manifest version="2.0" type="device"
+  target-level="4"> (vendor/etc/vintf/manifest.xml line 26,
+  docs/VENDOR-LEVEL.md section 2). The vivo system ships matrices for level 7
+  and newer only.
 
-  It requires nothing from the vendor. Every HAL the Samsung vendor declares
-  stays optional, so this file cannot make a HAL incompatible.
+  Why the level attribute matters. checkvintf calls checkDeprecation(), which
+  keeps only the matrices whose level is equal to the vendor level
+  (system/libvintf/VintfObject.cpp, checkDeprecation: std::partition on
+  matrix.level() != deviceLevel). Matrices without a level attribute are filled
+  with deviceLevel later, inside CompatibilityMatrix::combine()
+  (CompatibilityMatrix.cpp, "Matrices with unspecified (empty) level are
+  auto-filled with deviceLevel"). That is too late for checkDeprecation: without
+  level="4" it finds no matrix for level 4 and fails with "Cannot find framework
+  matrix at FCM version 4".
 
-  What is known, and what is not: nothing in this repository reads the vivo
-  vintf code, so whether init loads this level-4 matrix instead of the level-7
-  one it ships has never been measured. If init ignores this file and checks
-  the device against its own level-7 matrix, the level-4 vendor manifest is
-  refused and system_server does not reach the services. The first dmesg and
-  logcat of a real attempt decide between the two.
+  This matrix requires nothing. It has no <hal>, no <kernel>, no <sepolicy>, so
+  it cannot make a vendor HAL incompatible and it adds no requirement. It makes
+  the vendor/matrix pair consistent for the checker only. It is not a boot
+  condition: the reference y2s port declares target-level 4 with a system that
+  has no level-4 matrix, and it boots (docs/STOCK-VENDOR-X1S.md section 5).
+
+  Keep level="4" in step with the vendor. ci/portprops.sh refuses this file if
+  the attribute is absent or different.
 -->
-<compatibility-matrix version="1.0" type="framework">
+<compatibility-matrix version="1.0" type="framework" level="4">
 </compatibility-matrix>
