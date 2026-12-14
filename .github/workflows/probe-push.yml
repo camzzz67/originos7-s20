@@ -1,0 +1,22 @@
+name: probe-push
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: push one harmless file
+        run: |
+          set -xeo pipefail
+          git rev-parse --abbrev-ref HEAD
+          echo "probe $(date -u +%FT%TZ) sha=$(git rev-parse --short HEAD)" > reports/probe-push.txt
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add reports/probe-push.txt
+          git commit -m "ci: probe"
+          git push origin HEAD:main
+          git log --oneline -2
