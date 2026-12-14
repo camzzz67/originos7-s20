@@ -180,6 +180,11 @@ jobs:
           if [ -f "$Z" ]; then
             bash tools/preflight/preflight.sh "$Z" --tree "$TREE" > reports/preflight.txt 2>&1
             echo $? > reports/preflight.code
+            # C16: the boot.img inside the zip, not the tree, must mount
+            # system_ext and product. A build that patches one boot image and
+            # packs another one fails here (docs/BOOT-CERTAINTY.md 4).
+            python3 tools/preflight/check-boot-fstab.py "$Z" >> reports/preflight.txt 2>&1
+            [ $? = 1 ] && echo 1 > reports/preflight.code
             echo "preflight exit: $(cat reports/preflight.code)"
             grep -aE 'FAIL|PRÊT|PAS PRÊT' reports/preflight.txt | tail -25
             bash tools/audit/audit-zip.sh --deep "$Z" > reports/audit.txt 2>&1
