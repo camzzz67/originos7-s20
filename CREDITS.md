@@ -1,69 +1,67 @@
-# Crédits
+# Credits
 
-## Projet
+## Project
 
-**camzzz** (Matt) : port, scripts de construction, documentation.
-TikTok : [@flobrg59](https://www.tiktok.com/@flobrg59).
+**camzzz** (Matt): port, build scripts, documentation.
+TikTok: [@flobrg59](https://www.tiktok.com/@flobrg59).
 
-## Base système
+## System base
 
-**vivo OriginOS 7**, Android 17, pris sur le vivo X500 (`PD2609`), build
-`17.0.14.9.W10.V000L1`. Ce sont les partitions `system`, `product` et
-`system_ext`. Le fichier n'est pas redistribué ici ; l'origine et la taille sont
-dans [`docs/SOURCES.md`](docs/SOURCES.md).
+**vivo OriginOS 7**, Android 17, taken from the vivo X500 (`PD2609`), build
+`17.0.14.9.W10.V000L1`. These are the `system`, `product` and `system_ext`
+partitions. The file is not redistributed here; its origin and size are in
+[`docs/SOURCES.md`](docs/SOURCES.md).
 
-## Couche matérielle
+## Hardware layer
 
-**Samsung**, pour le vendor et l'odm d'usine du Galaxy S20 `x1s`, Android 11,
-build `G981BXXSNHYB1`. Ces images sont fournies par le pack **ArtisanROM Aether
-4.0.2** (`x1s`), qui apporte aussi `boot`, `dtbo` et la base TWRP :
-<https://github.com/ArtisanROM/ArtisanROM>. Les images Samsung et ArtisanROM ne
-sont pas redistribuées dans ce dépôt ; voir [`docs/VENDOR.md`](docs/VENDOR.md).
+**Samsung**, for the factory vendor and odm of the Galaxy S20 `x1s`, Android
+11, build `G981BXXSNHYB1`. These images come from the **ArtisanROM Aether
+4.0.2** pack (`x1s`), which also brings `boot`, `dtbo` and the TWRP base:
+<https://github.com/ArtisanROM/ArtisanROM>. The Samsung and ArtisanROM images
+are not redistributed in this repository; see [`docs/VENDOR.md`](docs/VENDOR.md).
 
-## Noyau
+## Kernel
 
-**ArtisanKRNL**, Linux 4.19.325 non-GKI, `-ArtisanKRNL-v5.0.0`, dépôt
-<https://github.com/Android-Artisan/android_kernel_samsung_exynos990>, branche
-`bpf111`. Compilation, tables de fréquence et retour arrière :
-[`docs/KERNEL.md`](docs/KERNEL.md).
+**ArtisanKRNL**, Linux 4.19.325 non-GKI, `-ArtisanKRNL-v5.0.0`, repository
+<https://github.com/Android-Artisan/android_kernel_samsung_exynos990>, branch
+`bpf111`. Build, frequency tables and rollback: [`docs/KERNEL.md`](docs/KERNEL.md).
 
-## Port de référence
+## Reference port
 
-**redminote11tech**, port d'OriginOS 7 pour le S20+ (`y2s`), publié le
-2026-12-07 sous le nom
-`OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip`. Il sert de
-référence pour le `fstab`, les propriétés du vendor et les valeurs du VNDK. Les
-fichiers texte extraits sont dans `hw/ref/`, la mesure complète dans
+**redminote11tech**, OriginOS 7 port for the S20+ (`y2s`), published on
+2026-12-07 as `OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip`. It
+is the reference for the `fstab`, the vendor properties and the VNDK values.
+The extracted text files are in `hw/ref/`, the full measurement in
 [`docs/REFERENCE-PORT-S20PLUS.md`](docs/REFERENCE-PORT-S20PLUS.md).
 
-## Outils
+## Tools
 
-- **erofs-utils** : `mkfs.erofs` et `fsck.erofs` pour construire et relire les
-  images EROFS.
-- **lz4** : compression `-zlz4hc` des images EROFS.
-- **mkbootimg** : assemblage de `boot.img` (en-tête v2, pages de 2048 octets).
-- **mkdtimg** : assemblage de `dtb.img` et `dtbo.img`.
-- **payload-dumper-go** : extraction des partitions de l'OTA vivo.
-- **lpmake** et **lpunpack** (builds statiques de `Rprop/aosp15_partition_tools`) :
-  construction et relecture de `super.img`.
-- **sdat2img** (`xpirt/sdat2img`) et **brotli** : conversion du vendor et de
-  l'odm de données sparse en images brutes.
-- **Magisk** : patch de `boot.img` pour le root.
-- **TWRP** : recovery utilisé par l'installateur.
+- **erofs-utils**: `mkfs.erofs` and `fsck.erofs` to build and read the EROFS
+  images.
+- **lz4**: `-zlz4hc` compression of the EROFS images.
+- **mkbootimg**: assembly of `boot.img` (header v2, 2048 byte pages).
+- **mkdtimg**: assembly of `dtb.img` and `dtbo.img`.
+- **payload-dumper-go**: extraction of the partitions of the vivo OTA.
+- **lpmake** and **lpunpack** (static builds of `Rprop/aosp15_partition_tools`):
+  build and read-back of `super.img`.
+- **sdat2img** (`xpirt/sdat2img`) and **brotli**: conversion of the vendor and
+  odm sparse data into raw images.
+- **Magisk**: patch of `boot.img` for root.
+- **TWRP**: recovery used by the installer.
 
-Versions, usage et paquets : [`docs/SOURCES.md`](docs/SOURCES.md),
-[`docs/BUILD.md`](docs/BUILD.md) et [`docs/KERNEL.md`](docs/KERNEL.md).
+Versions, use and packages: [`docs/SOURCES.md`](docs/SOURCES.md),
+[`docs/BUILD.md`](docs/BUILD.md) and [`docs/KERNEL.md`](docs/KERNEL.md).
 
-## Méthode
+## Method
 
-La méthode de flash des partitions dynamiques vient des projets **UN1CA** et
-**ExtremeROM**. La disposition des partitions et les tailles de référence
-viennent de l'arbre de périphérique **LineageOS** pour `x1s`.
+The flash method for dynamic partitions comes from the **UN1CA** and
+**ExtremeROM** projects. The partition layout and the reference sizes come from
+the **LineageOS** device tree for `x1s`.
 
 ## Licences
 
-Les scripts et la documentation de ce dépôt sont sous GPL-3.0 ou version
-ultérieure, voir [`LICENSE`](LICENSE). Le noyau ArtisanKRNL garde sa propre
-licence, GPL-2.0. Les fichiers vivo, Samsung et Google restent la propriété de
-leurs ayants droit et ne sont pas redistribués. Les fichiers tiers du module
-look gardent leur licence : Lawnchair (Apache-2.0), police Inter (SIL OFL 1.1).
+The scripts and the documentation of this repository are under GPL-3.0 or
+later, see [`LICENSE`](LICENSE). The ArtisanKRNL kernel keeps its own licence,
+GPL-2.0. vivo, Samsung and Google files remain the property of their owners and
+are not redistributed. The third-party files of the look module keep their own
+licence: Lawnchair (Apache-2.0), Inter font (SIL OFL 1.1).

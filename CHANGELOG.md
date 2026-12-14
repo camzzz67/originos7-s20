@@ -1,97 +1,92 @@
-# Journal des modifications
+# Changelog
 
-Ce journal suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
-entrées sont classées de la plus récente à la plus ancienne. Ce qui a été
-mesuré hors téléphone et ce qui reste non prouvé sont séparés.
+This changelog follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Entries run from the newest to the oldest. What was measured off the phone and
+what remains unproven are kept apart.
 
-## [non publié] — 2026-12-14
+## [unreleased] — 2026-12-14
 
-### Corrigé
+### Fixed
 
-- Le `code 46` sur un `super` correctement écrit était un faux positif. La
-  relecture lisait la partition en blocs de 1 Mio avec `dd … count=` ; une
-  lecture courte compte comme un bloc plein, donc le flux s'arrêtait avant la
-  taille de l'image et le hash portait sur une plage plus courte. Elle lit
-  maintenant les octets 0 … taille de `super.img` − 1 en une seule lecture
-  (`head -c`, qui ne s'arrête pas sur une lecture courte), puis les compare à
-  l'empreinte de l'image. L'installation enchaîne sur `boot` et `dtbo`
+- `code 46` on a correctly written `super` was a false positive. The read-back
+  read the partition in 1 MiB blocks with `dd … count=`; a short read counts as
+  a full block, so the stream stopped before the image size and the hash covered
+a shorter range. It now reads bytes 0 … size of `super.img` − 1 in one read
+  (`head -c`, which does not stop on a short read), then compares them with the
+  image hash. The installation then goes on to `boot` and `dtbo`
   (`assets/install-logical.sh:112-118`).
-- Le banc de la relecture : `tools/install-test/super-readback.sh`, 10
-  contrôles sur des fichiers, dont une cible tronquée et un flux à lectures
-  courtes.
+- The benchmark of the read-back: `tools/install-test/super-readback.sh`,
+  10 checks on files, including a truncated target and a stream of short reads.
 
 ## [rom-v1] — 2026-12-13
 
-### Ajouté
+### Added
 
-- VNDK v30 dans l'image : `com.android.vndk.v30.apex`, 114 761 728 octets,
-  empreinte `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b`,
-  posé dans `/system/apex` avant l'emballage. Le build le télécharge et refuse
-  une empreinte différente (`ci/vndk.sh`, `hw/vndk/fetch.sh`,
-  `docs/VNDK-APEX.md`).
-- Dégraissage en deux passes, puis dégraissage final : le `system` vivo passe
-  de 9 348 MiB à 6 974 MiB (`ci/build6.sh`, `ci/build9.sh`, `docs/SOURCES.md`).
-- GApps profil `playstore` : Play Store (`Phonesky`), `GoogleServicesFramework`
-  et les services Play (apex GMS) sont écrits dans `product` avant le premier
-  démarrage, avec leurs permissions privilégiées (`ci/build7.sh`,
-  `hw/gapps/gapps-inject.sh`, `docs/GAPPS-MAGISK.md`).
-- Nouvel installeur par partition logique : `system`, `system_ext`, `product`,
-  `vendor` et `odm` étaient écrites une par une, puis relues et comparées
-  (`assets/install-logical.sh`, `assets/updater-script`). **Remplacé depuis** :
-  l'installateur actuel écrit `super.img` entier, table comprise, puis `boot`,
-  puis `dtbo` (`assets/update-binary:98-101`,
+- VNDK v30 in the image: `com.android.vndk.v30.apex`, 114 761 728 bytes, hash
+  `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b`, placed in
+  `/system/apex` before packing. The build downloads it and refuses a different
+  hash (`ci/vndk.sh`, `hw/vndk/fetch.sh`, `docs/VNDK-APEX.md`).
+- Bloat removal in two passes, then a final pass: the vivo `system` goes from
+  9 348 MiB to 6 974 MiB (`ci/build6.sh`, `ci/build9.sh`, `docs/SOURCES.md`).
+- GApps `playstore` profile: Play Store (`Phonesky`),
+  `GoogleServicesFramework` and the Play services (GMS apex) are written into
+  `product` before the first boot, with their privileged permissions
+  (`ci/build7.sh`, `hw/gapps/gapps-inject.sh`, `docs/GAPPS-MAGISK.md`).
+- New per-logical-partition installer: `system`, `system_ext`, `product`,
+  `vendor` and `odm` were written one by one, then read back and compared
+  (`assets/install-logical.sh`, `assets/updater-script`). **Since replaced**:
+  the current installer writes the whole `super.img`, table included, then
+  `boot`, then `dtbo` (`assets/update-binary:98-101`,
   `assets/install-logical.sh:92-120`).
-- Module look, plan B séparé de la ROM : module Magisk avec Lawnchair, deux
-  fonds, la police Inter, quatre sons et un profil d'animations, avec retour
-  arrière (`hw/look/`, `docs/LOOK.md`).
-- Présentation publique : README en français, index de la documentation,
-  crédits, licence et avertissement (`README.md`, `docs/INDEX.md`,
-  `CREDITS.md`, `LICENSE`, `DISCLAIMER.md`).
+- Look module, a plan B separate from the ROM: a Magisk module with Lawnchair,
+  two wallpapers, the Inter font, four sounds and an animation profile, with a
+  rollback (`hw/look/`, `docs/LOOK.md`).
+- Public presentation: README, documentation index, credits, licence and
+  disclaimer (`README.md`, `docs/INDEX.md`, `CREDITS.md`, `LICENSE`,
+  `DISCLAIMER.md`).
 
-### Vérifié hors téléphone
+### Verified off the phone
 
-- Les cinq images se montent et `getfattr` lit `security.selinux` sur chaque
-  fichier échantillonné : `system` 120/120, `system_ext` 120/120, `product`
-  120/120, `vendor` 120/120, `odm` 10/10 (`docs/STATUS.md`).
-- Les labels de `system` correspondent à l'image vivo d'origine sur les
-  36 fichiers communs de l'échantillon, `product` sur 96, `system_ext` sur 120
-  (`docs/STATUS.md`).
-- L'apex VNDK v30 est dans l'arbre puis dans l'image, avec la même empreinte
+- The five images mount and `getfattr` reads `security.selinux` on every
+  sampled file: `system` 120/120, `system_ext` 120/120, `product` 120/120,
+  `vendor` 120/120, `odm` 10/10 (`docs/STATUS.md`).
+- The labels of `system` match the original vivo image on the 36 common files
+  of the sample, `product` on 96, `system_ext` on 120 (`docs/STATUS.md`).
+- The VNDK v30 apex is in the tree, then in the image, with the same hash
   (`reports/last-run.md`).
-- Le module look passe 55 contrôles sans téléphone (`hw/look/selftest.sh`) et
-  l'outil d'application sur un arbre d'essai en passe 59
-  (`hw/look/selftest-apply-look.sh`, `hw/look/README.md`).
+- The look module passes 55 checks without a phone (`hw/look/selftest.sh`) and
+  the apply tool passes 59 on a test tree (`hw/look/selftest-apply-look.sh`,
+  `hw/look/README.md`).
 
-### Non prouvé
+### Unproven
 
-- Le premier démarrage sur un S20 réel : aucun relevé (`docs/STATUS.md`).
-- Écran, tactile, luminosité, Wi-Fi, Bluetooth, téléphonie, données, audio,
-  caméra, capteurs, empreinte, Play Store et root : aucun relevé sur
-  l'appareil (`docs/ETAT-DES-FONCTIONS.md`).
-- Le module look n'a pas encore été flashé et le lanceur n'a pas encore été
-  vu à l'écran (`docs/LOOK.md`).
-- Play Integrity et les applications bancaires sont attendus en échec, à cause
-  du bootloader déverrouillé et du `vbmeta` patché
+- The first boot on a real S20: no reading (`docs/STATUS.md`).
+- Screen, touch, brightness, Wi-Fi, Bluetooth, telephony, data, audio, camera,
+  sensors, fingerprint, Play Store and root: no reading on the device
   (`docs/ETAT-DES-FONCTIONS.md`).
+- The look module has not been flashed yet and the launcher has not been seen
+  on screen yet (`docs/LOOK.md`).
+- Play Integrity and banking applications are expected to fail, because of the
+  unlocked bootloader and the patched `vbmeta` (`docs/ETAT-DES-FONCTIONS.md`).
 
 ## [v0.1.0-pre] — 2026-12-12
 
-Première pré-version. Le zip se construit, les cinq images sont mesurées et
-leurs labels sont relus.
+First pre-release. The zip builds, the five images are measured and their
+labels are read back.
 
-### Ajouté
+### Added
 
-- Un zip flashable unique et un miroir en quatre parties.
-- `super.img` construit avec `lpmake`, 9 000 MiB, dans le budget du S20.
-- Sauvegarde de `boot` et `dtbo` par l'installateur.
-- Contrôle du modèle dans l'installateur : SM-G980F et SM-G981B seulement.
-- Labels SELinux écrits dans les images avec `mkfs.erofs --file-contexts`.
+- One flashable zip and a mirror in four parts.
+- `super.img` built with `lpmake`, 9 000 MiB, inside the S20 budget.
+- Backup of `boot` and `dtbo` by the installer.
+- Model check in the installer: SM-G980F and SM-G981B only.
+- SELinux labels written into the images with `mkfs.erofs --file-contexts`.
 
-### Vérifié
+### Verified
 
-- Labels relus par un montage `erofs` du noyau, sur l'image construite et sur
-  l'image d'origine.
+- Labels read back by mounting the kernel `erofs` driver, on the built image
+  and on the original image.
 
-### Non prouvé
+### Unproven
 
-- Aucun démarrage sur un téléphone.
+- No boot on a phone.
