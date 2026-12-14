@@ -21,9 +21,9 @@ Notes:
 | [`INSTALL-FR.md`](INSTALL-FR.md) | guide for the phone alone, without a PC | **French**, **reference**. Its chapter 0 dates from 13 December 2026: check it again at publication time. |
 | [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
 | [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the `E3004`, `E5001`, `E5002`, `E1100`, `E1001` codes and the internal codes 30 to 41 (`E1030`–`E1041`). |
-| [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **French**, **reference**. |
+| [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **English**, **reference**. Its zip is 69 622 bytes, sha256 `7ea78178…`. |
 | [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **English**, **reference**. |
-| [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **French**, **reference**. |
+| [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **English**, **reference**. It gives the three-step order and when to skip a step. |
 | [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **English**, **reference**. Its error codes `E1000` to `E1020` and the `restore.sh` codes 20 to 29 are the ones the tools print. |
 | [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **English**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
 | [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **French**, **reference**. |
@@ -52,7 +52,7 @@ Notes:
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. Read it for the history of the estimates. |
 | [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **French**, **reference**. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
-| [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **French**, **reference**. Corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
+| [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. It corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
 | [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **French**, **reference**. |
 | [`DISPLAY.md`](DISPLAY.md) | 120 Hz, brightness, colours, AOD | **French**, **reference**. |
 | [`UI.md`](UI.md) | interface: "About", blur, animations | **French**, **reference**. |
@@ -72,7 +72,7 @@ Notes:
 | [`VENDOR.md`](VENDOR.md) | the vendor: what blocks, the sources, the choice | **English**, **reference**. |
 | [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **English**, **reference**, complement of `VENDOR.md`. |
 | [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **French**, **reference**. |
-| [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **French**, **reference**. |
+| [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **English**, **reference**. It lists the nine entries and what stays unproven. |
 | [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
 | [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **French**, **reference**. |
 | [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **French**, **reference**. |
@@ -85,7 +85,7 @@ Notes:
 | [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **French**, **reference**. |
 | [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
 | [`ROOT.md`](ROOT.md) | the four root methods: Magisk, APatch, KernelSU-Next, ReSukiSU | **English**, **reference**. The app versions it names are the ones `hw/root/root.conf` checks. |
-| [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **French**, **reference**. |
+| [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **English**, **reference**. It gives the exit codes of `fetch-vivo.sh` and `extract-ota.py`. |
 | [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **French**, **reference**. |
 | [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **French**, **reference**. |
 | [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **English**, **reference**. |
@@ -100,7 +100,7 @@ Notes:
 |---|---|---|
 | [`HANDOFF.md`](HANDOFF.md) | taking the project over, state and commands | **English**, **reference** to resume the work. |
 | [`PROMPTS.md`](PROMPTS.md) | log of the requests | **English**, historical **reference**. |
-| [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **French**, historical **reference**. |
+| [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **English**, historical **reference**. Its merges and figures are those of 2026-12-13. |
 | [`BUILD-LOG.md`](BUILD-LOG.md) | build log | **English**, historical **reference**. |
 
 ## 6. Outside this index
@@ -121,34 +121,34 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 7 are done, plus two root pages. In English now: `SOURCES.md`,
+Lots 1 to 8 are done, plus two root pages. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
 `RECOVERY.md`, `RELEASE.md`, `PROMPTS.md`, `DIAG.md`, `PRODUCT.md`,
 `SYSTEM-EXT.md`, `VERIFY.md`, `AUDIT.md`, `FLASH-MODE.md`, `FEASIBILITY.md`,
-`FLASH-MODE-PROCEDURE.md`, `ROOT.md` and `PARTITIONS.md`.
+`FLASH-MODE-PROCEDURE.md`, `ROOT.md`, `PARTITIONS.md`, `RESTORE-PARTITIONS.md`,
+`VENDOR-BOOT-SERVICES.md`, `VIVO-IMAGE.md`, `TELEPHONIE.md`, `BRANCHES.md` and
+`BASE.md`.
 
-The queue for the next lots, shortest first: `RESTORE-PARTITIONS.md` (5.6 kB),
-`VENDOR-BOOT-SERVICES.md` (6.8 kB), `VIVO-IMAGE.md` (7.7 kB), `TELEPHONIE.md`
-(7.9 kB), `BRANCHES.md` (8.9 kB), `BASE.md` (9.1 kB), then the pages below.
+The queue for the next lots, shortest first: `REFERENCE-IMAGE.md` (9.2 kB),
+`FRAMEWORK-PATCH.md` (9.8 kB), `AFFICHAGE-HIDL.md` (11.0 kB),
+`REFERENCE-VENDOR-VINTF.md` (11.8 kB), then the pages below.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
-docs/AFFICHAGE-HIDL.md, docs/BASE.md, docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md,
-docs/BRANCHES.md, docs/CAMERA.md, docs/CORE.md,
-docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
+docs/AFFICHAGE-HIDL.md, docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md,
+docs/CORE.md, docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
 docs/FRAMEWORK-PATCH.md, docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md,
 docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md, docs/PC-TEST.md,
 docs/POLISH.md, docs/PREFLIGHT.md, docs/REFERENCE-IMAGE.md,
 docs/REFERENCE-PORT-S20PLUS.md, docs/REFERENCE-VENDOR-VINTF.md,
-docs/RESTORE-PARTITIONS.md, docs/ROOT-MAGISK.md, docs/STOCK-VENDOR-X1S.md,
-docs/TELEPHONIE.md, docs/UI.md, docs/VENDOR-BOOT-SERVICES.md,
+docs/ROOT-MAGISK.md, docs/STOCK-VENDOR-X1S.md, docs/TESTING.md, docs/UI.md,
 docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md,
-docs/VIVO-IMAGE.md, docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
+docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
-`RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`) are left untouched until that
-work lands.
+`RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `SOURCES.md`, `DOWNLOAD.md`,
+`READ-IMAGES.md`) are left untouched until that work lands.
