@@ -1,0 +1,38 @@
+name: Apply the base zip patch
+
+# Applies the patch carried by .p00..p06 on the branch base-pub. The patch is
+# reviewed as a pull request before it reaches main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply and check
+        run: |
+          set -euo pipefail
+          cat .p0* | sed 's/^# //' | tr -d '\n' | base64 -d | gunzip > /tmp/base.patch
+          wc -c /tmp/base.patch
+          git apply --stat /tmp/base.patch
+          git apply /tmp/base.patch
+          bash tools/docs/selftest.sh
+          bash tools/docs/check-sizes.sh
+          bash tools/docs/check-third-party.sh
+          bash tools/audit/selftest.sh
+          bash tools/preflight/selftest.sh
+          bash tools/install-test/run.sh | tail -2
+          bash -n hw/base/from-artisan.sh ci/build15.sh
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git rm -q .p00 .p01 .p02 .p03 .p04 .p05 .p06 .github/workflows/apply-base.yml
+          git add -A
+          git commit -m "ci: publish the base zip and rebuild it from the ArtisanROM source"
+          git push origin HEAD:base-pub
