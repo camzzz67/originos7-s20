@@ -1,21 +1,20 @@
-# L'affichage : un compositeur HIDL 2.3 sous un système Android 17
+# Display: a HIDL 2.3 composer under an Android 17 system
 
-Question : le `vendor` Android 11 du `x1s` ne fournit un compositeur que par
-HIDL, `android.hardware.graphics.composer@2.3`. Le système Android 17
-l'accepte-t-il encore, ou attend-il seulement l'AIDL
-(`android.hardware.graphics.composer3`) ?
+Question: the Android 11 `vendor` of the `x1s` provides a composer through HIDL
+only, `android.hardware.graphics.composer@2.3`. Does the Android 17 system still
+take it, or does it wait for AIDL only (`android.hardware.graphics.composer3`)?
 
-**Réponse : il l'accepte.** AOSP `main` garde les deux chemins côte à côte :
-`HidlComposerHal.cpp` (65 170 o) implémente les versions 2.2, 2.3 et 2.4
-(`:982`, `:1083`, `:1205`), et `ComposerHal.cpp` ne choisit l'AIDL que si un
-service AIDL est **déclaré** sur l'appareil. Notre `vendor` ne déclare pas
-`composer3` : le chemin HIDL est donc celui qui s'ouvre. La référence `y2s`
-le prouve en pratique : `composer@2.3`, système Android 17, et elle affiche.
+**Answer: it takes it.** AOSP `main` keeps both paths side by side:
+`HidlComposerHal.cpp` (65 170 B) implements versions 2.2, 2.3 and 2.4 (`:982`,
+`:1083`, `:1205`), and `ComposerHal.cpp` picks AIDL only when an AIDL service is
+**declared** on the device. Our `vendor` does not declare `composer3`: the HIDL
+path is therefore the one that opens. The `y2s` reference proves it in practice:
+`composer@2.3`, Android 17 system, and it displays.
 
-## 1. Ce que le `vendor` déclare, ligne par ligne
+## 1. What the `vendor` declares, line by line
 
-Fichier `/vendor/etc/vintf/manifest.xml` (532 lignes). Trois entrées
-graphiques, toutes `format="hidl"` :
+File `/vendor/etc/vintf/manifest.xml` (532 lines). Three graphics entries, all
+`format="hidl"`:
 
 ```xml
 140    <hal format="hidl">
@@ -50,43 +49,43 @@ graphiques, toutes `format="hidl"` :
 169    </hal>
 ```
 
-Ce qui **n'est pas** là :
+What is **not** there:
 
-| Attendu | Présent ? |
+| Expected | Present? |
 |---|---|
-| `android.hardware.graphics.composer@2.4` | non |
-| `android.hardware.graphics.composer3` en AIDL (`format="aidl"`) | **non** |
-| `android.hardware.graphics.mapper@4.0` | **non** (le manifeste dit 2.1) |
-| `android.hardware.graphics.allocator@3.0` ou `4.0` | non (2.0) |
-| `android.hardware.graphics.common@1.x` | pas d'entrée : c'est une bibliothèque de types, pas un service |
+| `android.hardware.graphics.composer@2.4` | no |
+| `android.hardware.graphics.composer3` in AIDL (`format="aidl"`) | **no** |
+| `android.hardware.graphics.mapper@4.0` | **no** (the manifest says 2.1) |
+| `android.hardware.graphics.allocator@3.0` or `4.0` | no (2.0) |
+| `android.hardware.graphics.common@1.x` | no entry: it is a library of types, not a service |
 
-Aucun autre fichier de `vendor/etc/vintf/manifest/` ne parle de graphique
-(`grep -l graphics` : aucun). L'`odm` n'a aucune entrée graphique.
+No other file of `vendor/etc/vintf/manifest/` speaks of graphics (`grep -l
+graphics`: none). The `odm` has no graphics entry.
 
-### 1.1 Les binaires correspondants, mesurés
+### 1.1 The matching binaries, measured
 
-| Chemin dans le `vendor` | Octets |
+| Path in the `vendor` | Bytes |
 |---|---:|
-| `bin/hw/android.hardware.graphics.composer@2.3-service` | (binaire) |
+| `bin/hw/android.hardware.graphics.composer@2.3-service` | (binary) |
 | `lib64/hw/hwcomposer.exynos990.so` | 71 864 |
-| `bin/hw/android.hardware.graphics.allocator@2.0-service` | (binaire) |
+| `bin/hw/android.hardware.graphics.allocator@2.0-service` | (binary) |
 | `lib64/hw/android.hardware.graphics.allocator@2.0-impl.so` | 20 976 |
 | `lib64/hw/android.hardware.graphics.mapper@2.0-impl-2.1.so` | 34 864 |
 | `lib64/hw/gralloc.exynos990.so` | 80 024 |
 | `lib64/hw/gralloc.default.so` | 20 640 |
-| `lib64/libhwc2on1adapter.so` | (présent) |
-| `lib64/libgrallocusage.so` | (présent) |
-| `lib64/libExynosHWCService.so` | (présent) |
+| `lib64/libhwc2on1adapter.so` | (present) |
+| `lib64/libgrallocusage.so` | (present) |
+| `lib64/libExynosHWCService.so` | (present) |
 
-`strings` sur `android.hardware.graphics.mapper@2.0-impl-2.1.so` ne rend que
-`android.hardware.graphics.mapper@2.0` et `@2.1` : ce module n'enregistre
-**pas** de mapper 4.0. Le « mapper@4.0 » de la question n'existe pas dans ce
-`vendor` ; c'est 2.1.
+`strings` on `android.hardware.graphics.mapper@2.0-impl-2.1.so` gives
+`android.hardware.graphics.mapper@2.0` and `@2.1` only: that module registers
+**no** mapper 4.0. The "mapper@4.0" of the question does not exist in that
+`vendor`; it is 2.1.
 
-## 2. Le compositeur HIDL 2.3 en Android 17 : accepté, et par quelle ligne
+## 2. The HIDL 2.3 composer in Android 17: accepted, and by which line
 
-Le choix se fait dans `frameworks/native/services/surfaceflinger/DisplayHardware/ComposerHal.cpp`,
-42 lignes, AOSP `main` :
+The choice is made in `frameworks/native/services/surfaceflinger/DisplayHardware/ComposerHal.cpp`,
+42 lines, AOSP `main`:
 
 ```cpp
 #include "AidlComposerHal.h"
@@ -100,16 +99,16 @@ std::unique_ptr<Composer> Composer::create(const std::string& serviceName) {
 }
 ```
 
-- `AidlComposer::isDeclared` est `AidlComposerHal.cpp:236-238` :
-  `return AServiceManager_isDeclared(instance(serviceName).c_str());` — c'est
-  une question de **déclaration VINTF**, pas de disponibilité.
-- Notre `vendor` ne déclare pas `composer3` (§1) : `isDeclared` rend faux, donc
-  `HidlComposer` est construit.
+- `AidlComposer::isDeclared` is `AidlComposerHal.cpp:236-238`:
+  `return AServiceManager_isDeclared(instance(serviceName).c_str());` — it is a
+  question of **VINTF declaration**, not of availability.
+- Our `vendor` does not declare `composer3` (§1): `isDeclared` returns false, so
+  `HidlComposer` is built.
 
-Et le chemin HIDL est complet dans `HidlComposerHal.cpp`, toujours dans AOSP
-`main` (65 170 o) :
+And the HIDL path is complete in `HidlComposerHal.cpp`, still in AOSP `main`
+(65 170 B):
 
-| Ligne | Contenu |
+| Line | Content |
 |---|---|
 | `:30` | `#include <android/hardware/graphics/composer/2.1/types.h>` |
 | `:32` | `#include <composer-command-buffer/2.2/ComposerCommandBuffer.h>` |
@@ -117,10 +116,10 @@ Et le chemin HIDL est complet dans `HidlComposerHal.cpp`, toujours dans AOSP
 | `:1083` | `// Composer HAL 2.3` |
 | `:1205` | `// Composer HAL 2.4` |
 
-**Aucune version d'Android n'a retiré l'HIDL graphique côté client.** Mesure
-sur les tags, fichier `DisplayHardware/ComposerHal.cpp` :
+**No Android version removed the graphics HIDL on the client side.** Measurement
+on the tags, file `DisplayHardware/ComposerHal.cpp`:
 
-| Tag | Octets | Références HIDL |
+| Tag | Bytes | HIDL references |
 |---|---:|---:|
 | `android-12.0.0_r1` | 51 612 | 68 |
 | `android-13.0.0_r1` | 1 103 | 2 |
@@ -130,17 +129,17 @@ sur les tags, fichier `DisplayHardware/ComposerHal.cpp` :
 | `android-17.0.0_r1` | 1 074 | 2 |
 | `main` | 1 103 | 2 |
 
-La chute brutale entre 12 et 13 n'est pas une suppression : c'est un
-**découpage**. Depuis Android 13, `ComposerHal.cpp` n'est plus que
-l'aiguillage, et le code HIDL vit dans `HidlComposerHal.cpp`, présent dans le
-répertoire `DisplayHardware/` à `android-13.0.0_r1` comme à `main`.
+The sharp drop between 12 and 13 is not a removal: it is a **split**. Since
+Android 13, `ComposerHal.cpp` is the switch only, and the HIDL code lives in
+`HidlComposerHal.cpp`, present in the `DisplayHardware/` folder at
+`android-13.0.0_r1` as at `main`.
 
-## 3. `mapper` et `allocator` : le système n'attend pas l'AIDL
+## 3. `mapper` and `allocator`: the system does not wait for AIDL
 
 ### 3.1 Mapper
 
-`frameworks/native/libs/ui/GraphicBufferMapper.cpp` essaie les versions dans
-l'ordre, `main` :
+`frameworks/native/libs/ui/GraphicBufferMapper.cpp` tries the versions in order,
+`main`:
 
 ```cpp
 54    Gralloc2Mapper::preload();
@@ -155,8 +154,8 @@ l'ordre, `main` :
 78        mMapperVersion = Version::GRALLOC_2;
 ```
 
-Le mapper 2.x est donc toujours un candidat. Et il correspond exactement à
-notre `vendor`, qui est en **passthrough** — `Gralloc2.cpp:79-90` :
+The mapper 2.x is therefore still a candidate. And it matches our `vendor`
+exactly, which is in **passthrough** — `Gralloc2.cpp:79-90`:
 
 ```cpp
 void Gralloc2Mapper::preload() {
@@ -167,13 +166,13 @@ void Gralloc2Mapper::preload() {
         LOG_ALWAYS_FATAL("gralloc-mapper must be in passthrough mode");
 ```
 
-Le manifeste du `vendor` dit `transport arch="32+64" passthrough` (ligne 162) :
-c'est la forme attendue.
+The manifest of the `vendor` says `transport arch="32+64" passthrough` (line
+162): it is the expected form.
 
 ### 3.2 Allocator
 
-`GraphicBufferAllocator.cpp:52-67` choisit l'allocateur d'après la version du
-mapper :
+`GraphicBufferAllocator.cpp:52-67` picks the allocator from the version of the
+mapper:
 
 ```cpp
     switch (mMapper.getMapperVersion()) {
@@ -183,51 +182,50 @@ mapper :
         case Version::GRALLOC_2: mAllocator = Gralloc2Allocator…
 ```
 
-`Gralloc2.cpp` parle `allocator@2.0`
-(`using …allocator::V2_0::IAllocator;`). L'`allocator@2.0` du `vendor`
-(`…@2.0-impl.so`, 20 976 o) est donc le bon interlocuteur. **Le système n'a
-pas besoin d'un `allocator@3.0`, ni d'un `allocator` AIDL**, pour un vendor qui
-n'a que du 2.0.
+`Gralloc2.cpp` speaks `allocator@2.0` (`using …allocator::V2_0::IAllocator;`).
+The `allocator@2.0` of the `vendor` (`…@2.0-impl.so`, 20 976 B) is therefore the
+right partner. **The system needs no `allocator@3.0`, nor an AIDL `allocator`**,
+for a vendor that has 2.0 only.
 
-## 4. Verdict : l'affichage a une chance, et elle est bonne
+## 4. Verdict: the display has a chance, and it is a good one
 
-Oui. Rien dans Android 17 ne refuse ce que ce `vendor` propose :
+Yes. Nothing in Android 17 refuses what that `vendor` offers:
 
-| Maillon | Ce que le `vendor` a | Ce qu'Android 17 demande | Verdict |
+| Link | What the `vendor` has | What Android 17 asks | Verdict |
 |---|---|---|---|
-| Compositeur | HIDL 2.3 | HIDL 2.1 à 2.4, ou AIDL `composer3` | accepté |
-| Mapper | HIDL 2.1 passthrough | HIDL 2.0/2.1, 3.0, 4.0, ou AIDL | accepté |
-| Allocator | HIDL 2.0 | celui de la version du mapper | accepté |
+| Composer | HIDL 2.3 | HIDL 2.1 to 2.4, or AIDL `composer3` | accepted |
+| Mapper | HIDL 2.1 passthrough | HIDL 2.0/2.1, 3.0, 4.0, or AIDL | accepted |
+| Allocator | HIDL 2.0 | the one of the mapper version | accepted |
 
-Ce qui manque encore n'est pas la version du HAL, c'est le reste de la chaîne,
-déjà traité ailleurs :
+What is still missing is not the version of the HAL, it is the rest of the chain,
+already treated elsewhere:
 
-1. le **VNDK 30** ([`VNDK-APEX.md`](VNDK-APEX.md)) : sans lui, ni
-   `hwcomposer.exynos990.so` ni `gralloc.exynos990.so` ne se lient ;
-2. les liens du binaire `composer@2.3-service` avec les bibliothèques du
-   système (`libui`, `libhidlbase`, `libbase`, `libsync`…) ;
-3. SELinux : `surfaceflinger` doit pouvoir trouver le service
-   `android.hardware.graphics.composer@2.3::IComposer` (`hwservice_contexts`
-   du `vendor`, présent : `vendor_hwservice_contexts`, 10 970 o).
+1. the **VNDK 30** ([`VNDK-APEX.md`](VNDK-APEX.md)): without it, neither
+   `hwcomposer.exynos990.so` nor `gralloc.exynos990.so` links;
+2. the links of the `composer@2.3-service` binary with the libraries of the
+   system (`libui`, `libhidlbase`, `libbase`, `libsync`…);
+3. SELinux: `surfaceflinger` must be able to find the service
+   `android.hardware.graphics.composer@2.3::IComposer` (`hwservice_contexts` of
+   the `vendor`, present: `vendor_hwservice_contexts`, 10 970 B).
 
-**Aucun pont n'est nécessaire.** Il n'y a pas de `hwc2` compatible à écrire, ni
-de service AIDL à ajouter : le chemin HIDL existe déjà des deux côtés.
+**No bridge is needed.** There is no compatible `hwc2` to write, nor an AIDL
+service to add: the HIDL path exists on both sides already.
 
-### 4.1 Ce que la référence `y2s` prouve
+### 4.1 What the `y2s` reference proves
 
-Le port `y2s` utilise le **même `vendor` d'usine Android 11** (S20+,
-`G986BXXSNHYB1`), qui déclare lui aussi `graphics.composer@2.3`
-([`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) §0, ligne 58), et il
-**démarre sous Android 17 avec l'écran**. C'est la preuve par l'exemple que
-l'HIDL 2.3 est accepté par ce système : la même combinaison fonctionne sur le
-même matériel de la même génération. Ce n'est pas une mesure faite ici, c'est
-un port qui tourne.
+The `y2s` port uses the **same factory Android 11 `vendor`** (S20+,
+`G986BXXSNHYB1`), which also declares `graphics.composer@2.3`
+([`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) §0, line 58), and it
+**boots under Android 17 with the screen**. That is the proof by example that
+HIDL 2.3 is accepted by that system: the same combination works on the same
+hardware of the same generation. It is not a measurement made here, it is a port
+that runs.
 
-## 5. Ce que le système vivo porte pour le HIDL graphique
+## 5. What the vivo system carries for the graphics HIDL
 
-Lu dans `/system/lib64` de l'image vivo (Android 17), tailles réelles :
+Read in `/system/lib64` of the vivo image (Android 17), real sizes:
 
-| Fichier | Octets |
+| File | Bytes |
 |---|---:|
 | `android.hardware.graphics.composer@2.1.so` | 303 264 |
 | `android.hardware.graphics.composer@2.2.so` | 219 968 |
@@ -246,21 +244,21 @@ Lu dans `/system/lib64` de l'image vivo (Android 17), tailles réelles :
 | `libui.so` | 460 480 |
 | `libgui.so` | 2 247 536 |
 
-Le système porte donc **les deux mondes** : les quatre clients HIDL du
-compositeur (2.1 à 2.4), l'AIDL `composer3`, et les quatre mappers HIDL. Rien
-n'a été retiré de l'image vivo.
+The system therefore carries **both worlds**: the four HIDL clients of the
+composer (2.1 to 2.4), the AIDL `composer3`, and the four HIDL mappers. Nothing
+was removed from the vivo image.
 
-Absents de `/system/lib64` : `libhwc2on1adapter.so` et `libgrallocusage.so`.
-Les deux sont dans le `vendor` du `x1s` — c'est leur place.
+Absent from `/system/lib64`: `libhwc2on1adapter.so` and `libgrallocusage.so`.
+Both are in the `vendor` of the `x1s` — that is their place.
 
-## 6. Ce que je n'ai pas pu vérifier
+## 6. What I could not check
 
-- Le code cité est AOSP `main` et les tags publics, pas la branche exacte du
-  système vivo. Une OEM peut retirer un chemin ; l'image vivo montre les
-  bibliothèques, pas le code.
-- Le `composer@2.3-service` du `vendor` n'a pas été exécuté : ses dépendances
-  de linkage n'ont pas été vérifiées symbole par symbole.
-- Le mapper 2.1 du `vendor` n'a pas été chargé par un `SurfaceFlinger` réel :
-  la chaîne `preloadPassthroughService` est lue, pas exécutée.
-- La référence `y2s` est un port communautaire qui démarre : je n'ai pas
-  mesuré son écran, je reprends la documentation du projet.
+- The code quoted is AOSP `main` and the public tags, not the exact branch of the
+  vivo system. An OEM can remove a path; the vivo image shows the libraries, not
+  the code.
+- The `composer@2.3-service` of the `vendor` was not run: its linkage
+  dependencies were not checked symbol by symbol.
+- The mapper 2.1 of the `vendor` was not loaded by a real `SurfaceFlinger`: the
+  `preloadPassthroughService` chain is read, not run.
+- The `y2s` reference is a community port that boots: I did not measure its
+  screen, I take the documentation of the project.
