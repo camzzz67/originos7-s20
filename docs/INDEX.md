@@ -1,115 +1,143 @@
-# Index de la documentation
+# Documentation index
 
-Les pages de `docs/` sont classées par thème, `INDEX.md` compris. Aucune
-page n'a été supprimée : les pages périmées et les doublons restent en place,
-avec une marque dans la colonne « Remarque ». Les liens cassés seraient un
-défaut d'index, pas une raison de retirer une page.
+The pages of `docs/` are grouped by theme, `INDEX.md` included. No page has been
+removed: outdated pages and duplicates stay in place, marked in the "Note"
+column. A broken link would be an index defect, not a reason to drop a page.
 
-Légende des remarques :
+Notes:
 
-- **référence** : page à jour, qui fait foi sur son sujet.
-- **doublon** : recouvre une autre page. La page indiquée reste la référence.
-- **périmé** : contredit un fichier du dépôt. À lire pour l'historique.
-- **anglais** : texte en anglais, non traduit.
-- **publication** : chiffres et liens gérés par le travail de release.
+- **reference**: up to date, and authoritative on its subject.
+- **duplicate**: covers another page. The page named there stays the reference.
+- **outdated**: contradicts a file of the repository. Read it for history.
+- **English**: text in English.
+- **French**: text still in French, translation pending (section 7).
+- **release**: numbers and links managed by the release work.
 
-## 1. Installation, flash et retour arrière
+## 1. Installation, flash and rollback
 
-| Page | Sujet | Remarque |
+| Page | Subject | Note |
 |---|---|---|
-| [`INSTALL.md`](INSTALL.md) | méthode de flash, rollback, partitions écrites | **anglais**. Il décrit l'ordre réel : `super` entier, puis `boot`, puis `dtbo`. Ses lignes `Size` et `SHA256` sont celles du dernier build, que `tools/release/verify-zip.sh` lit avant de publier. |
-| [`INSTALL-FR.md`](INSTALL-FR.md) | notice pour le téléphone seul, sans PC | **référence** pour le propriétaire. Son chapitre 0 date du 13 décembre 2026 : à revérifier au moment de la publication. |
-| [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | que faire quand le téléphone ne démarre pas, TWRP, Odin | **référence**. Son chapitre 11 donne les codes `E3004`, `E5001`, `E5002`, `E1100`, `E1001` et les codes internes 30 à 41 (`E1030`–`E1041`). |
-| [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | zip de restauration de la table `super` d'origine | **référence** |
-| [`PARTITIONS.md`](PARTITIONS.md) | tailles réelles de `boot` et `super` du `x1s`, sources, CSC, révision, écart de 4 MiB | **référence** |
-| [`BASE.md`](BASE.md) | remettre la base ArtisanROM depuis TWRP | **référence** |
-| [`FLASH-MODE.md`](FLASH-MODE.md) | écrire chaque partition sur son périphérique, sans réécrire `super` | **référence** |
-| [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | procédure TWRP, retour arrière et limites de `hw/flash/` | **doublon partiel** de `FLASH-MODE.md` : c'est son mode d'emploi. |
-| [`PREFLIGHT.md`](PREFLIGHT.md) | liste de contrôles avant un flash | **référence** |
-| [`DOWNLOAD.md`](DOWNLOAD.md) | liens, tailles et empreintes de la release | **publication** : les chiffres sont réécrits par `tools/release/update-docs.sh`. Ne pas éditer à la main. |
-| [`PC-TEST.md`](PC-TEST.md) | tester et flasher depuis un PC en USB | **référence** |
-| [`AUDIT.md`](AUDIT.md) | audit de l'installateur : ce que le zip écrit | **référence** |
+| [`INSTALL.md`](INSTALL.md) | flash method, rollback, partitions written | **English**, **reference** for the English reader. It gives the real order: `super` whole, then `boot`, then `dtbo`. Its `Size` and `SHA256` lines are those of the last build, read by `tools/release/verify-zip.sh` before publishing. |
+| [`INSTALL-FR.md`](INSTALL-FR.md) | guide for the phone alone, without a PC | **French**, **reference**. Its chapter 0 dates from 13 December 2026: check it again at publication time. |
+| [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
+| [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **French**, **reference**. Chapter 11 gives the `E3004`, `E5001`, `E5002`, `E1100`, `E1001` codes and the internal codes 30 to 41 (`E1030`–`E1041`). |
+| [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **French**, **reference**. |
+| [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **French**, **reference**. |
+| [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **French**, **reference**. |
+| [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **French**, **reference**. |
+| [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **French**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
+| [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **French**, **reference**. |
+| [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: the numbers are rewritten by `tools/release/update-docs.sh`. Do not edit by hand. |
+| [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **French**, **reference**. |
+| [`AUDIT.md`](AUDIT.md) | installer audit: what the zip writes | **French**, **reference**. |
 
-## 2. Diagnostic
+## 2. Diagnosis
 
-| Page | Sujet | Remarque |
+| Page | Subject | Note |
 |---|---|---|
-| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collecte des preuves d'un démarrage raté, verdict en français | **référence** |
-| [`DIAG.md`](DIAG.md) | diagnostic depuis un PC avec `adb`, un seul fichier | **référence** |
-| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnostic du premier démarrage sur la base `PD2609` | **doublon** de `BOOT-DIAG.md` et `DIAG.md` : les scripts cités vivent maintenant dans `tools/`. Gardé pour l'historique des mesures. |
-| [`TESTING.md`](TESTING.md) | tester le premier démarrage, journaux, rollback | **référence** |
-| [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | mesure SELinux au premier démarrage | **référence** |
-| [`VERIFY.md`](VERIFY.md) | une commande qui prouve que le dépôt fonctionne encore | **référence** |
+| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. |
+| [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **French**, **reference**. |
+| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
+| [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. |
+| [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **French**, **reference**. |
+| [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **French**, **reference**. |
 
-## 3. Fonctions et état du port
+## 3. Features and port state
 
-| Page | Sujet | Remarque |
+| Page | Subject | Note |
 |---|---|---|
-| [`ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) | état de chaque fonction, avec la preuve | **référence** |
-| [`STATUS.md`](STATUS.md) | tableau d'état court, en anglais, et budget des partitions | **anglais**, **doublon partiel** de `ETAT-DES-FONCTIONS.md`. Les mesures de CI y sont à jour. |
-| [`FEATURES.md`](FEATURES.md) | ancien tableau à quatre états (probable, difficile, impossible) | **périmé** : remplacé par `ETAT-DES-FONCTIONS.md`, et ses prévisions sur l'overclock contredisent les mesures de `KERNEL.md`. |
-| [`FEASIBILITY.md`](FEASIBILITY.md) | faisabilité, réaliste / difficile / irréaliste | **périmé** : prévisions du 12 décembre, remplacées par `ETAT-DES-FONCTIONS.md`. |
-| [`CAMERA.md`](CAMERA.md) | caméra : voie vivo perdue, voie HIDL Samsung, GCam | **référence** |
-| [`FINGERPRINT.md`](FINGERPRINT.md) | empreinte : HAL Samsung, framework vivo, plans A/B/C | **anglais**, **référence** sur le sujet. |
-| [`TELEPHONIE.md`](TELEPHONIE.md) | téléphonie : HIDL ou AIDL sous Android 17 | **référence**. Corrige `HAL-HIDL-ET-AIDL.md` §5 et §7. |
-| [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | compositeur HIDL 2.3 accepté par Android 17 | **référence** |
-| [`DISPLAY.md`](DISPLAY.md) | 120 Hz, luminosité, couleurs, AOD | **référence** |
-| [`UI.md`](UI.md) | interface : « À propos », flou, animations | **référence** |
-| [`CORE.md`](CORE.md) | son, capteurs, torche, vibration, USB | **référence** |
-| [`NETWORK.md`](NETWORK.md) | réseau, données mobiles, APN français | **référence** |
-| [`LOOK.md`](LOOK.md) | plan B : le look OriginOS sur une base AOSP | **référence** |
-| [`POLISH.md`](POLISH.md) | quatre défauts réglés avant le premier démarrage | **référence** |
-| [`GAPPS-MAGISK.md`](GAPPS-MAGISK.md) | Play Store avant le premier boot, Magisk après | **référence** |
-| [`ROOT-GMS.md`](ROOT-GMS.md) | décision root et GApps | **doublon partiel** de `GAPPS-MAGISK.md`. Garde la décision et les raisons. |
-| [`ROOT-MAGISK.md`](ROOT-MAGISK.md) | notice Magisk pour le propriétaire | **référence** |
+| [`ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) | state of each feature, with the evidence | **French**, **reference**. |
+| [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
+| [`FEATURES.md`](FEATURES.md) | old four-state table (likely, hard, impossible) | **outdated**: replaced by `ETAT-DES-FONCTIONS.md`, and its overclock forecasts contradict the measurements of `KERNEL.md`. |
+| [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. |
+| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **French**, **reference**. |
+| [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
+| [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **French**, **reference**. Corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
+| [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **French**, **reference**. |
+| [`DISPLAY.md`](DISPLAY.md) | 120 Hz, brightness, colours, AOD | **French**, **reference**. |
+| [`UI.md`](UI.md) | interface: "About", blur, animations | **French**, **reference**. |
+| [`CORE.md`](CORE.md) | sound, sensors, torch, vibration, USB | **French**, **reference**. |
+| [`NETWORK.md`](NETWORK.md) | network, mobile data, French APNs | **French**, **reference**. |
+| [`LOOK.md`](LOOK.md) | plan B: the OriginOS look on an AOSP base | **French**, **reference**. |
+| [`POLISH.md`](POLISH.md) | four defects fixed before the first boot | **French**, **reference**. |
+| [`GAPPS-MAGISK.md`](GAPPS-MAGISK.md) | Play Store before the first boot, Magisk after | **French**, **reference**. |
+| [`ROOT-GMS.md`](ROOT-GMS.md) | root and GApps decision | **French**, **partial duplicate** of `GAPPS-MAGISK.md`. It keeps the decision and the reasons. |
+| [`ROOT-MAGISK.md`](ROOT-MAGISK.md) | Magisk guide for the owner | **French**, **reference**. |
 
-## 4. Technique
+## 4. Technical
 
-| Page | Sujet | Remarque |
+| Page | Subject | Note |
 |---|---|---|
-| [`VNDK-APEX.md`](VNDK-APEX.md) | l'apex `com.android.vndk.v30`, sa place, sa liaison | **référence** |
-| [`VENDOR.md`](VENDOR.md) | le vendor : ce qui bloque, les sources, le choix | **référence** |
-| [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | valeurs brutes du vendor, ligne par ligne | **référence**, complément de `VENDOR.md`. |
-| [`VENDOR-INIT.md`](VENDOR-INIT.md) | ce que l'`init` Android 17 fait des scripts vendor Android 11 | **référence** |
-| [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services du premier démarrage | **référence** |
-| [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | écarts entre le vendor LineageOS 24.0 et Android 17 | **référence** |
-| [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF et SELinux du vendor de référence `y2s` | **référence** |
-| [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | recette vendor d'usine `x1s` + système vivo | **référence** |
-| [`SEPOLICY.md`](SEPOLICY.md) | politique SELinux, premier démarrage permissif, collecte | **référence** |
-| [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | empreinte de la politique précompilée du vendor | **doublon partiel** de `SEPOLICY.md` : même sujet, mesures plus fines. |
-| [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | les autres HAL du vendor face à Android 17 | **périmé** pour la téléphonie : `TELEPHONIE.md` §6 corrige sa conclusion. Le reste est utile. |
-| [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | peut-on retirer `system_ext` pour tenir dans `super` ? | **référence** |
-| [`PRODUCT.md`](PRODUCT.md) | peut-on retirer `product` et tout déplacer dans `system` ? | **référence** |
-| [`DEBLOAT.md`](DEBLOAT.md) | règles de dégraissage | **référence** |
-| [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | les deux patchs de jar, ligne par ligne | **référence** |
-| [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | patches de démarrage, liste exacte | **référence** |
-| [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | télécharger l'image vivo et reconstruire une partition | **référence** |
-| [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | le minimum vital du premier démarrage | **référence** |
-| [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | les 22 services vivo qui ne peuvent pas démarrer sur le S20 | **référence** |
-| [`SOURCES.md`](SOURCES.md) | firmware vivo, TWRP requis, prérequis, outils et budget des partitions | **référence** |
-| [`BUILD.md`](BUILD.md) | construction et CI | **anglais**, **référence** |
-| [`KERNEL.md`](KERNEL.md) | noyau ArtisanKRNL : compilation, overclock, retour arrière | **référence** |
-| [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | le port `y2s` de redminote11tech, mesuré | **référence** |
-| [`BRANDING.md`](BRANDING.md) | propriétés de branding modifiables | **référence** |
+| [`VNDK-APEX.md`](VNDK-APEX.md) | the `com.android.vndk.v30` apex, its place, its link | **French**, **reference**. |
+| [`VENDOR.md`](VENDOR.md) | the vendor: what blocks, the sources, the choice | **French**, **reference**. |
+| [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **French**, **reference**, complement of `VENDOR.md`. |
+| [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **French**, **reference**. |
+| [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **French**, **reference**. |
+| [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
+| [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **French**, **reference**. |
+| [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **French**, **reference**. |
+| [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **French**, **reference**. |
+| [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **French**, **partial duplicate** of `SEPOLICY.md`: same subject, finer measurements. |
+| [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **outdated** for telephony: `TELEPHONIE.md` section 6 corrects its conclusion. The rest is useful. |
+| [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **French**, **reference**. |
+| [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **French**, **reference**. |
+| [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **French**, **reference**. |
+| [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **French**, **reference**. |
+| [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
+| [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **French**, **reference**. |
+| [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **French**, **reference**. |
+| [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **French**, **reference**. |
+| [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **French**, **reference**. |
+| [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
+| [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. |
+| [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **French**, **reference**. |
+| [`BRANDING.md`](BRANDING.md) | branding properties that can be changed | **French**, **reference**. |
 
-## 5. Historique
+## 5. History
 
-| Page | Sujet | Remarque |
+| Page | Subject | Note |
 |---|---|---|
-| [`HANDOFF.md`](HANDOFF.md) | reprise du projet, état et commandes | **référence** pour reprendre le travail. |
-| [`PROMPTS.md`](PROMPTS.md) | journal des demandes | **référence** historique. |
-| [`BRANCHES.md`](BRANCHES.md) | branches : ce qu'elles apportaient, ce qui est fusionné | **référence** historique. |
-| [`BUILD-LOG.md`](BUILD-LOG.md) | journal de construction | **anglais**, **référence** historique. |
+| [`HANDOFF.md`](HANDOFF.md) | taking the project over, state and commands | **French**, **reference** to resume the work. |
+| [`PROMPTS.md`](PROMPTS.md) | log of the requests | **French**, historical **reference**. |
+| [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **French**, historical **reference**. |
+| [`BUILD-LOG.md`](BUILD-LOG.md) | build log | **English**, historical **reference**. |
 
-## 6. Hors de cet index
+## 6. Outside this index
 
-Les fichiers de `tools/`, `hw/` et `ci/` ne sont pas de la documentation
-publique : leur mode d'emploi est dans les pages ci-dessus, et les README de
-`hw/` pour chaque outil. Une exception : [`../tools/install-test/README.md`](../tools/install-test/README.md)
-décrit le banc de test de l'installateur logique, ses 49 vérifications et ce
-qu'il ne prouve pas. Le README du dépôt est en français ; `README.fr.md` et
-`README.zh-CN.md` sont les anciennes traductions et ne sont plus la référence.
+The files of `tools/`, `hw/` and `ci/` are not public documentation: their user
+guide is in the pages above, and in the README of each `hw/` tool. One
+exception: [`../tools/install-test/README.md`](../tools/install-test/README.md)
+describes the test bench of the logical installer, its 49 checks and what it
+does not prove.
 
-Troisième exception, à la racine : [`../THIRD-PARTY.md`](../THIRD-PARTY.md)
-donne chaque composant tiers, sa version, sa licence, sa provenance et son
-empreinte. Il est vérifié par `tools/docs/check-third-party.sh`.
+Second exception, at the root: [`../THIRD-PARTY.md`](../THIRD-PARTY.md) gives
+every third-party component, its version, its licence, its provenance and its
+hash. It is checked by `tools/docs/check-third-party.sh`.
+
+## 7. Pages still in French
+
+These pages are in French and are the queue for the translation. The install
+guides stay multilingual on purpose: `INSTALL-FR.md` and `INSTALL-ES.md` keep
+their language, `INSTALL.md` is the English reference.
+
+docs/AFFICHAGE-HIDL.md, docs/AUDIT.md, docs/BASE.md, docs/BOOT-DIAG.md,
+docs/BOOT-PATCHES.md, docs/BRANCHES.md, docs/BRANDING.md, docs/CAMERA.md,
+docs/CORE.md, docs/DEBLOAT.md, docs/DIAG.md,
+docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
+docs/ETAT-DES-FONCTIONS.md, docs/FEASIBILITY.md, docs/FEATURES.md,
+docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md, docs/FRAMEWORK-PATCH.md,
+docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md, docs/HANDOFF.md,
+docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md,
+docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
+docs/PRODUCT.md, docs/PROMPTS.md, docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md,
+docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
+docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md, docs/ROOT-GMS.md,
+docs/ROOT-MAGISK.md, docs/ROOT.md, docs/SEPOLICY-PROBE.md,
+docs/SEPOLICY-VENDOR.md, docs/SEPOLICY.md, docs/SOURCES.md,
+docs/STOCK-VENDOR-X1S.md, docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
+docs/VENDOR-BOOT-SERVICES.md, docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md,
+docs/VENDOR-LEVEL.md, docs/VENDOR.md, docs/VERIFY.md, docs/VIVO-BOOT-MIN.md,
+docs/VIVO-IMAGE.md, docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
+
+The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
+`RELEASE-V2.md`) are left untouched until that work lands.
