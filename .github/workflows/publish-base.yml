@@ -79,9 +79,9 @@ jobs:
           {
             echo "**Origin OS 7 base restore zip for the S20 (x1s)**"
             echo
-            echo "- File: `$NAME`"
+            echo "- File: $NAME"
             echo "- Size: $SIZE bytes"
-            echo "- SHA256: `$SHA`"
+            echo "- SHA256: $SHA"
             echo
             echo "Writes boot, dtbo, vendor and odm from TWRP and nothing else: no super, no"
             echo "GPT table, no bootloader, no recovery, no vbmeta, no modem, no EFS. It never"
@@ -116,7 +116,7 @@ jobs:
             echo "## Publish base-v1.0.0: ${{ job.status }}"
             echo
             if [ -s /mnt/base-work/out/OriginOS7-base-x1s.zip ]; then
-              echo "- zip: `$(stat -c%s /mnt/base-work/out/OriginOS7-base-x1s.zip) bytes`, sha256 `$(sha256sum /mnt/base-work/out/OriginOS7-base-x1s.zip | cut -d' ' -f1)`"
+              echo "- zip bytes: $(stat -c%s /mnt/base-work/out/OriginOS7-base-x1s.zip), sha256 $(sha256sum /mnt/base-work/out/OriginOS7-base-x1s.zip | cut -d' ' -f1)"
             else
               echo "- no zip was built"
             fi
