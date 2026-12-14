@@ -136,7 +136,7 @@ copied from a forum:
 ```
 SM-G980F_G980FXXSNHYB1_G980FOXMNHYB1.zip  7412218216  md5 6e77df8acde092389c5489f82a98338d
                                                       sha1 f81ae5f8a600b1c40ebae50cb913401271e9084f
-6 fichiers dans le zip
+6 files in the zip
 ```
 
 ### AP structure: the `vendor` is not a file
@@ -144,7 +144,7 @@ SM-G980F_G980FXXSNHYB1_G980FOXMNHYB1.zip  7412218216  md5 6e77df8acde092389c5489
 List of the entries of the AP tar of this build:
 
 ```
-boot.img.lz4  recovery.img.lz4  dtbo.img.lz4  super.img.lz4 (5,5 Go)
+boot.img.lz4  recovery.img.lz4  dtbo.img.lz4  super.img.lz4 (5.5 GB)
 userdata.img.lz4  vbmeta.img.lz4  vbmeta_samsung.img.lz4
 dqmdbg.img.lz4  misc.bin.lz4  meta-data/fota.zip
 ```
