@@ -1,69 +1,68 @@
-# Test sur un vrai téléphone
+# Test on a real phone
 
-Un seul chemin : TWRP, sans PC. Cet ordre vient des scripts du dépôt, pas d'une
-habitude. Aucun de ces zips n'a encore démarré sur un téléphone : ce document dit
-quoi faire et quoi lire, il ne promet pas que ça démarre.
+One route only: TWRP, no PC. This order comes from the scripts of the
+repository, not from habit. None of these zips has booted on a phone yet: this
+document says what to do and what to read, it does not promise that it boots.
 
-## 1. L'ordre
+## 1. The order
 
-| Ordre | Action | Ce qui est écrit | Redémarrage |
+| Step | Action | What is written | Reboot |
 |---|---|---|---|
-| 0 | `Wipe` > `Format Data` | rien : efface `/data` et `/sdcard` | non |
-| 1 | `Install` > `OriginOS7-restore-super-x1s.zip` | `super`, 67 108 864 o : table stock, aucune donnée | non |
-| 2 | `Install` > `OriginOS7-S20.zip` | `super` 9 382 658 048 o, puis `boot` 67 108 864 o, puis `dtbo` 8 388 608 o | non |
-| 3 | `Reboot` > `System` | rien | oui |
+| 0 | `Wipe` > `Format Data` | nothing: erases `/data` and `/sdcard` | no |
+| 1 | `Install` > `OriginOS7-restore-super-x1s.zip` | `super`, 67 108 864 B: stock table, no data | no |
+| 2 | `Install` > `OriginOS7-S20.zip` | `super` 9 382 658 048 B, then `boot` 67 108 864 B, then `dtbo` 8 388 608 B | no |
+| 3 | `Reboot` > `System` | nothing | yes |
 
-Deux tailles différentes, à ne pas confondre :
+Two different sizes, do not mix them up:
 
-| Ce que c'est | Octets | Ce que ça veut dire |
+| What it is | Bytes | What it means |
 |---|---|---|
-| taille de la partition `super` | 9 437 184 000 (9 000 Mio) | ce que le téléphone a ; ça dépend de la révision |
-| taille de l'image `super.img` | 9 382 658 048 (8 948 Mio) | ce que le zip écrit ; sha256 `35b917fd…` |
-| reste libre sur la partition | 54 525 952 (52 Mio) | jamais écrit par le zip |
+| size of the `super` partition | 9 437 184 000 (9 000 MiB) | what the phone has; it depends on the revision |
+| size of the `super.img` image | 9 382 658 048 (8 948 MiB) | what the zip writes; sha256 `35b917fd…` |
+| space left on the partition | 54 525 952 (52 MiB) | never written by the zip |
 
-Garde les deux zips sur une microSD ou une clé USB OTG : le point 0 efface
-`/sdcard`.
+Keep both zips on a microSD card or an OTG USB stick: step 0 erases `/sdcard`.
 
-Le point 0 passe avant les zips parce que `Format Data` efface `/sdcard`, où les
-installateurs écrivent leurs journaux et leurs sauvegardes. Après le format, ces
-fichiers restent jusqu'au bout.
+Step 0 comes before the zips because `Format Data` erases `/sdcard`, where the
+installers write their logs and their backups. After the format, those files
+stay until the end.
 
-Pourquoi deux zips : le zip ROM écrit `super` en entier, table comprise
-(`assets/install-logical.sh:109`). Il n'a donc pas besoin de la table d'avant.
-L'ordre des écritures est `super`, puis `boot`, puis `dtbo`. Le zip de
-restauration sert quand la table est cassée : partition absente, taille fausse,
-ou installation interrompue. Il remet les cinq tailles, puis le zip ROM réécrit
-tout par-dessus.
+Why two zips: the ROM zip writes `super` in full, table included
+(`assets/install-logical.sh:109`). It therefore does not need the table that was
+there before. The write order is `super`, then `boot`, then `dtbo`. The restore
+zip is for a broken table: missing partition, wrong size, or interrupted
+installation. It writes the five sizes back, and the ROM zip writes everything
+over it.
 
-Le pack Odin n'est pas dans cet ordre : il demande un PC et écrit les mêmes trois
-images (`super.img`, `boot.img`, `dtbo.img`). C'est l'autre route.
+The Odin pack is not part of this order: it needs a PC and writes the same three
+images (`super.img`, `boot.img`, `dtbo.img`). That is the other route.
 
-## 2. D'où vient cet ordre
+## 2. Where this order comes from
 
-| Ce que fait l'installateur | Fichier | Ligne |
+| What the installer does | File | Line |
 |---|---|---|
-| contrôle la taille de `super` avant toute écriture | `assets/update-binary` | 77–80 |
-| sauvegarde `boot` et `dtbo` avant toute écriture | `assets/update-binary` | 69–73 |
-| écrit `super` en une passe, puis le relit | `assets/install-logical.sh` | 92–120 |
-| écrit `boot`, puis `dtbo` | `assets/update-binary` | 98–101 |
-| relit `boot` et `dtbo`, compare à `images.sha256` | `assets/update-binary` | 103–114 |
-| écrit `super` seul, avec la table stock | `tools/restore/update-binary` | 67–71 |
+| checks the size of `super` before any write | `assets/update-binary` | 77–80 |
+| backs up `boot` and `dtbo` before any write | `assets/update-binary` | 69–73 |
+| writes `super` in one pass, then reads it back | `assets/install-logical.sh` | 92–120 |
+| writes `boot`, then `dtbo` | `assets/update-binary` | 98–101 |
+| reads `boot` and `dtbo` back, compares to `images.sha256` | `assets/update-binary` | 103–114 |
+| writes `super` alone, with the stock table | `tools/restore/update-binary` | 67–71 |
 
-`assets/update-binary` appelle `install-logical.sh` avant `boot` et `dtbo` : la
-route `super` est donc toujours en premier. `assets/install-logical.sh` ne
-s'arrête pas après `super` ; il sort en 0, et l'installateur continue.
+`assets/update-binary` calls `install-logical.sh` before `boot` and `dtbo`:
+the `super` route is always first. `assets/install-logical.sh` does not stop
+after `super`; it exits 0, and the installer goes on.
 
-## 3. Contrôle entre les deux zips
+## 3. Check between the two zips
 
-Resté dans TWRP, sans redémarrer. Le terminal affiche déjà la preuve ; pour la
-garder :
+Stay in TWRP, do not reboot. The terminal already shows the evidence; to keep
+it:
 
 ```
 cat /tmp/install-logical.log | tail -5
 cat /tmp/update-binary.log  | tail -8
 ```
 
-Attendu après le point 2 :
+Expected after step 2:
 
 ```
 super size check: partition 9437184000 bytes, image 9382658048 bytes
@@ -73,30 +72,30 @@ read back ok: dtbo, 8388608 bytes, sha256 …
 done: super, boot and dtbo are written and read back
 ```
 
-Le dernier code doit être `0`. Un code non nul veut dire que l'étape suivante n'a
-pas eu lieu : voir la table du point 6.
+The last code must be `0`. A non-zero code means the next step did not happen:
+see the table in section 6.
 
-La relecture de `super` se rejoue sans téléphone :
-`sh tools/install-test/super-readback.sh` (10 contrôles, dont une cible
-tronquée).
+The `super` read-back runs again without a phone:
+`sh tools/install-test/super-readback.sh` (10 checks, including a truncated
+target).
 
-Contrôle de la table, dans le terminal TWRP :
+Table check, in the TWRP terminal:
 
 ```
 lpdump /dev/block/by-name/super | grep -E 'Name|Size'
 ```
 
-Attendu : `system`, `system_ext`, `product`, `vendor`, `odm`, avec les tailles de
-`docs/IMAGES.md`. Si TWRP n'a pas `lpdump` :
+Expected: `system`, `system_ext`, `product`, `vendor`, `odm`, with the sizes of
+`docs/IMAGES.md`. If TWRP has no `lpdump`:
 
 ```
 ls -l /dev/block/mapper/
 blockdev --getsize64 /dev/block/mapper/system
 ```
 
-## 4. Si ça ne démarre pas
+## 4. If it does not boot
 
-Depuis TWRP, `Advanced` > `Terminal`, une ligne à la fois :
+From TWRP, `Advanced` > `Terminal`, one line at a time:
 
 ```
 mkdir -p /sdcard/OriginOS7-diag/manuel
@@ -111,78 +110,78 @@ lpdump /dev/block/by-name/super > /sdcard/OriginOS7-diag/manuel/lpdump.txt 2>&1 
 getprop > /sdcard/OriginOS7-diag/manuel/getprop.txt
 ```
 
-Tout arrive dans `/sdcard/OriginOS7-diag/manuel/`. Le dépôt a déjà un collecteur
-qui fait plus, et qui écrit un verdict : `sh tools/boot-diag/twrp-collect.sh`
-(voir `docs/BOOT-DIAG.md`).
+Everything lands in `/sdcard/OriginOS7-diag/manuel/`. The repository already
+has a collector that does more, and writes a verdict:
+`sh tools/boot-diag/twrp-collect.sh` (see `docs/BOOT-DIAG.md`).
 
-Ce qu'il faut m'envoyer, dans cet ordre :
+What to send back, in this order:
 
-| Fichier | Pourquoi |
+| File | Why |
 |---|---|
-| `pstore-*.txt` | le journal du noyau du démarrage qui a échoué |
-| `last_kmsg.txt` | la même chose quand `pstore` est vide |
-| `install-logical.log` et `update-binary.log` | ce que le flash a réellement écrit |
-| `dmesg-twrp.txt` | l'état du matériel vu par TWRP |
-| `erreurs.txt` | refus SELinux, AVB, verity, erreurs de système de fichiers |
-| `lpdump.txt` | la table de ton téléphone, avec ses tailles |
+| `pstore-*.txt` | the kernel log of the boot that failed |
+| `last_kmsg.txt` | the same when `pstore` is empty |
+| `install-logical.log` and `update-binary.log` | what the flash really wrote |
+| `dmesg-twrp.txt` | the hardware state seen by TWRP |
+| `erreurs.txt` | SELinux denials, AVB, verity, file system errors |
+| `lpdump.txt` | the table of your phone, with its sizes |
 
-Ce que ces fichiers ne donnent pas : `dmesg` dans TWRP est le journal du noyau de
-TWRP, pas celui du démarrage raté. Un écran noir total ne laisse aucun journal :
-le bootloader s'arrête avant le noyau. Dans ce cas, la preuve est le journal du
-flash et l'état de `vbmeta`.
+What these files do not give: `dmesg` in TWRP is the kernel log of TWRP, not
+the one of the failed boot. A full black screen leaves no log: the bootloader
+stops before the kernel. In that case, the evidence is the flash log and the
+state of `vbmeta`.
 
-Pour copier sur ton PC : `Mount` > `Internal Storage`, puis le câble USB et le
-dossier `OriginOS7-diag`. Ou depuis le PC : `adb pull /sdcard/OriginOS7-diag`. Ou
-vers la microSD : `cp -r /sdcard/OriginOS7-diag /external_sd/`.
+To copy to your PC: `Mount` > `Internal Storage`, then the USB cable and the
+`OriginOS7-diag` folder. Or from the PC: `adb pull /sdcard/OriginOS7-diag`. Or
+to the microSD card: `cp -r /sdcard/OriginOS7-diag /external_sd/`.
 
-## 5. La table du zip de restauration, sans exagération
+## 5. The table of the restore zip, with no exaggeration
 
-La table du zip de restauration est celle de rom-v1, écrite dans
-`hw/partitions/device-layout.tsv` et relue dans l'image par
-`tools/super/lp-read.py`. **Ce n'est pas la table d'usine.**
+The table of the restore zip is the rom-v1 table, written in
+`hw/partitions/device-layout.tsv` and read back from the image by
+`tools/super/lp-read.py`. **It is not the factory table.**
 
-J'ai cherché une table livrée par le constructeur le 14 décembre 2026. Les
-sources disponibles n'en contiennent pas :
+A factory table shipped by the maker was looked for on 14 December 2026. The
+available sources do not contain one:
 
-| Source | Ce que j'ai ouvert | Table d'usine ? |
+| Source | What was opened | Factory table? |
 |---|---|---|
-| OTA vivo, 13 180 678 179 o, md5 `25eb5c90e39adee3f5e0100431f37e67` | les 19 entrées du zip ; `payload.bin` (12 971 539 606 o) et son manifeste (36 153 o, 42 partitions) ; `payload_properties.txt` ; les quatre paquets `oem_zip` (1 505 646 o, 202 805 282 o, 1 481 998 o, 1 481 989 o), ouverts un par un | non : aucun `dynamic_partitions_info.txt`, aucun `super_empty.img`, et le manifeste du payload ne donne aucune taille de partition (`system` porte `f19` et `f20`, pas de `new_partition_info`). L'OTA vivo écrit sur la table déjà présente sur le téléphone ; il ne la livre pas |
-| Pack ArtisanROM (`odin/`, 69 021 696 o) | `tar -tvf` : `recovery.img`, `vbmeta.img` | non : pas de `super` |
-| Pack Odin du dépôt (`odin-pack.tar`) | `tar -tf` : `super.img`, `boot.img`, `dtbo.img` | non : ce `super.img` est construit par `ci/make-super.sh`, avec la table de rom-v1 |
-| Archive du port S20+ (pixeldrain `Ue82KWZf`) | décrite dans `docs/REFERENCE-PORT-S20PLUS.md` | non : c'est la table d'un autre port |
-| Firmware Samsung du `x1s` | absent du dépôt, et le dépôt ne donne aucune URL de téléchargement | non : rien à ouvrir |
+| vivo OTA, 13 180 678 179 B, md5 `25eb5c90e39adee3f5e0100431f37e67` | the 19 entries of the zip; `payload.bin` (12 971 539 606 B) and its manifest (36 153 B, 42 partitions); `payload_properties.txt`; the four `oem_zip` packages (1 505 646 B, 202 805 282 B, 1 481 998 B, 1 481 989 B), opened one by one | no: no `dynamic_partitions_info.txt`, no `super_empty.img`, and the payload manifest gives no partition size (`system` carries `f19` and `f20`, no `new_partition_info`). The vivo OTA writes onto the table already present on the phone; it does not ship it |
+| ArtisanROM pack (`odin/`, 69 021 696 B) | `tar -tvf`: `recovery.img`, `vbmeta.img` | no: no `super` |
+| Odin pack of the repository (`odin-pack.tar`) | `tar -tf`: `super.img`, `boot.img`, `dtbo.img` | no: that `super.img` is built by `ci/make-super.sh`, with the rom-v1 table |
+| S20+ port archive (pixeldrain `Ue82KWZf`) | described in `docs/REFERENCE-PORT-S20PLUS.md` | no: it is the table of another port |
+| Samsung firmware of the `x1s` | absent from the repository, and the repository gives no download URL | no: nothing to open |
 
-La seule table certaine est donc celle de ton téléphone, avant le flash :
+The only certain table is therefore the one of your phone, before the flash:
 
 ```
 lpdump --slot 0 /dev/block/by-name/super > /sdcard/lpdump-avant-flash.txt
 ```
 
-Compare les cinq tailles avec `docs/IMAGES.md`. Si une taille diffère, envoie-moi
-le fichier : le zip se reconstruit avec ces tailles, par
+Compare the five sizes with `docs/IMAGES.md`. If a size differs, send the file:
+the zip is rebuilt with those sizes, with
 `python3 tools/restore/make-stock-super.py`.
 
-## 6. Lire un échec
+## 6. Reading a failure
 
-| Code ou symptôme | Cause probable | Action |
+| Code or symptom | Likely cause | Action |
 |---|---|---|
-| `3` | autre modèle que SM-G980F / SM-G981B / x1s, ou zip illisible | rien n'a été écrit ; vérifie le modèle |
-| `30` | une partition manque dans la table | flashe le zip de restauration, puis le zip ROM |
-| `35` | une image est plus grande que sa partition | même chose : la table est trop petite |
-| `36` | l'écriture de `boot` ou `dtbo` a échoué | relance le zip |
-| `37` | `boot` ou `dtbo` relu avec une autre empreinte | relance ; si ça revient, l'écriture est instable |
-| `39` | la sauvegarde de `boot` ou `dtbo` a échoué | vérifie que `/sdcard` est monté, puis relance |
-| `41` | `images.sha256` n'a pas d'empreinte pour une image | le zip est incomplet : retélécharge-le |
-| `42` | pas de `super`, ou ce n'est pas un disque | `ls -l /dev/block/by-name/super` |
-| `43` | la taille de `super` est illisible | `blockdev --getsize64 /dev/block/by-name/super` |
-| `44` | `super.img` est plus grand que la partition | la table est trop petite : zip de restauration d'abord |
-| `45` | l'écriture de `super` a échoué | relance le zip |
-| `46` | `super` relu avec une autre empreinte. Sur un `super` correctement écrit, c'était un faux positif, corrigé : la relecture lisait `dd … count=` en blocs de 1 Mio, une lecture courte compte comme un bloc plein, et le hash portait sur une plage plus courte que l'image. L'installation enchaîne maintenant sur `boot` et `dtbo` | si le code revient, compare `read back` et `want` dans `/tmp/install-logical.log`, puis relance |
-| écran noir total, aucune lumière | AVB refuse `boot`, `dtbo` ou `vbmeta` | flashe `vbmeta.img` du pack ArtisanROM, voir `docs/BOOT-DIAG.md` |
-| logo Samsung qui boucle | SELinux ou propriétés | collecte et envoie `pstore-*.txt` |
-| logo vivo puis noir | `vendor` ne correspond pas au `system` | reflashe `OriginOS7-S20.zip` |
-| le téléphone redémarre seul en boucle | panique du noyau | `pstore-*.txt` |
-| logo, puis TWRP à la place du système | `boot` non écrit, ou `vbmeta` ancien | relance le zip, puis vérifie `read back ok: boot` |
-| ne démarre pas après le seul zip de restauration | normal : la table n'a aucun système | flashe `OriginOS7-S20.zip` |
+| `3` | a model other than SM-G980F / SM-G981B / x1s, or an unreadable zip | nothing was written; check the model |
+| `30` | a partition is missing from the table | flash the restore zip, then the ROM zip |
+| `35` | an image is larger than its partition | same: the table is too small |
+| `36` | writing `boot` or `dtbo` failed | run the zip again |
+| `37` | `boot` or `dtbo` read back with another hash | run it again; if it comes back, the write is unstable |
+| `39` | the backup of `boot` or `dtbo` failed | check that `/sdcard` is mounted, then run it again |
+| `41` | `images.sha256` has no hash for an image | the zip is incomplete: download it again |
+| `42` | no `super`, or it is not a disk | `ls -l /dev/block/by-name/super` |
+| `43` | the size of `super` cannot be read | `blockdev --getsize64 /dev/block/by-name/super` |
+| `44` | `super.img` is larger than the partition | the table is too small: restore zip first |
+| `45` | writing `super` failed | run the zip again |
+| `46` | `super` read back with another hash. On a correctly written `super` this was a false positive, now fixed: the read-back used `dd … count=` in 1 MiB blocks, a short read counts as a full block, and the hash covered a shorter range than the image. The installation now goes on to `boot` and `dtbo` | if the code comes back, compare `read back` and `want` in `/tmp/install-logical.log`, then run it again |
+| full black screen, no light | AVB refuses `boot`, `dtbo` or `vbmeta` | flash `vbmeta.img` from the ArtisanROM pack, see `docs/BOOT-DIAG.md` |
+| Samsung logo in a loop | SELinux or properties | collect and send `pstore-*.txt` |
+| vivo logo, then black | `vendor` does not match `system` | flash `OriginOS7-S20.zip` again |
+| the phone reboots on its own in a loop | kernel panic | `pstore-*.txt` |
+| logo, then TWRP instead of the system | `boot` not written, or old `vbmeta` | run the zip again, then check `read back ok: boot` |
+| does not boot after the restore zip alone | normal: the table has no system | flash `OriginOS7-S20.zip` |
 
-Ne signale une fonction comme bonne qu'après l'avoir utilisée sur le téléphone.
+Report a feature as good only after using it on the phone.
