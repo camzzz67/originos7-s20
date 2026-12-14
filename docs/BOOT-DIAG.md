@@ -267,6 +267,85 @@ concerné.
 - Le mode système ne voit pas les refus SELinux écrits avant le démarrage de
   `logcat`. Pour ceux-là, la collecte TWRP reste la référence.
 
+## 10. EROFS on-disk format: what to check on a boot loop
+
+English section, added 14 December 2026. The measurements behind it are in
+[docs/IMAGES.md](IMAGES.md) section 11.
+
+### 10.1 The three questions, in order
+
+A mount of `system` that fails on EROFS stops the boot before any Android
+process starts. Three fields decide it, and all three are in the first 128 bytes
+of the image, at offset 1024.
+
+| Field | Offset | Our build writes | The pinned kernel needs |
+|---|---|---|---|
+| `magic` | 0 | `0xE0F5E1E2` | the same four bytes |
+| `blkszbits` | 12 | `12`, so 4096-byte blocks | 12; any other value is refused |
+| `feature_incompat` | 80 | `0x0` with `-E legacy-compress`, `0x1` without | nothing outside `0x3` |
+
+The kernel mask is `EROFS_ALL_FEATURE_INCOMPAT` in `fs/erofs/erofs_fs.h`:
+`LZ4_0PADDING 0x1`, `COMPR_CFGS 0x2`, `BIG_PCLUSTER 0x2`. A single other bit stops
+the mount with "unidentified incompatible feature … please upgrade kernel
+version". Such a bit comes with a recent `mkfs.erofs` option: `-C` (big pcluster),
+`-Efragments`, `-Ededupe`, `-Eztailpacking`, 48-bit block addresses.
+
+### 10.2 Read the fields on any machine
+
+```bash
+python3 - system.img <<'PY'
+import struct, sys
+sb = open(sys.argv[1], 'rb').read()[1024:1152]
+print('magic        %#x' % struct.unpack_from('<I', sb, 0)[0])
+print('feature_compat   %#x' % struct.unpack_from('<I', sb, 8)[0])
+print('blkszbits    %d' % sb[12])
+print('feature_incompat %#x' % struct.unpack_from('<I', sb, 80)[0])
+PY
+```
+
+`dump.erofs -s system.img` prints the same fields as a feature list, and
+`dump.erofs --path=/system/build.prop system.img` prints the data layout of one
+inode. Layout 1 is the legacy compression layout, layout 3 the compact one; the
+pinned kernel reads both.
+
+### 10.3 The mount table of the ramdisk, and the kernel
+
+`fstab.exynos990` of the pinned `boot.img` lists the four dynamic partitions with
+EROFS first, then ext4, then f2fs, all `ro,wait,logical,first_stage_mount`:
+
+| Partition | First entry | Fallback entries | Kernel |
+|---|---|---|---|
+| `system` | `erofs` | `ext4`, `f2fs` | all three built in (`=y`) |
+| `product` | `erofs` | `ext4`, `f2fs` | all three built in |
+| `vendor` | `erofs` | `ext4`, `f2fs` | all three built in |
+| `odm` | `erofs` | `ext4`, `f2fs` | all three built in |
+
+- `logical`: the partitions are read through `dm-linear` from `super`, which the
+  kernel has in `dm-mod` (`CONFIG_BLK_DEV_DM=y`).
+- dm-verity: the kernel has it (`CONFIG_DM_VERITY=y`, `CONFIG_DM_VERITY_FEC=y`),
+  but **no line carries the `verify` flag, and none carries `avb`**. Nothing
+  verifies the four partitions at mount time. The `verity` target is available
+  and unused.
+- `/data`: f2fs with `quota,reservedsize=128M,checkpoint=fs,length=-20480`. The
+  kernel has `CONFIG_F2FS_FS=y`, `CONFIG_F2FS_FS_XATTR=y`,
+  `CONFIG_F2FS_FS_POSIX_ACL=y`, `CONFIG_F2FS_FS_SECURITY=y`, `CONFIG_QUOTA=y`,
+  `CONFIG_QFMT_V2=y`. Coherent.
+- `/metadata`, `prism`, `optics`, `cache`, `efs`, `cpefs`, `keydata`,
+  `keyrefuge`: ext4, `CONFIG_EXT4_FS=y`. Coherent.
+- No incoherence between the table and the kernel was found. Every filesystem and
+  target the table names is compiled into the pinned image, and no module is
+  needed.
+
+### 10.4 What is not proven
+
+- The bytes of the zip of the ROM were not read: the zip was not on the machine
+  that wrote this section. The format of `ci/build9.sh`, `ci/build7.sh` and
+  `ci/make-super.sh` was measured with the same `erofs-utils` version instead.
+- The filesystem of `vendor.img` and `odm.img` is not proven: no `mkfs` runs on
+  them, and the base release that holds them answers 404 to an unauthenticated
+  request.
+- Nothing here says that the phone boots. Nothing was flashed.
+
 ## Voir aussi
 
 - Tester le premier démarrage, retour arrière : [docs/TESTING.md](TESTING.md)

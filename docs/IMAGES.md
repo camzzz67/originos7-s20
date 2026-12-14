@@ -451,3 +451,116 @@ La seule table d'usine certaine est celle que le téléphone porte : `lpdump
 --slot 0 /dev/block/by-name/super`, avant tout flash. Ces cinq nombres se
 corrigent alors avec `python3 tools/restore/make-stock-super.py`, qui prend les
 tailles en paramètre.
+## 11. EROFS on-disk format: what the bytes say
+
+Written 14 December 2026. This section compares the format the build writes with
+the format the pinned kernel reads. The zip of the ROM was not on the machine
+that wrote this section, so the bytes below were produced with the same tool
+version and the same commands as the build, not read from the zip. The limits of
+that method are in 11.5.
+
+### 11.1 How each image is written
+
+| Image | Command | Source |
+|---|---|---|
+| `system.img` | `mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system --file-contexts=…/plat_file_contexts` | `ci/build9.sh:64` |
+| `product.img` | `mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/product --file-contexts=…/product_file_contexts` | `ci/build7.sh:147` |
+| `system_ext.img` | `mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext` | `ci/make-super.sh:71` |
+| `vendor.img`, `odm.img` | no `mkfs.erofs`: the images of the base release, copied byte for byte | `ci/build15.sh` |
+
+`ci/build2.sh` installs `erofs-utils` from the Ubuntu 24.04 archive. That
+package is `erofs-utils 1.7.1-1build2`, and it is the version used below.
+
+### 11.2 The superblock, field by field
+
+Read at offset 1024, 128 bytes. The struct is the one of the pinned kernel,
+`fs/erofs/erofs_fs.h` at `0fc53c9a`.
+
+| Field | Offset | Measured | Kernel rule |
+|---|---|---|---|
+| `magic` | 0 | `0xE0F5E1E2` | must be `0xE0F5E1E2` (`super.c:279`) |
+| `checksum` | 4 | present | not checked by this kernel |
+| `feature_compat` | 8 | `0x7` (`sb_csum`, `mtime`, `xattr_filter`) | not checked at all: `super.c` never tests this field |
+| `blkszbits` | 12 | `12` (4096 bytes) | must be 12 (`super.c:294`) |
+| `sb_extslots` | 13 | `0` | accepted |
+| `root_nid` | 14 | `38` | accepted |
+| `blocks` | 36 | 299 for a 1 224 704-byte image | accepted |
+| `meta_blkaddr` | 40 | `0` (metadata after the superblock, inside block 0) | accepted |
+| `xattr_blkaddr` | 44 | `0` (no shared xattr area) | accepted |
+| `feature_incompat` | 80 | **`0x0`** | any bit outside `0x3` is refused |
+| `lz4_max_distance` | 84 | `65535` | accepted |
+
+The mask of the pinned kernel is three lines of `erofs_fs.h`:
+
+```c
+#define EROFS_FEATURE_INCOMPAT_LZ4_0PADDING  0x00000001
+#define EROFS_FEATURE_INCOMPAT_COMPR_CFGS    0x00000002
+#define EROFS_ALL_FEATURE_INCOMPAT \
+	(EROFS_FEATURE_INCOMPAT_LZ4_0PADDING | EROFS_FEATURE_INCOMPAT_COMPR_CFGS | EROFS_FEATURE_INCOMPAT_BIG_PCLUSTER)
+```
+
+`super.c:119` refuses the mount when `feature & ~EROFS_ALL_FEATURE_INCOMPAT` is
+not zero: "unidentified incompatible feature %x, please upgrade kernel version".
+The build writes `0x0`, which is inside the mask. **No incompatible feature is
+set, so the kernel has nothing to refuse.**
+
+### 11.3 The compressed data layout
+
+With `-E legacy-compress`, the build writes the old per-file compression layout.
+Read back from the image with `dump.erofs --path=/etc/big.txt`:
+
+| Image | Features line | Layout of a 3 MB compressed file | Ratio |
+|---|---|---|---|
+| `system.img` (`-E legacy-compress`) | `sb_csum mtime xattr_filter` | `Layout: 1` | 0.41 % |
+| `system-nolegacy.img` (no flag) | `sb_csum mtime 0padding` | `Layout: 3` | 0.41 % |
+
+The pinned `erofs_fs.h` accepts four data layouts: 0 plain, 1 legacy
+compression, 2 inline, 3 compression. Both images are therefore readable; the
+flag is kept because a stock 4.19 kernel that still ships `drivers/staging/erofs`
+reads layout 1 only.
+
+The same read-back shows `Xattr size: 16` on the labeled image: the SELinux label
+is in the image, and `CONFIG_EROFS_FS_XATTR=y` with `CONFIG_EROFS_FS_SECURITY=y`
+are in the kernel config of the pinned `boot.img` (docs/KERNEL.md 8.1).
+
+### 11.4 Compression, xattr, dedupe
+
+| Feature | State in our image | Kernel |
+|---|---|---|
+| Compression | on, LZ4HC, `feature_incompat 0x0` with `-E legacy-compress` | `CONFIG_EROFS_FS_ZIP=y`, `CONFIG_LZ4_DECOMPRESS=y` |
+| xattr | per-inode, 16 bytes for a labeled file | `CONFIG_EROFS_FS_XATTR=y`, `CONFIG_EROFS_FS_SECURITY=y` |
+| dedupe | off: no bit, `mkfs` reports "total deduplicated bytes: 0" | not needed |
+
+### 11.5 What this proves, and what it does not
+
+Proven by reading bytes:
+
+- the superblock the build writes has magic `0xE0F5E1E2`, 4096-byte blocks and
+  `feature_incompat 0x0`;
+- the pinned kernel refuses nothing in that superblock: its mask is `0x3`, its
+  block size rule is 12, and its accepted layouts cover 1;
+- a compressed file of the image is layout 1, with its SELinux xattr inside.
+
+Not proven here:
+
+- that the zip of the ROM holds exactly these bytes. The zip was not on the
+  machine, and no release asset carries it yet. The next ROM build reads the
+  layout of `out/system.img` back (see the defect in 11.6) and `ci/build12.sh`
+  reads the table of `super.img`; neither prints the superblock features yet;
+- the filesystem of `vendor.img` and `odm.img`. No `mkfs` runs on them, and the
+  base release they come from
+  (`https://github.com/florojidfj/originos7-s20/releases/download/base-v1.0.0/OriginOS7-base-x1s.zip`)
+  answers **404** to an unauthenticated request. If those images are ext4, the
+  kernel mounts them with `CONFIG_EXT4_FS=y`; if they are EROFS, with
+  `CONFIG_EROFS_FS=y`. Both are built in, so no module is needed either way, but
+  which one it is has to be read from the file.
+
+### 11.6 A defect in the layout read-back
+
+`ci/build9.sh:70` reads the inode layouts with a loop over
+`for nid in range(inos)`. That loop is wrong: on the images measured here the
+root inode has nid 38 and a file inode has nid 38016, while `inos` is 7. The loop
+reads the zeroed start of the metadata area, so it reports layout 0 for every
+inode and the warning for layout 3 can never fire. A working version walks nids
+up to `blocks * blocksize / 32`, or asks `dump.erofs --path=<file> <image>` for
+the layout of a known compressed file.
