@@ -36,7 +36,7 @@ Notes:
 | Page | Subject | Note |
 |---|---|---|
 | [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. It now carries section 12, the SELinux policy of the first boot. |
-| [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **French**, **reference**. |
+| [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report it shows keeps the French labels the script prints |
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
 | [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. |
 | [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
@@ -79,8 +79,8 @@ Notes:
 | [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **English**, **reference**. The boot is `enforcing`; the `vendor` precompiled policy is refused by hash and `init` compiles. |
 | [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **English**, **partial duplicate** of `SEPOLICY.md`: same subject, finer measurements. |
 | [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **outdated** for telephony: `TELEPHONIE.md` section 6 corrects its conclusion. The rest is useful. |
-| [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **French**, **reference**. |
-| [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **French**, **reference**. |
+| [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **English**, **reference**. |
+| [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped and everything moved into `system`? | **English**, **reference**. |
 | [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **English**, **reference**. |
 | [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **French**, **reference**. |
 | [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
@@ -98,7 +98,7 @@ Notes:
 | Page | Subject | Note |
 |---|---|---|
 | [`HANDOFF.md`](HANDOFF.md) | taking the project over, state and commands | **English**, **reference** to resume the work. |
-| [`PROMPTS.md`](PROMPTS.md) | log of the requests | **French**, historical **reference**. |
+| [`PROMPTS.md`](PROMPTS.md) | log of the requests | **English**, historical **reference**. |
 | [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **French**, historical **reference**. |
 | [`BUILD-LOG.md`](BUILD-LOG.md) | build log | **English**, historical **reference**. |
 
@@ -120,14 +120,15 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 4 are done, plus two root pages. In English now: `SOURCES.md`,
+Lots 1 to 5 are done, plus two root pages. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
-`RECOVERY.md` and `RELEASE.md`.
+`RECOVERY.md`, `RELEASE.md`, `PROMPTS.md`, `DIAG.md`, `PRODUCT.md` and
+`SYSTEM-EXT.md`.
 
-The queue for the next lots, shortest first: `PROMPTS.md`, `DIAG.md`,
-`PRODUCT.md`, `SYSTEM-EXT.md`, `VERIFY.md`, `AUDIT.md`, then the pages below.
+The queue for the next lots, shortest first: `VERIFY.md`, `AUDIT.md`, then the
+pages below.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
@@ -135,18 +136,18 @@ release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 
 docs/AFFICHAGE-HIDL.md, docs/AUDIT.md, docs/BASE.md, docs/BOOT-DIAG.md,
 docs/BOOT-PATCHES.md, docs/BRANCHES.md, docs/CAMERA.md, docs/CORE.md,
-docs/DIAG.md, docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md,
-docs/DOWNLOAD.md, docs/FEASIBILITY.md, docs/FLASH-MODE-PROCEDURE.md,
-docs/FLASH-MODE.md, docs/FRAMEWORK-PATCH.md, docs/GAPPS-MAGISK.md,
-docs/HAL-HIDL-ET-AIDL.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
-docs/NETWORK.md, docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md,
-docs/PREFLIGHT.md, docs/PRODUCT.md, docs/PROMPTS.md, docs/REFERENCE-IMAGE.md,
-docs/REFERENCE-PORT-S20PLUS.md, docs/REFERENCE-VENDOR-VINTF.md,
-docs/RESTORE-PARTITIONS.md, docs/ROOT-MAGISK.md, docs/ROOT.md,
-docs/STOCK-VENDOR-X1S.md, docs/SYSTEM-EXT.md, docs/TELEPHONIE.md, docs/UI.md,
-docs/VENDOR-BOOT-SERVICES.md, docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md,
-docs/VERIFY.md, docs/VIVO-BOOT-MIN.md, docs/VIVO-IMAGE.md,
-docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
+docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
+docs/FEASIBILITY.md, docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md,
+docs/FRAMEWORK-PATCH.md, docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md,
+docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md,
+docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
+docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
+docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md,
+docs/ROOT-MAGISK.md, docs/ROOT.md, docs/STOCK-VENDOR-X1S.md,
+docs/TELEPHONIE.md, docs/UI.md, docs/VENDOR-BOOT-SERVICES.md,
+docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md, docs/VERIFY.md,
+docs/VIVO-BOOT-MIN.md, docs/VIVO-IMAGE.md, docs/VIVO-SERVICES.md,
+docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`) are left untouched until that
