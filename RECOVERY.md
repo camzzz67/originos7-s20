@@ -1,134 +1,16 @@
-# Restaurer le S20 sans PC — FR / EN / ES
+# Restore the S20 without a PC — EN / ES
 
-Ce guide se lit sur le téléphone. Il n'utilise que TWRP et les fichiers déjà
-présents sur `/sdcard`. Il ne promet pas que le téléphone redémarrera.
+You read this guide on the phone. It uses TWRP and the files already on
+`/sdcard` only. It does not promise that the phone will boot again.
 
----
-
-# FRANÇAIS
-
-## Ce qu'il faut avoir sur le téléphone
-
-- TWRP démarré (Volume haut + Power, puis « Recovery »).
-- Le zip de la ROM, sur `/sdcard` ou une carte microSD.
-- Les sauvegardes écrites par l'installateur avant sa première écriture :
-  `/sdcard/OriginOS7-backup/boot.img` et `/sdcard/OriginOS7-backup/dtbo.img`.
-
-## 1. Regarder avant d'écrire
-
-Ouvre TWRP > Advanced > Terminal, puis tape, dans cet ordre :
-
-```
-ls -l /sdcard/OriginOS7-backup/
-```
-
-Sortie attendue : deux lignes, `boot.img` et `dtbo.img`, avec des tailles
-non nulles.
-
-```
-blockdev --getsize64 /dev/block/by-name/super
-```
-
-Sortie attendue : `9437184000`.
-
-Si `boot.img` manque, l'installateur n'a jamais tourné : il n'y a rien à
-restaurer, et cette sauvegarde ne peut pas être fabriquée après coup.
-
-## 2. Annuler une installation à moitié faite
-
-```
-dd if=/sdcard/OriginOS7-backup/boot.img of=/dev/block/by-name/boot bs=1048576
-dd if=/sdcard/OriginOS7-backup/dtbo.img of=/dev/block/by-name/dtbo bs=1048576
-```
-
-Sortie attendue pour chacune : `copied … bytes` ou `… bytes transferred`.
-
-Vérifie ensuite que le disque porte bien les octets de la sauvegarde :
-
-```
-dd if=/dev/block/by-name/boot bs=1048576 2>/dev/null | sha256sum
-sha256sum /sdcard/OriginOS7-backup/boot.img
-```
-
-Les deux empreintes doivent être **identiques**. Même chose pour `dtbo` en
-remplaçant `boot` par `dtbo` dans les deux lignes.
-
-## 3. Rendre la table `super` valide
-
-Le zip : `OriginOS7-restore-super-x1s.zip`, 69 622 octets,
-https://gofile.io/d/kGb6kGYi — sha256
-`7ea78178791d2817442d6e79d2ec9746275451086cb420b4e860a12f1ea4d03d`, md5 rendu
-par GoFile `96c15872f24461fba496eb9ef6a4b465`.
-
-TWRP > Install > choisis ce zip > Swipe to confirm. Il sauvegarde `boot` et
-`dtbo` dans `/sdcard/OriginOS7-backup/`, écrit 67 108 864 octets sur `super`,
-puis relit ces octets et les compare au sha256.
-Sortie attendue : `done: the super table has its five stock partitions, with no
-data in them.`
-
-Ce qu'il écrit : la table de l'appareil, cinq partitions aux tailles stock,
-chacune en un extent `zero` (aucune donnée, et aucun octet de la ROM précédente
-n'est lisible à travers cette table) :
-
-| partition | octets |
-|---|---|
-| `system` | 7 258 865 664 |
-| `system_ext` | 357 175 296 |
-| `product` | 391 098 368 |
-| `vendor` | 1 072 431 104 |
-| `odm` | 540 672 |
-| total | 9 080 111 104 (appareil : 9 437 184 000) |
-
-Ces cinq tailles sont celles de la table rom-v1 de l'appareil
-(`hw/partitions/device-layout.tsv`), relues dans le zip par
-`tools/super/lp-read.py`. Elles ne sont **pas** prouvées comme la table d'usine
-Samsung : aucune image d'usine n'est dans ce dépôt.
-
-Ce qu'il ne fait pas : il ne restaure aucun fichier (`system`, `product`,
-`vendor` et `odm` sont vides), il n'écrit ni `boot`, ni `dtbo`, ni `vbmeta`, ni
-`recovery`, ni bootloader, ni modem, ni EFS, et il ne remet pas dans un état
-garanti un téléphone dont une partition a déjà été écrasée : les octets au-delà
-des 64 premiers Mio de `super` restent où ils sont, et un `boot`, un `dtbo` ou
-un `vendor` déjà écrit n'est pas réparé. Un appareil avec cette table n'a pas de
-système : il ne démarre pas Android avant l'installation d'un zip ROM.
-
-Le zip se reconstruit avec `bash tools/restore/build-restore-zip.sh` : Python 3
-et `zip` suffisent, `lpmake` n'est plus nécessaire.
-
-## 4. Réinstaller la ROM stock
-
-**Ce n'est pas possible depuis TWRP.** L'OTA vivo est un `payload.bin` de
-13 180 678 179 octets, et TWRP ne lit pas ce format. Il faut l'outil vivo, ou
-Odin avec le firmware officiel : les deux demandent un PC. Ce guide ne promet
-donc pas un retour à la ROM stock sans PC.
-
-## 5. Codes d'erreur de l'installateur
-
-| Code | Ce que ça veut dire, en une phrase |
-|---|---|
-| 3 | Le téléphone n'est pas un S20 / G981B, ou le zip est illisible ou incomplet. Rien n'a été écrit. |
-| 35 | Une partition logique du `super` actuel est plus petite que son image. Rien n'a été écrit. |
-| 39 | La sauvegarde de `boot` ou `dtbo` a échoué. Rien n'a été écrit. |
-| 41 | Le fichier `images.sha256` n'a pas d'empreinte pour une image. Rien n'a été écrit. |
-| 42 | Ce téléphone n'a pas de partition `super`, ou ce n'est pas un disque. Rien n'a été écrit. |
-| 43 | La taille de la partition `super` ne peut pas être lue. Rien n'a été écrit. |
-| 45 | L'écriture de `super.img` a échoué. `boot` et `dtbo` sont sauvegardés. Relance le zip. |
-
-## 6. Ce que ce guide ne fournit pas
-
-Il n'existe pas d'option `--restore latest` dans ce dépôt. L'outil
-`hw/flash/restore.sh` existe, mais il exige `--check` ou `--apply` **et**
-`--backup <dossier>`, avec un fichier `sha256.txt` dans ce dossier. Les
-sauvegardes de ce zip portent des noms fixes (`boot.img`, `dtbo.img`) et
-n'écrivent pas ce manifeste : `hw/flash/restore.sh` ne peut donc pas les
-restaurer tel quel. Les commandes `dd` du point 2 sont la voie disponible.
+The French version of the same steps is in
+[`docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md)
+chapters 6 and 7, and in
+[`docs/INSTALL-FR.md`](docs/INSTALL-FR.md) section 4.3.
 
 ---
 
 # ENGLISH
-
-This guide is read on the phone. It uses TWRP and the files already on
-`/sdcard` only. It does not promise that the phone will boot again.
 
 ## What you need on the phone
 
@@ -365,5 +247,5 @@ No existe la opción `--restore latest` en este repositorio. La herramienta
 `hw/flash/restore.sh` existe, pero pide `--check` o `--apply` **y**
 `--backup <carpeta>`, con un archivo `sha256.txt` dentro de esa carpeta. Las
 copias de este zip tienen nombres fijos (`boot.img`, `dtbo.img`) y no escriben
-ese manifiesto, así que `hw/flash/restore.sh` no puede restaurarlas tal cual.
+esе manifiesto, así que `hw/flash/restore.sh` no puede restaurarlas tal cual.
 Los comandos `dd` del punto 2 son la vía que existe.
