@@ -29,7 +29,7 @@ Notes:
 | [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **French**, **reference**. |
 | [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: the numbers are rewritten by `tools/release/update-docs.sh`. Do not edit by hand, and do not translate it: the script writes it again. |
 | [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **French**, **reference**. |
-| [`AUDIT.md`](AUDIT.md) | installer audit: what the zip writes | **French**, **reference**. |
+| [`AUDIT.md`](AUDIT.md) | installer audit: what the zip writes | **English**, **reference**. Its verdict is PASS on the script and REFUS on the published zip: risks R1 and R2 are still open. |
 
 ## 2. Diagnosis
 
@@ -40,7 +40,7 @@ Notes:
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **French**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/`. Kept for the measurement history. |
 | [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. |
 | [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
-| [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **French**, **reference**. |
+| [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **English**, **reference**. Its summary block stays in French, as `tools/verify/all.sh` prints it. |
 
 ## 3. Features and port state
 
@@ -120,22 +120,23 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 5 are done, plus two root pages. In English now: `SOURCES.md`,
+Lots 1 to 6 are done, plus two root pages. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
-`RECOVERY.md`, `RELEASE.md`, `PROMPTS.md`, `DIAG.md`, `PRODUCT.md` and
-`SYSTEM-EXT.md`.
+`RECOVERY.md`, `RELEASE.md`, `PROMPTS.md`, `DIAG.md`, `PRODUCT.md`,
+`SYSTEM-EXT.md`, `VERIFY.md` and `AUDIT.md`.
 
-The queue for the next lots, shortest first: `VERIFY.md`, `AUDIT.md`, then the
-pages below.
+The queue for the next lots, shortest first: `FLASH-MODE.md` (3.8 kB),
+`FEASIBILITY.md` (3.9 kB), `FLASH-MODE-PROCEDURE.md` (4.1 kB), `ROOT.md`
+(5.3 kB), `PARTITIONS.md` (5.6 kB), then the pages below.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
-docs/AFFICHAGE-HIDL.md, docs/AUDIT.md, docs/BASE.md, docs/BOOT-DIAG.md,
-docs/BOOT-PATCHES.md, docs/BRANCHES.md, docs/CAMERA.md, docs/CORE.md,
+docs/AFFICHAGE-HIDL.md, docs/BASE.md, docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md,
+docs/BRANCHES.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
 docs/FEASIBILITY.md, docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md,
 docs/FRAMEWORK-PATCH.md, docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md,
@@ -145,9 +146,8 @@ docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
 docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md,
 docs/ROOT-MAGISK.md, docs/ROOT.md, docs/STOCK-VENDOR-X1S.md,
 docs/TELEPHONIE.md, docs/UI.md, docs/VENDOR-BOOT-SERVICES.md,
-docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md, docs/VERIFY.md,
-docs/VIVO-BOOT-MIN.md, docs/VIVO-IMAGE.md, docs/VIVO-SERVICES.md,
-docs/VNDK-APEX.md.
+docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md,
+docs/VIVO-IMAGE.md, docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`) are left untouched until that
