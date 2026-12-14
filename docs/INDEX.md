@@ -73,7 +73,7 @@ Notes:
 | [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **English**, **reference**, complement of `VENDOR.md`. |
 | [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **English**, **reference**. None of the 23 commands used is unknown to `init` 17, and a refused `setprop` does not fail. |
 | [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **English**, **reference**. It lists the nine entries and what stays unproven. |
-| [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **French**, **reference**. |
+| [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **English**, **reference**. Measured on the real pair since 2026-12-13: LineageOS 24.0 `vendor` and vivo `PD2609` system. The tool verdicts (`retirer`, `servir`, `remplacer`) stay in French, as the script prints them. |
 | [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **English**, **reference**. Its verdict: the `target-level` is a symptom, not the cause. |
 | [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **English**, **reference**. It settles the SELinux mapping (`30.0.cil`) and what the recipe does not fix: the VNDK. |
 | [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **English**, **reference**. The boot is `enforcing`; the `vendor` precompiled policy is refused by hash and `init` compiles. |
@@ -122,31 +122,24 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 15 are done. In English now: `SOURCES.md`,
-`ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
-`DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
-`SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
-`RECOVERY.md`, `RELEASE.md`, `PROMPTS.md`, `DIAG.md`, `PRODUCT.md`,
-`SYSTEM-EXT.md`, `VERIFY.md`, `AUDIT.md`, `FLASH-MODE.md`, `FEASIBILITY.md`,
-`FLASH-MODE-PROCEDURE.md`, `ROOT.md`, `PARTITIONS.md`, `RESTORE-PARTITIONS.md`,
-`VENDOR-BOOT-SERVICES.md`, `VIVO-IMAGE.md`, `TELEPHONIE.md`, `BRANCHES.md`,
-`BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md`,
-`REFERENCE-VENDOR-VINTF.md`, `TESTING.md`, `STOCK-VENDOR-X1S.md`,
-`HAL-HIDL-ET-AIDL.md`, `VIVO-SERVICES.md`, `ROOT-MAGISK.md`, `PREFLIGHT.md`,
-`VENDOR-INIT.md`, `VIVO-BOOT-MIN.md`, `PC-TEST.md`, `VNDK-APEX.md`,
-`POLISH.md` and `BOOT-PATCHES.md`.
+Lots 1 to 16 are done, and **the queue is empty**: `VENDOR-GAPS.md`, the last
+page waiting for a translation, is in English
+([commit](https://github.com/camzzz67/originos7-s20/commit/fd0777a1562502dc495accd5171f5adfad5c9173)).
+No page of `docs/` is left to translate.
 
-The queue for the next lot: `VENDOR-GAPS.md` only (45.3 kB). It takes a round.
+What stays in French is what must: the labels and outputs of the tools, quoted
+as the scripts print them in the pages that use them.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
+These pages are still in French, and are not in this queue:
+
 docs/BOOT-DIAG.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
 docs/GAPPS-MAGISK.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
-docs/NETWORK.md, docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md,
-docs/VENDOR-GAPS.md.
+docs/NETWORK.md, docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `BOOT-CERTAINTY.md`,
