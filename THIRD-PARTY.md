@@ -84,7 +84,7 @@ project has no right to redistribute them.
 | LineageOS 24.0 nightly for `x1s` (vendor path) | 2026-12-11 | Apache-2.0 and GPL-2.0, per file (LineageOS) | <https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip> | zip 1 222 111 228 bytes, `e2ad35f2f789182b351649c0c3b017ef1c65eb2a5d485fd66f16749b02465480`; `vendor.img` 253 452 288 bytes, `6c2103a13647cba3166ba19744908745ea0db5bb876f116261b48d653195246a` | `hw/vendor/fetch-vendor.sh` |
 | LineageOS device tree for `x1s` | branch `lineage-24.0`, commit not recorded | the tree has no licence file; LineageOS publishes device trees under Apache-2.0 | <https://github.com/LineageOS/android_device_samsung_x1s> | not applicable: git tree | partition sizes, `dtbo` layout, reference for the vendor |
 | Reference port `y2s` (redminote11tech) | zip of 2026-12-07 | **none**: a community zip with no licence | `OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip` | unknown: not downloaded here | text extracts only, `hw/ref/`, `docs/REFERENCE-PORT-S20PLUS.md` |
-| Base release `OriginOS7-base-x1s.zip` | `base-v1.0.0` | as the Samsung images it carries: proprietary | release of this repository | 938 658 219 bytes, sha unknown | `docs/VENDOR.md`, `docs/BASE.md` |
+| Base release `OriginOS7-base-x1s.zip` | `base-v1.0.0` | as the Samsung images it carries: proprietary | release of this repository, rebuilt from the ArtisanROM zip on 2026-12-14 | 938 658 370 bytes, `6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22` | `docs/VENDOR.md`, `docs/BASE.md`, `ci/build15.sh` |
 
 ## 7. Provenance that is still missing
 

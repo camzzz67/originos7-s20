@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # vendor-standin.sh - the one place ci/rehearse.sh substitutes an artifact.
 #
-# ci/build15.sh needs the real base zip (938 658 219 bytes, fixed sha256 for
+# ci/build15.sh needs the real base zip (938 658 370 bytes, fixed sha256 for
 # vendor.img and odm.img), so it skips itself when REHEARSE=1. Without it
 # out/vendor.img and out/odm.img do not exist and ci/build12.sh stops.
 #

@@ -85,11 +85,23 @@ project already, and the Odin pack holds `recovery.img` and `vbmeta.img` only.
 | Item | Value |
 |---|---|
 | File | `OriginOS7-base-x1s.zip` |
-| Size | 938 658 219 bytes |
-| SHA256 | `64328c19d74e9c1869b00ca010b77ead20ae7a51a2004c8824b332b5500383f4` |
+| Size | 938 658 370 bytes |
+| SHA256 | `6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22` |
 | Writes | `boot`, `dtbo`, `vendor`, `odm` |
 | Never writes | `super`, GPT table, bootloader, recovery, `vbmeta`, modem, EFS |
-| Audit | `VERDICT: PASS`, 37 checks, 0 warning |
+| Audit | `VERDICT: REFUS`, 1 blocking problem: `boot.img` (67 108 864 B) is larger than the `boot` partition (61 865 984 B); 38 checks passed |
+
+The asset of the `base-v1.0.0` release was published again on 2026-12-14. It is
+rebuilt by `hw/base/build-base-zip.sh` from the ArtisanROM Aether 4.0.2 zip
+(`docs/SOURCES.md` section 4): the four images are byte for byte the ones of
+`hw/base/base-images.sha256`. The first zip of that release (938 658 219 bytes,
+SHA256 `64328c19…0383f4`) is not reachable anywhere (the former repository
+answers 404); the container of the new one is 151 bytes larger, so its SHA256
+differs, but the images are identical. The `boot.img` of the zip is the image
+padded to 67 108 864 bytes of the ArtisanROM pack: the size check
+`check-base.sh` stops it before the first write (code 10) and the deep audit
+refuses it. The `boot` image that fits the partition is the 44 994 560-byte
+file of the `kernel-boot` release.
 
 Checks before the first write: model (`SM-G980F` / `SM-G981B`, device `x1s`),
 presence of the four images, SHA256 and size of each image, presence and size of
@@ -148,7 +160,7 @@ sha256sum OriginOS7-base-x1s.zip
 ```
 
 The value must be
-`64328c19d74e9c1869b00ca010b77ead20ae7a51a2004c8824b332b5500383f4`.
+`6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22`.
 
 ### Install in TWRP
 

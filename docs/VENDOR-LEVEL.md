@@ -10,7 +10,7 @@ range requests: the ROM zip was not downloaded in full.
 |---|---|---|---|
 | `v0.1.0-pre` | `OriginOS7-S20.zip.part00` … `part03` | 7 607 841 539 bytes | ROM zip, contains `super.img` |
 | `v0.1.0-pre` | `super.img` (in the zip) | 9 382 658 048 bytes, deflate | dynamic image, 5 partitions |
-| `base-v1.0.0` | `OriginOS7-base-x1s.zip` | 938 658 219 bytes | contains `vendor.img` and `odm.img` |
+| `base-v1.0.0` | `OriginOS7-base-x1s.zip` | 938 658 370 bytes | contains `vendor.img` and `odm.img` |
 | `base-v1.0.0` | `vendor.img` | 1 072 431 104 bytes | EROFS, `blkszbits` 12 |
 | `base-v1.0.0` | `odm.img` | 540 672 bytes | EROFS |
 

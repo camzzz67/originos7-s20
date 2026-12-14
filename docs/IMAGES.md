@@ -47,7 +47,7 @@ reconstruit l'image de l'arbre. Le log du run montre la première branche
 
 | | |
 |---|---|
-| Entrée | `vendor.img` de la release `base-v1.0.0` (`OriginOS7-base-x1s.zip`, 938 658 219 octets), téléchargée par `ci/build15.sh:18` |
+| Entrée | `vendor.img` de la release `base-v1.0.0` (`OriginOS7-base-x1s.zip`, 938 658 370 octets), téléchargée par `ci/build15.sh:18` |
 | Ligne | `ci/build15.sh` : extraction de l'entrée `vendor.img` puis contrôle d'empreinte ; le log dit `vendor.img: factory image, unchanged` |
 | Produite | **1 072 431 104 octets** (1 022,7 MiB), sha256 `1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2` |
 | Partition | 1 072 431 104 octets (identique) |
