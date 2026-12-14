@@ -1,76 +1,78 @@
-# SELinux : l'état du `vendor`, le premier démarrage permissif, la collecte
+# SELinux: the state of the `vendor`, the permissive first boot, the collection
 
-Le `vendor` du port devient celui de LineageOS 24.0 `x1s`. Ce `vendor` porte une
-politique SELinux précompilée faite pour *son* système. Le système vivo a une
-autre politique. Ce document mesure les deux côtés, dit ce qui arrête le
-démarrage et ce qui ne l'arrête pas, et donne quatre outils pour passer le
-premier démarrage puis revenir en `enforcing`.
+The `vendor` of the port becomes the one of LineageOS 24.0 `x1s`. That `vendor`
+carries a precompiled SELinux policy made for *its* system. The vivo system has
+another policy. This document measures both sides, says what stops the boot and
+what does not, and gives four tools to pass the first boot and then return to
+`enforcing`.
 
-Les outils sont dans [`hw/sepolicy/`](../hw/sepolicy/README.md).
+The tools are in [`hw/sepolicy/`](../hw/sepolicy/README.md).
 
-Les valeurs ci-dessous sont mesurées dans les fichiers ; le comportement d'un
-vrai démarrage est déduit du code d'`init`, pas observé.
+The values below are measured in the files; the behaviour of a real boot is
+deduced from the `init` code, not observed.
 
-## 0. Ce qui a été lu, et comment
+## 0. What was read, and how
 
-Le 2026-12-13, à partir du zip officiel :
+On 2026-12-13, from the official zip:
 
 ```sh
 curl -LO https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip
-# 1 222 111 228 octets
+# 1 222 111 228 bytes
 # sha256 e2ad35f2f789182b351649c0c3b017ef1c65eb2a5d485fd66f16749b02465480
 unzip -o lineage-24.0-20261211-nightly-x1s-signed.zip vendor.new.dat.br vendor.transfer.list
-# 171 582 813 octets -> brotli -> 253 452 288 octets -> sdat2img
+# 171 582 813 bytes -> brotli -> 253 452 288 bytes -> sdat2img
 ```
 
-| Objet | Valeur mesurée |
+| Item | Measured value |
 |---|---|
-| `vendor.img` | 253 452 288 octets, sha256 `6c2103a13647cba3166ba19744908745ea0db5bb876f116261b48d653195246a` |
-| système de fichiers | EROFS, bloc 4096, `LZ4_0PADDING` (`feature_incompat=0x1`), 60 698 blocs |
-| `/vendor/etc/selinux` | 20 fichiers, listés en §1 |
+| `vendor.img` | 253 452 288 bytes, sha256 `6c2103a13647cba3166ba19744908745ea0db5bb876f116261b48d653195246a` |
+| file system | EROFS, 4096 block, `LZ4_0PADDING` (`feature_incompat=0x1`), 60 698 blocks |
+| `/vendor/etc/selinux` | 20 files, listed in section 1 |
 
-Le sha256 est celui de `hw/vendor/vendor-images.sha256` : c'est bien l'image que
-le dépôt docs décrit. `01-state.sh` reproduit ces valeurs et ajoute les
-suivantes.
+The sha256 is the one of `hw/vendor/vendor-images.sha256`: it is indeed the image
+the docs describe. `01-state.sh` reproduces those values and adds the following
+ones.
 
-Limite de cette mesure : les fichiers stockés avec le « layout compact » d'EROFS
-sont compressés en LZ4 et n'ont pas pu être décompressés ici (`erofs-utils`
-n'était pas disponible). Leur **taille** est mesurée, leur **contenu** non. La
-commande qui termine le travail, sur une machine qui a `erofs-utils` :
+Limit of that measurement, on 13 December: the files stored with the EROFS
+"compact layout" are LZ4 compressed and could not be decompressed then
+(`erofs-utils` was not available). Their **size** was measured, their **content**
+not. The content was read later, and [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md)
+carries those readings. The command that finished the work, on a machine with
+`erofs-utils`:
 
 ```sh
 fsck.erofs --extract=work/x/lvend work/vendor/vendor.img
 sha256sum work/x/lvend/etc/selinux/*
 ```
 
-## 1. L'état mesuré de la politique
+## 1. The measured state of the policy
 
-Fichiers de `/vendor/etc/selinux` dans le `vendor` LineageOS 24.0 :
+Files of `/vendor/etc/selinux` in the LineageOS 24.0 `vendor`:
 
-| Fichier | Octets | Ce qu'il est |
+| File | Bytes | What it is |
 |---|---|---|
-| `plat_sepolicy_vers.txt` | 7 | version de politique plateforme attendue : **`202604`** |
+| `plat_sepolicy_vers.txt` | 7 | expected platform policy version: **`202604`** |
 | `genfs_labels_version.txt` | 7 | `202604` |
-| `precompiled_sepolicy` | 951 840 | politique binaire toute faite, pour son système |
-| `precompiled_sepolicy.plat_sepolicy_and_mapping.sha256` | 65 | attendu : `ff3041d3a7edff36c930712e8b316d1746f0d9bb178cba6215705d64257e51ad` |
-| `precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256` | 65 | attendu : `265b8dffa67596afc5835589bd0e982c41c7c3cd4dc001381722850bae0363bb` |
-| `precompiled_sepolicy.product_sepolicy_and_mapping.sha256` | 65 | attendu : `75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070` |
-| `plat_pub_versioned.cil` | 594 560 | interfaces publiques versionnées |
-| `vendor_sepolicy.cil` | 423 637 | source de la politique `vendor`, compilée au démarrage |
-| `vendor_file_contexts` | 49 496 | étiquettes de fichiers |
-| `vendor_service_contexts` | 3 845 | étiquettes de services AIDL |
-| `vendor_hwservice_contexts` | 1 373 | étiquettes de services HIDL |
-| `vndservice_contexts` | 938 | services vnd |
-| `vendor_property_contexts` | 3 748 | étiquettes de propriétés |
+| `precompiled_sepolicy` | 951 840 | ready-made binary policy, for its own system |
+| `precompiled_sepolicy.plat_sepolicy_and_mapping.sha256` | 65 | expected: `ff3041d3a7edff36c930712e8b316d1746f0d9bb178cba6215705d64257e51ad` |
+| `precompiled_sepolicy.system_ext_sepolicy_and_mapping.sha256` | 65 | expected: `265b8dffa67596afc5835589bd0e982c41c7c3cd4dc001381722850bae0363bb` |
+| `precompiled_sepolicy.product_sepolicy_and_mapping.sha256` | 65 | expected: `75a11da44c802486bc6f65640aa48a730f0f684c5c07a42ba3cd1735eb3fb070` |
+| `plat_pub_versioned.cil` | 594 560 | versioned public interfaces |
+| `vendor_sepolicy.cil` | 423 637 | source of the `vendor` policy, compiled at boot |
+| `vendor_file_contexts` | 49 496 | file labels |
+| `vendor_service_contexts` | 3 845 | AIDL service labels |
+| `vendor_hwservice_contexts` | 1 373 | HIDL service labels |
+| `vndservice_contexts` | 938 | vnd services |
+| `vendor_property_contexts` | 3 748 | property labels |
 | `vendor_mac_permissions.xml` | 2 059 | `mac_permissions` |
-| `vendor_keystore2_key_contexts` | 171 | clés keystore2 |
-| `vendor_tee_service_contexts` | 169 | services TEE |
-| `selinux_denial_metadata` | 0 | vide |
-| `vendor_seapp_contexts` | 0 | vide |
+| `vendor_keystore2_key_contexts` | 171 | keystore2 keys |
+| `vendor_tee_service_contexts` | 169 | TEE services |
+| `selinux_denial_metadata` | 0 | empty |
+| `vendor_seapp_contexts` | 0 | empty |
 
-Empreintes des fichiers que cette machine a pu lire en entier :
+Hashes of the files this machine could read in full:
 
-| Fichier | sha256 |
+| File | sha256 |
 |---|---|
 | `plat_sepolicy_vers.txt` | `9ccf1380024ff3eada859a5835f3358166aa75c36cb0b2c16dcfccad7131940a` |
 | `genfs_labels_version.txt` | `9ccf1380024ff3eada859a5835f3358166aa75c36cb0b2c16dcfccad7131940a` |
@@ -81,94 +83,93 @@ Empreintes des fichiers que cette machine a pu lire en entier :
 | `vendor_property_contexts` | `0bed15b9c71a09533c4cff75f2da6319d269bfdb439712c830d829000e3ac46d` |
 | `vendor_service_contexts` | `f0970924607f02e70c45ebab5dd49b75d88657a0b187fa8999627d8126b095ab` |
 
-Le contenu de `vendor_service_contexts` et `vendor_hwservice_contexts` montre
-que ce `vendor` sert toujours les extensions Samsung :
+The content of `vendor_service_contexts` and `vendor_hwservice_contexts` shows
+that this `vendor` still serves the Samsung extensions:
 `vendor.samsung.hardware.keymint.ISehKeyMintFactory`,
 `vendor.samsung.hardware.radio.bridge.ISehRadioBridge`,
 `vendor.samsung.hardware.biometrics.fingerprint::ISecBiometricsFingerprint`.
-Le `vendor` est Lineage, mais les blobs Samsung sont là.
+The `vendor` is Lineage, but the Samsung blobs are there.
 
-## 2. En quel mode le téléphone démarre
+## 2. In which mode the phone boots
 
-**`enforcing`, toujours.** Ce n'est pas un réglage : c'est la compilation
-d'`init`.
+**`enforcing`, always.** It is not a setting: it is the build of `init`.
 
-- `system/core/init/selinux.cpp` : `IsEnforcing()` ne lit
-  `androidboot.selinux=permissive` que si `ALLOW_PERMISSIVE_SELINUX` est vrai.
-- `system/core/init/Android.bp` : cette constante vaut `1` seulement pour les
-  constructions `debuggable`, donc `userdebug` et `eng`. Une construction
-  `user` la met à `0` et ignore la ligne de commande du noyau.
+- `system/core/init/selinux.cpp`: `IsEnforcing()` reads
+  `androidboot.selinux=permissive` only if `ALLOW_PERMISSIVE_SELINUX` is true.
+- `system/core/init/Android.bp`: that constant is `1` only for `debuggable`
+  builds, so `userdebug` and `eng`. A `user` build sets it to `0` and ignores the
+  kernel command line.
 
-Le `vendor` Lineage n'ajoute rien : aucun fichier `etc/selinux` ne rend un
-domaine permissif, et aucune propriété ne change le mode. Un `setenforce 0`
-depuis `adb shell` échoue, faute de la permission `security setenforce`.
+The Lineage `vendor` adds nothing: no `etc/selinux` file makes a domain
+permissive, and no property changes the mode. A `setenforce 0` from `adb shell`
+fails, for lack of the `security setenforce` permission.
 
-Conséquence : « démarrer en permissif » ne s'obtient pas par une option de
-démarrage ici. Il faut l'écrire dans la politique (§4).
+Consequence: "boot permissive" is not obtained by a boot option here. It has to
+be written into the policy (section 4).
 
-## 3. Ce que le système vivo doit fournir
+## 3. What the vivo system must provide
 
-`init` choisit entre deux chemins, et c'est la seule chose qui décide du
-démarrage.
+`init` chooses between two paths, and that is the only thing that decides the
+boot.
 
-### 3.1 La politique précompilée, si les empreintes correspondent
+### 3.1 The precompiled policy, if the hashes match
 
-`init` lit `/system/etc/selinux/plat_sepolicy_and_mapping.sha256` et le compare
-au texte du fichier `precompiled_sepolicy.plat_sepolicy_and_mapping.sha256` du
-`vendor`. Même principe pour `system_ext` et `product`. Ces empreintes sont
-celles du système pour lequel le `vendor` a été construit. Le système vivo
-modifie sa politique plateforme, donc son empreinte sera différente de
-`ff3041d3…e51ad` : **la politique précompilée du `vendor` sera refusée.**
+`init` reads `/system/etc/selinux/plat_sepolicy_and_mapping.sha256` and compares
+it with the text of the `precompiled_sepolicy.plat_sepolicy_and_mapping.sha256`
+file of the `vendor`. Same principle for `system_ext` and `product`. Those hashes
+are the ones of the system the `vendor` was built for. The vivo system changes
+its platform policy, so its hash will differ from `ff3041d3…e51ad`: **the
+precompiled policy of the `vendor` will be refused.**
 
-### 3.2 La compilation au démarrage, sinon
+### 3.2 The compilation at boot, otherwise
 
-`init` lance alors `/system/bin/secilc` avec, dans cet ordre :
+`init` then starts `/system/bin/secilc` with, in this order:
 
 ```
 /system/etc/selinux/plat_sepolicy.cil
-/system/etc/selinux/mapping/202604.cil        <- la version vient du vendor
+/system/etc/selinux/mapping/202604.cil        <- the version comes from the vendor
 [/system_ext/etc/selinux/system_ext_sepolicy.cil]
 [/product/etc/selinux/product_sepolicy.cil]
-/vendor/etc/selinux/plat_pub_versioned.cil    <- obligatoire
-/vendor/etc/selinux/vendor_sepolicy.cil       <- obligatoire
+/vendor/etc/selinux/plat_pub_versioned.cil    <- required
+/vendor/etc/selinux/vendor_sepolicy.cil       <- required
 [/odm/etc/selinux/odm_sepolicy.cil]
 ```
 
-Deux conditions vivent donc **côté système**, et le `vendor` ne peut pas les
-remplir :
+Two conditions therefore live **on the system side**, and the `vendor` cannot
+fill them:
 
-1. `/system/etc/selinux/mapping/202604.cil` doit exister. C'est la version que
-   réclame `plat_sepolicy_vers.txt`. Un système Android 17 bâti sur la même
-   révision AOSP la fournit ; un système plus ancien ne l'a pas.
-2. `plat_sepolicy.cil` doit accepter, avec `plat_pub_versioned.cil`, les types
-   que le `vendor` référence.
+1. `/system/etc/selinux/mapping/202604.cil` must exist. It is the version that
+   `plat_sepolicy_vers.txt` asks for. An Android 17 system built on the same
+   AOSP revision provides it; an older system does not.
+2. `plat_sepolicy.cil` must accept, with `plat_pub_versioned.cil`, the types the
+   `vendor` refers to.
 
-### 3.3 Les deux pannes, et ce qu'elles font
+### 3.3 The two failures, and what they do
 
-| Panne | Ce que fait `init` | Ce que ça donne |
+| Failure | What `init` does | What it gives |
 |---|---|---|
-| le fichier `mapping/202604.cil` manque, ou `secilc` refuse un type | `init: /system/bin/secilc: …`, puis `init: Unable to open SELinux policy`, puis `LOG(FATAL)` | redémarrage en boucle **avant** tout journal Android. Aucun `avc:` n'apparaît : aucune politique n'a été chargée. |
-| la politique compile, mais des services sont refusés | la politique est chargée, les refus sont tracés | écran noir, ou interface qui se fige, avec des `avc: denied` plein `dmesg` |
+| the `mapping/202604.cil` file is missing, or `secilc` refuses a type | `init: /system/bin/secilc: …`, then `init: Unable to open SELinux policy`, then `LOG(FATAL)` | boot loop **before** any Android log. No `avc:` appears: no policy was loaded. |
+| the policy compiles, but services are refused | the policy is loaded, the refusals are traced | black screen, or a frozen interface, with `avc: denied` all over `dmesg` |
 
-Le mode permissif ne couvre que la deuxième panne. Sur la première, il ne change
-rien : sans politique chargée, il n'y a pas de refus à autoriser.
+Permissive mode covers only the second failure. On the first it changes nothing:
+with no policy loaded, there is no refusal to allow.
 
-### 3.4 L'`odm` : à regarder avant le `vendor`
+### 3.4 The `odm`: look at it before the `vendor`
 
-`init` lit `/odm/etc/selinux/precompiled_sepolicy` **avant** celui du `vendor`.
-L'`odm` de ce port est encore l'image Android 11, et elle contient justement
-`precompiled_sepolicy` et `odm_sepolicy.cil` (`docs/VENDOR.md` §1). Avec le
-nouveau `vendor`, `init` passera donc d'abord par l'`odm`, dont la version ne
-correspond pas, puis compilera `odm_sepolicy.cil` (Android 11) avec la
-plateforme Android 17. C'est le candidat le plus probable à l'échec de
-compilation. `01-state.sh --odm odm.img` le signale.
+`init` reads `/odm/etc/selinux/precompiled_sepolicy` **before** the one of the
+`vendor`. The `odm` of this port is still the Android 11 image, and it holds
+`precompiled_sepolicy` and `odm_sepolicy.cil` (`docs/VENDOR.md` section 1). With
+the new `vendor`, `init` will therefore go through the `odm` first, whose version
+does not match, then compile `odm_sepolicy.cil` (Android 11) with the Android 17
+platform. That is the most likely candidate for a compilation failure.
+`01-state.sh --odm odm.img` reports it.
 
-## 4. Le correctif : permissif sur le `vendor` seulement
+## 4. The fix: permissive on the `vendor` only
 
-### 4.1 Ce qu'il écrit
+### 4.1 What it writes
 
-`02-vendor-permissive.sh` ajoute à `vendor_sepolicy.cil` un bloc de déclarations
-`typepermissive`, une par domaine :
+`02-vendor-permissive.sh` adds to `vendor_sepolicy.cil` a block of
+`typepermissive` declarations, one per domain:
 
 ```
 ; --- OriginOS7 first-boot permissive (hw/sepolicy/02-vendor-permissive.sh)
@@ -176,92 +177,90 @@ compilation. `01-state.sh --odm odm.img` le signale.
 (typepermissive hal_camera_default)
 ```
 
-Le mot-clé CIL est `typepermissive`, pas `permissive` : `(permissive x)` est une
-erreur de syntaxe et ferait échouer la compilation, donc le démarrage.
+The CIL keyword is `typepermissive`, not `permissive`: `(permissive x)` is a
+syntax error and would fail the compilation, so the boot.
 
-Par défaut, la liste ne contient que les domaines **déclarés par le `vendor`
-lui-même** (`(typeattributeset domain (…))` dans son CIL) : aucun nom n'est
-inventé, donc la compilation ne peut pas échouer sur un type inconnu. Pour
-couvrir les domaines matériels de la plateforme, il faut les nommer :
+By default, the list holds only the domains **declared by the `vendor` itself**
+(`(typeattributeset domain (…))` in its CIL): no name is invented, so the
+compilation cannot fail on an unknown type. To cover the hardware domains of the
+platform, they must be named:
 
 ```sh
 sh hw/sepolicy/02-vendor-permissive.sh --tree work/x/lvend \
     --domain-preset hal --allow-unknown --apply
 ```
 
-Un nom de type qui n'existe pas fait échouer **toute** la compilation, donc le
-démarrage. C'est pour cela que le script refuse par défaut un nom qu'il ne
-trouve pas, et qu'il faut `--allow-unknown` pour passer outre.
+A type name that does not exist fails **the whole** compilation, so the boot.
+That is why the script refuses by default a name it does not find, and why
+`--allow-unknown` is needed to override it.
 
-Pourquoi ce bloc est actif : `init` ne lit `vendor_sepolicy.cil` que lorsqu'il
-compile (§3.2). Comme les empreintes ne correspondent pas (§3.1), c'est le cas.
-Si un jour la précompilée était acceptée, ce bloc serait ignoré sans erreur.
+Why that block is active: `init` reads `vendor_sepolicy.cil` only when it
+compiles (section 3.2). As the hashes do not match (section 3.1), that is the
+case. If the precompiled policy were accepted one day, the block would be
+ignored without an error.
 
-### 4.2 Le risque, en une phrase
+### 4.2 The risk, in one sentence
 
-Pendant ce premier démarrage permissif, chaque refus SELinux devient un accès
-autorisé sans trace bloquante : un service peut lire ou écrire ce qu'il ne
-devrait pas, et la panne peut simplement se déplacer plus loin dans le
-démarrage.
+During that permissive first boot, every SELinux refusal becomes an access
+granted with no blocking trace: a service may read or write what it should not,
+and the failure may simply move further along the boot.
 
-### 4.3 Revenir en `enforcing`
+### 4.3 Return to `enforcing`
 
 ```sh
 sh hw/sepolicy/02-vendor-permissive.sh --img work/vendor/vendor.img --revert
 ```
 
-`--apply` garde l'image d'origine en `vendor.img.orig`. `--revert` la copie en
-place et vérifie son sha256 : le retour est identique à l'octet. En mode
-`--tree`, le CIL d'origine est gardé en `vendor_sepolicy.cil.orig` et le retour
-est vérifié de la même façon.
+`--apply` keeps the original image as `vendor.img.orig`. `--revert` copies it
+back in place and checks its sha256: the return is identical to the byte. In
+`--tree` mode, the original CIL is kept as `vendor_sepolicy.cil.orig` and the
+return is checked the same way.
 
-Le moment de revenir : quand `03` et `04` ne produisent plus de refus
-`permissive=0` qui compte.
+The moment to return: when `03` and `04` no longer produce a `permissive=0`
+refusal that counts.
 
-### 4.4 Ce qu'il ne fait pas
+### 4.4 What it does not do
 
-- Il ne rend pas permissif un démarrage qui échoue à la compilation (§3.3).
-- Il ne touche ni la plateforme, ni `odm`, ni `boot`.
-- Il ne remplace pas une règle juste par une règle large.
+- It does not make a boot that fails the compilation permissive (section 3.3).
+- It touches neither the platform, nor `odm`, nor `boot`.
+- It does not replace a correct rule with a broad one.
 
-## 5. La collecte des preuves
+## 5. Collecting the evidence
 
 ```sh
 sh hw/sepolicy/03-collect-denials.sh --wait 240 --out reports/selinux-1
 ```
 
-`--wait` attend que le téléphone réponde, pour être déjà là au premier
-démarrage. Le script ne lit que `getprop`, `getenforce`, `dmesg`, `logcat` et
-`/data/misc/audit/audit.log`. Il écrit :
+`--wait` waits for the phone to answer, to be there at the first boot. The script
+reads only `getprop`, `getenforce`, `dmesg`, `logcat` and
+`/data/misc/audit/audit.log`. It writes:
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `raw/props.txt` | mode réel, `policyvers`, type de build |
-| `raw/dmesg.txt` | journal noyau, là où arrivent les `avc:` |
-| `raw/logcat.txt` | tous les tampons |
-| `denials.raw` | toutes les lignes `avc:`, telles quelles |
-| `denials.tsv` | une ligne par refus distinct, compté, trié |
-| `denials.txt` | le même, lisible, 40 premiers |
-| `REPORT.md` | résumé et commande suivante |
+| `raw/props.txt` | real mode, `policyvers`, build type |
+| `raw/dmesg.txt` | kernel log, where the `avc:` lines arrive |
+| `raw/logcat.txt` | all the buffers |
+| `denials.raw` | every `avc:` line, as it is |
+| `denials.tsv` | one line per distinct refusal, counted, sorted |
+| `denials.txt` | the same, readable, first 40 |
+| `REPORT.md` | summary and next command |
 
-Les permissions d'un même refus varient d'une ligne à l'autre (`read` puis
-`open`) : elles sont fusionnées, pas comptées deux fois. `pid`, `comm`, `path`,
-`ino` et l'horodatage sont écartés, sinon un refus en boucle compte comme
-mille refus différents.
+The permissions of one refusal vary from line to line (`read` then `open`): they
+are merged, not counted twice. `pid`, `comm`, `path`, `ino` and the timestamp are
+dropped, otherwise a refusal in a loop counts as a thousand different refusals.
 
-`dmesg` demande le root sur une build `user` : `adb root` ou Magisk. Sans lui,
-le script le dit et continue avec `logcat`.
+`dmesg` needs root on a `user` build: `adb root` or Magisk. Without it, the
+script says so and goes on with `logcat`.
 
-## 6. Des refus aux règles candidates
+## 6. From refusals to candidate rules
 
 ```sh
 python3 hw/sepolicy/04-gen-allow.py --input reports/selinux-1/denials.raw \
     --out reports/selinux-1/rules
 ```
 
-Sortie : `candidate.te` et `REPORT.md`. Une règle par couple
-(source, cible, classe), permissions réunies, triée par fréquence. Exemple sur
-une entrée de test :
+Output: `candidate.te` and `REPORT.md`. One rule per (source, target, class)
+triple, permissions gathered, sorted by frequency. Example on a test entry:
 
 ```
 # 3 hit(s), 3 denied, 0 permissive=1
@@ -269,80 +268,79 @@ une entrée de test :
 allow hal_audio_default vendor_configs_file:file { open read };
 ```
 
-**Avertissements d'usage.** Une règle `allow` large masque un vrai problème :
-elle fait marcher un service cassé et supprime la trace de la cause. L'outil
-marque donc :
+**Warnings the tool gives.** A broad `allow` rule hides a real problem: it makes
+a broken service work and removes the trace of the cause. The tool therefore
+flags:
 
-- une source du chemin de démarrage (`init`, `ueventd`, `vold`,
-  `system_server`) : la règle déplace la panne, elle ne la répare pas ;
-- une cible trop large (`vendor_file`, `sysfs`, `device`…) : il faut un type
-  dédié ;
-- une classe sensible (`security`, `property_service`, `capability`) : la règle
-  change ce que le domaine peut faire sur tout le téléphone ;
-- dix permissions et plus ;
-- `write` sur un type partagé ;
-- les lignes déjà en `permissive=1` : l'accès a eu lieu, seule la trace manque ;
-- un `allow` voisin déjà présent dans une politique fournie avec
-  `--policy-text`.
+- a source on the boot path (`init`, `ueventd`, `vold`, `system_server`): the
+  rule moves the failure, it does not repair it;
+- a target that is too broad (`vendor_file`, `sysfs`, `device`…): a dedicated
+  type is needed;
+- a sensitive class (`security`, `property_service`, `capability`): the rule
+  changes what the domain can do on the whole phone;
+- ten permissions and more;
+- `write` on a shared type;
+- the lines already in `permissive=1`: the access happened, only the trace is
+  missing;
+- a nearby `allow` already present in a policy given with `--policy-text`.
 
-Méthode : **une règle, un démarrage, une collecte.** Une règle qui revient n'est
-pas la règle qui manquait.
+Method: **one rule, one boot, one collection.** A rule that comes back is not the
+rule that was missing.
 
-## 7. La politique de la caméra : compilée ou pas ?
+## 7. The camera policy: compiled or not?
 
-Réponse mesurée pour le dépôt : **non, elle n'est compilée nulle part.**
+Measured answer for the repository: **no, it is compiled nowhere.**
 
-- `hw/camera/gcam/sepolicy/gcam_config.te` déclare `gcam_config` et l'utilise
-  par `u:r:gcam_config:s0` dans `product/etc/init/gcam-first-boot.rc`.
-- Ce fichier n'est pas dans l'arbre de l'appareil LineageOS : il est dans ce
-  dépôt, donc absent du `vendor` LineageOS 24.0.
-- Aucun fichier de `ci/` ni de `.github/` ne cite `sepolicy`, `secilc`,
-  `BOARD_SEPOLICY` ni `gcam_config` (vérifié par recherche dans les deux
-  dossiers). Rien ne le compile donc dans la ROM actuelle.
+- `hw/camera/gcam/sepolicy/gcam_config.te` declares `gcam_config` and uses it as
+  `u:r:gcam_config:s0` in `product/etc/init/gcam-first-boot.rc`.
+- That file is not in the device tree of LineageOS: it is in this repository, so
+  absent from the LineageOS 24.0 `vendor`.
+- No file of `ci/` or `.github/` names `sepolicy`, `secilc`, `BOARD_SEPOLICY` or
+  `gcam_config` (checked by search in both folders). Nothing compiles it in the
+  current ROM.
 
-Conséquence à l'exécution : `init` refuse de démarrer le service
-`gcam-first-boot` (domaine inexistant), écrit une erreur, et les copies
-`copy`/`symlink` de son `.rc` s'exécutent quand même. L'application peut
-recevoir son fichier de configuration par `adb`.
+Run-time consequence: `init` refuses to start the `gcam-first-boot` service
+(domain does not exist), writes an error, and the `copy`/`symlink` lines of its
+`.rc` run anyway. The application can get its configuration file over `adb`.
 
-`01-state.sh` vérifie l'autre moitié :
+`01-state.sh` checks the other half:
 
 ```sh
 sh hw/sepolicy/01-state.sh --tree work/x/lvend --check-type gcam_config
 # WARN gcam_config: MISSING from the compiled vendor policy
 ```
 
-Le jour où il répond `compiled into vendor_sepolicy.cil`, la politique est
-réellement dans l'image.
+The day it answers `compiled into vendor_sepolicy.cil`, the policy is really in
+the image.
 
-**Comment l'installer.** Trois voies, de la plus propre à la plus risquée :
+**How to install it.** Three paths, from the cleanest to the riskiest:
 
-1. Compiler la politique avec le fichier : mettre `gcam_config.te` dans l'arbre
-   de l'appareil (`device/samsung/exynos990-common/sepolicy/vendor/`), construire
-   `vendor.img`, vérifier avec `01-state.sh`. C'est la seule voie qui produit
-   une politique cohérente.
-2. Ajouter le CIL équivalent à la main dans `vendor_sepolicy.cil`. Possible,
-   car les macros de `.te` (`init_daemon_domain`, `unix_socket_connect`) sont
-   déjà développées dans ce CIL. À faire avec `secilc` sous la main pour
-   vérifier la compilation : une erreur de syntaxe ici arrête le démarrage.
-3. Ne pas installer la politique et laisser le `.rc` faire ses copies : le
-   service échoue, le reste marche. Aucun risque de démarrage.
+1. Compile the policy with the file: put `gcam_config.te` in the device tree
+   (`device/samsung/exynos990-common/sepolicy/vendor/`), build `vendor.img`,
+   check with `01-state.sh`. It is the only path that produces a consistent
+   policy.
+2. Add the equivalent CIL by hand into `vendor_sepolicy.cil`. Possible, because
+   the `.te` macros (`init_daemon_domain`, `unix_socket_connect`) are already
+   expanded in that CIL. Do it with `secilc` at hand to check the compilation: a
+   syntax error here stops the boot.
+3. Do not install the policy and let the `.rc` do its copies: the service fails,
+   the rest works. No risk to the boot.
 
-`vendor_file_contexts` n'a pas non plus d'entrée pour
-`/product/bin/gcam-first-boot.sh` : le fichier garde `product_file`, ce qui
-suffit à la lecture. Aucun changement n'est nécessaire là.
+`vendor_file_contexts` has no entry for `/product/bin/gcam-first-boot.sh` either:
+the file keeps `product_file`, which is enough to read it. No change is needed
+there.
 
-## 8. Ce qui reste incertain sans téléphone
+## 8. What remains uncertain without a phone
 
-| Point | Pourquoi | Comment le lever |
+| Point | Why | How to settle it |
 |---|---|---|
-| la version de politique plateforme du système vivo | son image n'est pas publiée | `adb shell cat /system/etc/selinux/plat_policy_vers.txt`, et `ls /system/etc/selinux/mapping/` |
-| la présence de `mapping/202604.cil` | c'est la condition du §3.3 | même commande |
-| `init` compile-t-il vraiment ? | déduit des empreintes, non observé | `dmesg` doit montrer `Compiling SELinux policy` ou `init: /system/bin/secilc` |
-| le contenu de `vendor_sepolicy.cil` | compressé, non décompressé ici | `fsck.erofs -x` puis `head` |
-| les noms de domaines du `vendor` | idem : ils sont dans ce CIL | `grep typepermissive`/`grep typeattributeset` après extraction |
-| l'effet du bloc permissif | aucune politique n'a été compilée ici | un démarrage, puis `dmesg | grep avc` |
-| le comportement de l'`odm` Android 11 | non mesuré | `dmesg` au démarrage, ou vider `odm/etc/selinux` |
+| the platform policy version of the vivo system | its image is not published | `adb shell cat /system/etc/selinux/plat_policy_vers.txt`, and `ls /system/etc/selinux/mapping/` |
+| the presence of `mapping/202604.cil` | it is the condition of section 3.3 | same command |
+| does `init` really compile? | deduced from the hashes, not observed | `dmesg` must show `Compiling SELinux policy` or `init: /system/bin/secilc` |
+| the content of `vendor_sepolicy.cil` | measured since, see `SEPOLICY-VENDOR.md` | `fsck.erofs -x` then `head` |
+| the domain names of the `vendor` | they are in that CIL | `grep typepermissive`/`grep typeattributeset` after extraction |
+| the effect of the permissive block | no policy was compiled at the time of this page | a boot, then `dmesg | grep avc` |
+| the behaviour of the Android 11 `odm` | not measured | `dmesg` at boot, or empty `odm/etc/selinux` |
 
-Aucun de ces points ne se règle par une ligne dans ce dépôt : il faut le
-téléphone, ou l'image du système vivo.
+None of those points is settled by one line in this repository: the phone is
+needed, or the image of the vivo system.
