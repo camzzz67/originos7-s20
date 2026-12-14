@@ -66,10 +66,11 @@ Expected after step 2, in this order:
 
 ```
 super size check: partition 9437184000 bytes, image 9382658048 bytes
+super size check: ok, 52 MiB stay free
 read back ok: super, 9382658048 bytes
 done: super written in one pass, the five partitions are in its table
 super written and read back
-read back ok: boot, 67108864 bytes, sha256 …
+read back ok: boot, 44994560 bytes, sha256 …
 read back ok: dtbo, 8388608 bytes, sha256 …
 done: super, boot and dtbo are written and read back
 ```
