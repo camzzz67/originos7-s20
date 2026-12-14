@@ -227,7 +227,7 @@ jobs:
           # run: the files that go next to the ROM link. Nothing is invented
           # here, so a missing module never blocks the ROM.
           ASSETS=()
-          for f in out/OriginOS7-look-*.zip out/root/*.img out/root/managers/*.apk; do
+          for f in out/OriginOS7-look-*.zip out/root/*.img out/root/manager*/*.apk; do
             [ -f "$f" ] && ASSETS+=(--asset "$f")
           done
           MARG=()
