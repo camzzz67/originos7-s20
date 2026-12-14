@@ -1,0 +1,57 @@
+name: Apply erofs read-back fix
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: repro-camera
+          fetch-depth: 0
+      - name: Patch and push
+        run: |
+          set -e
+          git checkout -B repro-run
+          cat > /tmp/fix.py <<'PY'
+          old = "\n".join([
+            '    rm -rf "$D"/* 2>/dev/null',
+            '    if sudo fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1 \\',
+            '       || fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1; then',
+            '      if [ -n "$(find "$D" -name "$(basename "$f")" -print -quit 2>/dev/null)" ]; then',
+            '        OK=1; break',
+            '      fi',
+            '    fi',
+            '',
+          ])
+          new = "\n".join([
+            '    # fsck.erofs 1.9 refuses a directory that already exists, and it',
+            '    # writes the file itself as $D when --path names one: clear $D',
+            '    # before each try and accept both shapes.',
+            '    sudo rm -rf "$D" 2>/dev/null',
+            '    if sudo fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1 \\',
+            '       || { sudo rm -rf "$D" 2>/dev/null; fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1; }; then',
+            '      if [ -s "$D" ] && [ -f "$D" ]; then',
+            '        OK=1; break',
+            '      fi',
+            '      if [ -n "$(find "$D" -name "$(basename "$f")" -print -quit 2>/dev/null)" ]; then',
+            '        OK=1; break',
+            '      fi',
+            '    fi',
+            '',
+          ])
+          for p in ("ci/build9.sh", "ci/build12.sh"):
+              s = open(p).read()
+              assert old in s, p
+              s = s.replace(old, new)
+              s = s.replace("\nrm -rf \"$D\"", "\nsudo rm -rf \"$D\"")
+              open(p, "w").write(s)
+          print("patched")
+          PY
+          python3 /tmp/fix.py
+          bash -n ci/build9.sh
+          bash -n ci/build12.sh
+          git -c user.name=ci -c user.email=ci@example.com commit -am "ci: read the mapping back with the extraction fsck.erofs 1.9 accepts"
+          git push origin repro-run
