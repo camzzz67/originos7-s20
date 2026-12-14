@@ -2,16 +2,14 @@
 
 ## 0. Le lien unique
 
-**<https://florojidfj.github.io/originos7-s20/>**
+Le dépôt est <https://github.com/camzzz67/originos7-s20>. Aucune release
+GitHub n'est publiée, et GitHub Pages n'est pas activé : il n'y a pas encore
+de lien unique à envoyer au propriétaire. L'ancienne adresse
+`florojidfj.github.io` et l'ancien dépôt `florojidfj` répondent 404 (vérifié le
+2026-12-14). Le zip publié est sur gofile, voir le paragraphe 0b.
 
-C'est le seul lien à envoyer au propriétaire. Il ouvre une page en français
-avec la ROM, le zip de restauration `super`, le pack Odin, la notice
-d'installation et l'état honnête du projet.
-
-**La seule chose à faire soi-même pour ce lien :** dans *Settings* > *Pages* >
-*Build and deployment* > *Source*, choisir **GitHub Actions**, une seule fois.
-Sans cela, le workflow `Pages` s'arrête à `Configure Pages` et l'adresse répond
-404.
+Dans *Settings* > *Pages* > *Source*, choisir **GitHub Actions** active le site
+`site/` du dépôt, une seule fois.
 
 ## 0b. Les chiffres du dernier zip compilé
 

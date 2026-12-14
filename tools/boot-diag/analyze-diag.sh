@@ -293,7 +293,7 @@ if [ -f "$DIR/partitions.txt" ]; then
       case "$pname" in
         boot)
           if [ "$pbytes" -lt 33554432 ]; then
-            add "Partition boot : $pmib Mio, attendu 64 Mio."
+            add "Partition boot : $pmib Mio, attendu 61 865 984 octets (59 Mio)."
           fi
           ;;
         dtbo)
@@ -323,7 +323,7 @@ if [ "$PART_ROWS" -gt 0 ]; then
   fi
   if [ -n "${ZERO:-}" ]; then
     finding "BLOQUANT" "Partition vide (taille 0) :$ZERO" \
-      "Reflashe le zip TWRP. Le super doit faire 9 437 184 000 octets (9 000 Mio), boot 64 Mio, dtbo 8 Mio."
+      "Reflashe le zip TWRP. Le super doit faire 9 437 184 000 octets (9 000 Mio), boot 61 865 984 octets (59 Mio), dtbo 8 Mio."
     add "Cause probable : l'ecriture s'est arretee (zip incomplet, place insuffisante, ou batterie)."
   fi
 else

@@ -63,7 +63,7 @@ device binaries. It is the same patch the app applies with
 - an output whose header, page size or kernel size changed, whose `init` is not
   `magiskinit`, or that misses `overlay.d/sbin/magisk.xz`, `init-ld.xz` or
   `.backup/.magisk`;
-- an output larger than the 64 MiB `boot` partition;
+- an output larger than the `boot` partition, 61 865 984 bytes;
 - a `--revert` where the rooted image and the stock copy do not match the
   manifest (exit 7, nothing written).
 
@@ -87,7 +87,8 @@ and the byte-identical rollback, then runs the refusal cases, the relative-path
 cases and the KernelSU verdicts.
 
 It also runs check, apply, check-output and revert on the real x1s `boot.img`
-when that file is in the cache. The image is not in the repository (64 MiB);
+when that file is in the cache. The image is not in the repository (44 994 560
+bytes for the pinned one);
 put it there to run this case:
 
 ```sh

@@ -104,7 +104,7 @@ lancer un contrôle qui n'y est pas.
 | Z06 | oui | l'en-tête de métadonnées liblp et la somme de la table sont valides | `docs/AUDIT.md` §2, format liblp d'AOSP |
 | Z07 | oui | la table déclare `system`, `system_ext`, `product`, `vendor` et `odm`, et chaque partition tient dans l'image | `docs/VENDOR-LEVEL.md` §0 |
 | Z08 | oui | les octets des partitions donnent le SHA-256 inscrit dans `images.sha256` | `docs/BOOT-PATCHES.md` §4.1, `tools/release/verify-zip.sh` |
-| Z09 | oui | `boot.img` a la magie Android, et tient dans la partition `boot` (64 Mio) | `docs/AUDIT.md` §2, `tools/audit/devices.conf` |
+| Z09 | oui | `boot.img` a la magie Android, et tient dans la partition `boot` (61 865 984 octets) | `docs/AUDIT.md` §2, `tools/audit/devices.conf` |
 | Z10 | oui | `dtbo.img` a la magie DTBO, et tient dans la partition `dtbo` (8 Mio) | `docs/AUDIT.md` §2, `docs/BOOT-DIAG.md` |
 | Z11 | oui | l'installeur n'écrit que `super`, `boot`, `dtbo`, contrôle chaque écriture, vérifie le modèle et la taille avant la première écriture | `docs/AUDIT.md` §2, `assets/updater-script` |
 | Z12 | oui | `FLASH-INFO.txt` et `images.sha256` disent la même taille que les fichiers du zip | `tools/release/verify-zip.sh` |

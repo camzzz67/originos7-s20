@@ -62,7 +62,7 @@ tourne, avec les mêmes chemins absolus qu'à bord.
 | empreinte relue différente | 37 | le `dd` factice change un octet de la relecture de `system` | le journal montre `got` et `want` |
 | `dd` en échec | 36 | le `dd` factice échoue sur l'écriture de `vendor` | le journal montre l'échec et `dd` a reçu l'écriture |
 | cas heureux | 0 | cinq images, cinq partitions, cinq empreintes | chaque partition contient son image octet pour octet, les queues de `vendor` et `odm` sont à zéro, les sentinelles sont intactes, le journal finit par la ligne de succès |
-| lecture statique | — | le script, commentaires retirés | aucun `lpmake`, aucun `by-name/super`, `vbmeta`, `metadata`, `userdata` |
+| lecture statique | — | le script, commentaires retirés | aucun `lpmake`, aucun `by-name/` d'une partition logique, `vbmeta`, `metadata`, `userdata` ; `by-name/super`, `boot` et `dtbo` sont permis |
 
 Un refus « avant écriture » est prouvé de trois façons : les périphériques
 factices gardent leur empreinte SHA256, le journal ne contient pas
