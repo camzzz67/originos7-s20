@@ -1,165 +1,165 @@
-# Tester et flasher depuis l'ordinateur, en USB
+# Test and flash from the computer, over USB
 
-Ces outils se lancent depuis l'ordinateur, avec `adb` et le câble USB. Ils ne
-demandent rien sur l'écran du téléphone, à part accepter le débogage USB une
-fois.
+These tools run from the computer, with `adb` and the USB cable. They ask nothing
+on the phone screen, except to accept USB debugging once.
 
-Trois commandes :
+The tool outputs and the verdict labels in this page stay in French, as the
+scripts print them.
 
-- `test-boot` : attend l'appareil, regarde s'il est en système, en recovery ou
-  en mode download, ramasse les preuves du démarrage, puis affiche un verdict en
-  français avec la cause probable et la prochaine action.
-- `flash-pc` : vérifie le zip et son SHA256, affiche un résumé, demande une
-  confirmation, pousse le zip sur `/sdcard/`, lance `twrp install` et lit le
-  résultat. En cas d'échec, il lance la collecte de diagnostic et affiche le
-  verdict.
-- `recover-pc` : remet une configuration qui démarre quand un flash a laissé le
-  téléphone sans système. Il vérifie le modèle, les partitions, l'espace et les
-  empreintes, écrit chaque image, relit la partition, puis redémarre et lance le
-  diagnostic.
+Three commands:
 
-C'est la version PC de [docs/BOOT-DIAG.md](BOOT-DIAG.md), qui reste la version
-TWRP. Les deux outils de test partagent le même fichier de règles
-(`tools/pc-test/verdict.rules`), donc le verdict est le même.
+- `test-boot`: waits for the device, checks whether it is in system, recovery or
+  download mode, collects the boot evidence, then shows a verdict in French with
+  the probable cause and the next action.
+- `flash-pc`: checks the zip and its SHA256, shows a summary, asks for a
+  confirmation, pushes the zip to `/sdcard/`, runs `twrp install` and reads the
+  result. On failure, it starts the diagnosis collection and shows the verdict.
+- `recover-pc`: puts back a configuration that boots when a flash left the phone
+  without a system. It checks the model, the partitions, the space and the
+  hashes, writes each image, reads the partition again, then reboots and starts
+  the diagnosis.
 
-Rien n'est envoyé sur Internet. `test-boot` lit et copie. `flash-pc` et
-`recover-pc` n'écrivent qu'après une réponse `oui` tapée à la main.
+It is the PC version of [docs/BOOT-DIAG.md](BOOT-DIAG.md), which stays the TWRP
+version. The two test tools share the same rule file
+(`tools/pc-test/verdict.rules`), so the verdict is the same.
 
-## 1. Les trois étapes du test
+Nothing is sent to the Internet. `test-boot` reads and copies. `flash-pc` and
+`recover-pc` write only after a `oui` typed by hand.
 
-### Étape 1 — Vérifier `adb` et l'appareil
+## 1. The three steps of the test
 
-Brancher le S20 à l'ordinateur. Ouvrir un terminal dans le dossier
-`originos7-s20/tools/pc-test`, puis :
+### Step 1 — check `adb` and the device
+
+Plug the S20 to the computer. Open a terminal in the `originos7-s20/tools/pc-test`
+folder, then:
 
 ```
 adb version
 adb devices
 ```
 
-Attendu : `Android Debug Bridge version 1.0.41` (ou plus récent), puis une ligne
-avec le numéro de série du téléphone et l'état `device`.
+Expected: `Android Debug Bridge version 1.0.41` (or newer), then a line with the
+serial number of the phone and the state `device`.
 
-- Si `adb` n'est pas trouvé : installer les Platform-Tools Android
-  (`https://developer.android.com/tools/releases/platform-tools`), ajouter le
-  dossier au `PATH`, puis ouvrir un nouveau terminal.
-- Si l'état est `unauthorized` : déverrouiller le téléphone et accepter
-  « Autoriser le débogage USB ? ». Cocher « Toujours autoriser ».
-- Si `adb devices` est vide : vérifier le câble, changer de port, puis
-  `adb kill-server`. Sur le téléphone, `Paramètres` > `Options pour les
-  développeurs` > `Débogage USB` doit être activé.
+- If `adb` is not found: install the Android Platform-Tools
+  (`https://developer.android.com/tools/releases/platform-tools`), add the
+  folder to the `PATH`, then open a new terminal.
+- If the state is `unauthorized`: unlock the phone and accept "Allow USB
+  debugging?". Tick "Always allow".
+- If `adb devices` is empty: check the cable, change the port, then
+  `adb kill-server`. On the phone, `Paramètres` > `Options pour les
+  développeurs` > `Débogage USB` must be on.
 
-### Étape 2 — Lancer le test
+### Step 2 — run the test
 
-Faire cette étape après `Reboot > System` dans TWRP, ou dès que le téléphone est
-bloqué et rebranché.
+Do this step after `Reboot > System` in TWRP, or as soon as the phone is stuck
+and plugged in again.
 
-**Windows**, dans un terminal (Invite de commandes ou PowerShell) :
+**Windows**, in a terminal (Command Prompt or PowerShell):
 
 ```
-cd C:\chemin\vers\originos7-s20\tools\pc-test
+cd C:\path\to\originos7-s20\tools\pc-test
 test-boot.bat
 ```
 
-**Linux ou macOS :**
+**Linux or macOS:**
 
 ```
-cd chemin/vers/originos7-s20/tools/pc-test
+cd path/to/originos7-s20/tools/pc-test
 sh test-boot.sh
 ```
 
-Le script attend l'appareil 120 secondes. C'est le temps normal : pendant une
-boucle de logo, `adb` répond souvent quelques secondes par cycle.
+The script waits for the device 120 seconds. That is the normal time: during a
+logo loop, `adb` often answers a few seconds per cycle.
 
-Options utiles :
+Useful options:
 
-| Besoin | Windows | Linux et macOS |
+| Need | Windows | Linux and macOS |
 |---|---|---|
-| Attendre plus longtemps | `test-boot.bat -Wait 240` | `sh test-boot.sh --wait 240` |
-| Deux téléphones branchés | `test-boot.bat -Serial R58M1234` | `sh test-boot.sh --serial R58M1234` |
-| Écrire ailleurs | `test-boot.bat -Out D:\diag` | `sh test-boot.sh --out /tmp/diag` |
+| Wait longer | `test-boot.bat -Wait 240` | `sh test-boot.sh --wait 240` |
+| Two phones plugged in | `test-boot.bat -Serial R58M1234` | `sh test-boot.sh --serial R58M1234` |
+| Write elsewhere | `test-boot.bat -Out D:\diag` | `sh test-boot.sh --out /tmp/diag` |
 
-Le script affiche le mode détecté, la liste des fichiers collectés, puis le
-verdict. Compter une à trois minutes : `logcat` et `dumpsys` sont longs.
+The script shows the detected mode, the list of collected files, then the
+verdict. Count one to three minutes: `logcat` and `dumpsys` are long.
 
-### Étape 3 — Lire le verdict
+### Step 3 — read the verdict
 
-Le verdict est affiché à la fin et écrit dans
-`tools/pc-test/runs/run-<date>/VERDICT-fr.txt`. Le dossier s'ouvre sur :
+The verdict shows at the end and is written in
+`tools/pc-test/runs/run-<date>/VERDICT-fr.txt`. The folder opens with:
 
-| Verdict | Sens | Prochaine action |
+| Verdict | Meaning | Next action |
 |---|---|---|
-| `DEMARRE CORRECTEMENT` | `sys.boot_completed=1`, Android a fini de démarrer | Faire les 14 contrôles de [docs/TESTING.md](TESTING.md) et remplir le tableau |
-| `PLANTAGE AU DEMARRAGE` | Android n'a pas fini de démarrer ; la cause probable est nommée | Faire l'action de la ligne « Prochaine action » |
-| `RECOVERY` | Le téléphone est dans TWRP, Android n'est pas lancé | Lire la cause ; pour revenir : `Restore` Boot + Dtbo, `Format Data`, `Reboot > System` |
-| `MODE DOWNLOAD` | Le téléphone est sur l'écran Odin, aucun système ne répond | Voir la section 6 |
-| `AUCUNE TRACE` | Aucun journal exploitable | Redémarrer, attendre 60 secondes, relancer ; sinon collecte TWRP |
+| `DEMARRE CORRECTEMENT` | `sys.boot_completed=1`, Android finished booting | Do the 14 checks of [docs/TESTING.md](TESTING.md) and fill the table |
+| `PLANTAGE AU DEMARRAGE` | Android did not finish booting; the probable cause is named | Do the action of the "Next action" line |
+| `RECOVERY` | The phone is in TWRP, Android is not running | Read the cause; to come back: `Restore` Boot + Dtbo, `Format Data`, `Reboot > System` |
+| `MODE DOWNLOAD` | The phone is on the Odin screen, no system answers | See section 6 |
+| `AUCUNE TRACE` | No usable log | Reboot, wait 60 seconds, run it again; otherwise the TWRP collection |
 
-Chaque constat du bloc `DETAIL` donne quatre choses : le niveau, la cause
-probable, les lignes du journal qui la montrent (avec le nom du fichier), et la
-prochaine action.
+Each finding of the `DETAIL` block gives four things: the level, the probable
+cause, the log lines that show it (with the file name), and the next action.
 
-Les niveaux, du plus grave au moins grave :
+The levels, from most serious to least serious:
 
-| Niveau | Sens |
+| Level | Meaning |
 |---|---|
-| `BLOQUANT` | Suffit à empêcher le démarrage. À corriger en premier |
-| `PROBABLE` | Explique le symptôme dans la plupart des cas. À vérifier |
-| `A VERIFIER` | Les fichiers manquent ou ne permettent pas de conclure |
-| `INFO` | État lu, sans problème |
+| `BLOQUANT` | Enough to stop the boot. Fix first |
+| `PROBABLE` | Explains the symptom in most cases. To check |
+| `A VERIFIER` | The files are missing or do not allow a conclusion |
+| `INFO` | State read, no problem |
 
-## 2. Flasher depuis l'ordinateur
+## 2. Flashing from the computer
 
-Le flash se fait dans TWRP, mais les commandes se tapent sur l'ordinateur. Le
-script vérifie tout avant d'écrire, et il ne fait rien sans un `oui` tapé à la
-main.
+The flash is done in TWRP, but the commands are typed on the computer. The
+script checks everything before writing, and it does nothing without a `oui`
+typed by hand.
 
-### Ce qu'il faut avant
+### What is needed before
 
-1. Le téléphone dans TWRP : `Volume Haut` + `Power`, jusqu'à l'écran TWRP.
-2. `OriginOS7-S20.zip` sur l'ordinateur, à côté du script ou dans
-   `Téléchargements`. Sinon, passer le chemin avec `--zip`.
-3. Le SHA256 annoncé pour ce zip. La valeur par défaut est celle de
-   [docs/TESTING.md](TESTING.md) :
+1. The phone in TWRP: `Volume Up` + `Power`, until the TWRP screen.
+2. `OriginOS7-S20.zip` on the computer, next to the script or in `Downloads`.
+   Otherwise, pass the path with `--zip`.
+3. The SHA256 announced for that zip. The default value is the one of
+   [docs/TESTING.md](TESTING.md):
    `48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569`.
-   Si la version a changé, passer la nouvelle valeur avec `--sha256`.
+   If the version changed, pass the new value with `--sha256`.
 
-### La commande exacte
+### The exact command
 
-**Windows :**
+**Windows:**
 
 ```
-cd C:\chemin\vers\originos7-s20\tools\pc-test
+cd C:\path\to\originos7-s20\tools\pc-test
 flash-pc.bat
 ```
 
-**Linux ou macOS :**
+**Linux or macOS:**
 
 ```
-cd chemin/vers/originos7-s20/tools/pc-test
+cd path/to/originos7-s20/tools/pc-test
 sh flash-pc.sh
 ```
 
-Pour vérifier sans rien installer :
+To check without installing anything:
 
 ```
 flash-pc.bat --check-only
 sh flash-pc.sh --check-only
 ```
 
-Options :
+Options:
 
-| Besoin | Windows | Linux et macOS |
+| Need | Windows | Linux and macOS |
 |---|---|---|
-| Choisir le zip | `flash-pc.bat -Zip D:\OriginOS7-S20.zip` | `sh flash-pc.sh --zip /chemin/x.zip` |
-| Autre empreinte | `flash-pc.bat -Sha256 <hex>` | `sh flash-pc.sh --sha256 <hex>` |
-| Deux téléphones | `flash-pc.bat -Serial R58M1234` | `sh flash-pc.sh --serial R58M1234` |
-| Vérifier seulement | `flash-pc.bat --check-only` | `sh flash-pc.sh --check-only` |
+| Choose the zip | `flash-pc.bat -Zip D:\OriginOS7-S20.zip` | `sh flash-pc.sh --zip /path/x.zip` |
+| Other hash | `flash-pc.bat -Sha256 <hex>` | `sh flash-pc.sh --sha256 <hex>` |
+| Two phones | `flash-pc.bat -Serial R58M1234` | `sh flash-pc.sh --serial R58M1234` |
+| Check only | `flash-pc.bat --check-only` | `sh flash-pc.sh --check-only` |
 
-### Le résumé attendu
+### The expected summary
 
-Avant toute écriture, le script affiche ce bloc. Les valeurs changent, la forme
-non :
+Before any write, the script shows this block. The values change, the shape does
+not:
 
 ```
 FLASH DEPUIS LE PC - RESUME
@@ -182,126 +182,124 @@ OK   partitions attendues presentes
 OK   commande twrp disponible
 ```
 
-Puis la question :
+Then the question:
 
 ```
 Installer ce zip maintenant ? Taper oui pour continuer :
 ```
 
-Toute autre réponse arrête tout : rien n'est copié, rien n'est installé.
+Any other answer stops everything: nothing is copied, nothing is installed.
 
-Ensuite le script copie le zip (la progression s'affiche), vérifie la taille sur
-le téléphone, lance `twrp install` avec la sortie complète à l'écran, puis
-affiche le résultat.
+Then the script copies the zip (the progress shows), checks the size on the
+phone, runs `twrp install` with the full output on the screen, then shows the
+result.
 
-### Ce qu'il faut faire selon le résultat
+### What to do according to the result
 
-| Résultat | Sens | Prochaine action |
+| Result | Meaning | Next action |
 |---|---|---|
-| `INSTALLATION REUSSIE` | `twrp install` a rendu la main avec le code 0 et aucune ligne d'erreur | Répondre `oui` au redémarrage, attendre 60 secondes, puis lancer `test-boot` |
-| `ECHEC DE L'INSTALLATION` | Code différent de 0, ou ligne d'erreur (`E3004`, `assert failed`, espace, montage) | Lire les lignes d'erreur affichées. Le diagnostic est déjà lancé et son verdict s'affiche juste après. Envoyer le dossier complet |
-| `ECHEC DE LA COPIE` | La taille sur le téléphone ne correspond pas au zip | Rien n'a été installé. Rebrancher le câble et relancer |
-| `Verifications en echec` | Empreinte, espace, partition ou commande `twrp` manquante | Rien n'a été copié ni installé. Corriger le point nommé, puis relancer |
-| `Mode --check-only` | Toutes les vérifications passent, rien n'est installé | Relancer sans `--check-only` pour flasher |
+| `INSTALLATION REUSSIE` | `twrp install` returned with code 0 and no error line | Answer `oui` to the reboot, wait 60 seconds, then run `test-boot` |
+| `ECHEC DE L'INSTALLATION` | Code different from 0, or an error line (`E3004`, `assert failed`, space, mount) | Read the error lines shown. The diagnosis is started already and its verdict shows right after. Send the complete folder |
+| `ECHEC DE LA COPIE` | The size on the phone does not match the zip | Nothing was installed. Plug the cable back and run again |
+| `Verifications en echec` | Hash, space, partition or `twrp` command missing | Nothing was copied or installed. Fix the named point, then run again |
+| `Mode --check-only` | All the checks pass, nothing is installed | Run again without `--check-only` to flash |
 
-En cas d'échec, le script lance `test-boot` sur le téléphone encore en TWRP : il
-copie `recovery.log`, `last_kmsg`, les partitions, puis affiche le verdict. Le
-dossier du flash contient `resume.txt`, `push.log`, `install.log` et
-`recovery-tail.txt`.
+On failure, the script runs `test-boot` on the phone still in TWRP: it copies
+`recovery.log`, `last_kmsg`, the partitions, then shows the verdict. The flash
+folder holds `resume.txt`, `push.log`, `install.log` and `recovery-tail.txt`.
 
-### Après le flash
+### After the flash
 
-1. Répondre `oui` au redémarrage, ou faire `Reboot > System` dans TWRP.
-2. Attendre 60 secondes.
-3. Lancer `test-boot.bat` ou `sh test-boot.sh` : le verdict dit si le système a
-   démarré, et sinon pourquoi.
+1. Answer `oui` to the reboot, or do `Reboot > System` in TWRP.
+2. Wait 60 seconds.
+3. Run `test-boot.bat` or `sh test-boot.sh`: the verdict says whether the system
+   booted, and if not, why.
 
-Ne pas débrancher le câble pendant la copie ou l'installation. Ne pas verrouiller
-l'écran du téléphone.
+Do not unplug the cable during the copy or the installation. Do not lock the
+phone screen.
 
-## 3. Revenir en arrière
+## 3. Coming back
 
-Quand un flash laisse le téléphone sans système, ce script remet une
-configuration qui démarre. Il se lance depuis l'ordinateur, le téléphone en
-TWRP, et il n'écrit qu'après un `oui` tapé à la main.
+When a flash leaves the phone without a system, this script puts back a
+configuration that boots. It runs from the computer, the phone in TWRP, and it
+writes only after a `oui` typed by hand.
 
-### Trois entrées, une seule à la fois
+### Three inputs, one at a time
 
-| Entrée | Ce qu'elle contient | Quand la choisir |
+| Input | What it holds | When to choose it |
 |---|---|---|
-| Zip de restauration | un zip TWRP fait pour ce port : `boot`, `dtbo`, `vbmeta`, `super` | en premier choix |
-| Zip de la ROM précédente, avec ses images | `EvolutionX.zip` et `boot.img`, `dtbo.img`, `vbmeta.img` | si le zip de restauration n'existe pas |
-| Dossier de sauvegarde TWRP | `boot.emmc.win`, `dtbo.emmc.win`, ou leurs morceaux `.win000` | si seule la sauvegarde existe |
+| Restore zip | a TWRP zip made for this port: `boot`, `dtbo`, `vbmeta`, `super` | first choice |
+| Zip of the previous ROM, with its images | `EvolutionX.zip` and `boot.img`, `dtbo.img`, `vbmeta.img` | if the restore zip does not exist |
+| TWRP backup folder | `boot.emmc.win`, `dtbo.emmc.win`, or their chunks `.win000` | if only the backup exists |
 
-Le zip de restauration est la voie la plus robuste. Un seul fichier, une seule
-empreinte, un seul `twrp install` : TWRP écrit les partitions dans le bon ordre
-et le script n'écrit rien à la main. Les deux autres voies écrivent les images
-avec `dd` ; c'est plus direct, mais c'est le script qui choisit la partition,
-donc il relit chaque partition et compare l'empreinte.
+The restore zip is the most robust path. One file, one hash, one `twrp install`:
+TWRP writes the partitions in the right order and the script writes nothing by
+hand. The two other paths write the images with `dd`; it is more direct, but it
+is the script that chooses the partition, so it reads each partition again and
+compares the hash.
 
-Un dossier de sauvegarde ne contient en général que `boot` et `dtbo` : il remet
-le noyau et le device tree, pas le système. Il ne suffit pas si `super` est
-abîmé.
+A backup folder holds in general `boot` and `dtbo` only: it puts the kernel and
+the device tree back, not the system. It is not enough if `super` is damaged.
 
-### La commande exacte
+### The exact command
 
-**Windows :**
+**Windows:**
 
 ```
-cd C:\chemin\vers\originos7-s20\tools\pc-test
+cd C:\path\to\originos7-s20\tools\pc-test
 recover-pc.bat -RestoreZip D:\restore-x1s.zip -Sha256 <hex>
 ```
 
-**Linux ou macOS :**
+**Linux or macOS:**
 
 ```
-cd chemin/vers/originos7-s20/tools/pc-test
+cd path/to/originos7-s20/tools/pc-test
 sh recover-pc.sh --restore-zip ~/restore-x1s.zip --sha256 <hex>
 ```
 
-Avec la ROM précédente et ses images :
+With the previous ROM and its images:
 
 ```
 recover-pc.bat -RomZip D:\EvolutionX.zip -Images D:\images -RomSha256 <hex>
 sh recover-pc.sh --rom-zip ~/EvolutionX.zip --images ~/images --rom-sha256 <hex>
 ```
 
-Avec une sauvegarde TWRP :
+With a TWRP backup:
 
 ```
 recover-pc.bat -Backup D:\TWRP\BACKUPS\R58M1234\2026-12-01--10-00-00
 sh recover-pc.sh --backup ~/TWRP/BACKUPS/R58M1234/2026-12-01--10-00-00
 ```
 
-L'empreinte est obligatoire pour un zip. Si elle manque, le script refuse et
-explique comment l'ajouter : un fichier `restore-x1s.zip.sha256` à côté du zip,
-ou l'option `--sha256`.
+The hash is mandatory for a zip. If it is missing, the script refuses and
+explains how to add it: a `restore-x1s.zip.sha256` file next to the zip, or the
+`--sha256` option.
 
-### Ce qui se passe, étape par étape
+### What happens, step by step
 
-1. **Attente de TWRP.** Le script attend `adb` 120 secondes. Il refuse si
-   l'appareil répond mais n'est pas dans TWRP.
-2. **Lecture du téléphone.** Modèle, version de TWRP, liste des partitions,
-   espace libre sur `/sdcard`.
-3. **Construction du plan.** Pour chaque image : taille, empreinte, partition
-   cible, comparaison avec la taille de la partition. Pour un zip : empreinte
-   annoncée contre empreinte calculée.
-4. **Vérifications qui arrêtent tout.** Modèle autre que `x1s`, partition
-   `boot`, `dtbo`, `vbmeta` ou `super` absente, espace insuffisant, empreinte
-   différente, commande `twrp` absente, plan vide. Rien n'est copié.
-5. **Résumé et confirmation.** Le script affiche le plan numéroté, puis demande
-   `oui`. Toute autre réponse arrête tout.
-6. **Écriture.** Pour chaque image : copie dans `/sdcard/recover-pc/`, contrôle
-   de la taille, `dd` sur `/dev/block/by-name/<partition>`, puis relecture de la
-   partition et comparaison du SHA256. Pour un zip : copie, contrôle de la
-   taille, `twrp install` avec la sortie complète à l'écran.
-7. **Résultat.** `RESTAURATION REUSSIE` si toutes les écritures sont vérifiées
-   et l'installation réussie ; sinon `RESTAURATION INCOMPLETE`, avec les lignes
-   `ECHEC`.
-8. **Redémarrage et diagnostic.** Le script propose de redémarrer, puis lance
-   `test-boot` et dit si le téléphone est revenu.
+1. **Wait for TWRP.** The script waits for `adb` 120 seconds. It refuses if the
+   device answers but is not in TWRP.
+2. **Read the phone.** Model, TWRP version, list of partitions, free space on
+   `/sdcard`.
+3. **Build the plan.** For each image: size, hash, target partition, comparison
+   with the size of the partition. For a zip: announced hash against computed
+   hash.
+4. **Checks that stop everything.** Model other than `x1s`, partition `boot`,
+   `dtbo`, `vbmeta` or `super` missing, not enough space, different hash,
+   `twrp` command missing, empty plan. Nothing is copied.
+5. **Summary and confirmation.** The script shows the numbered plan, then asks
+   `oui`. Any other answer stops everything.
+6. **Write.** For each image: copy in `/sdcard/recover-pc/`, size check, `dd` on
+   `/dev/block/by-name/<partition>`, then read the partition again and compare
+   the SHA256. For a zip: copy, size check, `twrp install` with the full output
+   on the screen.
+7. **Result.** `RESTAURATION REUSSIE` if all the writes are checked and the
+   installation succeeded; otherwise `RESTAURATION INCOMPLETE`, with the `ECHEC`
+   lines.
+8. **Reboot and diagnosis.** The script offers to reboot, then runs `test-boot`
+   and says whether the phone came back.
 
-### Le résumé attendu
+### The expected summary
 
 ```
 RETOUR EN ARRIERE - PLAN
@@ -324,62 +322,62 @@ OK   partition vbmeta presente
 OK   partition super presente
 ```
 
-Puis la question :
+Then the question:
 
 ```
 Restaurer cette configuration maintenant ? Taper oui pour continuer :
 ```
 
-### Ce qu'il faut faire selon le résultat
+### What to do according to the result
 
-| Résultat | Sens | Prochaine action |
+| Result | Meaning | Next action |
 |---|---|---|
-| `RESTAURATION REUSSIE` | Chaque écriture a été relue et l'empreinte est identique ; l'installation a rendu le code 0 | Répondre `oui` au redémarrage. Le diagnostic s'affiche ensuite |
-| `RESTAURATION INCOMPLETE` | Une copie, une écriture ou une installation a échoué | Lire les lignes `ECHEC`. Le diagnostic est déjà lancé. Envoyer le dossier |
-| `ECHEC <partition> : dd a rendu le code N` | L'écriture n'a pas abouti | Vérifier que la partition existe et n'est pas montée, puis relancer |
-| `la relecture ne donne pas la meme empreinte` | La partition ne contient pas l'image | Ne pas redémarrer. Relancer ; si cela se répète, la partition est probablement abîmée |
-| `Verifications en echec` | Modèle, partition, espace ou empreinte | Rien n'a été écrit. Corriger le point nommé, puis relancer |
-| `Le telephone est revenu` | `test-boot` a vu `sys.boot_completed=1` | Faire les contrôles de [docs/TESTING.md](TESTING.md) |
-| `Le telephone n'est pas revenu` | Le diagnostic a vu TWRP, un plantage ou le mode download | Lire le verdict affiché juste au-dessus |
+| `RESTAURATION REUSSIE` | Each write was read again and the hash is identical; the installation returned code 0 | Answer `oui` to the reboot. The diagnosis shows after that |
+| `RESTAURATION INCOMPLETE` | A copy, a write or an installation failed | Read the `ECHEC` lines. The diagnosis is started already. Send the folder |
+| `ECHEC <partition> : dd a rendu le code N` | The write did not succeed | Check that the partition exists and is not mounted, then run again |
+| `la relecture ne donne pas la meme empreinte` | The partition does not hold the image | Do not reboot. Run again; if it repeats, the partition is probably damaged |
+| `Verifications en echec` | Model, partition, space or hash | Nothing was written. Fix the named point, then run again |
+| `Le telephone est revenu` | `test-boot` saw `sys.boot_completed=1` | Do the checks of [docs/TESTING.md](TESTING.md) |
+| `Le telephone n'est pas revenu` | The diagnosis saw TWRP, a crash or download mode | Read the verdict shown just above |
 
-### Si la table des partitions est touchée
+### If the partition table is touched
 
-Aucun script TWRP ne peut recréer la table des partitions. Si `boot`, `dtbo`,
-`vbmeta` ou `super` manque, le script s'arrête et le dit : il faut Odin et le
-firmware stock du SM-G980F (`AP` + `BL` + `CP` + `CSC`). Ne pas cocher
-`Repartition` sans le fichier PIT du modèle.
+No TWRP script can recreate the partition table. If `boot`, `dtbo`, `vbmeta` or
+`super` is missing, the script stops and says so: Odin and the stock firmware of
+the SM-G980F are needed (`AP` + `BL` + `CP` + `CSC`). Do not tick `Repartition`
+without the PIT file of the model.
 
-## 4. Ce que la collecte contient
+## 4. What the collection holds
 
-| Mode | Fichiers | Contenu |
+| Mode | Files | Content |
 |---|---|---|
-| Système | `getprop.txt` | `getprop` complet |
-| Système | `services.txt` | `service list` et `dumpsys -l` |
-| Système | `dumpsys.txt` | `dumpsys` de `activity`, `package`, `window`, `display`, `power`, `mount`, caméra, audio |
-| Système | `kernel.txt` | `dmesg`, tampon kernel de `logcat`, `last_kmsg` |
-| Système | `selinux.txt` | mode SELinux et refus `avc: denied` du tampon kernel |
-| Système | `logcat.txt`, `logcat-crash.txt`, `logcat-events.txt` | `logcat` complet, tampon crash, événements de démarrage |
-| Système | `packages.txt` | paquets installés |
-| Système | `fingerprint.txt` | `dumpsys fingerprint`, `dumpsys biometric`, propriétés |
-| Système | `camera.txt` | `dumpsys media.camera`, propriétés, `/dev/video*` |
-| Système | `display.txt` | `dumpsys display`, `wm size`, `wm density`, propriétés de l'écran |
+| System | `getprop.txt` | full `getprop` |
+| System | `services.txt` | `service list` and `dumpsys -l` |
+| System | `dumpsys.txt` | `dumpsys` of `activity`, `package`, `window`, `display`, `power`, `mount`, camera, audio |
+| System | `kernel.txt` | `dmesg`, kernel buffer of `logcat`, `last_kmsg` |
+| System | `selinux.txt` | SELinux mode and `avc: denied` refusals of the kernel buffer |
+| System | `logcat.txt`, `logcat-crash.txt`, `logcat-events.txt` | full `logcat`, crash buffer, boot events |
+| System | `packages.txt` | installed packages |
+| System | `fingerprint.txt` | `dumpsys fingerprint`, `dumpsys biometric`, properties |
+| System | `camera.txt` | `dumpsys media.camera`, properties, `/dev/video*` |
+| System | `display.txt` | `dumpsys display`, `wm size`, `wm density`, screen properties |
 | Recovery | `recovery.txt` | `recovery.log`, `last_log`, `last_install` |
 | Recovery | `kernel.txt` | `last_kmsg`, `cmdline`, `pstore` (ramoops) |
-| Recovery | `partitions.txt` | arborescence `by-name`, `/proc/partitions`, montages, espace libre |
-| Recovery | `pulled/` | copie de `/sdcard/recovery.log`, `last_log` et du dossier `/sdcard/OriginOS7-diag` s'il existe |
-| Tous | `meta.txt` | mode, modèle, numéro de série, SELinux, redémarrage, interruption |
+| Recovery | `partitions.txt` | tree of `by-name`, `/proc/partitions`, mounts, free space |
+| Recovery | `pulled/` | copy of `/sdcard/recovery.log`, `last_log` and of the folder `/sdcard/OriginOS7-diag` if it exists |
+| All | `meta.txt` | mode, model, serial number, SELinux, reboot, interruption |
 
-Un dossier pèse quelques mégaoctets : chaque fichier est plafonné (4 Mio pour
-`logcat`, 2 Mio pour `dumpsys` et `recovery`, moins pour le reste).
+A folder weighs a few megabytes: each file is capped (4 MiB for `logcat`, 2 MiB
+for `dumpsys` and `recovery`, less for the rest).
 
-Si le téléphone redémarre pendant la collecte, le script attend la reconnexion
-60 secondes, écrit `restart: oui` dans `meta.txt` et continue avec ce qu'il a.
-Si l'appareil ne revient pas, il écrit `interruption: oui` et analyse quand
-même le dossier.
+If the phone reboots during the collection, the script waits for the reconnection
+60 seconds, writes `restart: oui` in `meta.txt` and goes on with what it has. If
+the device does not come back, it writes `interruption: oui` and analyses the
+folder anyway.
 
-## 5. Relancer l'analyse sans rebrancher
+## 5. Running the analysis again without plugging in
 
-Le dossier reste lisible. Pour réanalyser après avoir changé une règle :
+The folder stays readable. To analyse again after changing a rule:
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File analyze.ps1 -Folder runs\run-20261212-2100
@@ -389,91 +387,87 @@ powershell -NoProfile -ExecutionPolicy Bypass -File analyze.ps1 -Folder runs\run
 sh analyze.sh runs/run-20261212-2100
 ```
 
-Sans argument, les deux analyseurs prennent le dernier dossier de `runs/`, noté
-dans `runs/latest.txt`.
+Without an argument, both analysers take the last folder of `runs/`, noted in
+`runs/latest.txt`.
 
-## 6. Mode download
+## 6. Download mode
 
-Le script le dit clairement : `MODE DOWNLOAD`. L'écran du téléphone montre
-l'avertissement bleu `Downloading... Do not turn off target`, et `adb` ne
-répond pas ; seule la carte Samsung est visible sur l'USB.
+The script says it clearly: `MODE DOWNLOAD`. The phone screen shows the blue
+warning `Downloading... Do not turn off target`, and `adb` does not answer; only
+the Samsung card is visible on the USB.
 
-Ce que ça veut dire : le démarrage s'est arrêté avant le noyau, et le bootloader
-attend Odin. Ce n'est pas un plantage du système mais un arrêt avant le noyau, ou
-une sortie manuelle vers Odin.
+What it means: the boot stopped before the kernel, and the bootloader waits for
+Odin. It is not a crash of the system but a stop before the kernel, or a manual
+exit to Odin.
 
-Prochaine action :
+Next action:
 
-1. Maintenir `Volume Bas` + `Power` pendant 7 secondes pour quitter le mode
-   download.
-2. Attendre 60 secondes.
-3. Rebrancher le câble et relancer `test-boot.bat` ou `sh test-boot.sh`.
+1. Hold `Volume Down` + `Power` for 7 seconds to leave download mode.
+2. Wait 60 seconds.
+3. Plug the cable back and run `test-boot.bat` or `sh test-boot.sh`.
 
-Si l'écran revient au mode download, le bootloader s'arrête avant le noyau.
-Reflasher `boot` et `dtbo` du pack ArtisanROM `x1s` avec Odin, puis redémarrer.
-Ne pas cocher `Repartition`, ne pas charger de fichier PIT.
+If the screen comes back to download mode, the bootloader stops before the
+kernel. Flash `boot` and `dtbo` of the ArtisanROM `x1s` pack again with Odin,
+then reboot. Do not tick `Repartition`, do not load a PIT file.
 
-## 7. Vérifier l'outil sans téléphone
+## 7. Checking the tool without a phone
 
 ```
 sh selftest.sh
 ```
 
-Le test construit un faux `adb` et de faux téléphones dans un dossier
-temporaire, puis vérifie 91 points : collecte des quatre modes, verdicts,
-refus du flash (empreinte, espace, hors TWRP, réponse `non`, copie incomplète),
-installation réussie, échec suivi du diagnostic, et `--check-only`. Pour le
-retour en arrière : zip, ROM avec images, sauvegarde TWRP, empreinte fausse,
-partition absente, mauvais modèle, réponse `non`, et `dd` en échec. Il compare
-aussi les verdicts de `analyze.sh` et `analyze.ps1`, et les deux versions du
-flash et du retour en arrière, quand PowerShell est présent.
-`KEEP=1 sh selftest.sh` garde le dossier de travail pour l'inspecter.
+The test builds a fake `adb` and fake phones in a temporary folder, then checks
+91 points: collection of the four modes, verdicts, flash refusals (hash, space,
+outside TWRP, answer `non`, incomplete copy), successful installation, failure
+followed by the diagnosis, and `--check-only`. For the rollback: zip, ROM with
+images, TWRP backup, wrong hash, missing partition, wrong model, answer `non`,
+and failing `dd`. It also compares the verdicts of `analyze.sh` and `analyze.ps1`,
+and the two versions of the flash and of the rollback, when PowerShell is
+present. `KEEP=1 sh selftest.sh` keeps the working folder for inspection.
 
-## 8. Si l'outil lui-même échoue
+## 8. If the tool itself fails
 
-| Symptôme | Cause | Solution |
+| Symptom | Cause | Solution |
 |---|---|---|
-| `adb : commande introuvable` | Platform-Tools absent du `PATH` | Installer les Platform-Tools, ouvrir un nouveau terminal |
-| `DEBOGAGE USB NON AUTORISE` | Fenêtre non acceptée sur le téléphone | Déverrouiller, accepter, cocher « Toujours autoriser » |
-| `APPAREIL HORS LIGNE` | `adb` a perdu la main sur l'appareil | Débrancher, rebrancher, `adb kill-server`, relancer |
-| `AUCUN APPAREIL DETECTE` | Câble, port, ou téléphone en download | Vérifier le câble et le port ; lire la section 6 |
-| `Aucune collecte possible dans ce mode` | Mode sideload ou inconnu | Revenir au système depuis TWRP, puis relancer |
-| `n'est pas dans TWRP` | Le téléphone a démarré, ou il est en download | `Volume Haut` + `Power` pour entrer dans TWRP, puis relancer |
-| `la commande 'twrp' est absente` | Ce recovery n'a pas la ligne de commande | Faire `Install` dans TWRP, puis lancer `test-boot` après le redémarrage |
-| `ni sha256sum, ni shasum` | Aucun outil de hachage sur le PC | Installer `coreutils` ou `perl`, ou vérifier l'empreinte à la main |
-| Le script reste sur « Attente de l'appareil » | Aucun `adb` pendant la boucle | Attendre 15 minutes, puis entrer dans TWRP et lancer [docs/BOOT-DIAG.md](BOOT-DIAG.md) |
-| `Fichier de regles absent` | Scripts séparés de `verdict.rules` | Garder les fichiers de `tools/pc-test/` ensemble |
+| `adb : commande introuvable` | Platform-Tools absent from the `PATH` | Install the Platform-Tools, open a new terminal |
+| `DEBOGAGE USB NON AUTORISE` | Window not accepted on the phone | Unlock, accept, tick "Always allow" |
+| `APPAREIL HORS LIGNE` | `adb` lost control of the device | Unplug, plug back, `adb kill-server`, run again |
+| `AUCUN APPAREIL DETECTE` | Cable, port, or phone in download | Check the cable and the port; read section 6 |
+| `Aucune collecte possible dans ce mode` | Sideload or unknown mode | Come back to the system from TWRP, then run again |
+| `n'est pas dans TWRP` | The phone booted, or it is in download | `Volume Up` + `Power` to enter TWRP, then run again |
+| `la commande 'twrp' est absente` | That recovery has no command line | Do `Install` in TWRP, then run `test-boot` after the reboot |
+| `ni sha256sum, ni shasum` | No hash tool on the PC | Install `coreutils` or `perl`, or check the hash by hand |
+| The script stays on "Waiting for the device" | No `adb` during the loop | Wait 15 minutes, then enter TWRP and run [docs/BOOT-DIAG.md](BOOT-DIAG.md) |
+| `Fichier de regles absent` | Scripts apart from `verdict.rules` | Keep the files of `tools/pc-test/` together |
 
-## 9. Limites
+## 9. Limits
 
-- Le téléphone doit exposer `adb` au moins quelques secondes. Si le système
-  n'atteint jamais `adbd`, aucun contrôle depuis un PC n'est possible : c'est la collecte TWRP
-  de [docs/BOOT-DIAG.md](BOOT-DIAG.md) qui prend le relais.
-- Sans root, `dmesg` et les refus SELinux du noyau peuvent être refusés. Le
-  script écrit alors `logcat -b kernel`, qui contient la même chose quand le
-  tampon n'est pas encore écrasé.
-- Le flash passe par la commande `twrp install`. Si ce TWRP ne l'a pas, le
-  script s'arrête avant d'écrire et renvoie vers l'écran `Install`.
-- Le script ne vérifie pas la signature du zip, seulement son SHA256. Un zip
-  signé par une autre clé mais avec la bonne empreinte serait accepté : c'est
-  l'empreinte qui fait foi.
-- `recover-pc` ne peut pas recréer la table des partitions. Si `boot`, `dtbo`,
-  `vbmeta` ou `super` manque, il s'arrête et renvoie vers Odin et le firmware
-  stock.
-- `recover-pc` écrit les images avec `dd` et relit la partition. Cette relecture
-  demande `sha256sum` dans le recovery ; s'il manque, le script le dit et
-  l'écriture n'est pas vérifiée.
-- Un dossier de sauvegarde TWRP ne contient en général que `boot` et `dtbo` :
-  il ne remet pas le système. Pour `super`, il faut le zip de restauration ou la
-  ROM complète.
-- Les propriétés de l'écran et des caméras sont lues par `dumpsys` : elles disent
-  ce que le framework connaît, pas si la dalle ou le capteur fonctionnent.
-  La vérification réelle se fait dans [docs/TESTING.md](TESTING.md).
-- Le verdict est une aide, pas une preuve. Un motif peut apparaître pour une
-  raison sans rapport avec le blocage. Croiser avec ce que l'écran montre.
+- The phone must expose `adb` at least a few seconds. If the system never
+  reaches `adbd`, no check from a PC is possible: the TWRP collection of
+  [docs/BOOT-DIAG.md](BOOT-DIAG.md) takes over.
+- Without root, `dmesg` and the SELinux refusals of the kernel can be refused.
+  The script then writes `logcat -b kernel`, which holds the same when the buffer
+  is not overwritten yet.
+- The flash goes through the `twrp install` command. If that TWRP does not have
+  it, the script stops before writing and points to the `Install` screen.
+- The script does not check the signature of the zip, only its SHA256. A zip
+  signed by another key but with the right hash would be accepted: the hash is
+  what counts.
+- `recover-pc` cannot recreate the partition table. If `boot`, `dtbo`, `vbmeta`
+  or `super` is missing, it stops and points to Odin and the stock firmware.
+- `recover-pc` writes the images with `dd` and reads the partition again. That
+  read asks for `sha256sum` in the recovery; if it is missing, the script says so
+  and the write is not checked.
+- A TWRP backup folder holds in general `boot` and `dtbo` only: it does not put
+  the system back. For `super`, the restore zip or the complete ROM is needed.
+- The screen and camera properties are read by `dumpsys`: they say what the
+  framework knows, not whether the panel or the sensor works. The real check is
+  done in [docs/TESTING.md](TESTING.md).
+- The verdict is a helper, not a proof. A pattern can appear for a reason
+  unrelated to the block. Cross it with what the screen shows.
 
-## Voir aussi
+## See also
 
-- Tester le premier démarrage et revenir en arrière : [docs/TESTING.md](TESTING.md)
-- Diagnostic sans ordinateur, depuis TWRP : [docs/BOOT-DIAG.md](BOOT-DIAG.md)
-- Ce qui est réaliste sur ce port : [docs/FEASIBILITY.md](FEASIBILITY.md)
+- Test the first boot and come back: [docs/TESTING.md](TESTING.md)
+- Diagnosis without a computer, from TWRP: [docs/BOOT-DIAG.md](BOOT-DIAG.md)
+- What is realistic on this port: [docs/FEASIBILITY.md](FEASIBILITY.md)
