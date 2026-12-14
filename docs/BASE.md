@@ -5,8 +5,10 @@ missing, and in which order to put things back when a flash went wrong. The zip
 concerned is `OriginOS7-base-x1s.zip`, built by
 [`hw/base/`](../hw/base/README.md).
 
-The files are checked by hash and the zip passes the audit. This document
-describes the state of the ArtisanROM base, not a phone.
+The four images are checked by hash. The deep audit refuses the zip on one
+entry only, `boot.img`, whose padded 67 108 864 bytes do not fit the 61 865 984
+byte `boot` partition (section 2). This document describes the state of the
+ArtisanROM base, not a phone.
 
 ## 1. Finding: what is available
 
@@ -23,10 +25,8 @@ No binary. `.gitignore` refuses `*.img`, `*.zip` and `*.tar`. There is no
 
 | Release | File | Size | Role |
 |---|---|---|---|
-| `v0.1.0-pre` | `OriginOS7-S20.zip.part00` … `part03` + `sha256.txt` | 7 607 841 539 bytes in total | the complete ROM zip |
+| `base-v1.0.0` | `OriginOS7-base-x1s.zip` | 938 658 370 bytes | the base zip: `boot`, `dtbo`, `vendor`, `odm` (section 2) |
 | `restore-v1.0.0` | `OriginOS7-restore-super-x1s.zip` | 69 065 bytes | the empty `super` table |
-
-No base image is published there as a separate file.
 
 ### In the ROM zip (release `v0.1.0-pre`)
 
@@ -65,14 +65,15 @@ right one.
 | `ArtisanROM_OFFICIAL_4.0.2_20261017_x1s-sign.zip` | 6 686 271 094 | `2acf62dcc3fcc32dc01186d455015b24c3af9ffb4a085696abbd841447e1d0c4` | pixeldrain `rdFK8ZWq`, source of the images |
 | `ArtisanROM_SM-G980F_SM-G981B_20260202.tar` | 69 021 696 | `654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d` | pixeldrain `J9kMZ5zY`, Odin pack |
 
-Those two files are not needed here: the four images are in the ROM zip of the
-project already, and the Odin pack holds `recovery.img` and `vbmeta.img` only.
+The ArtisanROM zip is the source of the four images: `hw/base/from-artisan.sh`
+rebuilds them from it and checks them against `hw/base/base-images.sha256`. The
+Odin pack holds `recovery.img` and `vbmeta.img` only.
 
 ### What is missing
 
-- The four images are stored neither as files in the repository nor in a release:
-  they are in the ROM zip (`boot`, `dtbo`) and in its `super.img` (`vendor`,
-  `odm`). That is what the new base zip publishes.
+- The images are not files of the repository. The base zip of the `base-v1.0.0`
+  release carries them as files, and they also sit in the ROM zip (`boot`,
+  `dtbo`) and in its `super.img` (`vendor`, `odm`).
 - Nothing is missing for `boot`, `dtbo`, `vendor` and `odm`: the four are
   obtained and checked.
 - `vbmeta` and the recovery are not in the base. They come from the Odin pack,
@@ -187,9 +188,10 @@ sh hw/base/selftest.sh out/OriginOS7-base-x1s.zip
 
 `build-base-zip.sh` reads the images in `work/base/`; when they are missing, it
 extracts them from the ROM zip of release `v0.1.0-pre` with `extract-base.py`.
-The audit must show `VERDICT: PASS`. The selftest replays the installer on a fake
-`/dev/block`: wrong model, missing image, damaged image, missing partition, then a
-complete installation.
+The deep audit must pass on `dtbo.img`, `vendor.img` and `odm.img`; it refuses
+`boot.img` on its size only (section 2). The selftest replays the installer on a
+fake `/dev/block`: wrong model, missing image, damaged image, missing partition,
+then a complete installation.
 
 ## 5. What this setup does not do
 
