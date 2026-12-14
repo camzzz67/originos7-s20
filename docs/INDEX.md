@@ -50,17 +50,17 @@ Notes:
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
 | [`FEATURES.md`](FEATURES.md) | the same table, feature by feature, with what is missing for each | **English**. Older list, kept: `ETAT-DES-FONCTIONS.md` stays the reference. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. Read it for the history of the estimates. |
-| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **French**, **reference**. Its §92 is contradicted by `REFERENCE-IMAGE.md` §3: no camera app in the reference system. |
+| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **English**, **reference**. Its §92 is contradicted by `REFERENCE-IMAGE.md` §3: no camera app in the reference system. Section 4 is contradicted by `BOOT-DIAG.md` §19 on the provider: see there. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. It corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
 | [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. The HIDL path is in AOSP `main`, and the vivo system still carries the four composer clients. |
-| [`DISPLAY.md`](DISPLAY.md) | 120 Hz, brightness, colours, AOD | **French**, **reference**. |
-| [`UI.md`](UI.md) | interface: "About", blur, animations | **French**, **reference**. |
-| [`CORE.md`](CORE.md) | sound, sensors, torch, vibration, USB | **French**, **reference**. |
-| [`NETWORK.md`](NETWORK.md) | network, mobile data, French APNs | **French**, **reference**. |
-| [`LOOK.md`](LOOK.md) | plan B: the OriginOS look on an AOSP base | **French**, **reference**. |
+| [`DISPLAY.md`](DISPLAY.md) | 120 Hz, brightness, colours, AOD | **English**, **reference**. |
+| [`UI.md`](UI.md) | interface: "About", blur, animations | **English**, **reference**. |
+| [`CORE.md`](CORE.md) | sound, sensors, torch, vibration, USB | **English**, **reference**. |
+| [`NETWORK.md`](NETWORK.md) | network, mobile data, French APNs | **English**, **reference**. |
+| [`LOOK.md`](LOOK.md) | plan B: the OriginOS look on an AOSP base | **English**, **reference**. |
 | [`POLISH.md`](POLISH.md) | four defects fixed before the first boot | **English**, **reference**. Certain, probable and to test are marked apart; the brightness curve stays provisional. |
-| [`GAPPS-MAGISK.md`](GAPPS-MAGISK.md) | Play Store before the first boot, Magisk after | **French**, **reference**. |
+| [`GAPPS-MAGISK.md`](GAPPS-MAGISK.md) | Play Store before the first boot, Magisk after | **English**, **reference**. |
 | [`ROOT-GMS.md`](ROOT-GMS.md) | root and GApps decision | **English**, **partial duplicate** of `GAPPS-MAGISK.md`. It keeps the decision and the reasons. |
 | [`ROOT-MAGISK.md`](ROOT-MAGISK.md) | Magisk guide for the owner | **English**, **reference**. The patch was measured on the real `boot.img`; the TWRP and phone steps are not proven. |
 
@@ -92,7 +92,7 @@ Notes:
 | [`SOURCES.md`](SOURCES.md) | vivo firmware, required TWRP, prerequisites, tools and partition budget | **English**, **reference**. |
 | [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
 | [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. Held by another task. |
-| [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **French**, **reference**. |
+| [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **English**, **reference**. It contradicts the "`target-level` 4 = bootloop" diagnosis: the port vendor is Android 11 too. |
 | [`BRANDING.md`](BRANDING.md) | branding properties that can be changed | **English**, **reference**. |
 
 ## 5. History
@@ -122,10 +122,13 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 16 are done, and **the queue is empty**: `VENDOR-GAPS.md`, the last
-page waiting for a translation, is in English
-([commit](https://github.com/camzzz67/originos7-s20/commit/fd0777a1562502dc495accd5171f5adfad5c9173)).
-No page of `docs/` is left to translate.
+Lot 16 translated nine pages: `CAMERA.md`, `DISPLAY.md`, `LOOK.md`, `UI.md`,
+`NETWORK.md`, `CORE.md`, `GAPPS-MAGISK.md`, `REFERENCE-PORT-S20PLUS.md`, and
+`VENDOR-GAPS.md` at the end of lot 15.
+
+**One page of the queue is left: `DIAGNOSTIC-PREMIER-BOOT.md` (59.7 kB, 1 747
+lines).** It is the longest of the ten and the last one waiting for a
+translation.
 
 What stays in French is what must: the labels and outputs of the tools, quoted
 as the scripts print them in the pages that use them.
@@ -134,12 +137,10 @@ as the scripts print them in the pages that use them.
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 `INSTALL-ES.md` keep their language, `INSTALL.md` is the English reference.
 
-These pages are still in French, and are not in this queue:
+These pages are still in French, and are not in this queue (`KERNEL.md` and
+`BOOT-DIAG.md` are held for another task):
 
-docs/BOOT-DIAG.md, docs/CAMERA.md, docs/CORE.md,
-docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
-docs/GAPPS-MAGISK.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
-docs/NETWORK.md, docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md.
+docs/BOOT-DIAG.md, docs/DOWNLOAD.md, docs/IMAGES.md, docs/KERNEL.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
 `RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `BOOT-CERTAINTY.md`,
