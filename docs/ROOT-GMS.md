@@ -1,93 +1,93 @@
-# Root et GApps
+# Root and GApps
 
-## Root : Magisk seul
+## Root: Magisk only
 
-La voie retenue est **Magisk**, patché sur le `boot.img` d'ArtisanROM.
+The chosen path is **Magisk**, patched onto the `boot.img` of ArtisanROM.
 
-1. Extraire `boot.img` de `OriginOS7-S20.zip` (c'est celui d'ArtisanROM).
-2. Copier `boot.img` sur le téléphone.
-3. Dans Magisk : `Install` > `Select and Patch a File`, choisir `boot.img`.
-4. Récupérer `magisk_patched-*.img`.
-5. Flasher l'image sur la partition `boot` : TWRP > `Install` > `Install Image`,
-   ou Odin avec un tar en **AP**.
+1. Extract `boot.img` from `OriginOS7-S20.zip` (it is the ArtisanROM one).
+2. Copy `boot.img` to the phone.
+3. In Magisk: `Install` > `Select and Patch a File`, pick `boot.img`.
+4. Get `magisk_patched-*.img` back.
+5. Flash the image to the `boot` partition: TWRP > `Install` > `Install Image`,
+   or Odin with a tar in **AP**.
 
-Garde une copie du `boot.img` d'origine. Le flash du zip de ROM écrase `boot` :
-il faut refaire le patch après chaque mise à jour de la ROM.
+Keep a copy of the original `boot.img`. Flashing the ROM zip overwrites `boot`:
+the patch must be made again after each ROM update.
 
-### KernelSU-Next et ReSukiSU : dans le noyau, compilé ici
+### KernelSU-Next and ReSukiSU: in the kernel, built here
 
-Le noyau 4.19 n'est pas GKI, donc le mode LKM de KernelSU est hors jeu. Le
-pilote se compile dans l'arbre à la place :
+The 4.19 kernel is not GKI, so the LKM mode of KernelSU is out. The driver is
+built in the tree instead:
 
 ```sh
 ROOT_DRIVER=ksunext  bash kernel/build-kernel.sh   # CONFIG_KSU_SYSCALL_TABLE_HOOK
-ROOT_DRIVER=resukisu bash kernel/build-kernel.sh   # + les cinq hooks manuels
+ROOT_DRIVER=resukisu bash kernel/build-kernel.sh   # + the five manual hooks
 ```
 
-`hw/root/ksu-check.sh` relit le `.config` résolu et refuse un noyau où le
-pilote n'est pas réellement activé. Les détails, les applis à installer et le
-retour arrière : [ROOT.md](ROOT.md).
+`hw/root/ksu-check.sh` reads the resolved `.config` back and refuses a kernel
+where the driver is not really enabled. Details, the apps to install and the
+rollback: [ROOT.md](ROOT.md).
 
-### APatch : image `boot`, clé du propriétaire
+### APatch: `boot` image, owner key
 
-`hw/root/root-image.sh --root apatch` produit `boot-apatch.img` avec les outils
-KernelPatch épinglés, à condition que `APATCH_SUPERKEY` soit posé : la clé est
-celle du propriétaire et n'est jamais écrite dans le dépôt. Voir [ROOT.md](ROOT.md).
+`hw/root/root-image.sh --root apatch` produces `boot-apatch.img` with the pinned
+KernelPatch tools, provided `APATCH_SUPERKEY` is set: the key belongs to the
+owner and is never written into the repository. See [ROOT.md](ROOT.md).
 
-### Un seul root à la fois
+### One root at a time
 
-- **Ne pas installer deux roots.** Ils se disputent la politique SELinux et les
-  modules. Le résultat est un téléphone qui ne démarre pas ou qui perd le root
-  après un redémarrage.
-- Chaque méthode a sa sauvegarde : `out/boot-stock.img`, et celle que
-  l'installeur écrit dans `/sdcard/OriginOS7-backup/`.
+- **Do not install two roots.** They fight over the SELinux policy and the
+  modules. The result is a phone that does not start, or that loses root after a
+  reboot.
+- Each method has its backup: `out/boot-stock.img`, and the one the installer
+  writes into `/sdcard/OriginOS7-backup/`.
 
-Magisk ne masque pas l'état du téléphone : le bootloader reste déverrouillé et
-le `vbmeta` patché. Cela a un effet sur Play Integrity (voir plus bas).
+Magisk does not hide the state of the phone: the bootloader stays unlocked and
+`vbmeta` patched. That has an effect on Play Integrity (see below).
 
 ## GApps
 
-Les GApps doivent être **injectées avant le premier démarrage**, dans `product`
-ou `system_ext`. Pas après, pas par une app d'installation.
+GApps must be **injected before the first boot**, into `product` or
+`system_ext`. Not after, not by an installer app.
 
-Raison : `system_server` lit les permissions privilégiées au démarrage. Une app
-Google installée après coup ne reçoit pas ces permissions. Sur ce port, l'OTA
-vivo ne contient pas de GApps, donc c'est au build de les ajouter.
+Reason: `system_server` reads the privileged permissions at boot. A Google app
+installed afterwards does not get those permissions. On this port, the vivo OTA
+contains no GApps, so the build has to add them.
 
-### Ce qu'il faut dans l'image
+### What the image needs
 
-| Élément | Où | Remarque |
+| Item | Where | Note |
 |---|---|---|
-| `GmsCore` (`com.google.android.gms`) | `product/priv-app` ou `system_ext/priv-app` | signé par Google, ne pas re-signer |
-| `Google Services Framework` (`com.google.android.gsf`) | idem | idem |
-| `Play Store` (`com.android.vending`) | idem | idem |
-| `privapp-permissions-*.xml` | `product/etc/permissions/` ou `system_ext/etc/permissions/` | une entrée par permission privilégiée |
-| bibliothèques natives | `lib64` de la partition choisie | architecture `arm64` |
+| `GmsCore` (`com.google.android.gms`) | `product/priv-app` or `system_ext/priv-app` | signed by Google, do not re-sign |
+| `Google Services Framework` (`com.google.android.gsf`) | same | same |
+| `Play Store` (`com.android.vending`) | same | same |
+| `privapp-permissions-*.xml` | `product/etc/permissions/` or `system_ext/etc/permissions/` | one entry per privileged permission |
+| native libraries | `lib64` of the chosen partition | `arm64` architecture |
 
-### Règles
+### Rules
 
-- Une seule partition d'accueil : `product` ou `system_ext`. Ne pas répartir.
-- Les noms de paquets et les chemins des XML doivent correspondre exactement.
-  Une permission manquante bloque le démarrage de l'app, pas celui du système.
-- Ne jamais re-signer un APK Google : la signature casse les mises à jour et
-  Play Integrity.
-- La marge de `super` est d'environ 340 MiB (8 660 sur 9 000 Mio). Mesurer
-  avant d'ajouter.
-- Tester dans cet ordre : boot sans GApps, puis GApps, puis Play Store. Un
-  problème par étape.
+- One host partition only: `product` or `system_ext`. Do not split them.
+- The package names and the XML paths must match exactly. A missing permission
+  blocks the start of the app, not the one of the system.
+- Never re-sign a Google APK: the signature breaks the updates and Play
+  Integrity.
+- The `super` margin is about 340 MiB (8 660 of 9 000 MiB). Measure before you
+  add.
+- Test in this order: boot without GApps, then GApps, then Play Store. One
+  problem per step.
 
 ## Play Integrity
 
-| Niveau | État attendu |
+| Level | Expected state |
 |---|---|
-| `BASIC` | Au mieux. Dépend de la build et du `fingerprint` |
-| `DEVICE` | Non. Il faut une build certifiée et un boot vérifié |
-| `STRONG` | Non. Il faut un bootloader verrouillé et une chaîne de confiance complète |
+| `BASIC` | At best. Depends on the build and on the `fingerprint` |
+| `DEVICE` | No. Needs a certified build and a verified boot |
+| `STRONG` | No. Needs a locked bootloader and a complete chain of trust |
 
-Le port a un bootloader déverrouillé, un `vbmeta` patché et un `fingerprint`
-vivo. `DEVICE` et `STRONG` ne sont pas atteignables par des propriétés. Les
-modules de contournement ne sont pas une solution : ils cassent au premier
-changement côté Google.
+The port has an unlocked bootloader, a patched `vbmeta` and a vivo
+`fingerprint`. `DEVICE` and `STRONG` are not reachable through properties.
+Bypass modules are not a solution: they break at the first change on Google's
+side.
 
-Conséquence pratique : les applis bancaires et certaines applis Google peuvent
-refuser de démarrer. C'est une limite du port, pas un réglage à corriger.
+Practical consequence: banking apps and some Google apps may refuse to start.
+That is a limit of the port, not a setting to fix.
