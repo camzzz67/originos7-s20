@@ -1,111 +1,110 @@
-# Règles de dégraissage
+# Bloat removal rules
 
-> **À corriger dans le build :** `ci/debloat.txt` retire `VivoEasyShare` et
-> `BBKCloud`, alors que ce document dit de les garder. Corriger la liste avant
-> le prochain build. Ne pas modifier `ci/` sans lancer un build ensuite.
+> **To fix in the build:** `ci/debloat.txt` removes `VivoEasyShare` and
+> `BBKCloud`, while this document says to keep them. Fix the list before the
+> next build. Do not change `ci/` without running a build afterwards.
 
-Le dégraissage sert à faire tenir le `system` vivo dans le budget `super` du S20
-(8 660 Mio de partitions sur 9 000 Mio). Il ne doit pas casser un service dont
-le téléphone a besoin pour démarrer ou pour fonctionner.
+Bloat removal is there to make the vivo `system` fit the `super` budget of the
+S20 (8 660 MiB of partitions out of 9 000 MiB). It must not break a service the
+phone needs to start or to work.
 
-Règle de base : **désactiver, tester, puis retirer de l'image** au build suivant.
-Jamais retirer directement.
+Basic rule: **disable, test, then remove from the image** at the next build.
+Never remove straight away.
 
-## À garder absolument
+## Keep, without exception
 
-| Élément | Paquet ou rôle | Pourquoi |
+| Item | Package or role | Why |
 |---|---|---|
-| Partage vivo | `com.vivo.easyshare` | Transfert de fichiers entre téléphones. Utilisé par le port |
-| Comptes BBK | Paquets de compte BBK (dont le cloud BBK) | Connexion du compte système et services liés |
-| Gestion d'alimentation | Services d'économie d'énergie | Sans eux, le téléphone se coupe ou ne se réveille pas |
-| Notifications | Service de notifications et `SystemUI` | Sans eux, pas d'interface utilisable |
-| Bluetooth | `com.android.bluetooth` et son HAL | Sans lui, pas de Bluetooth et parfois pas de démarrage complet |
-| Installateur de paquets | `com.android.packageinstaller` ou `com.google.android.packageinstaller` | Sans lui, aucune installation d'app |
-| Play Store et services Google | `com.android.vending`, `com.google.android.gms`, `com.google.android.gsf` | Requis par les applis Google et par beaucoup d'applis tierces |
+| vivo share | `com.vivo.easyshare` | File transfer between phones. Used by the port |
+| BBK accounts | BBK account packages (BBK cloud included) | System account login and the services linked to it |
+| Power management | Power saving services | Without them, the phone shuts down or does not wake up |
+| Notifications | Notification service and `SystemUI` | Without them, no usable interface |
+| Bluetooth | `com.android.bluetooth` and its HAL | Without it, no Bluetooth and sometimes no complete boot |
+| Package installer | `com.android.packageinstaller` or `com.google.android.packageinstaller` | Without it, no app installs |
+| Play Store and Google services | `com.android.vending`, `com.google.android.gms`, `com.google.android.gsf` | Required by Google apps and by many third-party apps |
 
-Ces paquets ne sont pas des options. Un retrait se fait seulement après un test
-sur l'appareil, avec un log qui montre que rien ne manque.
+These packages are not options. A removal happens only after a test on the
+device, with a log that shows nothing is missing.
 
-## À retirer
+## Remove
 
-| Élément | Exemple dans la liste du build | Remarque |
+| Item | Example in the build list | Note |
 |---|---|---|
-| Navigateur vivo | `VivoBrowser` | Remplaçable par un navigateur tiers |
-| CarLife | `CarLife` | Utile seulement avec un véhicule compatible |
-| Services réservés à la Chine | `VivoShop`, `VivoWallet`, `VivoCommunity`, `VivoGuide`, `VivoAIGC` | Compte, paiement et services locaux. Inutiles hors de Chine |
+| vivo browser | `VivoBrowser` | Can be replaced by a third-party browser |
+| CarLife | `CarLife` | Useful only with a compatible car |
+| China-only services | `VivoShop`, `VivoWallet`, `VivoCommunity`, `VivoGuide`, `VivoAIGC` | Account, payment and local services. Useless outside China |
 
-Chaque retrait se mesure : la taille de `system` doit baisser, et le téléphone
-doit démarrer et fonctionner sans le paquet.
+Every removal is measured: the size of `system` must go down, and the phone must
+start and work without the package.
 
-## Zone grise : ne pas supprimer sans test
+## Grey area: do not delete without a test
 
-| Paquet | Rôle | Recommandation |
+| Package | Role | Recommendation |
 |---|---|---|
-| `com.vivo.pushservice` | Push vivo, utilisé par des applis tierces | Garder l'APK, bloquer son accès réseau |
-| `com.vivo.vms` | Service de messagerie vivo | Garder l'APK, bloquer son accès réseau |
+| `com.vivo.pushservice` | vivo push, used by third-party apps | Keep the APK, block its network access |
+| `com.vivo.vms` | vivo messaging service | Keep the APK, block its network access |
 
-Le blocage réseau arrête le trafic et la télémétrie sans casser les applis qui
-attendent un service de push. Le retrait, lui, casse ces applis sans prévenir.
-Bloquer par pare-feu ou par restriction réseau, puis tester les notifications.
+Blocking the network stops the traffic and the telemetry without breaking the
+apps that wait for a push service. Removal, on the other hand, breaks those apps
+without warning. Block by firewall or by network restriction, then test the
+notifications.
 
-## Paquets matériels
+## Hardware packages
 
-Les paquets matériels du X500 ne se suppriment pas : ils se **remplacent** par
-ceux du S20.
+The hardware packages of the X500 are not deleted: they are **replaced** by the
+ones of the S20.
 
-| Domaine | Source attendue |
+| Area | Expected source |
 |---|---|
-| Caméra | HAL Samsung du `vendor` ArtisanROM |
-| Capteurs | HAL Samsung du `vendor` |
-| Empreinte | Chaîne Samsung (non portable, voir `docs/FEASIBILITY.md`) |
-| Audio | HAL Samsung du `vendor` |
-| Radio et IMS | Pile Samsung, avec un `ImsService` adapté |
+| Camera | Samsung HAL of the ArtisanROM `vendor` |
+| Sensors | Samsung HAL of the `vendor` |
+| Fingerprint | Samsung chain (not portable, see `docs/FEASIBILITY.md`) |
+| Audio | Samsung HAL of the `vendor` |
+| Radio and IMS | Samsung stack, with a matching `ImsService` |
 
-Un paquet matériel vivo laissé en place échoue au démarrage ou bloque un service
-Samsung. Un paquet retiré sans remplacement laisse un trou dans le framework.
+A vivo hardware package left in place fails at boot or blocks a Samsung service.
+A package removed with no replacement leaves a hole in the framework.
 
-## Écart à corriger
+## Gap to fix
 
-`ci/debloat.txt` retire aujourd'hui `VivoEasyShare` et `BBKCloud`. C'est
-contraire aux règles ci-dessus. La liste du build doit être corrigée avant le
-prochain build, puis vérifiée sur l'appareil. Ne pas modifier `ci/` sans lancer
-un build ensuite.
+`ci/debloat.txt` today removes `VivoEasyShare` and `BBKCloud`. That goes against
+the rules above. The build list must be fixed before the next build, then
+checked on the device. Do not change `ci/` without running a build afterwards.
 
-## Vérifier un retrait
+## Check a removal
 
-1. Désactiver : `pm disable-user --user 0 <paquet>`.
-2. Redémarrer et utiliser le téléphone : notifications, Bluetooth, partage,
-   installation d'une app.
-3. Lire `adb logcat` et chercher le nom du paquet.
-4. Si rien ne manque, retirer le dossier du `system` au build suivant.
-5. Noter la taille avant et après dans le rapport.
+1. Disable: `pm disable-user --user 0 <package>`.
+2. Reboot and use the phone: notifications, Bluetooth, sharing, app install.
+3. Read `adb logcat` and look for the package name.
+4. If nothing is missing, remove the folder from `system` at the next build.
+5. Note the size before and after in the report.
 
-Un paquet absent ne doit pas être remplacé par une supposition : si le rôle
-n'est pas connu, le garder.
+A missing package must not be replaced by a guess: if the role is not known,
+keep it.
 
-## Coupe mesurée du 2026-12-14
+## Measured cut of 2026-12-14
 
-Une seule passe, le **2026-12-14**, sur l'arbre `work/vivo/root/system/system`
-extrait de l'image `system` de l'OTA vivo du 2026-09-19.
+One pass only, on **2026-12-14**, on the tree `work/vivo/root/system/system`
+extracted from the `system` image of the vivo OTA of 2026-09-19.
 
-Chaque taille est lue avec `du -sb` sur le chemin **avant** de le supprimer.
-C'est une taille mesurée, pas une estimation. Le total en bas est la somme
-des lignes, et il égale la baisse de l'arbre.
+Every size is read with `du -sb` on the path **before** deleting it. That is a
+measured size, not an estimate. The total at the bottom is the sum of the lines,
+and it equals the drop of the tree.
 
-| | octets |
+| | bytes |
 |---|---|
-| Arbre avant la coupe | 13761051806 |
-| Arbre après la coupe | 7903370463 |
-| Baisse mesurée de l'arbre | 5857681343 |
-| Somme des 92 lignes ci-dessous | 5857681343 |
+| Tree before the cut | 13761051806 |
+| Tree after the cut | 7903370463 |
+| Measured drop of the tree | 5857681343 |
+| Sum of the 92 lines below | 5857681343 |
 
-La somme des lignes égale la baisse de l'arbre, à l'octet : `du -sb` compte
-la taille apparente d'un répertoire avec son contenu. Aucun fichier n'est
-compté deux fois, et aucun chemin de la liste n'est le parent d'un autre.
+The sum of the lines equals the drop of the tree, to the byte: `du -sb` counts
+the apparent size of a directory with its content. No file is counted twice,
+and no path of the list is the parent of another.
 
-### Applis demo et tutoriels
+### Demo apps and tutorials
 
-| Chemin | Octets |
+| Path | Bytes |
 |---|---|
 | `custom/app/BehaviorSkyLight` | 41839984 |
 | `custom/app/VivoTips` | 28459200 |
@@ -119,9 +118,9 @@ compté deux fois, et aucun chemin de la liste n'est le parent d'un autre.
 | `app/BaseCopilot` | 1393704 |
 | `etc/vivolegal_os6` | 1264261 |
 
-### CarLife et liaison PC
+### CarLife and PC link
 
-| Chemin | Octets |
+| Path | Bytes |
 |---|---|
 | `app/UpnpServer` | 47662263 |
 | `custom/app/RemoteControl` | 42562063 |
@@ -130,9 +129,9 @@ compté deux fois, et aucun chemin de la liste n'est le parent d'un autre.
 | `custom/app/CarLauncher` | 26817385 |
 | `custom/app/RemoteAssistant` | 26257380 |
 
-### Doublons de ressources
+### Duplicate resources
 
-| Chemin | Octets |
+| Path | Bytes |
 |---|---|
 | `app/LiveWallpaperBoxRes` | 145874542 |
 | `etc/shaders_cache` | 109882529 |
@@ -144,15 +143,15 @@ compté deux fois, et aucun chemin de la liste n'est le parent d'un autre.
 | `app/LiveWallpaperBox` | 13421280 |
 | `app/LiveWallpaperBoxConfig` | 25218 |
 
-### Navigateur vivo
+### vivo browser
 
-| Chemin | Octets |
+| Path | Bytes |
 |---|---|
 | `priv-app/VivoBrowser` | 367323618 |
 
-### Services chinois inutilises
+### Unused China services
 
-| Chemin | Octets |
+| Path | Bytes |
 |---|---|
 | `app/AIService` | 283149395 |
 | `custom/app/SmartOffice` | 257247706 |
@@ -220,45 +219,45 @@ compté deux fois, et aucun chemin de la liste n'est le parent d'un autre.
 | `custom/priv-app/LifeService` | 2765785 |
 | `custom/priv-app/AppRecommendation` | 47233 |
 
-### Total par catégorie
+### Total per category
 
-| Catégorie | Octets |
+| Category | Bytes |
 |---|---|
-| Doublons de ressources | 547348115 |
-| Navigateur vivo | 367323618 |
-| CarLife et liaison PC | 211254895 |
-| Applis demo et tutoriels | 178880490 |
-| Services chinois inutilises | 4552874225 |
+| Duplicate resources | 547348115 |
+| vivo browser | 367323618 |
+| CarLife and PC link | 211254895 |
+| Demo apps and tutorials | 178880490 |
+| Unused China services | 4552874225 |
 
 ### Total
 
-**92 chemins, 5857681343 octets retirés.**
+**92 paths, 5857681343 bytes removed.**
 
-### Ce qui n'a pas été touché, et pourquoi
+### What was not touched, and why
 
-| Chemin | Octets | Raison |
+| Path | Bytes | Reason |
 |---|---|---|
-| `priv-app/JoviIme` | 179078633 | interdit |
-| `custom/priv-app/EasyShare` | 79404079 | interdit |
-| `app/VivoThemeRes` | 165719789 | thèmes, interdits |
-| `custom/app/BBKTheme` | 89841748 | thèmes, interdits |
-| `app/BBKThemeLite` | 64992471 | thèmes, interdits |
-| `app/BBKAppStore` | 96171610 | boutique vivo, interdite |
-| `app/BBKCloud` | 66707164 | cloud, interdit |
-| `custom/app/BBKMusic` | 142700705 | VivMusic, interdit |
-| `priv-app/VivoShare` | 46860225 | partage, gardé |
-| `fonts/*` | 311456880 | langues et polices : **rien retiré**, voir plus bas |
+| `priv-app/JoviIme` | 179078633 | not allowed |
+| `custom/priv-app/EasyShare` | 79404079 | not allowed |
+| `app/VivoThemeRes` | 165719789 | themes, not allowed |
+| `custom/app/BBKTheme` | 89841748 | themes, not allowed |
+| `app/BBKThemeLite` | 64992471 | themes, not allowed |
+| `app/BBKAppStore` | 96171610 | vivo store, not allowed |
+| `app/BBKCloud` | 66707164 | cloud, not allowed |
+| `custom/app/BBKMusic` | 142700705 | VivMusic, not allowed |
+| `priv-app/VivoShare` | 46860225 | sharing, kept |
+| `fonts/*` | 311456880 | languages and fonts: **nothing removed**, see below |
 
-### Langues et polices : rien retiré
+### Languages and fonts: nothing removed
 
-La catégorie était ouverte. Rien n'a été coupé, pour une raison mesurée :
-la base est chinoise, et les gros fichiers de `fonts/` sont les polices CJK
-(trois `DroidSansFallback` à 42 234 356 octets, `NotoSansCJK-Regular.ttc`
-32 355 424, `NotoSerifCJK-Regular.ttc` 26 273 008). Sans elles, un texte
-chinois s'affiche en carrés vides. Les autres polices pèsent moins de
-10 Mio chacune, et les retirer ne change pas le budget.
+The category was open. Nothing was cut, for a measured reason: the base is
+Chinese, and the large files of `fonts/` are the CJK fonts (three
+`DroidSansFallback` at 42 234 356 bytes, `NotoSansCJK-Regular.ttc` 32 355 424,
+`NotoSerifCJK-Regular.ttc` 26 273 008). Without them, Chinese text shows as
+empty squares. The other fonts weigh less than 10 MiB each, and removing them
+does not change the budget.
 
-### Play Store et Play Services
+### Play Store and Play Services
 
-Ils ne sont pas dans `system` : `priv-app/Phonesky` et `priv-app/GmsCore`
-vivent dans l'image `product`, qui n'a pas été coupée.
+They are not in `system`: `priv-app/Phonesky` and `priv-app/GmsCore` live in the
+`product` image, which was not cut.
