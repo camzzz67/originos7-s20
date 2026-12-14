@@ -175,7 +175,7 @@ check "exit 0" '[ $? -eq 0 ]'
 check "zip written" '[ -s "$WORK/out/full.zip" ]'
 check "resume says complete" 'grep -q "VERDICT: complete" "$WORK/out/full/resume.txt"'
 check "resume lists the pstore files" 'grep -q "found   raw/pstore" "$WORK/out/full/resume.txt"'
-check "partitions.tsv holds the boot hash" 'grep -q "^boot\t4096\t" "$WORK/out/full/partitions.tsv"'
+check "partitions.tsv holds the boot hash" 'awk -F"\t" "\$1==\"boot\" && \$2==4096 && length(\$3)==64" "$WORK/out/full/partitions.tsv" | grep -q .'
 check "partitions.tsv holds the five images" '[ "$(grep -c "no-image-on-device" "$WORK/out/full/partitions.tsv")" -eq 0 ] && [ "$(wc -l < "$WORK/out/full/partitions.tsv")" -eq 8 ]'
 check "getprop captured" '[ -s "$WORK/out/full/text/getprop.txt" ]'
 
@@ -186,7 +186,7 @@ sh "$HERE/first-boot-capture.sh" --out "$WORK/out/sparse" > "$WORK/out/cap-spars
 check "exit 1 when items are missing" '[ $? -eq 1 ]'
 check "resume says partial" 'grep -q "VERDICT: partial" "$WORK/out/sparse/resume.txt"'
 check "resume names a missing item" 'grep -q "MISSING raw/pstore" "$WORK/out/sparse/resume.txt"'
-check "sizes still come from lpdump" 'grep -q "^system\t7258865664\tno-image-on-device" "$WORK/out/sparse/partitions.tsv"'
+check "sizes still come from lpdump" 'awk -F"\t" "\$1==\"system\" && \$2==7258865664 && \$3==\"no-image-on-device\"" "$WORK/out/sparse/partitions.tsv" | grep -q .'
 
 say ""
 say "3. capture without a device"
