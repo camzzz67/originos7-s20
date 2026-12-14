@@ -59,7 +59,7 @@ Notes:
 | [`CORE.md`](CORE.md) | sound, sensors, torch, vibration, USB | **French**, **reference**. |
 | [`NETWORK.md`](NETWORK.md) | network, mobile data, French APNs | **French**, **reference**. |
 | [`LOOK.md`](LOOK.md) | plan B: the OriginOS look on an AOSP base | **French**, **reference**. |
-| [`POLISH.md`](POLISH.md) | four defects fixed before the first boot | **French**, **reference**. |
+| [`POLISH.md`](POLISH.md) | four defects fixed before the first boot | **English**, **reference**. Certain, probable and to test are marked apart; the brightness curve stays provisional. |
 | [`GAPPS-MAGISK.md`](GAPPS-MAGISK.md) | Play Store before the first boot, Magisk after | **French**, **reference**. |
 | [`ROOT-GMS.md`](ROOT-GMS.md) | root and GApps decision | **English**, **partial duplicate** of `GAPPS-MAGISK.md`. It keeps the decision and the reasons. |
 | [`ROOT-MAGISK.md`](ROOT-MAGISK.md) | Magisk guide for the owner | **English**, **reference**. The patch was measured on the real `boot.img`; the TWRP and phone steps are not proven. |
@@ -68,7 +68,7 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`VNDK-APEX.md`](VNDK-APEX.md) | the `com.android.vndk.v30` apex, its place, its link | **French**, **reference**. |
+| [`VNDK-APEX.md`](VNDK-APEX.md) | the `com.android.vndk.v30` apex, its place, its link | **English**, **reference**. It gives the hash and the manifest of the APEX, the fetch at build time, and the honest limit. |
 | [`VENDOR.md`](VENDOR.md) | the vendor: what blocks, the sources, the choice | **English**, **reference**. |
 | [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **English**, **reference**, complement of `VENDOR.md`. |
 | [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **English**, **reference**. None of the 23 commands used is unknown to `init` 17, and a refused `setprop` does not fail. |
@@ -122,7 +122,7 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 13 are done. In English now: `SOURCES.md`,
+Lots 1 to 14 are done. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
@@ -133,11 +133,11 @@ Lots 1 to 13 are done. In English now: `SOURCES.md`,
 `BASE.md`, `REFERENCE-IMAGE.md`, `FRAMEWORK-PATCH.md`, `AFFICHAGE-HIDL.md`,
 `REFERENCE-VENDOR-VINTF.md`, `TESTING.md`, `STOCK-VENDOR-X1S.md`,
 `HAL-HIDL-ET-AIDL.md`, `VIVO-SERVICES.md`, `ROOT-MAGISK.md`, `PREFLIGHT.md`,
-`VENDOR-INIT.md`, `VIVO-BOOT-MIN.md` and `PC-TEST.md`.
+`VENDOR-INIT.md`, `VIVO-BOOT-MIN.md`, `PC-TEST.md`, `VNDK-APEX.md` and
+`POLISH.md`.
 
-The queue for the next lots, shortest first: `POLISH.md` (21.3 kB),
-`VNDK-APEX.md` (22.6 kB), `BOOT-PATCHES.md` (36.5 kB), `VENDOR-GAPS.md`
-(45.3 kB). The three longest pages take a round each.
+The queue for the next lots: `BOOT-PATCHES.md` (36.5 kB), then `VENDOR-GAPS.md`
+(45.3 kB). Each one takes a round.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
@@ -146,10 +146,10 @@ release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
 docs/GAPPS-MAGISK.md, docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md,
-docs/NETWORK.md, docs/POLISH.md, docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md,
-docs/VENDOR-GAPS.md, docs/VNDK-APEX.md.
+docs/NETWORK.md, docs/REFERENCE-PORT-S20PLUS.md, docs/UI.md,
+docs/VENDOR-GAPS.md.
 
 The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
-`RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `SOURCES.md`, `DOWNLOAD.md`,
-`READ-IMAGES.md`, `FIRST-BOOT-CHECK.md`) are left untouched until that work
-lands.
+`RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `BOOT-CERTAINTY.md`,
+`SOURCES.md`, `DOWNLOAD.md`, `READ-IMAGES.md`, `FIRST-BOOT-CHECK.md`) are left
+untouched until that work lands.
