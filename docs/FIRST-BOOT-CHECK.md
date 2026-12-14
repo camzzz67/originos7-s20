@@ -32,3 +32,16 @@ each result means. Nothing here writes to the phone.
 `sh tools/device/read-images.sh OriginOS7-S20.zip` answers #4, #9 and #12 from
 the files, without a phone. `docs/READ-IMAGES.md` gives its output and its
 verdicts.
+
+## When the phone does not start at all
+
+Two tools do the work, and neither guesses:
+
+```sh
+sh tools/device/first-boot-capture.sh     # collects the cause, writes a zip
+sh tools/device/boot-restore.sh --dry-run # checks the saved boot, writes nothing
+```
+
+Read `resume.txt` of the capture first: it says what was found and what was
+missing. Then send the zip. Section 18 of `docs/BOOT-DIAG.md` gives the order,
+the exit codes and the limits.
