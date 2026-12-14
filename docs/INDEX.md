@@ -22,10 +22,10 @@ Notes:
 | [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
 | [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the `E3004`, `E5001`, `E5002`, `E1100`, `E1001` codes and the internal codes 30 to 41 (`E1030`–`E1041`). |
 | [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **French**, **reference**. |
-| [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **French**, **reference**. |
+| [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **English**, **reference**. |
 | [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **French**, **reference**. |
-| [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **French**, **reference**. |
-| [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **French**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
+| [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **English**, **reference**. Its error codes `E1000` to `E1020` and the `restore.sh` codes 20 to 29 are the ones the tools print. |
+| [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **English**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
 | [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **French**, **reference**. |
 | [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: the numbers are rewritten by `tools/release/update-docs.sh`. Do not edit by hand, and do not translate it: the script writes it again. |
 | [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **French**, **reference**. |
@@ -49,7 +49,7 @@ Notes:
 | [`ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) | state of each feature, with the evidence | **English**, **reference**. |
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
 | [`FEATURES.md`](FEATURES.md) | the same table, feature by feature, with what is missing for each | **English**. Older list, kept: `ETAT-DES-FONCTIONS.md` stays the reference. |
-| [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. |
+| [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. Read it for the history of the estimates. |
 | [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, Samsung HIDL path, GCam | **French**, **reference**. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **French**, **reference**. Corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
@@ -84,6 +84,7 @@ Notes:
 | [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **English**, **reference**. |
 | [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **French**, **reference**. |
 | [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **French**, **reference**. |
+| [`ROOT.md`](ROOT.md) | the four root methods: Magisk, APatch, KernelSU-Next, ReSukiSU | **English**, **reference**. The app versions it names are the ones `hw/root/root.conf` checks. |
 | [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **French**, **reference**. |
 | [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **French**, **reference**. |
 | [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **French**, **reference**. |
@@ -120,16 +121,17 @@ At the root:
 
 ## 7. Pages still in French
 
-Lots 1 to 6 are done, plus two root pages. In English now: `SOURCES.md`,
+Lots 1 to 7 are done, plus two root pages. In English now: `SOURCES.md`,
 `ETAT-DES-FONCTIONS.md`, `ROOT-GMS.md`, `VENDOR.md`, `VENDOR-LEVEL.md`,
 `DEBLOAT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `SEPOLICY-VENDOR.md`,
 `SEPOLICY.md`, `SEPOLICY-PROBE.md`, `HANDOFF.md`, `BRANDING.md`, `FEATURES.md`,
 `RECOVERY.md`, `RELEASE.md`, `PROMPTS.md`, `DIAG.md`, `PRODUCT.md`,
-`SYSTEM-EXT.md`, `VERIFY.md` and `AUDIT.md`.
+`SYSTEM-EXT.md`, `VERIFY.md`, `AUDIT.md`, `FLASH-MODE.md`, `FEASIBILITY.md`,
+`FLASH-MODE-PROCEDURE.md`, `ROOT.md` and `PARTITIONS.md`.
 
-The queue for the next lots, shortest first: `FLASH-MODE.md` (3.8 kB),
-`FEASIBILITY.md` (3.9 kB), `FLASH-MODE-PROCEDURE.md` (4.1 kB), `ROOT.md`
-(5.3 kB), `PARTITIONS.md` (5.6 kB), then the pages below.
+The queue for the next lots, shortest first: `RESTORE-PARTITIONS.md` (5.6 kB),
+`VENDOR-BOOT-SERVICES.md` (6.8 kB), `VIVO-IMAGE.md` (7.7 kB), `TELEPHONIE.md`
+(7.9 kB), `BRANCHES.md` (8.9 kB), `BASE.md` (9.1 kB), then the pages below.
 
 `DOWNLOAD.md` stays as it is: `tools/release/update-docs.sh` rewrites it at each
 release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
@@ -138,13 +140,11 @@ release. The install guides stay multilingual on purpose: `INSTALL-FR.md` and
 docs/AFFICHAGE-HIDL.md, docs/BASE.md, docs/BOOT-DIAG.md, docs/BOOT-PATCHES.md,
 docs/BRANCHES.md, docs/CAMERA.md, docs/CORE.md,
 docs/DIAGNOSTIC-PREMIER-BOOT.md, docs/DISPLAY.md, docs/DOWNLOAD.md,
-docs/FEASIBILITY.md, docs/FLASH-MODE-PROCEDURE.md, docs/FLASH-MODE.md,
 docs/FRAMEWORK-PATCH.md, docs/GAPPS-MAGISK.md, docs/HAL-HIDL-ET-AIDL.md,
-docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md,
-docs/PARTITIONS.md, docs/PC-TEST.md, docs/POLISH.md, docs/PREFLIGHT.md,
-docs/REFERENCE-IMAGE.md, docs/REFERENCE-PORT-S20PLUS.md,
-docs/REFERENCE-VENDOR-VINTF.md, docs/RESTORE-PARTITIONS.md,
-docs/ROOT-MAGISK.md, docs/ROOT.md, docs/STOCK-VENDOR-X1S.md,
+docs/IMAGES.md, docs/KERNEL.md, docs/LOOK.md, docs/NETWORK.md, docs/PC-TEST.md,
+docs/POLISH.md, docs/PREFLIGHT.md, docs/REFERENCE-IMAGE.md,
+docs/REFERENCE-PORT-S20PLUS.md, docs/REFERENCE-VENDOR-VINTF.md,
+docs/RESTORE-PARTITIONS.md, docs/ROOT-MAGISK.md, docs/STOCK-VENDOR-X1S.md,
 docs/TELEPHONIE.md, docs/UI.md, docs/VENDOR-BOOT-SERVICES.md,
 docs/VENDOR-GAPS.md, docs/VENDOR-INIT.md, docs/VIVO-BOOT-MIN.md,
 docs/VIVO-IMAGE.md, docs/VIVO-SERVICES.md, docs/VNDK-APEX.md.
