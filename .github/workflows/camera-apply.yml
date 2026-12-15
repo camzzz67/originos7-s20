@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Apply the camera section 6.5 and the vendor hook
+      - name: Apply the camera section 6.5
         run: |
           set -eux
           git config user.name "ci"
@@ -120,20 +120,7 @@ jobs:
            
            # Annex: GCam LMC8.4 on the S20 (x1s)
            
-          --- a/.github/workflows/build.yml
-          +++ b/.github/workflows/build.yml
-          @@ -159,6 +159,10 @@
-                     # build15 (factory vendor and odm) and build16 (boot/dtbo) write
-                     # files build12 reads: both before the pack.
-                     bash ci/build15.sh || exit 1
-          +          # The camera service is 64-bit and links ten HIDL libraries. Put them
-          +          # in vendor/lib64 and refuse the zip when one is missing or does not
-          +          # match hw/camera/prebuilt/SHA256SUMS. Gated: a refusal stops the run.
-          +          bash hw/camera/install-vendor.sh || exit 1
-                     bash ci/build16.sh || exit 1
-                     # Same boot.img that ci/build12.sh packs: KERNEL_BOOT when the kernel
-                     # built here (EROFS on) is used, work/art/boot.img otherwise. The
           PATCH_EOF
-          git add docs/CAMERA.md .github/workflows/build.yml
-          git commit -m "docs(camera): section 6.5, prebuilt manifest and vendor hook"
+          git add docs/CAMERA.md
+          git commit -m "docs(camera): section 6.5, what the build does now"
           git push origin HEAD:refs/heads/wip/camera-doc --force
