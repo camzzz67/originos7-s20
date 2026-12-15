@@ -39,7 +39,7 @@ jobs:
       - name: Check boot.img against the pin
         run: |
           set -euo pipefail
-          read -r BYTES SHA _ < <(awk '!/^[[:space:]]*#/ && NF >= 2 { print; exit }' kernel/boot-pinned.txt)
+          read -r BYTES SHA _ < <(awk '!/^[[:space:]]*#/ && NF >= 2 { print; exit }' kernel/boot-source-pinned.txt)
           BOOT=$(find art -type f -name boot.img -print -quit)
           [ -n "$BOOT" ] || { echo "no boot.img in the artifact"; exit 1; }
           GOT_B=$(stat -c %s "$BOOT")
@@ -47,7 +47,7 @@ jobs:
           echo "pin:  $BYTES $SHA"
           echo "file: $GOT_B $GOT_S"
           [ "$GOT_B" = "$BYTES" ] && [ "$GOT_S" = "$SHA" ] || {
-            echo "boot.img does not match kernel/boot-pinned.txt"; exit 1; }
+            echo "boot.img does not match kernel/boot-source-pinned.txt"; exit 1; }
           mkdir -p "$RUNNER_TEMP/stage" out
           cp "$BOOT" "$RUNNER_TEMP/stage/boot.img"
           echo "STAGE=$RUNNER_TEMP/stage" >> "$GITHUB_ENV"
