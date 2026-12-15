@@ -51,6 +51,31 @@ for v in 2.4 2.5 2.6; do
 done
 cp "$ROOT/hw/camera/prebuilt/REQUIRED" "$T/prebuilt/REQUIRED"
 
+# Two prebuilt folders for install-vendor.sh: ten pinned files, and the
+# seven present case (the three provider files and their pins absent).
+mkpins() { # prebuilt dir
+    : > "$1/SHA256SUMS"
+    while IFS= read -r n; do
+        case "$n" in
+            ''|'#'*) continue ;;
+            *provider@2.*) f="$1/vendor/lib64/$n" ;;
+            *) f="$T/system/lib64/$n" ;;
+        esac
+        [ -f "$f" ] || continue
+        printf '%s  %s  %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" \
+            "$(stat -c%s "$f")" "$n" >> "$1/SHA256SUMS"
+    done < "$1/REQUIRED"
+}
+cp -a "$T/prebuilt" "$T/prebuilt-ten"
+mkpins "$T/prebuilt-ten"
+cp -a "$T/prebuilt-ten" "$T/prebuilt-seven"
+grep -v 'android\.hardware\.camera\.provider@2\.' "$T/prebuilt-seven/SHA256SUMS" \
+    > "$T/prebuilt-seven/SHA256SUMS.tmp"
+mv "$T/prebuilt-seven/SHA256SUMS.tmp" "$T/prebuilt-seven/SHA256SUMS"
+rm "$T/prebuilt-seven/vendor/lib64/"android.hardware.camera.provider@2.4.so \
+   "$T/prebuilt-seven/vendor/lib64/"android.hardware.camera.provider@2.5.so \
+   "$T/prebuilt-seven/vendor/lib64/"android.hardware.camera.provider@2.6.so
+
 # The camera service, ELF64, needing the three provider libraries.
 mk "$T/vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64" \
     vendor.samsung.hardware.camera.provider@4.0-service_64 \
@@ -94,5 +119,43 @@ gate tree-bad --tree "$T/vendor" --system "$T/badsystem" --prebuilt "$T/prebuilt
 fx_rc "a tree with libm.so removed" 1 "$FX_RC"
 fx_has "it names the missing soname" "$T/tree-bad.log" "NEEDED libm.so is not in the vendor tree or the system tree"
 fx_has "it says FAIL" "$T/tree-bad.log" "CAMERA-CLOSURE: FAIL"
+
+# 5. install-vendor.sh in its two modes: default non-blocking and strict.
+# Only --check is used here: the fixture marker stops a real write.
+hook() { # logfile prebuilt [VAR=value ...]
+    hlog=$1
+    hpb=$2
+    shift 2
+    fx_run "$T/$hlog.log" env ORIGINOS_FIXTURE=1 "$@" \
+        bash "$ROOT/hw/camera/install-vendor.sh" --check \
+        --vivo-tree "$T/system" --prebuilt "$hpb"
+}
+
+# ten present, default mode: check passes, exit 0.
+hook hook-ten-default "$T/prebuilt-ten"
+fx_rc "ten present, default check" 0 "$FX_RC"
+fx_has "default mode accepts the ten pins" "$T/hook-ten-default.log" "CHECK: PASS"
+
+# ten present, strict mode: check passes, exit 0.
+hook hook-ten-strict "$T/prebuilt-ten" CAMERA_STRICT=1
+fx_rc "ten present, strict check" 0 "$FX_RC"
+fx_has "strict mode accepts the ten pins" "$T/hook-ten-strict.log" "CHECK: PASS"
+
+# seven present, default mode: installs nothing, exits 0, names the status line.
+hook hook-seven-default "$T/prebuilt-seven"
+fx_rc "seven present, default check" 0 "$FX_RC"
+fx_has "default mode writes the zip status line" "$T/hook-seven-default.log" \
+    "camera: not installed — provider pins missing"
+fx_has "default mode says not installed" "$T/hook-seven-default.log" \
+    "CHECK: NOT INSTALLED"
+fx_lacks "default mode does not say REFUSED" "$T/hook-seven-default.log" "REFUSED"
+
+# seven present, strict mode: refusal, exit 2 in check mode.
+hook hook-seven-strict "$T/prebuilt-seven" CAMERA_STRICT=1
+fx_rc "seven present, strict check" 2 "$FX_RC"
+fx_has "strict mode refuses the seven alone" "$T/hook-seven-strict.log" \
+    "REFUSED: 3 of the ten camera libraries"
+fx_has "strict mode names a missing pin" "$T/hook-seven-strict.log" \
+    "MISSING pin  android.hardware.camera.provider@2.6.so"
 
 fx_end
