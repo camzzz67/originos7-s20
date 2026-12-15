@@ -1,0 +1,80 @@
+# HIDL/AIDL client libraries for the ColorOS 16.0.5 vendor on x1s (risk R1, closed).
+# 48 data rows: 45 arm64, 3 arm; total raw size 11044792 bytes.
+#
+# The sha256 column holds the measured digest of the exact source file, as recorded in
+# docs/HIDL-LIBS.md. It was not recomputed for this manifest: the source images were
+# deleted after the R1 measurement. A builder that fetches the same files must verify
+# them against these values before staging.
+#
+# Tab-separated, 8 columns:
+#   name     library file name, installed directly in dest
+#   abi      arm64 or arm
+#   dest     /system/lib64 (arm64) or /system/lib (arm)
+#   size     exact file size in bytes
+#   sha256   lowercase SHA-256 of the source file
+#   source   Samsung system | Samsung vendor | LineageOS 24 vendor | AOSP VNDK 30
+#   url      provenance URL for the source archive or file
+#   licence  licence of the interface or of the vendor binary
+#
+# Sources:
+#   Samsung system / Samsung vendor: SM-G981B (x1s), CSC DBT, firmware G981BXXSNHYB1,
+#     zip SM-G981B_4_20250301093611_lwlpex4ev9_fac.zip, 7309067912 bytes, sha256
+#     9cc96956d4508a95ab9bcfccfa3f54ba583b97c275961af9e98dec775d32c564.
+#     system.img 6241701888 bytes sha256 ee5f1bdf...f353947; vendor.img 1459277824 bytes
+#     sha256 99533d58...52b37a. The URL is the public firmware page; the FUS download is
+#     authorised per account.
+#   LineageOS 24 vendor: lineage-24.0-20261211-nightly-x1s-signed.zip, 1222111228 bytes,
+#     sha256 e2ad35f2f789182b351649c0c3b017ef1c65eb2a5d485fd66f16749b02465480.
+#   AOSP VNDK 30: platform/prebuilts/vndk/v30 commit
+#     5f9884aa352825291757dfd6694b874ad8c1805e, arm64 prebuilts. The URL is pinned to that
+#     commit; ?format=TEXT returns Gitiles base64, so decode before hashing.
+#
+# Column names: name	abi	dest	size	sha256	source	url	licence
+android.frameworks.cameraservice.common@2.0.so	arm64	/system/lib64	10528	60ec40a951a2fc3d09f091e7510f2c5439da144162f0440df6f888884e297a12	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.frameworks.cameraservice.device@2.0.so	arm64	/system/lib64	188776	f586f4048148adb87cc33ef52c66118334d9f4a82b798fc850ab4259826a6a99	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.frameworks.cameraservice.service@2.0.so	arm64	/system/lib64	140272	6c18cf47aad41c7daf1c8bdfd658da12e9b68435126290afcae05df09d578e0b	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.frameworks.cameraservice.service@2.1.so	arm64	/system/lib64	144848	bec3fb2fea0c4e038a0043fa636ad9cf4cb6ec6e013eea2d32c1c7f255776269	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.biometrics.face@1.0.so	arm64	/system/lib64	178512	121dda19726d48e78d47e73672dfb82e0ed0aabff29a9ed008e0632f1890093c	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.biometrics.fingerprint@2.1.so	arm64	/system/lib64	159728	833d7e983d9b3677c60aa3d15d9b5e7fadfa3cb19180f5791137e89d188062c0	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.bluetooth@1.0.so	arm64	/system/lib64	125120	3a8c548a98b4a07e4a5da20fe56cd93af3a606a5b90d891e984bf26419997622	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.camera.provider@2.4.so	arm64	/system/lib64	144600	b552b78728663ffc1b4b468608a36fef883a9bdee60d5b9a8136efeb848742ab	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.camera.provider@2.5.so	arm64	/system/lib64	89096	5ffb620db43140cfe31b9eb7bf14969a2484f76b5c087b6f8e0c41d472a9ba98	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.camera.provider@2.6.so	arm64	/system/lib64	150240	8be1b9cf88c806f6b9efbb14bbdffd78792ab23e65723399a536e3b8d664f473	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.cas@1.1.so	arm	/system/lib	145308	41acce37bb9059dde1781b9e1586416faf17d1981e12a7d16d2b4a9a129050cc	LineageOS 24 vendor	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	Apache-2.0 iface; LineageOS 24
+android.hardware.cas@1.2.so	arm	/system/lib	154164	4c9845843c82fc28e3690b792eb7cf22a50249436eccdde66e67d3a8d2429924	LineageOS 24 vendor	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	Apache-2.0 iface; LineageOS 24
+android.hardware.common-V1-ndk_platform.so	arm64	/system/lib64	11416	9bb8bc443e4c3da92cd3012fcc74706d84c7b25410e944da56d1f708f7c35c7b	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-sp/android.hardware.common-V1-ndk_platform.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.configstore@1.0.so	arm64	/system/lib64	116552	f778404cfc505316e9d5a194264712e968d311bbd104039c6aaccd560238af41	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.configstore@1.1.so	arm64	/system/lib64	98336	fb9a941740e4a7220ebf2e66be6c002207cd2c7d1913ed79147766c513dbf3ea	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.dumpstate@1.0.so	arm64	/system/lib64	70744	e06e248ff487456d6ff157aa358fe0f72f1a844ef543b774dccb6f6c7a02e1a6	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.dumpstate@1.1.so	arm64	/system/lib64	79816	405af99ff202360375b9956963fd99a2654ef8a7156a1f0d67c3c3d076b21757	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.memtrack@1.0.so	arm64	/system/lib64	75408	8309744cf243e5693dc6dba35d5cc917c297f73d736352ebe894befec8b1eaf1	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.neuralnetworks@1.0.so	arm64	/system/lib64	239728	fb5fdd6dba1fd8d0c27c42fe6ab6dd5be132a19792053d9772607be0a64d0e90	LineageOS 24 vendor	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	Apache-2.0 iface; LineageOS 24
+android.hardware.neuralnetworks@1.1.so	arm64	/system/lib64	115360	fe254edefaf29c1f1217baaeb492238c5d602fce1309eb03c862b22529fd0a08	LineageOS 24 vendor	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	Apache-2.0 iface; LineageOS 24
+android.hardware.neuralnetworks@1.2.so	arm64	/system/lib64	456552	d0afbff911f3a85803cfa7f71d2869af894439d71ef3840dac06897442cf5bb9	LineageOS 24 vendor	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	Apache-2.0 iface; LineageOS 24
+android.hardware.neuralnetworks@1.3.so	arm64	/system/lib64	490176	a5bc3e7457cef04dff77a9fa4d70cf050ccd8e912918184590470f67ca1e6461	LineageOS 24 vendor	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	Apache-2.0 iface; LineageOS 24
+android.hardware.nfc@1.0.so	arm64	/system/lib64	156080	287a1644632a80117e3208babc06a9f2c42aea82da9cd9199fe9575cac552c2c	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.nfc@1.1.so	arm64	/system/lib64	166360	eb98821914d4d36313d495cd97000dbde77258d9fcf1bf948decc6168a67d83a	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.nfc@1.2.so	arm64	/system/lib64	115760	0814f88ada0b80195b7bfd532ee9043562701f53660eb2f5dd5f369fd23f129a	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.power-V1-ndk_platform.so	arm64	/system/lib64	34176	560f0ac5416ebf0bae5603dd0e3f5830044d32ff4cd8dcff8093ecd9a075b4bf	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.power-V1-ndk_platform.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.radio.deprecated@1.0.so	arm64	/system/lib64	167672	93ddaff185d7882b64990bb414f043e55bff93f7227e4d63f95c9c3a90f233f9	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.thermal@2.0.so	arm64	/system/lib64	173944	155c13b45d923c8a7e3b2a4a060ff727266f37753fe8e0113a8341ce10675cc6	LineageOS 24 vendor	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	Apache-2.0 iface; LineageOS 24
+android.hardware.usb@1.0.so	arm64	/system/lib64	121472	6303f3133553ab6ea3ba4613c401f4edacfd7906a201eaa011f302cb28397e4a	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.usb@1.1.so	arm64	/system/lib64	122952	d1d9538516196f1f38575e530f7841efee913798b99935ee2417fa4b7daf1d08	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.usb@1.2.so	arm64	/system/lib64	147608	e81be391291fe3880b4f5c509cb6de3f5ebafb159f68054c8af11ac7f067cc6a	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.usb@1.2.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.vibrator-V1-ndk_platform.so	arm64	/system/lib64	64792	bb622e5261d0d60f3180e58d3e02553374edd7021292253d5f1b3643172c1e6e	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.vibrator-V1-ndk_platform.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.weaver@1.0.so	arm64	/system/lib64	85624	43443545fc7f51c006332140b6af69a796a9266253fad4dd60847244b8b0f118	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.weaver@1.0.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi.hostapd@1.0.so	arm64	/system/lib64	85600	ed21ed9b84281a37dd21ade9b44b92423c409b235aaa4e1e9fde3e3328a28c51	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi.hostapd@1.0.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi.hostapd@1.1.so	arm64	/system/lib64	133016	28e4f18240c3539e420735c73cbcc45b119e633b383d3926b07a27b4b68c934d	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi.hostapd@1.1.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi.hostapd@1.2.so	arm64	/system/lib64	108600	5d4832dd5af6259ef0605cca2e6c0c059ea4f90d2c8850a23fcf3edf6c5e94da	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi.hostapd@1.2.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi.supplicant@1.0.so	arm64	/system/lib64	1306368	15b29def338a6ea89934034f3f7af4c7b3c497b9f9ed0698911c80461769c8f6	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi.supplicant@1.0.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi.supplicant@1.1.so	arm64	/system/lib64	479824	816ac33f5e4d3b2c7e2ee37e9036710011193a7b3ba90cfaac2c1401c407ffdd	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi.supplicant@1.1.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi.supplicant@1.2.so	arm64	/system/lib64	716168	562d90f7a03ac019a8a37da4d7aeccbeb46ae8e825b650fc65bdf5c0c1d7bbc3	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi.supplicant@1.2.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi.supplicant@1.3.so	arm64	/system/lib64	658192	5fbd5c1b1bb6851e4d3cd6255ad06a413f41bfa9d4f310f3390dbdaeea01a67c	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi.supplicant@1.3.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi@1.0.so	arm64	/system/lib64	1034648	a919c4e39acc059681dfcec3d6a22a3421afa6b477c11bef70c03a32b4c1fa5b	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+android.hardware.wifi@1.1.so	arm64	/system/lib64	189592	fffe767b9ece697aed80e89bdab43f9d3c31ec7a2e6db9efa70629ebfacc0531	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi@1.1.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi@1.2.so	arm64	/system/lib64	548320	6d158d5874da772516088d7d9ed1cddda9174887d453fbf00715a5701ff2970f	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi@1.2.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi@1.3.so	arm64	/system/lib64	317624	517b419644db1673de4c6cb0fed0686e777338679203db993bd7fe5603016944	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi@1.3.so?format=TEXT	Apache-2.0 (AOSP)
+android.hardware.wifi@1.4.so	arm64	/system/lib64	566664	625f2aafdc94824b8be26278e1ea75b9eb75c31878429c0065620448aacb552a	AOSP VNDK 30	https://android.googlesource.com/platform/prebuilts/vndk/v30/+/5f9884aa352825291757dfd6694b874ad8c1805e/arm64/arch-arm64-armv8-a/shared/vndk-core/android.hardware.wifi@1.4.so?format=TEXT	Apache-2.0 (AOSP)
+android.system.wifi.keystore@1.0.so	arm64	/system/lib64	84272	cbe53fef664f3f4e7dd223c72e478e4c9d44ab4643adca07b8775879e19b3f33	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW
+liboemcrypto.so	arm	/system/lib	54712	16729e754862722bc626b774187265c52eb069f493476ce213845da8405841e5	Samsung vendor	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Proprietary (Samsung/Widevine)
+libwifi-system-iface.so	arm64	/system/lib64	19472	fb714fe822b41b57e524a419d75812ab956288d05a1de29109533cd210e5e1fe	Samsung system	https://samfw.com/firmware/SM-G981B/DBT/G981BXXSNHYB1	Apache-2.0 iface; Samsung FW

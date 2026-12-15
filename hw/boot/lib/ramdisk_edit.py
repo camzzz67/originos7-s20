@@ -94,8 +94,7 @@ def reference(ref_text):
                          % ", ".join(missing))
     # system_ext: our row, nofail, so a missing image never stops the boot.
     want["/system_ext"] = [SYSTEM_EXT]
-    # vendor_dlkm: kept when the ramdisk already mounts it, added otherwise.
-    want.setdefault("/vendor_dlkm", [VENDOR_DLKM])
+    # The target has five logical partitions: no vendor_dlkm row is added.
     return want
 
 
@@ -125,7 +124,7 @@ def edit_fstab(text, ref_text):
         for src, fs, flags in want[mp]:
             out.append("%s\t%s\t%s\tro\t%s\n" % (src, mp, fs, flags))
             written += 1
-    for mp in LOGICAL + ("/vendor_dlkm",):
+    for mp in LOGICAL:
         if mp in done:
             continue
         for src, fs, flags in want[mp]:
@@ -181,25 +180,11 @@ def main():
     names[fstab_name].data = after.encode()
     print("- fstab %s: %d rows written, %d wrong rows replaced, %d duplicates dropped"
           % (fstab_name, written, replaced, dropped))
-    for mp in LOGICAL + ("/vendor_dlkm",):
+    for mp in LOGICAL:
         for src, fs, flags in rows(after).get(mp, []):
             print("  %-12s %-6s %s" % (mp, fs, flags))
 
-    prop = names.get("prop.default")
-    if prop is None:
-        rec = cpio.Record(name="prop.default", mode=0o100644, nlink=1,
-                          mtime=0, data=(DENSITY + "\n").encode())
-        records.insert(0, rec)
-        print("- prop.default: created, %s" % DENSITY)
-    else:
-        text = prop.data.decode("utf-8", "replace")
-        if DENSITY in text.splitlines():
-            print("- prop.default: %s already there" % DENSITY)
-        else:
-            keep = [ln for ln in text.splitlines() if not ln.startswith("ro.sf.lcd_density=")]
-            keep.append(DENSITY)
-            prop.data = ("\n".join(keep) + "\n").encode()
-            print("- prop.default: %s written" % DENSITY)
+    # Keep prop.default untouched for this five-partition target.
 
     diff = []
     for line in after.splitlines():
@@ -233,7 +218,7 @@ def main():
     back_records = cpio.read(gzip.decompress(back["ramdisk"]))
     extra = [r.name for r in back_records if r.name not in {b.name for b in before_records}]
     gone = [r.name for r in before_records if r.name not in {r.name for r in back_records}]
-    if gone or extra not in ([], ["prop.default"]):
+    if gone or extra:
         raise SystemExit("ECHEC: entries of the ramdisk were removed (%s) or added (%s)"
                          % (", ".join(gone) or "none", ", ".join(extra) or "none"))
     back_by_name = {r.name: r for r in back_records}
@@ -244,7 +229,7 @@ def main():
             same += 1
         else:
             changed.append(b.name)
-    allowed = {fstab_name, "prop.default"}
+    allowed = {fstab_name}
     wrong = [n for n in changed if n not in allowed]
     if wrong:
         raise SystemExit("ECHEC: the edit changed more than the fstab: %s"

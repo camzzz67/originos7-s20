@@ -25,25 +25,30 @@ The vivo payload is the OriginOS 7 Android 17 source audited in
 `product` image and the minimal `system_ext` image in this build come from
 that payload.
 
-### 1.2 Disk budget and cleanup
+### 1.2 Research inputs, disk budget and cleanup
 
-The previous attempt stopped with about 1 GiB free. The cleanup removed the
-reconstructible intermediates and kept the audited trees, reports and final
-images:
+The previous attempt stopped with about 1 GiB free. The earlier cleanup
+removed the ColorOS input zip, the ColorOS raw images, the vivo extracted
+tree and temporary files, and kept only the audited trees, reports and final
+images.
 
-| Removed intermediate | Bytes |
-|---|---:|
-| ColorOS `x1s` zip after extracting and hashing its entries | 5 897 736 122 |
-| ColorOS raw `system.img` after extracting the compatibility files | 4 365 832 192 |
-| ColorOS `.new.dat.br` and raw vendor/odm copies after conversion | about 3.5 GB |
-| `work/vivo/root` extracted source tree after rebuilding `system.img` | 8.3 GiB on disk |
-| `/tmp/co_sys` extracted ColorOS system tree | 6.3 GiB on disk |
-| chunk directory `work/dl/co/.chunks`, temporary proxy/Tor files and logs | small |
+For the HIDL/AIDL merge, the external inputs were taken from the URLs in
+`assets/hidl-libs.manifest.tsv`: the Samsung `G981BXXSNHYB1` firmware zip
+(7 309 067 912 B), the LineageOS 24 `x1s` zip and the AOSP VNDK 30
+prebuilts. The 48 accepted libraries total 11 044 792 B and remain as the
+small `work/libs` staging source; the Samsung zip, the LineageOS zip, the
+raw partition images and the extracted source trees were deleted after
+verification. The research-branch documents, manifest and staging script
+were copied from `origin/research-external-sources`; no download was needed
+for them.
 
-`df -BG .` reported **43 GB free** after cleanup and before the final
-`super.img` and zip packaging, above the 20 GB objective. Before packaging,
-`work/out` held the five images and `work/vivo/root` was removed. Final free
-space after the zip build: **37 GiB (`df -BG .`; 39 643 459 584 bytes)**.
+After the final images and zip were verified, the 8.8 GB
+`work/rebuild/{system,vendor}` trees and the original ColorOS boot image
+were removed. `df -BG .` reports **37G free** after cleanup
+(**36.92 GiB**; 39639793664 bytes available).
+The intermediates kept on disk are the small reports/logs and the 11 MB
+library source directory; the final images in `work/out` and the zip in
+`out` are build outputs.
 
 ## 2. Debloat of `system`
 
@@ -440,87 +445,188 @@ Subtotal: **140699232 bytes**.
 
 Subtotal: **261505256 bytes**.
 
-## 3. System image and boot compatibility files
 
-After the debloat, the following ColorOS 16.0.5 files were added to the
-OriginOS `system` tree so the Samsung API-30 vendor has its compatibility
-material:
+## 3. System image, boot compatibility files and HIDL/AIDL libraries
 
-| Path in `system` | Bytes | SHA-256 | Source |
+### 3.1 Compatibility files and research integration
+
+The compatibility material from the ColorOS 16.0.5 base and the
+`research/external-sources` branch is in the rebuilt `system` tree:
+
+| Path in `system` | Bytes | SHA-256 | Source / note |
 |---|---:|---|---|
-| `etc/selinux/mapping/30.0.cil` | 126 395 | `50dcffe218ab56ed6a4701a10d00d242bba373b35b263af68b7a2668f0cce2c2` | ColorOS 16.0.5 `system` |
-| `etc/selinux/mapping/30.0.compat.cil` | 3 064 | copied from ColorOS | ColorOS 16.0.5 `system` |
-| `etc/selinux/mapping/29.0.cil` | 113 147 | copied from ColorOS | ColorOS 16.0.5 `system` |
-| `etc/selinux/mapping/29.0.compat.cil` | 2 470 | copied from ColorOS | ColorOS 16.0.5 `system` |
+| `etc/selinux/mapping/30.0.cil` | 123 876 | `006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd` | Pinned pair installed from `hw/sepolicy/mapping/unpack.sh` |
+| `etc/selinux/mapping/30.0.compat.cil` | 2 759 | `b4801a3a99cfa52c22f557eb4ee5814d49eb1a1e0a568933ca9e6910f0960b77` | Pinned pair copied from `hw/sepolicy/mapping/` |
 | `etc/vintf/compatibility_matrix.5.xml` | 35 786 | `487b4643b772420a17728faa180b4da00bc775e39770ca79284e5d95b967fad6` | ColorOS 16.0.5 `system` |
 | `etc/vintf/compatibility_matrix.6.xml` | 130 158 | `4b98697119f18f1d5c1dbdda28e5914a28f2415880066769e74b54c6d6c101ce` | ColorOS 16.0.5 `system` |
-| `apex/com.android.vndk.v30.apex` | 114 761 728 | `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b` | ColorOS 16.0.5 `system`; matches the repository's VNDK 30 fingerprint |
+| `apex/com.android.vndk.v30.apex` | 114 761 728 | `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b` | Matches the repository VNDK 30 fingerprint |
 
-`etc/vintf/compatibility_matrix.4.xml` is absent from the ColorOS 16.0.5
-`system` image as well as from the vivo image, so it was not fabricated.
-
-The HIDL runtime was kept outside the removed vivo `system_ext` tree:
-
-- `system/bin/hwservicemanager` is a real ELF (136 760 B, SHA-256
-  `ccab06c03a8fad963d727aefbaee5a57cee528c2719a45a3c38560e953ea0ab3`),
-  replacing the vivo symlink that pointed into `/system/system_ext`.
-- `system/etc/init/hwservicemanager.rc` starts `/system/bin/hwservicemanager`.
-- `system/etc/vintf/manifest/manifest_hwservicemanager.xml` declares
-  `hidl.manager@1.2` and `hidl.token@1.0`.
-- `system/etc/selinux/plat_file_contexts` labels
-  `/system/bin/hwservicemanager` as `u:object_r:hwservicemanager_exec:s0`
-  in the build context file.
-
-The final measured `system` tree is **7 616 476 441 bytes** after those
-additions (the debloated tree plus 115 172 748 B of compatibility files, the
-136 760 B HIDL binary and small manifest/rc edits).
-
-### 3.1 EROFS build
-
-`system.img` was built with erofs-utils 1.7.1:
-
-```sh
-LD_LIBRARY_PATH=$PWD/work/tools/libroot/usr/lib/x86_64-linux-gnu \
-  work/bin/mkfs.erofs -zlz4hc,12 -E legacy-compress \
-    --mount-point=/system --file-contexts=/tmp/system_contexts \
-    work/out/system.img work/vivo/root/system/system
-```
-
-The context file contains 765 lines: the vivo `plat_file_contexts` plus the
-`/system/bin/hwservicemanager` label. `fsck.erofs` return code: **0**.
-`dump.erofs` reports magic `0xE0F5E1E2`, 1 280 145 blocks, 13 677 inodes,
-features `sb_csum mtime xattr_filter`, layout 1 (legacy compress), and the
-required paths are present inside the image (`/etc/selinux/mapping/30.0.cil`
-126 395 B, `/etc/vintf/compatibility_matrix.5.xml` 35 786 B,
-`/etc/vintf/compatibility_matrix.6.xml` 130 158 B,
-`/apex/com.android.vndk.v30.apex` 114 761 728 B,
-`/bin/hwservicemanager` 136 760 B). `dump.erofs` resolves paths inside the
-image without the `/system` mount-point prefix.
-
-| Measure | Bytes |
-|---|---:|
-| Raw vivo `system` image (target for the shrink requirement) | 9 803 005 952 |
-| Required shrink at 24.77 % | at least 2 428 370 944 |
-| Final `system.img` | 5 243 473 920 |
-| Shrink against raw vivo `system` | 4 559 532 032 (46.51 %) |
-| `system` partition capacity | 7 374 635 008 |
-| Remaining margin in `system` partition | **2 131 161 088** |
-
-`product.img` (392 814 592 B) and the minimal `system_ext.img` (69 632 B)
-were built with the same LZ4HC legacy-compress EROFS settings; their source
-trees and context files are the vivo `product` tree with
-`/tmp/product_contexts` and the five-file minimal `system_ext` tree with
-`/tmp/system_ext_contexts`. `fsck.erofs` returned 0 on both.
-
-The minimal `system_ext` image (`work/system_ext-min`, 69 632 B) contains
-`bin/hwservicemanager` (136 760 B, SHA-256
+`etc/vintf/compatibility_matrix.4.xml` is absent from both ColorOS and vivo
+and was not fabricated. The minimal `system_ext` tree keeps the five measured
+files: `bin/hwservicemanager` (136 760 B, SHA-256
 `ccab06c03a8fad963d727aefbaee5a57cee528c2719a45a3c38560e953ea0ab3`),
 `etc/build.prop` (1 144 B), `etc/init/hwservicemanager.rc` (486 B),
 `etc/selinux/system_ext_hwservice_contexts` (208 B) and
-`etc/vintf/manifest.xml` (422 B). The active init service points to the
-`system` copy of `hwservicemanager` because its shared libraries live in
-`system`; the full vivo `system_ext` (357 175 296 B raw, 341 MiB partition)
-was not carried.
+`etc/vintf/manifest.xml` (422 B). The active init service uses
+`/system/bin/hwservicemanager`.
+
+The `research/external-sources` material was merged into this branch without
+writing to the research branch:
+
+- `docs/BOOT-PATH.md`, `docs/HIDL-LIBS.md`,
+  `assets/hidl-libs.manifest.tsv` and `tools/device/stage-hidl-libs.sh` are
+  copied byte for byte from `origin/research-external-sources`.
+- `docs/REBASE-BUILD.md` from the research branch is retained as
+  [`REBASE-BUILD-RECIPE.md`](REBASE-BUILD-RECIPE.md); this file is the build
+  record of the present candidate.
+- `tools/audit/originos-preflight.sh` does not exist on the research branch;
+  the available preflight tools are under `tools/preflight/`.
+
+### 3.2 HIDL/AIDL libraries staged in `system`
+
+All 48 manifest libraries were downloaded/extracted and verified against the
+manifest size and SHA-256, then staged with
+`tools/device/stage-hidl-libs.sh --tree work/rebuild/system --source work/libs
+--manifest assets/hidl-libs.manifest.tsv --report
+work/rebuild/hidl-libs-stage.txt`:
+
+```text
+rows=48 ok=48 unchanged=0 failed=0 skipped=0 expected_rows=48 exit=0
+```
+
+The total is **11 044 792 bytes**: 45 arm64 files in `/system/lib64`
+(10 690 608 B) and 3 arm files in `/system/lib` (354 184 B:
+`android.hardware.cas@1.1.so`, `android.hardware.cas@1.2.so` and
+`liboemcrypto.so`). The sources were 24 Samsung `G981BXXSNHYB1` `system`
+libraries, `liboemcrypto.so` from Samsung `vendor`, 7 LineageOS 24 `x1s`
+`vendor` libraries and 16 AOSP VNDK 30 prebuilts. The Samsung firmware zip
+(7 309 067 912 B), the LineageOS 24 zip and the temporary partition images
+were deleted after extraction. The staged files are root-owned, mode 0644,
+and carry the platform SELinux label from `plat_file_contexts`.
+
+### 3.3 NEEDED closure before and after staging
+
+The direct `DT_NEEDED` scan was run on the 24 vendor executables listed in
+`docs/HIDL-LIBS.md`, against the matching ABI directories
+(`system/lib64`, `system/lib`, `system_ext/lib64`, `system_ext/lib`,
+`vendor/lib64`, `vendor/lib`, plus the VNDK 30 APEX lists when stated).
+
+| Check | Before staging | After staging |
+|---|---:|---:|
+| Executables listed in `docs/HIDL-LIBS.md` with all `DT_NEEDED` resolved, without APEX | 4 / 24 | 24 / 24 |
+| Same with the VNDK 30 APEX | 23 / 24 | 24 / 24 |
+| `DT_NEEDED` edges resolved / total (24 executables, 367 edges), without APEX | 320 / 367 | 367 / 367 |
+| Same with the VNDK 30 APEX | 366 / 367 | 367 / 367 |
+| Manifest-target `DT_NEEDED` edges resolved / total, without APEX | 0 / 47 | 47 / 47 |
+| Manifest-target `DT_NEEDED` edges resolved / total, with VNDK 30 APEX | 46 / 47 | 47 / 47 |
+| Distinct manifest names resolved / 48, without APEX | 0 / 48 | 48 / 48 |
+| Distinct manifest names resolved / 48, with VNDK 30 APEX | 47 / 48 | 48 / 48 |
+| Manifest libraries with unresolved `DT_NEEDED` | n/a | 0 / 48 |
+
+On the real ColorOS `vendor.img`, 20 of the 24 listed rows have at least one
+direct `DT_NEEDED` to the manifest names; the four remaining listed rows
+(`android.hardware.biometrics.face-service.facehal`,
+`android.hardware.health@2.1-service-samsung`, `mppserver`, `rild`) have no
+direct edge to the 48 manifest names and were already satisfied by the
+existing inventory. The 47 distinct manifest-target edges on the actual
+vendor binaries are all unresolved before staging without the APEX and all
+47 resolve after staging. `wvkprov` is the only executable still open when
+the VNDK 30 APEX is counted before staging, because `liboemcrypto.so` is the
+one name outside the VNDK 30 APEX.
+
+### 3.4 SELinux policy and branding
+
+`vendor_sepolicy.cil` in the rebuilt `vendor` tree received the 60 targeted
+`(typepermissive ...)` statements with `hw/sepolicy/02-vendor-permissive.sh`
+in tree mode (`--check` and `--apply` with the 60 explicit domains from
+`docs/BOOT-PATH.md` Appendix A):
+
+| Measure | Before | After |
+|---|---:|---:|
+| `vendor_sepolicy.cil` bytes | 1 470 557 | 1 473 020 |
+| `vendor_sepolicy.cil` SHA-256 | `6e4715a9f18b4d7a7fe09d196bac15be79259b3ab08d58a835ac6ef3b49c9dae` | `1e7bfe0f251ec2021c91c9ec3a5285df0a0c5c8372361fb710e4887861d712f3` |
+| `(typepermissive ...)` statements | 0 | 60 |
+
+All 60 domains are declared by `(type NAME)` in the vendor CIL and none is
+declared in the vivo `plat_sepolicy.cil`. The size matches the research
+measurement (1 473 020 B); the SHA differs only in the `; Added <UTC
+timestamp>` comment line written by the script. The `.orig` backup was moved
+outside the vendor tree to `work/rebuild/vendor_sepolicy.cil.orig` so it is
+not packed. `vendor/etc/selinux/genfs_labels_version.txt` is absent from the
+tree and from the rebuilt vendor image.
+
+`system/etc/selinux/plat_sepolicy.cil` had line 13
+`(policycap functionfs_seclabel)` removed for host `secilc` compilation:
+3 306 141 B / `6192f5c5d84fda7027b53d64db536d10ae1cee31c52ba38ed3d673b75c14dcbd`
+before, 3 306 109 B /
+`2241edb148a56526025dcfd0afbc576a6a3f431311ddf3c8b94a1ef8074698ee`
+after; no `functionfs_seclabel` string remains.
+
+The requested branding is present in the rebuilt system image:
+
+- `build.prop`: `ro.build.display.id=Origin OS 7 for x1s by tt:@flobrg59`,
+  `ro.camzzz.rom=Origin OS 7 for x1s by tt:@flobrg59`,
+  `ro.camzzz.author=tt:@flobrg59`, `ro.camzzz.tiktok=flobrg59`;
+- `/etc/camzzz-rom.txt` contains the line `Origin OS 7 for x1s by tt:@flobrg59`;
+- `FLASH-INFO.txt` in the zip starts with the same branding line.
+
+### 3.5 Boot ramdisk fstab
+
+`hw/boot/lib/ramdisk_edit.py` was adapted for this five-partition target:
+it no longer adds a `vendor_dlkm` row and no longer writes a `prop.default`
+density value. It rewrites the logical partition rows of the ColorOS
+`fstab.exynos990` and leaves every other ramdisk entry byte-identical:
+
+| Mount point | File system | fs_mgr flags |
+|---|---|---|
+| `/system` | erofs | `wait,logical,first_stage_mount` |
+| `/product` | erofs | `nofail,logical,first_stage_mount` |
+| `/system_ext` | erofs | `nofail,logical,first_stage_mount` |
+| `/vendor` | erofs | `wait,logical,first_stage_mount` |
+| `/odm` | erofs | `wait,logical,first_stage_mount` |
+
+The ColorOS duplicates (ext4/f2fs rows) were dropped and `system_ext` was
+added. The patched `boot.img` is **44 861 440 bytes**, SHA-256
+`d33f057d5b65a7847910540351011340e13c41c60ba2a28133777aaa62499c8d`;
+header v2, page 2048, kernel/ramdisk second-stage/dtb unchanged, no
+`vendor_dlkm` row. `tools/verify/boot-fstab.py` reads the five rows, and
+`tools/preflight/check-boot-fstab.py` passed on the final zip (C16).
+
+### 3.6 EROFS 1.8.1 `legacy-compress` build
+
+`system.img`, `vendor.img` and `system_ext.img` were built with the extracted
+erofs-utils **1.8.1** with the required options:
+
+```sh
+mkfs.erofs -zlz4hc,12 -E legacy-compress -T 0 --all-root \
+  --mount-point=/system --file-contexts=work/rebuild/system/etc/selinux/plat_file_contexts \
+  work/out/system.img work/rebuild/system
+mkfs.erofs -zlz4hc,12 -E legacy-compress -T 0 --all-root \
+  --mount-point=/vendor --file-contexts=work/rebuild/vendor/etc/selinux/vendor_file_contexts \
+  work/out/vendor.img work/rebuild/vendor
+mkfs.erofs -zlz4hc,12 -E legacy-compress -T 0 --all-root \
+  --mount-point=/system_ext --file-contexts=work/rebuild/system/etc/selinux/plat_file_contexts \
+  work/out/system_ext.img work/system_ext-min
+```
+
+All three images pass `fsck.erofs` (rc 0), carry magic `e2e1f5e0` and
+`feature_incompat = 0`, and `dump.erofs` shows root ownership and the
+SELinux xattr on the staged files. The measured images are:
+
+| Image | Bytes | SHA-256 |
+|---|---:|---|
+| `system.img` | 5 224 718 336 | `df51bf4f1f4f1d06494d40fd5b0397ca7b5d767d8fa25de4aa23e9d286e10222` |
+| `system_ext.img` | 65 536 | `18168b4c9a13ec6ec39d08289e43a48a49087a01faecd94f71e5658d86579afe` |
+| `product.img` (unchanged) | 392 814 592 | `92cdf96c4ded9a790eac8fb93b4a097734e12ec05629c5d7be75a0d8a06111fa` |
+| `vendor.img` | 1 234 190 336 | `099142911fdacd7959ee512f21e3f6341121e813a5edaa5a11e6e4682fe209a7` |
+| `odm.img` (unchanged) | 8 192 | `0ee8d003cba53cc6177aed6a8504f29bd58f1c9d6fa839bc401861e1eed7c81b` |
+
+The rebuilt vendor image is 1 234 190 336 B, so the vendor capacity in the
+table was raised by 2 MiB from the research value (1 233 125 376 B) to
+1 235 238 912 B, keeping 1 MiB alignment and the `group_basic` maximum
+unchanged. The margin is 1 048 576 B. The refreshed 1.8.1 `legacy-compress`
+system image is 5 224 718 336 B with 2 149 916 672 B of margin. `system_ext`
+fits with 357 498 880 B margin.
 
 ## 4. Partition table, `super.img` and verification
 
@@ -528,35 +634,34 @@ was not carried.
 
 | Partition | Group | Capacity (B) | Image (B) | Margin (B) | SHA-256 of image |
 |---|---|---:|---:|---:|---|
-| `system` | `group_basic` | 7 374 635 008 | 5 243 473 920 | 2 131 161 088 | `5d9fc10b50830d09b341b87b0fdc3ad1a28075416db4144dc9b951acc10e8df3` |
-| `system_ext` | `group_basic` | 357 564 416 | 69 632 | 357 494 784 | `d573592cb077524e9da14c91f8b4ec4debce7dd510a3ad88f01f994a8de519f6` |
+| `system` | `group_basic` | 7 374 635 008 | 5 224 718 336 | 2 149 916 672 | `df51bf4f1f4f1d06494d40fd5b0397ca7b5d767d8fa25de4aa23e9d286e10222` |
+| `system_ext` | `group_basic` | 357 564 416 | 65 536 | 357 498 880 | `18168b4c9a13ec6ec39d08289e43a48a49087a01faecd94f71e5658d86579afe` |
 | `product` | `group_basic` | 399 507 456 | 392 814 592 | 6 692 864 | `92cdf96c4ded9a790eac8fb93b4a097734e12ec05629c5d7be75a0d8a06111fa` |
-| `vendor` | `group_basic` | 1 233 125 376 | 1 232 957 440 | 167 936 | `8a9d390bc4550cab45fafe32d6710c6eca81240683da4a9394c59f2e5c5d7849` |
+| `vendor` | `group_basic` | 1 235 238 912 | 1 234 190 336 | 1 048 576 | `099142911fdacd7959ee512f21e3f6341121e813a5edaa5a11e6e4682fe209a7` |
 | `odm` | `group_basic` | 1 048 576 | 8 192 | 1 040 384 | `0ee8d003cba53cc6177aed6a8504f29bd58f1c9d6fa839bc401861e1eed7c81b` |
-| **Total** | | **9 365 880 832** | | | |
+| **Total capacities** | | **9 367 994 368** | **five-image sum 6 851 796 992** | | |
 
-Group `group_basic` maximum: **8 996 MiB** (exact bytes in [PARTITIONS.md](PARTITIONS.md)), leaving
-**67 108 864 B (64 MiB)** of group margin. Device `super` size and
-`super.img` size: **9 437 184 000 B** (9 000 MiB), 1 MiB aligned, no slots,
-all partitions `readonly`, metadata version 10.0, metadata slots 2,
-metadata maximum size 65 536 B. The unused tail after the last extent is
-70 254 592 B of zero padding; the super margin against the partition sum is
-**71 303 168 B (68 MiB = 4 MiB outside the group + 64 MiB group headroom)**.
+`group_basic` maximum remains **9 432 989 696 B** (8 996 MiB), leaving
+**64 995 328 B** of group margin. Device `super` and `super.img` size are
+**9 437 184 000 B** (9 000 MiB), leaving **69 189 632 B** between the
+capacity sum and the device size. All partitions are readonly, metadata is
+version 10.0 with 2 slots and maximum size 65 536 B. The last extent ends at
+sector 18 300 928, leaving **67 108 864 B (64 MiB)** of zero tail.
 
-`super.img`: **9 437 184 000 B**, SHA-256
-**`3046e00aaf73d1b4b803fb79f9c3b393e2e71c0b032fb1f4922a55fc7e51a912`**.
+`super.img`: **9 437 184 000 bytes**, SHA-256
+**`87ae12694f814a580f8e4bcf40bf3f4b571709224a2d6045deef8d31363a39da`**.
 
 ### 4.2 Assembly and checks
 
-`super.img` was assembled with `lpmake` from the five images above:
+The image was assembled with `lpmake` from the five images above (`work/build-super.sh`):
 
 ```sh
 work/bin/lpmake --device super:9437184000 --metadata-size 65536 \
-  --metadata-slots 2 --super-name super --group group_basic:GROUP_MAX_BYTES \
+  --metadata-slots 2 --super-name super --group group_basic:9432989696 \
   --partition system:readonly:7374635008:group_basic \
   --partition system_ext:readonly:357564416:group_basic \
   --partition product:readonly:399507456:group_basic \
-  --partition vendor:readonly:1233125376:group_basic \
+  --partition vendor:readonly:1235238912:group_basic \
   --partition odm:readonly:1048576:group_basic \
   --image system=work/out/system.img \
   --image system_ext=work/out/system_ext.img \
@@ -566,123 +671,150 @@ work/bin/lpmake --device super:9437184000 --metadata-size 65536 \
   --output work/out/super.img
 ```
 
-`GROUP_MAX_BYTES` is the logical-group maximum (8 996 MiB; exact value in [PARTITIONS.md](PARTITIONS.md)).
+`lpdumps` reports extents: `system` sectors 2048..14405632, `system_ext`
+14405632..15104000, `product` 15104000..15884288, `vendor`
+15884288..18296864, `odm` 18298880..18300928. `tools/super/lp-read.py`
+confirms the same five partitions at the capacities in the table above.
+The SHA-256 of each partition slice in `super.img` was compared with the
+source image and matched for all five partitions (the last refresh matched
+the rebuilt `system` slice `df51bf4f...`). `lpmake` prints
+"Invalid sparse file format at header magic" while probing raw (non-sparse)
+images, then copies the raw bytes; the slice hash checks confirm the content.
 
-`lpdumps` (slot 0) read the table and reported the expected extents:
-`system` sectors 2048..14403584, `system_ext` 14405632..15104000, `product`
-15104000..15884288, `vendor` 15884288..18292736, `odm` 18292736..18294784.
-`tools/super/lp-read.py` reported:
-
-```
-image work/out/super.img: 9437184000 bytes
-metadata 10.0, header 128 bytes, tables 540 bytes, max size 65536, slots 2
-logical block size 4096, alignment 1048576
-block device super: 9437184000 bytes, first logical sector 2048
-group group_basic: flags 0, maximum GROUP_MAX_BYTES
-partition system       7374635008 bytes  group group_basic attributes 0x1  extents 1  at sector 2048
-partition system_ext    357564416 bytes  group group_basic attributes 0x1  extents 1  at sector 14405632
-partition product       399507456 bytes  group group_basic attributes 0x1  extents 1  at sector 15104000
-partition vendor       1233125376 bytes  group group_basic attributes 0x1  extents 1  at sector 15884288
-partition odm             1048576 bytes  group group_basic attributes 0x1  extents 1  at sector 18292736
-TABLE OK: 5 partition(s) at the expected sizes
-```
-
-`lpunpack` extracted all five partitions from `super.img` into temporary
-files. Each extracted file had the full capacity of its partition
-(`system` 7 374 635 008, `system_ext` 357 564 416, `product` 399 507 456,
-`vendor` 1 233 125 376, `odm` 1 048 576 bytes), `fsck.erofs` returned 0 on
-all five, and the SHA-256 of each extracted image over its source image
-length matched the SHA-256 in the table above. The temporary extraction
-directory was removed afterwards.
-
-All five source images also pass `fsck.erofs` with return code 0:
-
-| Image | Bytes | fsck | SHA-256 |
-|---|---:|---:|---|
-| `system.img` | 5 243 473 920 | 0 | `5d9fc10b50830d09b341b87b0fdc3ad1a28075416db4144dc9b951acc10e8df3` |
-| `system_ext.img` | 69 632 | 0 | `d573592cb077524e9da14c91f8b4ec4debce7dd510a3ad88f01f994a8de519f6` |
-| `product.img` | 392 814 592 | 0 | `92cdf96c4ded9a790eac8fb93b4a097734e12ec05629c5d7be75a0d8a06111fa` |
-| `vendor.img` | 1 232 957 440 | 0 | `8a9d390bc4550cab45fafe32d6710c6eca81240683da4a9394c59f2e5c5d7849` |
-| `odm.img` | 8 192 | 0 | `0ee8d003cba53cc6177aed6a8504f29bd58f1c9d6fa839bc401861e1eed7c81b` |
+Five-image sum: **6 851 796 992 B**, below the CI ceiling 9 382 658 048 B.
+Every image is at most its partition capacity, and all five pass
+`fsck.erofs`.
 
 ## 5. TWRP zip and audit
 
 The zip is `out/OriginOS7-S20.zip`. It uses the repository shell installer
-(`assets/update-binary`, with `assets/updater-script.shell` as the stub
-`updater-script`, `assets/install-logical.sh` and `assets/check-super.sh`),
-not the edify `assets/updater-script`. `check-super.sh` was filled with the
-real `super.img` size (`EXPECTED=9437184000`). `images.sha256` lists
-`super.img`, `boot.img` and `dtbo.img`; `FLASH-INFO.txt` records the five
-logical partitions and the three written partitions.
+(`assets/update-binary`, `assets/updater-script.shell`, `assets/install-logical.sh`
+and `assets/check-super.sh`). `check-super.sh` carries `EXPECTED=9437184000`;
+`images.sha256` lists `super.img`, `boot.img` and `dtbo.img`; `FLASH-INFO.txt`
+records the branding line `Origin OS 7 for x1s by tt:@flobrg59` and the five
+logical partitions.
 
 | Entry | Bytes | SHA-256 |
 |---|---:|---|
-| `super.img` | 9 437 184 000 | `3046e00aaf73d1b4b803fb79f9c3b393e2e71c0b032fb1f4922a55fc7e51a912` |
-| `boot.img` | 44 861 440 | `84215db885b54efb412ae14f6c8e2520681f3c73ebfa30cd5a877f4cae7fd570` |
+| `super.img` | 9 437 184 000 | `87ae12694f814a580f8e4bcf40bf3f4b571709224a2d6045deef8d31363a39da` |
+| `boot.img` | 44 861 440 | `d33f057d5b65a7847910540351011340e13c41c60ba2a28133777aaa62499c8d` |
 | `dtbo.img` | 1 115 448 | `7200573f6001679357dce0c96c23714826f84f354ef5f4cd00704db50eebceea` |
-| `META-INF/com/google/android/update-binary` | repository `assets/update-binary` | shell installer, `#!/sbin/sh` |
-| `META-INF/com/google/android/updater-script` | repository `assets/updater-script.shell` | stub, no `package_extract_file` |
-| `install-logical.sh` | repository `assets/install-logical.sh` | writes `super.img` in one pass and reads it back |
-| `check-super.sh` | repository `assets/check-super.sh` | `EXPECTED=9437184000` |
+| `META-INF/com/google/android/update-binary` | `assets/update-binary` | shell installer, `#!/sbin/sh` |
+| `META-INF/com/google/android/updater-script` | `assets/updater-script.shell` | stub |
+| `install-logical.sh` | `assets/install-logical.sh` | writes `super.img` in one pass and reads it back |
+| `check-super.sh` | `assets/check-super.sh` | `EXPECTED=9437184000` |
 | `images.sha256` | manifest | three image lines |
-| `FLASH-INFO.txt` | readable summary | five partitions |
+| `FLASH-INFO.txt` | readable summary | new branding and five partitions |
 
 | Zip measure | Value |
 |---|---|
 | Path | `out/OriginOS7-S20.zip` |
-| Size | 5 813 047 193 bytes |
-| SHA-256 | `1faeead8eb5f2df2a8837912f24afe94f535f81230e9952e44be01c5001f8e0f` |
+| Size | **5 815 301 603** bytes |
+| SHA-256 | **`0a987a446790a620abcaef3c5cd241dc1e0a342a85e491b919fd11c19a65295a`** |
 
 Audit command:
 
 ```sh
-bash tools/audit/audit-zip.sh out/OriginOS7-S20.zip
+bash tools/audit/audit-zip.sh out/OriginOS7-S20.zip --deep
 ```
 
-Audit result: **PASS - 26 checks passed, 2 warnings, exit code 0 (deep scan: PASS - 28 checks passed, 2 warnings, exit code 0)**. The two warnings are: `super.img` fills the 9 437 184 000-byte super partition exactly, so the audit reports 0 bytes free against its 52 MiB build-margin policy (the table keeps 64 MiB of group margin and the image has 70 254 592 B of zero padding after the last extent; the deep scan reads the whole image, matches the `super.img` SHA-256 and reports 67 MiB of zero tail); and `check-super.sh` checks the super partition only, while `boot` and `dtbo` are backed up and read back by `update-binary` without a separate partition-size check. There is no REFUS.
+```text
+VERDICT: PASS - 28 check(s) passed, 2 warning(s)
+[ OK ] deep: read 9437184000 bytes, sha256 87ae12694f814a580f8e4bcf40bf3f4b571709224a2d6045deef8d31363a39da
+[ OK ] deep: last non-zero byte at 9369031518, 64 MiB of zero tail
+```
 
-The zip writes only `super`, `boot` and `dtbo`; `vbmeta`, `metadata`,
-`userdata`, `bootloader`, `recovery`, `modem` and EFS are not written. Before
-any write the shell installer checks the model (`SM-G980F` / `SM-G981B`,
-`x1s`), backs up `boot` and `dtbo` to `/sdcard/OriginOS7-backup/`, and runs
-`check-super.sh`.
+The audit exited 0. Its two warnings are: (1) `super.img` is exactly the
+super partition size (9 437 184 000 B), so the image-size heuristic reports
+0 B free; the partition table still keeps 69 189 632 B between the capacity
+sum and the device end, 64 995 328 B of `group_basic` margin and a 64 MiB
+zero tail; (2) `check-super.sh` checks `super` only, while `boot` and `dtbo`
+size checks are not in that script (both fit: 16 MiB and 6 MiB free). The
+full audit output is in `work/out/audit.txt`.
+
+`tools/audit/originos-preflight.sh` is absent from
+`origin/research-external-sources`. The available existing check
+`python3 tools/preflight/check-boot-fstab.py out/OriginOS7-S20.zip` returns
+`PASS  C16  boot fstab mounts /system_ext and /product in nofail, first stage`
+(exit 0).
 
 ## 6. What was checked, and what is not in this build
 
 Checks completed offline:
 
-- ColorOS zip SHA-256 matched the audit value; entry hashes for `boot.img`,
-  `dtbo.img`, `vendor.img` and `odm.img` matched `docs/REBASE-AUDIT.md`.
-- `system`, `system_ext`, `product`, `vendor` and `odm` images pass
-  `fsck.erofs` with return code 0.
-- `super.img` is raw, 9 437 184 000 bytes, passes `lpdumps` and
-  `tools/super/lp-read.py` at the exact capacities, and all five partitions
-  were extracted by `lpunpack`, checked with `fsck.erofs` (rc 0), and their
-  content hashes matched the source images.
-- The shell zip passed `tools/audit/audit-zip.sh` without a REFUS.
+- All 48 HIDL/AIDL libraries match the manifest size and SHA-256 and are
+  present in the rebuilt `system.img`; the staging report is
+  `work/rebuild/hidl-libs-stage.txt`.
+- The 24 listed vendor executables and all 367 direct `NEEDED` edges are
+  resolved after staging (24/24 executables, 48/48 manifest names, 0/48
+  library closure failures).
+- `vendor_sepolicy.cil` has 60 `(typepermissive ...)` statements, all 60
+  domains are declared in it and absent from the platform CIL;
+  `genfs_labels_version.txt` is absent from the vendor tree and vendor image.
+- `plat_sepolicy.cil` has no `functionfs_seclabel` policycap.
+- Branding `for x1s by tt:@flobrg59` is present in the packed system image
+  and zip metadata.
+- The boot ramdisk fstab has the five logical partitions, with `system_ext`
+  and `product` in `nofail`; `tools/preflight/check-boot-fstab.py` passed on
+  the zip.
+- EROFS 1.8.1 `legacy-compress` images have `feature_incompat=0`, pass
+  `fsck.erofs`, and fit their partition capacities; the super slice hashes
+  match the source images; the liblp table passes `lpdumps` and
+  `tools/super/lp-read.py`.
+- `tools/audit/audit-zip.sh --deep` verdict: PASS (28 checks passed, 2 warnings; exit 0).
+- `tools/audit/originos-preflight.sh` does not exist on the research branch.
 
-Not established by this build: no image was written to a phone, no boot was
-attempted, and no hardware function was measured. The following items remain
-before a phone trial.
+Not established by this build: no image was written to a phone, no phone was
+used or flashed, no boot was attempted, and no hardware function was
+measured. The following items remain before a phone trial.
 
-## 7. Open points before a phone trial
+## 7. Remaining work before a phone trial
 
-- `docs/BOOT-PATH.md` is absent from `main` (including `cam/main` at `23b8e60`) and from `research/external-sources`; only `docs/INIT-PATCH.md` and `docs/EXTERNAL-RESEARCH.md` are present there. The minimal HIDL runtime in this build derives from `docs/INIT-PATCH.md`: the ColorOS vendor exposes 47 HIDL HALs and requires `hwservicemanager`. The vivo minimal `system_ext` files are also included.
-- `system_ext` is not mounted by the base boot chain. The ColorOS boot ramdisk `fstab.exynos990` and the vendor fstab mount only `system`, `product`, `vendor` and `odm`. The minimal `system_ext` partition is in the table and carries the HIDL runtime files, but the active `hwservicemanager` binary, init rc and VINTF fragment are also in `system`, so the runtime does not depend on a `/system_ext` mount. The service start order and SELinux policy for `hwservicemanager` and the vendor HIDL domains are not verified on a device.
-- The Samsung vendor manifest is VINTF level 4 (`target-level="4"`, `ro.vndk.version=30`), while the OriginOS system ships matrices for levels 7, 8 and 2024/2025/2026. ColorOS `mapping/30.0.cil`, `mapping/29.0.cil`, `compatibility_matrix.5.xml`, `compatibility_matrix.6.xml` and `com.android.vndk.v30.apex` are in `system.img`. `etc/vintf/compatibility_matrix.4.xml` is absent from both the ColorOS and vivo sources and was not created; `ci/build12.sh` has a legacy presence check for it. The VINTF set or the boot chain has not been adapted.
-- The ColorOS boot ramdisk `init` is the static Exynos first-stage binary; the booting `system/bin/init` is the vivo Android 17 binary. The MysticGSI Pattern B permissive patch was measured only on the ColorOS `init`. Its match count in the vivo `init` is not measured, and no patch was applied. The repository fallback `hw/sepolicy/02-vendor-permissive.sh` was not applied. The vendor has no `precompiled_sepolicy`; whether its `vendor_sepolicy.cil` compiles against the OriginOS platform policy is not proven.
-- The boot ramdisk fstab uses `wait,logical,first_stage_mount` without `avb`; the vendor fstab uses `wait,avb=vbmeta,logical,first_stage_mount` and `wait,avb` entries. The zip does not write `vbmeta`. The fstab/AVB path used by the bootloader and first-stage `init` is unresolved.
-- The OriginOS `system` and `product` remain vivo builds. ColorOS-specific boot/hardware glue from the base system (Exynos IMS/VoLTE fixes, Samsung camera/fingerprint bridge, display 120 Hz flicker handling, carrier configs, overlays) was not merged into the vivo framework. The ColorOS vendor and kernel provide the Samsung HALs; the framework-side glue and overlays are not ported.
-- `ro.vendor.api_level` is absent from the Samsung vendor/odm properties; Android 17 falls back to `ro.board.api_level` / `ro.product.first_api_level`. The value is not recorded or chosen.
-- Device validation has not been performed. It requires a TWRP backup of `boot` and `dtbo`, the ColorOS 16.0.5 zip and stock firmware for recovery, a TWRP flash with Format Data first, and collection of `/tmp/update-binary.log`, `/tmp/install-logical.log` and the boot-log kit capture. This build does not claim a boot result.
+1. **VINTF levels.** The Samsung vendor manifest is VINTF level 4 while the
+   OriginOS system ships matrices for newer levels. `mapping/30.0.cil` and
+   `30.0.compat.cil` are the pinned repository pair (123 876 B and 2 759 B)
+   and `compatibility_matrix.5.xml` / `6.xml` plus the VNDK 30 APEX are in
+   `system.img`; `compatibility_matrix.4.xml` is absent from both sources.
+   Decide whether to adapt the VINTF set or the boot chain before the first
+   boot attempt.
+2. **SELinux first-boot permissive block.** The 60 vendored HAL domains are
+   permissive for the first boot. After collecting denials, generate narrow
+   allow rules, restore `vendor_sepolicy.cil.orig` with
+   `hw/sepolicy/02-vendor-permissive.sh --revert`, rebuild `vendor.img` and
+   verify that no `(typepermissive ...)` statement remains.
+3. **AVB and fstab mismatch.** The boot ramdisk mounts the logical partitions
+   without `avb`; the vendor fstab uses `avb=vbmeta` entries and the zip does
+   not write `vbmeta`. Resolve which fstab/AVB path the bootloader and
+   first-stage init use before writing to the phone.
+4. **Hardware glue not ported.** ColorOS-specific framework glue (Exynos
+   IMS/VoLTE fixes, Samsung camera/fingerprint bridge, display fixes, carrier
+   configs and overlays) is still not merged into the vivo framework.
+5. **Vendor API-level declaration.** `ro.vendor.api_level` is absent from the
+   Samsung vendor/odm properties; record and decide the value when adapting
+   VINTF.
+6. **Device validation.** Use a TWRP backup of `boot` and `dtbo`, keep the
+   recovery zip and stock firmware, flash in TWRP with Format Data first, and
+   collect `/tmp/update-binary.log`, `/tmp/install-logical.log` and the
+   boot-log kit capture. This build does not claim a boot result.
 
-## 8. Build outputs kept on disk
+## 8. Build outputs kept on disk and cleanup
 
 | Output | Path |
 |---|---|
-| Reproducible build record | `docs/REBASE-BUILD.md` |
+| Build record | `docs/REBASE-BUILD.md` |
+| Research recipe | `docs/REBASE-BUILD-RECIPE.md` |
+| Research records | `docs/BOOT-PATH.md`, `docs/HIDL-LIBS.md` |
+| Library manifest and staging script | `assets/hidl-libs.manifest.tsv`, `tools/device/stage-hidl-libs.sh` |
 | Partition images | `work/out/{system,system_ext,product,vendor,odm,boot,dtbo,super}.img` |
 | TWRP zip | `out/OriginOS7-S20.zip` |
 | Zip audit text | `work/out/audit.txt` |
-| Debloat report (346 rows) | `work/debloat-report.tsv` |
-| `super.img` table dumps | `work/out/lpdump.txt`, `work/out/lp-read.txt` |
+| Staging and closure reports | `work/rebuild/hidl-libs-stage.txt`, `work/rebuild/needed-before.txt`, `work/rebuild/needed-after.txt`, `work/rebuild/vendor-permissive.txt` |
+| Super table dumps | `work/rebuild/super-table.txt`, `work/rebuild/lp-read.txt` |
+
+All downloads and downloaded images were deleted: Samsung firmware zip, raw
+Samsung `system`/`vendor` images, LineageOS zip, lz4 helper, and the
+extracted source trees after packing. The final free space reported by
+`df -BG .`: **37G available (36.92 GiB; 39639793664 bytes)**. All intermediate trees under `work/rebuild`
+were removed after the checks; only small reports/logs and the 11 MB library
+staging directory remain. The commit pushed to the remote branch is
+**the integration commit pushed to the remote default branch (this build record is included in it)**.
