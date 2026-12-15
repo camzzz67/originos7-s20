@@ -159,6 +159,10 @@ jobs:
           # build15 (factory vendor and odm) and build16 (boot/dtbo) write
           # files build12 reads: both before the pack.
           bash ci/build15.sh || exit 1
+          # The camera service is 64-bit and links ten HIDL libraries. Put them
+          # in vendor/lib64 and refuse the zip when one is missing or does not
+          # match hw/camera/prebuilt/SHA256SUMS. Gated: a refusal stops the run.
+          bash hw/camera/install-vendor.sh || exit 1
           bash ci/build16.sh || exit 1
           # Same boot.img that ci/build12.sh packs: KERNEL_BOOT when the kernel
           # built here (EROFS on) is used, work/art/boot.img otherwise. The
