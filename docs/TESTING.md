@@ -1,5 +1,7 @@
 # Test the first boot
 
+- Chiffres du build : voir [DOWNLOAD.md](DOWNLOAD.md), écrits par le build.
+
 The procedure is not on this page any more: there is one, and it is
 [`FIRST-BOOT-RUNBOOK.md`](FIRST-BOOT-RUNBOOK.md). It gives the prerequisites,
 the three controls before the first write, the writes with the result of each,
@@ -39,6 +41,9 @@ To fill after the checks. `État`: OK, KO, partial, or to do.
 | USB | | |
 | Play Store | | |
 | Other | | |
+
+No result is filled in yet: no boot on a real S20 is recorded in this
+repository.
 
 ## See also
 
