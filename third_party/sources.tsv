@@ -38,3 +38,4 @@ vivo-ota	17.0.14.9.W10.V000L1	none	https://sysupdxdl.vivo.com.cn/upgrade/oem/fil
 lineageos-24.0-x1s	20261211	Apache-2.0 OR GPL-2.0	https://mirrorbits.lineageos.org/full/x1s/20261211/lineage-24.0-20261211-nightly-x1s-signed.zip	e2ad35f2f789182b351649c0c3b017ef1c65eb2a5d485fd66f16749b02465480	1222111228	no	no	hw/vendor/fetch-vendor.sh
 lineageos-x1s-tree	lineage-24.0, no pinned commit	unknown	https://github.com/LineageOS/android_device_samsung_x1s	unknown	0	no	no	tools/audit/devices.conf
 reference-port-y2s	2026-12-07	none	unknown	unknown	0	no	no	docs/REFERENCE-PORT-S20PLUS.md
+fingerprint-2.1-hidl	AOSP hardware/interfaces/biometrics/fingerprint/2.1, from the LineageOS 18.1 GSI of 2024-01-21	Apache-2.0	https://sourceforge.net/projects/andyyan-gsi/files/lineage-18.x/lineage-18.1-20240121-UNOFFICIAL-arm64_bvS.img.xz/download	f5be5187cf0bc821f2742cdde42d53975d2894f1c438c47745c85ba4ce3c4225	190984	yes	yes	hw/fingerprint/install-lib.sh
