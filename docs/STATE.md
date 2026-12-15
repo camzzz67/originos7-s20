@@ -24,11 +24,12 @@ gives the sources.
 The phone these values were read on: SM-G981B, bootloader `G981BXXSNHYB1`
 (Android 13), CSC `BOG`, `RP SWREV: B:23`.
 
-The earlier size failure is settled: the `boot.img` of the pack is padded to
-67 108 864 bytes (64 MiB) and does not fit, which is what the v2 zip carried.
-The pinned `boot.img` is 44 994 560 bytes, 16 871 424 bytes under the partition,
-and it is the one the v3 zip carries. `assets/install-logical.sh` compares the
-image with the real partition and stops with code 35 before it writes `boot`.
+The earlier size failure is settled. The `boot.img` of the ArtisanROM pack is
+padded to 67 108 864 bytes (64 MiB) and does not fit the partition; the v2 zip
+carried that image. The build now ships its own kernel: 44 994 560 bytes,
+sha256 `3521f615…3652`, pinned in `kernel/boot-pinned.txt`, 16 871 424 bytes
+under the partition. `assets/install-logical.sh` compares the image with the
+real partition and stops with code 35 before it writes `boot`.
 
 ## 2. Measured, and reproduced offline
 
@@ -64,19 +65,24 @@ produce it.
 
 ## 5. Controls
 
-Run on the tree of this page, on 2026-12-14.
+Run on the tree of this page, on 2026-12-15.
 
 | Control | Result |
 |---|---|
-| `tools/docs/selftest.sh` (runs `check-sizes.sh` and `check-route.sh`) | pass, 0 failure |
-| `tools/docs/check-route.sh` | pass, 167 documents scanned, route order found in each |
-| `tools/docs/check-sizes.sh` | 48 passed, 0 failed |
+| `tools/docs/selftest.sh` (runs `check-sizes.sh` and `check-route.sh`) | 54 passed, 0 failed |
+| `tools/docs/check-route.sh` | pass, every document scanned, route order found in each |
+| `tools/docs/check-sizes.sh` | 54 passed, 0 failed |
 | `tools/audit/selftest.sh` | pass; the audit accepts a safe zip and refuses an unsafe one |
 | `tools/preflight/selftest.sh` | 19 ok, 0 failed |
 | `tools/install-test/run.sh` | 49 passed, 0 failed |
 | `tools/docs/check-third-party.sh` | pass, 1 vendored file matches the inventory |
-| `bash -n` on every tracked `*.sh` (199 files) | 0 syntax error |
-| `python3 -m py_compile` on every tracked `*.py` (44 files) | 0 error |
+| `bash -n` on every tracked `*.sh` | 0 syntax error |
+| `python3 -m py_compile` on every tracked `*.py` | 0 error |
+
+The counts of scanned documents, scripts and Python files belong to the run:
+`check-route.sh` prints the number of documents, and `git ls-files '*.sh'`
+and `git ls-files '*.py'` give the other two. They are not copied here, so that
+the page cannot drift from the tree.
 
 `assets/updater-script` is an edify script, not shell: `bash -n` does not apply
 to it. Its destinations are checked by `tools/audit/audit-zip.sh`.
@@ -117,17 +123,21 @@ release, an artifact or a web archive. It is published again as the asset of
 `6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22`. The four
 images inside are byte for byte the ArtisanROM Aether 4.0.2 images of
 `hw/base/base-images.sha256`; `hw/base/from-artisan.sh` rebuilds them and
-`.github/workflows/publish-base.yml` rebuilds and republishes the asset. The
-zip carries the padded 67 108 864-byte `boot.img`, which `check-base.sh`
-(code 10) and the deep audit refuse; the boot image that fits is the pinned
-44 994 560-byte file of `kernel-boot`. The kernel, the boot packer, the super
-builder and the installer are in the repository.
+`.github/workflows/publish-base.yml` rebuilds and republishes the asset. That
+base zip carries the padded 67 108 864-byte `boot.img` of the pack, which
+`check-base.sh` (code 10) and the deep audit refuse; the build does not ship
+it, and `ci/kernel-boot.sh` puts the pinned 44 994 560-byte image in its place.
+The kernel, the boot packer, the super builder and the installer are in the
+repository.
 
 ## 7. Repository state
 
-- Branches: `main` only. `third_party/` and `tools/docs/check-third-party.sh`
-  are on `main`; the `third-party` branch is gone. `docs/BRANCHES.md` keeps
-  the inventory of the removed branches.
+- Branches: `main` is the branch the documentation describes, and the only one
+  the release work pushes to. `git branch -r` lists the others; on 2026-12-15
+  they were work branches for the run report, the camera reproduction and the
+  fingerprint work. `third_party/` and `tools/docs/check-third-party.sh` are on
+  `main`; the `third-party` branch is gone. `docs/BRANCHES.md` keeps the
+  inventory of the removed branches.
 - Removed on 2026-12-14: `patches/` (one patch already applied, one that no
   longer applied), the step of `build.yml` that downloaded a patch from the
   previous repository, and the transport leftovers.
