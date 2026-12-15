@@ -1,0 +1,16 @@
+
+1. The partitions of the zip
+  [ OK ]  super.img 9382658048 bytes, under the 9437184000 of the partition
+  [ OK ]  boot.img 44994560 bytes, under the 61865984 of the partition
+  [ OK ]  dtbo.img 8388608 bytes, under the 8388608 of the partition
+  [ OK ]  super.img 9382658048 bytes, under the 9432989696 of the logical group
+  [note]  system image: out/system.img (given by --system-img)
+
+2. The SELinux mapping of the vendor
+  [note]  read with dump.erofs: /etc/selinux/mapping of system.img
+  [ OK ]  system.img holds 30.0.cil
+
+3. The fstab of the boot ramdisk
+  [FAIL]  no fstab in the boot ramdisk: fs_mgr has nothing to mount
+
+REFUSED: no fstab in the boot ramdisk: fs_mgr has nothing to mount
