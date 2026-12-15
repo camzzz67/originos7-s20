@@ -11,6 +11,13 @@
   [ OK ]  system.img holds 30.0.cil
 
 3. The fstab of the boot ramdisk
-  [FAIL]  no fstab in the boot ramdisk: fs_mgr has nothing to mount
+  [ OK ]  the fstab mounts system vendor odm product system_ext vendor_dlkm at /<name>
 
-REFUSED: no fstab in the boot ramdisk: fs_mgr has nothing to mount
+4. The VNDK APEX
+  [note]  read with dump.erofs: /apex of system.img
+  [ OK ]  system.img holds /apex/com.android.vndk.v30.apex
+
+5. The boot.img of the zip
+  [FAIL]  boot.img is 44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff; the pin is 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
+
+REFUSED: boot.img is 44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff; the pin is 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
