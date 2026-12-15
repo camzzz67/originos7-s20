@@ -210,6 +210,15 @@ for e in "super.img:$SUPER" "boot.img:$BOOT" "dtbo.img:$A/dtbo.img"; do
   printf '%s  %s  %s\n' "$sh" "$sz" "$n" >> "$MAN"
   echo "- packed $n: $sz bytes, sha256 $sh" >> "$R"
 done
+# The camera hook writes this file when it skipped the camera libraries
+# (default non-blocking mode). Put the exact status line in the manifest of
+# the zip, and in the readable list below.
+CAMNOTE=""
+[ -s "$O/camera-not-installed" ] && CAMNOTE=$(head -n 1 "$O/camera-not-installed")
+if [ -n "$CAMNOTE" ]; then
+  printf '%s\n' "$CAMNOTE" >> "$MAN"
+  echo "- $CAMNOTE" >> "$R"
+fi
 cp assets/updater-script "$P/META-INF/com/google/android/updater-script"
 cp "$MAN" "$P/images.sha256"
 # The size check that runs on the phone before the first write. EXPECTED is the
@@ -260,6 +269,10 @@ sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not pars
   echo "Before anything is written, boot and dtbo are saved to"
   echo "/sdcard/OriginOS7-backup/, and to microSD or USB if one is mounted."
   echo ""
+  if [ -n "$CAMNOTE" ]; then
+    echo "$CAMNOTE"
+    echo ""
+  fi
   echo "Install: TWRP > Install > this zip. Do Format Data BEFORE the flash."
 } > "$P/FLASH-INFO.txt"
 
