@@ -22,6 +22,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1137,41 +1138,41 @@ def file_sha(path):
 def image_sha(img, rel, size=0):
     """(sha256 or "", notes) of one file inside a packed EROFS image.
 
-    Two ways, because fsck.erofs 1.7 (Ubuntu 24.04) is not certain to write the
-    file where this reader looks: --extract with --path first, a read-only loop
-    mount second. The notes say what happened.
+    The readers, in order: a read-only loop mount, then erofsfuse, then a
+    fsck.erofs whole-image extraction. fsck.erofs 1.8.1 has no --path option
+    (it exits with an error before writing anything), so it is not called that
+    way. The notes say what happened, for the control message.
     """
     notes = []
+    name = os.path.basename(rel)
 
-    def take(root, name):
-        for base, _, files in os.walk(root):
-            if name in files:
-                return file_sha(os.path.join(base, name))
+    def resolve(root, path):
+        for _ in range(8):
+            if not os.path.islink(path):
+                return path
+            tgt = os.readlink(path)
+            if tgt.startswith("/"):
+                path = os.path.join(root, tgt.lstrip("/"))
+            else:
+                path = os.path.normpath(os.path.join(os.path.dirname(path), tgt))
         return ""
 
-    name = os.path.basename(rel)
-    tool = shutil.which("fsck.erofs")
-    if tool:
-        for pre in ("", "/system"):
-            tmp = tempfile.mkdtemp(prefix="preflight-img-")
-            try:
-                p = subprocess.run(
-                    [tool, "-d", "2", "--force", "--extract=%s" % tmp,
-                     "--path=%s/%s" % (pre, rel), img],
-                    capture_output=True, text=True, timeout=900)
-                sha = take(tmp, name)
-                if sha:
-                    return sha, notes
-                said = (p.stderr or p.stdout).strip().replace("\n", " ")[:100]
-                notes.append("fsck.erofs --path=%s/%s: exit %d %s"
-                             % (pre, rel, p.returncode, said))
-            except (OSError, subprocess.SubprocessError) as exc:
-                notes.append("fsck.erofs: %s" % exc)
-            finally:
-                shutil.rmtree(tmp, ignore_errors=True)
-    else:
-        notes.append("fsck.erofs is not installed")
+    def take_tree(root):
+        for pre in ("", "system"):
+            cand = resolve(root, os.path.join(root, pre, rel))
+            if cand and os.path.isfile(cand):
+                return file_sha(cand)
+        return ""
 
+    def take_walk(root):
+        for base, _, files in os.walk(root):
+            if name in files:
+                cand = resolve(root, os.path.join(base, name))
+                if cand and os.path.isfile(cand):
+                    return file_sha(cand)
+        return ""
+
+    # 1. read-only loop mount
     mnt = tempfile.mkdtemp(prefix="preflight-mnt-")
     mounted = False
     try:
@@ -1179,20 +1180,78 @@ def image_sha(img, rel, size=0):
                            capture_output=True, text=True, timeout=600)
         mounted = r.returncode == 0
         if mounted:
-            for pre in ("", "system"):
-                cand = os.path.join(mnt, pre, rel)
-                if os.path.isfile(cand):
-                    notes.append("read after a loop mount")
-                    return file_sha(cand), notes
-            notes.append("the image was read after a loop mount: %s is absent" % rel)
-            return "", notes
-        notes.append("mount: %s" % (r.stderr or r.stdout).strip()[:120])
+            sha = take_tree(mnt)
+            if sha:
+                notes.append("read after a loop mount")
+                return sha, notes
+            notes.append("loop mount of %s: %s is absent" % (name, rel))
+        else:
+            notes.append("mount: %s" % (r.stderr or r.stdout).strip()[:160])
     except (OSError, subprocess.SubprocessError) as exc:
         notes.append("mount: %s" % exc)
     finally:
         if mounted:
             subprocess.run(["sudo", "umount", mnt], capture_output=True, timeout=600)
         shutil.rmtree(mnt, ignore_errors=True)
+
+    # 2. erofsfuse, no root and no kernel EROFS driver
+    tool = shutil.which("erofsfuse")
+    if tool:
+        mnt = tempfile.mkdtemp(prefix="preflight-fuse-")
+        proc = None
+        try:
+            proc = subprocess.Popen([tool, img, mnt], stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.PIPE, text=True)
+            for _ in range(120):
+                if proc.poll() is not None:
+                    break
+                if os.path.isdir(os.path.join(mnt, "etc")) or os.path.isdir(os.path.join(mnt, "system")):
+                    break
+                time.sleep(0.5)
+            sha = take_tree(mnt) if proc.poll() is None else ""
+            if sha:
+                notes.append("read with erofsfuse")
+                return sha, notes
+            err = ""
+            if proc.poll() is not None and proc.stderr:
+                err = proc.stderr.read().strip().replace("\n", " ")[:120]
+            notes.append("erofsfuse: %s" % (err or "%s not found" % rel))
+        except (OSError, subprocess.SubprocessError) as exc:
+            notes.append("erofsfuse: %s" % exc)
+        finally:
+            if proc and proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.SubprocessError:
+                    proc.kill()
+            for fu in ("fusermount3", "fusermount"):
+                if shutil.which(fu):
+                    subprocess.run([fu, "-u", mnt], capture_output=True, timeout=60)
+                    break
+            subprocess.run(["sudo", "umount", mnt], capture_output=True, timeout=60)
+            shutil.rmtree(mnt, ignore_errors=True)
+
+    # 3. fsck.erofs whole-image extraction (1.8.1 has no single-path option)
+    tool = shutil.which("fsck.erofs")
+    if tool:
+        tmp = tempfile.mkdtemp(prefix="preflight-img-")
+        try:
+            p = subprocess.run(
+                [tool, "-d", "2", "--force", "--extract=%s" % tmp, img],
+                capture_output=True, text=True, timeout=1800)
+            sha = take_walk(tmp)
+            if sha:
+                notes.append("read after fsck.erofs extraction")
+                return sha, notes
+            said = (p.stderr or p.stdout).strip().replace("\n", " ")[:160]
+            notes.append("fsck.erofs --extract: exit %d %s" % (p.returncode, said))
+        except (OSError, subprocess.SubprocessError) as exc:
+            notes.append("fsck.erofs: %s" % exc)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    else:
+        notes.append("fsck.erofs is not installed")
     return "", notes
 
 
@@ -1220,7 +1279,7 @@ def check_mapping(ctx, rep):
         for name, _ in MAPPING:
             got[name], notes = image_sha(img, MAPPING_REL + "/" + name)
             notes_all += notes
-        why = "; ".join(notes_all[:1])
+        why = "; ".join(notes_all)
         readable = any(got.values()) or any("absent" in n for n in notes_all)
         wrong = ["%s in the image has sha256 %s..., want %s..."
                  % (name, got[name][:12], sha[:12])
@@ -1235,7 +1294,8 @@ def check_mapping(ctx, rep):
                     "bash ci/mapping.sh, then repack the system image")
             return
         if readable:
-            rep.add("C14", "FAIL", "%s is not in %s" % (", ".join(missing), os.path.basename(img)),
+            rep.add("C14", "FAIL", "%s is not in %s (%s)" % (", ".join(missing),
+                    os.path.basename(img), why[:300]),
                     "bash ci/mapping.sh must run before the images are packed: it installs "
                     "hw/sepolicy/mapping/ into the system tree (docs/PREFLIGHT.md)")
             return
@@ -1282,7 +1342,7 @@ def check_vndk(ctx, rep):
     img = _system_image(ctx)
     if img:
         got, notes = image_sha(img, APEX_REL, APEX_BYTES)
-        why = "; ".join(notes[:1])
+        why = "; ".join(notes)
         if got:
             if got == APEX_SHA:
                 rep.add("C15", "PASS", "system/apex/%s is in the packed system image, "
@@ -1293,7 +1353,8 @@ def check_vndk(ctx, rep):
                         "bash ci/vndk.sh, then repack the system image")
             return
         if "absent" in (why or ""):
-            rep.add("C15", "FAIL", "system/apex/%s is not in %s" % (APEX_NAME, os.path.basename(img)),
+            rep.add("C15", "FAIL", "system/apex/%s is not in %s (%s)" % (APEX_NAME,
+                    os.path.basename(img), why[:300]),
                     "bash ci/vndk.sh must run before ci/build9.sh: without the apex "
                     "the vendor HALs do not load and the screen stays black")
             return
