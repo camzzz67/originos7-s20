@@ -166,7 +166,7 @@ the ROM.
 
 To put the `super` table back to the original sizes, flash
 `OriginOS7-restore-super-x1s.zip` (https://gofile.io/d/kGb6kGYi): it writes a
-file of 67 108 864 bytes, the table with the five stock partitions and no data
+file of 44 994 560 bytes, the table with the five stock partitions and no data
 inside. The phone then has no system and boots only into TWRP: a ROM must be
 installed over it. It does not repair a `boot`, a `dtbo` or a `vendor` that is
 already overwritten. See

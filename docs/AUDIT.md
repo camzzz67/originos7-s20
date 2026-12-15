@@ -24,7 +24,7 @@ failure stops the installation.
 | Write | Offset | Size | Bounded? | Checked? |
 |---|---|---|---|---|
 | `super.img` → `/dev/block/by-name/super` | 0 | 9 382 658 048 | yes, size read first, refused when too small | yes, exit code |
-| `boot.img` → `/dev/block/by-name/boot` | 0 | 67 108 864 | by the partition only | yes, exit code |
+| `boot.img` → `/dev/block/by-name/boot` | 0 | 44 994 560 | by the partition only | yes, exit code |
 | `dtbo.img` → `/dev/block/by-name/dtbo` | 0 | 8 388 608 | by the partition only | yes, exit code |
 
 The earlier defect, `update_dynamic_partitions` without a check then an
@@ -46,13 +46,13 @@ out.
 | 1 | `getprop ro.boot.em.model` | none | — | — | `abort("E3004")`, nothing is written |
 | 2 | `getprop ro.product.device` / `ro.build.product` | none | — | — | `abort("E3004")`, nothing is written |
 | 21 | `mkdir -p /sdcard/OriginOS7-backup` | file system | — | — | no effect on the partitions |
-| 22 | `dd` boot → `/sdcard/.../boot.img` | reads `boot` | 0 (read) | 67 108 864 | `assert`: `abort("E5001")`, nothing is written |
+| 22 | `dd` boot → `/sdcard/.../boot.img` | reads `boot` | 0 (read) | 44 994 560 | `assert`: `abort("E5001")`, nothing is written |
 | 23 | `dd` dtbo → `/sdcard/.../dtbo.img` | reads `dtbo` | 0 (read) | 8 388 608 | `assert`: `abort("E5002")`, nothing is written |
 | 26-31 | same copy to `/external_sd` | files | — | — | ignored, the microSD copy is missing |
 | 33-38 | same copy to `/usb-otg` | files | — | — | ignored, the USB copy is missing |
 | 42-44 | `/sbin/sh check-super.sh` | reads the size of `super` | — | — | code ≠ 0: `abort("E1002")`, nothing is written |
 | 47 | `package_extract_file("super.img", …)` | `/dev/block/by-name/super` | 0 | 9 382 658 048 | `assert`: `abort("E1001")`, `boot` and `dtbo` are not written |
-| 51 | `package_extract_file("boot.img", …)` | `/dev/block/by-name/boot` | 0 | 67 108 864 | `\|\| abort("E1001")`, `dtbo` is not written |
+| 51 | `package_extract_file("boot.img", …)` | `/dev/block/by-name/boot` | 0 | 44 994 560 | `\|\| abort("E1001")`, `dtbo` is not written |
 | 54 | `package_extract_file("dtbo.img", …)` | `/dev/block/by-name/dtbo` | 0 | 8 388 608 | `\|\| abort("E1001")`, the installation stops |
 
 Total written to the partitions: 9 458 155 520 bytes.
@@ -93,7 +93,7 @@ file from offset 0. Three important facts:
 
 ### Lines 51 and 54: boot and dtbo
 
-Raw write of 67 108 864 and 8 388 608 bytes at offset 0. `boot.img` is exactly
+Raw write of 44 994 560 and 8 388 608 bytes at offset 0. `boot.img` is exactly
 the size of the partition; that is normal, ArtisanROM ships the full image. There
 is **no size check and no existence check** before those two writes (see risk
 R2).

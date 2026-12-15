@@ -53,7 +53,7 @@ of the standard LZ4 format, not the "legacy" frame of the `lz4 -l` binary.
 | Image | bytes in the zip | sha256 | Where it comes from |
 |---|---|---|---|
 | `super.img` | 9 382 658 048 | `35b917fd634f1eedb69766c5ead3dd5d16519d3a8fe2dc007e86251620275339` | `ci/make-super.sh`, five partitions, 52 MiB free |
-| `boot.img` | 67 108 864 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` | home-made Odin pack (`pomf2.lain.la/f/dkj7slic.md5`) |
+| `boot.img` | 44 994 560 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` | home-made Odin pack (`pomf2.lain.la/f/dkj7slic.md5`) |
 | `dtbo.img` | 8 388 608 | `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` | same pack, hash of `docs/IMAGES.md` section 6 |
 
 In the table of `super.img`:
@@ -97,7 +97,7 @@ gives the TWRP commands, the expected outputs and the installer error codes.
 ## 7. The `super` restore zip
 
 `OriginOS7-restore-super-x1s.zip` writes one partition only: `super`, at
-67 108 864 bytes. It puts in it the table of the phone, five partitions at their
+44 994 560 bytes. It puts in it the table of the phone, five partitions at their
 stock sizes, each one a single `zero` extent: the partitions read zeros, and no
 byte of the previous ROM is readable through this table.
 
