@@ -258,7 +258,7 @@ Result of `--apply` on a copy:
 
 | Point | Before | After |
 |---|---|---|
-| File size | 67 108 864 | 67 108 864 (0 byte more) |
+| File size | 44 994 560 | 44 994 560 (0 byte more) |
 | Ramdisk (gzip) | 693 377 | 749 387 (+56 010) |
 | Kernel | 43 888 656 | 43 888 656, identical byte for byte |
 | DTB | 340 940 | 340 940, identical byte for byte |

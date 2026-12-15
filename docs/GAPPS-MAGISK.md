@@ -713,7 +713,7 @@ paths, but only a real boot will say which works.
 | `hw/gapps/known-sha256.txt` | fingerprint of MindTheGapps 17 arm64 |
 | `hw/gapps/README.md` | short index |
 | `hw/magisk/magisk-boot.sh` | boot patch, check, zip |
-| `hw/magisk/boot.sha256` | expected fingerprint of the ArtisanROM boot |
+| `hw/magisk/boot.sha256` | expected fingerprint of the boot image the build ships, pinned in `kernel/boot-pinned.txt` |
 | `hw/magisk/zip/update-binary` | TWRP script: check, backup, write, read back |
 | `hw/magisk/zip/updater-script` | presence file |
 | `hw/magisk/README.md` | short index |
