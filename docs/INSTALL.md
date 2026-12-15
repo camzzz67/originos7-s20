@@ -5,6 +5,8 @@ step it says what you must see, and what to do if you do not see it.
 
 Other languages: [Français](INSTALL-FR.md) · [Español](INSTALL-ES.md).
 
+- Build numbers: see [DOWNLOAD.md](DOWNLOAD.md), written by the build.
+
 Two words used everywhere below:
 
 - **a partition**: an area of the phone storage. Each area has a role.
@@ -14,21 +16,25 @@ Two words used everywhere below:
 
 ---
 
-## 0. Read first: the ROM file is not available today
+## 0. Read first: where the ROM file comes from
 
-The ROM zip is called `OriginOS7-S20.zip`. It is **not** published on the
-Releases page of the repository. Checked on 13 December 2026: the releases
-present are `base-v1.0.0` (`OriginOS7-base-x1s.zip`), `restore-v1.0.0`
-(`OriginOS7-restore-super-x1s.zip`), `ci-report`, `content-report` and
-`framework-patch-v1`; none of them carries the ROM zip. No `rom-v1` release
-exists yet.
+The ROM zip is called `OriginOS7-S20.zip`. No release of this repository
+carries it: the releases carry the base (`base-v1.0.0`), the `super` table
+(`restore-v1.0.0`), the kernel (`kernel-boot`), the reports of CI (`ci-report`,
+`content-report`) and `framework-patch-v1`. The last compiled zip and its
+numbers are written by the build in [`DOWNLOAD.md`](DOWNLOAD.md) §0b: the link,
+the total size and the SHA256. Those three lines describe the zip the build
+produced, not a promise.
 
 So:
 
-- If you already have `OriginOS7-S20.zip` somewhere, and its hash is the one in
-  [`DOWNLOAD.md`](DOWNLOAD.md), you can go on.
-- Otherwise, **stop here**. Flash nothing, format nothing. Your phone stays as
-  it is, on Evolution X.
+- Take `OriginOS7-S20.zip` from the link of `DOWNLOAD.md` §0b, or use a copy
+  you already have, and check its SHA256 against that page.
+- If the measures are missing or differ, **stop here**. Flash nothing, format
+  nothing. Your phone stays as it is, on Evolution X.
+
+What that zip contains, what was checked and what was not is in
+[`RELEASE-V3.md`](RELEASE-V3.md).
 
 ---
 
@@ -147,13 +153,17 @@ swipe to confirm.
    <image bytes>` and `done: super written in one pass, the five partitions
    are in its table`. The expected partition size is not written on this page:
    the installer takes it from the build and prints it in `FLASH-INFO.txt`
-   inside the zip, as `holds <partition bytes> octets`. Read it there.
+   inside the zip, as `holds <partition bytes> octets`. Read it there. The same
+   file carries the size and the SHA256 of each image of that build, so it is
+   the only place where the numbers of your zip are written.
 5. The order written is:
 
    `super`, then `boot`, then `dtbo`
 
    Each one is read back and compared with its hash: `read back ok: boot,
    <size> bytes, sha256 …` and `read back ok: dtbo, <size> bytes, sha256 …`.
+   The size of `boot` is the size of the image of that build (44 994 560 bytes
+   for the pinned kernel of 2026-12-14), not the 64 MiB of the old base image.
 6. A progress bar that moves. Allow 10 to 20 minutes.
 
 In the meantime: do not lock the screen, do not unplug anything, do not press
@@ -248,7 +258,8 @@ not the ones from before.
 This is the case where the `super` area is unreadable, empty, or at the wrong
 sizes, and where the ROM zip refuses to install. The repository ships a file
 for it (`tools/restore/`): `OriginOS7-restore-super-x1s.zip`:
-https://gofile.io/d/kGb6kGYi — its size and SHA256 are on the release page.
+https://gofile.io/d/kGb6kGYi — a zip of 69 622 bytes, sha256
+`7ea78178791d2817442d6e79d2ec9746275451086cb420b4e860a12f1ea4d03d`.
 
 It is also the way back when an installation stops in the middle: this file
 puts the `super` table back as the phone had it, with its five sub-areas at
@@ -380,8 +391,10 @@ Said plainly, without a detour.
   be installed cleanly afterwards: it must be in the system before the first
   boot.
 - The camera is **Open Camera 1.57**: a free app (GPLv3), placed in
-  `system/priv-app/OpenCamera`, which goes through the Camera2 API, so through
-  the camera HAL of the Samsung `vendor`. The vivo camera app is neither removed
+  `system/priv-app/OpenCamera`, which goes through the Camera2 API. On this
+  port the camera provider the vendor serves is the AIDL
+  `android.hardware.camera.provider.ICameraProvider/internal/0`, measured in
+  [`BOOT-DIAG.md`](BOOT-DIAG.md) §19.2. The vivo camera app is neither removed
   nor replaced by this addition.
 - KernelSU root does not take on this ROM.
 - There is no update. A new version means flashing again.
@@ -435,8 +448,9 @@ answered: read the message on screen, it says what to check.
 
 Read again before trusting a line of this document:
 
-1. **The ROM zip is not published and its link has not been checked.** No
-   release of the repository carries the ROM zip today.
+1. **The link and the numbers of the zip come from the build.** They are in
+   `DOWNLOAD.md` §0b and were not re-read here; the upload itself was not
+   replayed.
 2. **The first boot has never happened.** The times of section 3 are estimates.
 3. **The exact message shown during the flash** comes from the documentation of
    the repository, not from a capture on this phone.
