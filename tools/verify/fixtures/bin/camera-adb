@@ -1,0 +1,204 @@
+#!/bin/sh
+# camera-adb - fake adb for the dry tests of tools/device/camera-capture.sh.
+#
+# This is NOT adb and never talks to a phone. It replays one of three S20
+# (x1s) states and refuses every command it does not simulate. It writes only
+# inside CAMERA_ADB_STORE, never in the repository.
+#
+# Environment:
+#   ORIGINOS_FIXTURE=1       required; without it the stub exits 97
+#   CAMERA_ADB_CASE          all | seven-no-service | selinux-denied
+#   CAMERA_ADB_STORE=<dir>   where push and pull keep /sdcard files
+#   CAMERA_ADB_ROOT=<repo>   repository root, for hw/camera/prebuilt/SHA256SUMS
+#   ADB_FAKE_LOG=<file>      every call is appended here
+#
+# Serial: FIXTURE01. Every value printed is invented.
+
+set -u
+
+if [ "${ORIGINOS_FIXTURE:-0}" != "1" ]; then
+    printf 'fake adb: reserved for the tests of this repository (set ORIGINOS_FIXTURE=1)\n' >&2
+    exit 97
+fi
+
+CASE=${CAMERA_ADB_CASE:-all}
+STORE=${CAMERA_ADB_STORE:-}
+ROOT=${CAMERA_ADB_ROOT:-}
+[ -n "$ROOT" ] || ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." 2>/dev/null && pwd) || ROOT=.
+[ -n "$STORE" ] || { printf 'fake adb: CAMERA_ADB_STORE is not set\n' >&2; exit 2; }
+
+case "$CASE" in
+    all|seven-no-service|selinux-denied) : ;;
+    *)
+        printf 'fake adb: unknown CAMERA_ADB_CASE: %s\n' "$CASE" >&2
+        exit 64
+        ;;
+esac
+
+[ -n "${ADB_FAKE_LOG:-}" ] && printf '%s\n' "$*" >> "$ADB_FAKE_LOG"
+
+SERIAL=""
+case "${1:-}" in
+    -s) SERIAL=${2:-}; shift 2 ;;
+esac
+CMD=${1:-}
+[ $# -gt 0 ] && shift
+
+refuse() {
+    printf 'fake adb: not simulated: %s\n' "$*" >&2
+    exit 1
+}
+
+service_list() {
+    if [ "$CASE" = all ]; then
+        printf 'Found 4 services:\n'
+        printf '0\tmedia.camera: [android.hardware.ICameraService]\n'
+        printf '1\tmedia.camera.proxy: [android.hardware.ICameraServiceProxy]\n'
+        printf '2\tandroid.hardware.camera.provider@2.6::ICameraProvider/legacy/0: []\n'
+        printf '3\tvendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0: []\n'
+    else
+        printf 'Found 2 services:\n'
+        printf '0\tmedia.camera: [android.hardware.ICameraService]\n'
+        printf '1\tmedia.camera.proxy: [android.hardware.ICameraServiceProxy]\n'
+    fi
+}
+
+dumpsys_camera() {
+    printf 'Media.camera service:\n'
+    printf '  Number of camera devices: 2\n'
+    printf '  Camera 0: id=0 facing=back\n'
+}
+
+dumpsys_camera_a() {
+    printf 'Media.camera service extended dump:\n'
+    printf '  Device 0: status active\n'
+}
+
+camera_props() {
+    printf '[persist.vendor.camera.adjustfps]: [1]\n'
+    printf '[persist.vendor.sys.camera.preview]: [1]\n'
+    printf '[vendor.hal.camera.multicam.config]: [0]\n'
+}
+
+boot_props() {
+    printf '[ro.boot.hardware]: [exynos990]\n'
+    printf '[ro.boot.mode]: [normal]\n'
+    printf '[ro.boot.verifiedbootstate]: [orange]\n'
+    printf '[ro.boot.serialno]: [FIXTURE01]\n'
+}
+
+ls_dev() {
+    printf 'crw-rw---- 1 system camera u:object_r:video_device:s0 /dev/video0\n'
+    printf 'crw-rw---- 1 system camera u:object_r:video_device:s0 /dev/v4l-subdev0\n'
+    printf 'crw-rw---- 1 system camera u:object_r:ion_device:s0 /dev/ion\n'
+    printf 'crw-rw---- 1 system camera u:object_r:vendor_bufcon_device:s0 /dev/dmabuf_container\n'
+    printf 'crw-rw---- 1 system camera u:object_r:caminfo_device:s0 /dev/caminfo\n'
+}
+
+dmesg_lines() {
+    printf '[    1.234] exynos-csis 13090000.csis: probe ok\n'
+    printf '[    1.345] exynos-fimc-is 13000000.fimc-is: initialized\n'
+    printf '[    1.456] ion: ion-exynos heap ready\n'
+}
+
+logcat_lines() {
+    case "$CASE" in
+        all)
+            printf 'I hwservicemanager: Registered android.hardware.camera.provider@2.6::ICameraProvider/legacy/0\n'
+            printf 'I cameraserver: Camera provider legacy/0 connected\n'
+            printf 'I CameraProviderManager: Found HIDL provider legacy/0\n'
+            ;;
+        seven-no-service)
+            printf 'I cameraserver: Waiting for camera provider legacy/0\n'
+            printf 'W hwservicemanager: getTransport: cannot find entry android.hardware.camera.provider@2.6::ICameraProvider/legacy/0\n'
+            ;;
+        selinux-denied)
+            printf 'I cameraserver: Trying to add HIDL provider legacy/0\n'
+            printf 'W hwservicemanager: getTransport: cannot find entry android.hardware.camera.provider@2.6::ICameraProvider/legacy/0\n'
+            printf 'E SELinux: avc: denied { read } for pid=1234 name="video0" dev="tmpfs" ino=1 scontext=u:r:hal_camera_default:s0 tcontext=u:object_r:video_device:s0 tclass=chr_file permissive=0\n'
+            ;;
+    esac
+}
+
+vendor_bin() {
+    printf -- '-rwxr-xr-x 1 root shell u:object_r:hal_camera_default_exec:s0 21328 /vendor/bin/vendor.samsung.hardware.camera.provider@4.0-service_64\n'
+}
+
+vendor_libraries() {
+    sums="$ROOT/hw/camera/prebuilt/SHA256SUMS"
+    req="$ROOT/hw/camera/prebuilt/REQUIRED"
+    if [ -f "$sums" ]; then
+        awk 'NF >= 3 && $1 !~ /^#/ { print "LIB " $3 " " $2 " " $1 }' "$sums"
+    fi
+    if [ -f "$req" ]; then
+        awk '/provider@2\./ && !/^[[:space:]]*#/ && !/^[[:space:]]*$/ { print "LIB " $1 " absent -" }' "$req"
+    fi
+}
+
+shell_cmd() {
+    c=$1
+    case "$c" in
+        *"mkdir -p"*) : ;;
+        *"service list"*) service_list ;;
+        *"dumpsys media.camera -a"*) dumpsys_camera_a ;;
+        *"dumpsys media.camera"*) dumpsys_camera ;;
+        *"getprop | grep -i -e camera"*) camera_props ;;
+        *"getprop | grep -i"*"ro.boot"*) boot_props ;;
+        *"/dev/video*"*) ls_dev ;;
+        *"logcat -d -b all"*) logcat_lines ;;
+        *"dmesg"*) dmesg_lines ;;
+        *"getenforce"*) echo "Enforcing" ;;
+        *"/proc/cmdline"*) echo "console=ttySAC0 androidboot.hardware=exynos990 androidboot.verifiedbootstate=orange" ;;
+        *"uname -a"*) echo "Linux localhost 4.19.113 #1 SMP PREEMPT aarch64 GNU/Linux" ;;
+        *"/vendor/bin/vendor.samsung.hardware.camera.provider"*) vendor_bin ;;
+        *"/vendor/lib64/"*"LIB "*) vendor_libraries ;;
+        *) printf 'fake adb: not simulated: shell %s\n' "$c" >&2; return 1 ;;
+    esac
+}
+
+case "$CMD" in
+    version) echo "Android Debug Bridge version 1.0.41 (fake adb, no phone)" ;;
+    devices)
+        printf 'List of devices attached\nFIXTURE01\tdevice\n\n'
+        ;;
+    get-state) echo "device" ;;
+    get-serialno) echo "FIXTURE01" ;;
+    start-server|kill-server) : ;;
+    shell) shell_cmd "$*" ;;
+    push)
+        src=${1:-}
+        dst=${2:-}
+        [ -n "$src" ] && [ -n "$dst" ] || refuse "push without a source and a destination"
+        [ -f "$src" ] || refuse "push of $src: no such file"
+        case "$dst" in
+            /sdcard/*) rel=${dst#/sdcard/} ;;
+            *) refuse "push to $dst: the stub holds /sdcard only" ;;
+        esac
+        target="$STORE/sdcard/$rel"
+        mkdir -p "$(dirname "$target")" || exit 1
+        cp "$src" "$target" || exit 1
+        printf '1 file pushed. (fake adb)\n'
+        ;;
+    pull)
+        src=${1:-}
+        dst=${2:-}
+        [ -n "$src" ] && [ -n "$dst" ] || refuse "pull without a source and a destination"
+        case "$src" in
+            /sdcard/*) rel=${src#/sdcard/} ;;
+            *) refuse "pull of $src: the stub holds /sdcard only" ;;
+        esac
+        target="$STORE/sdcard/$rel"
+        [ -f "$target" ] || refuse "pull of $src: the store has no $rel"
+        if [ -d "$dst" ]; then
+            cp "$target" "$dst/$(basename "$target")" || exit 1
+        else
+            mkdir -p "$(dirname "$dst")" || exit 1
+            cp "$target" "$dst" || exit 1
+        fi
+        printf '1 file pulled. (fake adb)\n'
+        ;;
+    *)
+        refuse "command: ${CMD:-none}"
+        ;;
+esac
+exit 0
