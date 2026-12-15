@@ -63,18 +63,46 @@ if [ ! -f "$O/system_ext.img" ]; then
   for c in "$T/etc/selinux/system_ext_file_contexts" "$W/vivo/root/system_ext/etc/selinux/system_ext_file_contexts"; do
     [ -s "$c" ] && { FC="$c"; break; }
   done
+  # The system_ext_file_contexts of the OTA lists the special types, not the
+  # generic rules: unmatched files, etc/selinux and the shared libraries get
+  # no label with that file alone (v5: 93 of 120 sampled files unlabelled).
+  # Keep the /system_ext/ prefix of those rules unchanged and append the
+  # generic rules of plat_file_contexts remapped to /system_ext (same fallback
+  # as product in ci/build7.sh), then a system_file catch-all. The stock
+  # system_ext carries the same labels.
+  PLAT=""
+  for c in "$W/vivo/root/system/system/etc/selinux/plat_file_contexts" \
+           "$W/vivo/root/system/etc/selinux/plat_file_contexts"; do
+    [ -s "$c" ] && { PLAT="$c"; break; }
+  done
+  [ -n "$PLAT" ] || die 4 "no plat_file_contexts for the system_ext label fallback"
+  CTX=$(mktemp /tmp/system_ext_contexts.XXXXXX) || die 4 "cannot create the system_ext contexts file"
+  if [ -n "$FC" ]; then
+    sudo cat "$FC" > "$CTX" || { rm -f "$CTX"; die 4 "cannot read $FC"; }
+    note "- system_ext contexts: $FC ($(grep -c . "$FC") lines), mount point /system_ext"
+  else
+    : > "$CTX"
+    note "- system_ext contexts: no system_ext_file_contexts, plat fallback only"
+  fi
+  sudo awk -v mp=/system_ext '
+    {
+      line=$0
+      if (line ~ /^[[:space:]]*#/ || NF < 2) { print line; next }
+      p=$1
+      if (p ~ /^\/system(\/|\(|$)/) p = mp substr(p, 8)
+      $1=p
+      print
+    }' "$PLAT" >> "$CTX" || { rm -f "$CTX"; die 4 "cannot read $PLAT"; }
+  printf '/(.*)? u:object_r:system_file:s0\n' >> "$CTX"
+  note "- system_ext contexts: + plat_file_contexts remapped to /system_ext + system_file catch-all ($(grep -c . "$CTX") lines total)"
   # -E legacy-compress: data layout 1, the only compressed layout of a 4.19
   # kernel that still ships drivers/staging/erofs. See ci/build9.sh.
-  if [ -n "$FC" ]; then
-    note "- system_ext contexts: $FC ($(grep -c . "$FC") lines), mount point /system_ext"
-    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext --file-contexts="$FC" \
-      "$O/system_ext.img" "$T" 2>>"$R" || die 4 "system_ext.img rebuild failed"
-    note "- system_ext rebuilt from tree $T ($(sudo du -sm "$T" | cut -f1) MiB), with labels"
-  else
-    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext \
-      "$O/system_ext.img" "$T" 2>>"$R" || die 4 "system_ext.img rebuild failed"
-    note "- system_ext rebuilt from tree $T ($(sudo du -sm "$T" | cut -f1) MiB), no file_contexts found"
-  fi
+  sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext --file-contexts="$CTX" \
+    "$O/system_ext.img" "$T" 2>>"$R"
+  RC=$?
+  rm -f "$CTX"
+  [ "$RC" = 0 ] || die 4 "system_ext.img rebuild failed"
+  note "- system_ext rebuilt from tree $T ($(sudo du -sm "$T" | cut -f1) MiB), with labels"
 fi
 
 # vendor_dlkm.img: the sixth logical partition. The gate of the zip
