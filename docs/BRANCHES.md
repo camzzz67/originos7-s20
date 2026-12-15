@@ -6,7 +6,7 @@ and from `git diff --stat`, run again on a fresh clone at that date.
 
 ## 1. Inventory before the merge
 
-Eleven remote branches, `main` included. "already in `main`" means that the branch
+The remote branches are those `git ls-remote --heads origin` prints today; `main` is the one this page describes. "already in `main`" means that the branch
 is an ancestor of `main`: all its commits are there.
 
 | Branch | Commits outside `main` | Files added | What it brings | Already in `main` |
