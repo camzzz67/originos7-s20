@@ -1,8 +1,6 @@
 # The S20+ reference port (`y2s`): what it does, what it changes
 
-The owner provided an already published port for the Galaxy S20+ 5G (`y2s`), by
-"redminote11tech". This page measures that port byte by byte, compares it with our
-`x1s` build, and gives the concrete changes to make on our side.
+This page measures the published S20+ 5G (`y2s`) port by "redminote11tech" byte by byte and compares it with the `x1s` build. It describes a third-party zip, not this build. No boot log of the `y2s` port was provided (see §6.4).
 
 | Item | Value |
 |---|---|
@@ -12,10 +10,6 @@ The owner provided an already published port for the Galaxy S20+ 5G (`y2s`), by
 | SHA256 | `fa4b7f4ccb4f55ad0094588c01babb159315d6ab31ed7f9d7846a7f363cb21e1` |
 | Published on | 2026-12-07 |
 | ZIP entries | 98 (ZIP64 central directory read by Range requests) |
-
-This document describes a third-party zip, not our build. No boot log of the
-`y2s` was provided: the port is published and it is measured, but its boot
-behaviour is not documented here (§6.4).
 
 ## 1. What was read, and what was not
 
@@ -54,7 +48,7 @@ It **does not touch** the `super` table: no `update_dynamic_partitions`, no
 `lpmake`, no `super.img` write. It writes three partitions of the existing table,
 as a stream, with no size check before writing.
 
-## 3. `boot.img`: the ramdisk of our `x1s`, plus two changes
+## 3. `boot.img`: the ramdisk of the `x1s`, plus two changes
 
 Header (version 2, page 2048):
 
@@ -131,7 +125,7 @@ The rest of the fstab is the unchanged Samsung `x1s` fstab: `prism`, `optics`,
 
 Comparison with our `boot.img`:
 
-| | `y2s` port | Our `boot.img` (ArtisanROM 4.0.2 `x1s`) |
+| | `y2s` port | `x1s` `boot.img` (ArtisanROM 4.0.2) |
 |---|---|---|
 | Size | 61 865 984 (59 MiB) | 67 108 864 (64 MiB) |
 | Header | v2, page 2048 | v2, page 2048 |
@@ -214,7 +208,7 @@ MV=SHA-256
 ```
 
 `SM-G986B` is the S20+ 5G (`y2s`). The build date, `Thu Feb 27 2025`, is that of
-our `x1s` vendor (`Thu Feb 27 09:56:40 KST 2025`): both vendors come from the same
+the `x1s` vendor (`Thu Feb 27 09:56:40 KST 2025`): both vendors come from the same
 Samsung batch of February 2025.
 
 `/etc/vintf/compatibility_matrix.xml` (3 423 B): no `target-level` root,
@@ -231,7 +225,7 @@ HAL **all** `optional="true"` (`android.frameworks.display|scheduler|sensorservi
 (115 305 B), `vendor_hwservice_contexts` (10 970 B), `vendor_mac_permissions.xml`
 (244 061 B), `vendor_property_contexts` (11 508 B), `vendor_seapp_contexts`
 (6 358 B), `vendor_service_contexts` (3 388 B), `vndservice_contexts` (663 B),
-`selinux_denial_metadata` (1 459 B), `sk/`. It is the same situation as our current
+`selinux_denial_metadata` (1 459 B), `sk/`. It is the same situation as the current
 vendor: `init` has nothing precompiled to load and must compile.
 
 Conclusion of §4, in one line: **the port vendor is a `y2s` Samsung Android 11
@@ -320,105 +314,59 @@ the real tree is in `/system/`.
   in `/data/local/s20plus_preload`; the program that installs them is not
   identified.
 
-## 6. Why that port boots, while our image does not
+## 6. Boot claim and measured differences
 
-### 6.1 What the current diagnosis claims
+### 6.1 Earlier diagnosis
 
-`docs/VENDOR-LEVEL.md` §5 and `docs/VENDOR.md` §6 conclude: our vendor declares
-Android 11 / SDK 30 / `target-level="4"`, Android 17 no longer ships a matrix for
-that level, the VINTF check fails, so the phone does not boot; a rebuilt vendor is
-needed (`target-level` 7 or 202604).
+`docs/VENDOR-LEVEL.md` §5 and `docs/VENDOR.md` §6 concluded that this vendor declares Android 11 / SDK 30 / `target-level="4"`, that Android 17 ships no matrix for that level, and that the VINTF check fails and blocks boot. That conclusion called for a rebuilt vendor at `target-level` 7 or 202604.
 
-### 6.2 What the bytes of the port say
+### 6.2 What the port's bytes show
 
-The port vendor is **of the same generation as ours**: Android 11,
-`ro.vndk.version=30`, `plat_sepolicy_vers.txt` = `30.0`, matrix without
-`target-level`, `vendor_sepolicy_version` of February 2025. Neither vendor is at
-level 7. And yet the port is published as booting.
+The port vendor is from the **same generation** as the `x1s` vendor: Android 11, `ro.vndk.version=30`, `plat_sepolicy_vers.txt` = `30.0`, matrix without `target-level`, and `vendor_sepolicy_version` of February 2025. Neither vendor is at level 7, and the port is published as booting.
 
-So: **the `target-level` is not, by itself, the cause of the bootloop.** It is a
-conclusion by measure, not a theory: two vendors of the same level, one published
-as working, the other named as the cause of our failure. Our diagnosis named the
-wrong cause, or a secondary one.
+The `target-level` is therefore not, by itself, the cause of the bootloop. This is a measured contradiction: two vendors of the same level, one published as working and the other named as the cause of this port's failure. The earlier diagnosis named a wrong or secondary cause.
 
-### 6.3 What the port does differently, and that can explain the boot
+### 6.3 Measured structural differences
 
-Three structural differences, each checked:
+1. **The port `system` is ext4**, not EROFS. `make_ext4fs` applies `file_contexts` at build time; the Android 11 `init` in the ramdisk mounts ext4 without extra configuration; the port fstab has the `system ext4` line first. This build instead produces EROFS with `-zlz4hc --mount-point=/system --file-contexts`, a chain the port does not use.
+2. **One `system`, with no `product`, `system_ext` or `odm` written.** The port writes three partitions (`boot`, `vendor`, `system`) and leaves the `super` table unchanged. This zip writes a full 9 000 MiB `super.img` with five partitions. The ArtisanROM fstab has **no `system_ext` entry**: this build writes `system_ext` (357 175 296 B) but no fstab entry mounts it.
+3. **The port reuses the `x1s` `boot.img`**, with the same `init` as this build and an fstab changed to tolerate missing partitions (`product` in `nofail`). It adds neither `androidboot.selinux=permissive` nor an AVB flag.
 
-1. **The `system` is ext4**, not EROFS. Chain: `make_ext4fs` applies the
-   `file_contexts` at build time, the Android 11 `init` of the ramdisk mounts an
-   ext4 without extra configuration, and the fstab of the port has the
-   `system ext4` line first. Our build rebuilds an EROFS with
-   `-zlz4hc --mount-point=/system --file-contexts`, a chain the port does not use
-   at all.
-2. **One `system`, no `product`, `system_ext` or `odm` written.** The port writes
-   three partitions (`boot`, `vendor`, `system`) and leaves the `super` table as
-   it is. Our zip writes a full `super.img` of 9 000 MiB with five partitions. The
-   ArtisanROM `fstab` has **no `system_ext` entry**: on our side, `system_ext`
-   (357 175 296 B) is written but no `fstab` mounts it.
-3. **The `boot.img` is the `x1s` one reused**, with the same `init` (identical to
-   ours) and a `fstab` changed to tolerate what is missing (`product` in
-   `nofail`). The port adds neither `androidboot.selinux=permissive` nor an AVB
-   flag.
+The port therefore does no more than this build on VINTF, SELinux or the kernel: it does less. It does not rebuild the system layer; it packs it in ext4 with a link farm at the root and changes neither the `super` table nor `odm`.
 
-In other words, the port does no better than us on VINTF, on SELinux or on the
-kernel: **it does less.** It does not rebuild the system layer, it packs it in an
-ext4 with the link farm at the root, and it touches neither the `super` table nor
-`odm`.
+### 6.4 Evidence limit
 
-### 6.4 The reserve, and it is large
+Nothing here proves that the port boots. Measured facts: an ext4 image marked "not clean", 33 mounts, a last write on 2026-12-06 09:25, and `.odex`/`.vdex`/`.art` files dated 2026-12-04 18:48 under `/system/app`. This shows the tree was modified on 4 and 6 December and an ART compiler produced code for it. It does not show `sys.boot_completed=1` on a `y2s`. No `logcat`, `last_kmsg` or `recovery.log` of the port was provided.
 
-Nothing here proves that the port boots. What is measured: an ext4 image "not
-clean", 33 mounts, a last write on 2026-12-06 09:25, and `.odex`/`.vdex`/`.art`
-dated 2026-12-04 18:48 under `/system/app`. That shows the tree was handled on 4
-and 6 December, and that an ART compiler produced code for it. It does not show a
-`sys.boot_completed=1` on a `y2s`. No `logcat`, no `last_kmsg`, no `recovery.log`
-of the port was provided.
+## 7. Measured differences and their consequences
 
-## 7. The concrete differences, and the change to make on our side
+The table records measured differences and their technical consequences. None of these changes was applied or tested here.
 
-In order of value. Each line says what to change, and the risk.
-
-| # | Measured difference | Change in our repository | Risk |
-|---|---|---|---|
-| 1 | The port `system` is **ext4**; ours is rebuilt EROFS | Keep EROFS (our labels are checked) but **add the line `system /system ext4 ro wait,logical,first_stage_mount` before the `erofs` line** in the ramdisk of `boot.img`: one more mount attempt, one more fallback path | Low. Cost: one mount attempt. To do in a rebuilt `boot.img`, so AVB and size to check |
-| 2 | The port ships **neither `product`, `system_ext` nor `odm`** | Decide: either merge `product` + `system_ext` into `system` (gain 373 + 341 MiB, and `product` in `nofail`), or **mount `system_ext`** by adding its `fstab` entry. Today we write 357 MiB that nothing mounts | Medium. The merge breaks the `/product` and `/system_ext` paths if the vivo framework expects them; the port gets away with it through the link farm of its root |
-| 3 | The port `fstab` sets `product` in **`nofail`** | Set `product` in `nofail` in our `fstab`, so that an absent or unreadable `product` does not block the first mount | Low. An absent `product` gives a crippled system, but a system that boots |
-| 4 | The port **does not rewrite the `super` table**: three streaming `dd` | Keep `super.img` (our approach is safer: one write, size check) **but** add, like the port, a backup `dd` per partition when `mapper/<p>` already exists | Medium. Two write paths to maintain; do not enable by default |
-| 5 | The diagnosis "`target-level` 4 = bootloop" is **contradicted** | Rewrite `docs/VENDOR-LEVEL.md` §5 and `docs/VENDOR.md` §6: the VINTF level is not proven fatal. Replacing the vendor becomes a **fallback**, not the first step | Low on the code side, high on credibility: those two pages are the base of the current plan |
-| 6 | Vendor `plat_sepolicy_vers.txt` = **`30.0`** | Check on our vivo tree that `/system/etc/selinux/mapping/30.0.cil` exists. `docs/SEPOLICY-VENDOR.md` §1 states the version read is `202604`: `init` uses **the vendor one** to choose `mapping/<ver>.cil` | High if the file is missing: `init` compiles then fails in `FATAL` (`Unable to open SELinux policy`) |
-| 7 | Density **600 dpi** set in the ramdisk `prop.default` | Set `ro.sf.lcd_density=600` in a ramdisk `prop.default`, or in `system/build.prop` | Low. The S20 is also 1440×3200; the interface scale changes |
-| 8 | The port uses a **different** kernel (same tree, +133 120 B) | **Do not copy** that kernel: it is compiled for `y2s`. Keep the ArtisanROM `x1s` `boot.img`, and note that its compile date is identical | High if copied: `dtb`, `RKP` and drivers are tied to the model |
-| 9 | The `extras/` are installed **at the first boot** from `/data/local/s20plus_preload` | Do not preinstall our APKs in `product` before a successful first boot: put them after, on the same principle (folder on `/data`), so that a faulty APK does not block the boot | Medium. The installer program of the port was not identified; ours would have to be written |
-| 10 | The port image holds **precompiled** code (`oat/arm64/*.odex/.vdex/.art`) | Optional: do not precompile. The first boot will be longer, but it will depend less on the ART compiler of the phone | Low |
-
-Recommended priority, in that order: **6** (check `mapping/30.0.cil`, it is the only
-line that can kill the boot without a trace), then **1** and **3** (two `fstab`
-lines, almost no cost), then **2** (decide the fate of `system_ext`), then **5**
-(fix the file), then the rest.
+| # | Measured difference | Technical consequence and limit |
+|---|---|---|
+| 1 | The port `system` is **ext4**; this build uses rebuilt EROFS | This build keeps EROFS with checked labels. Adding `system /system ext4 ro wait,logical,first_stage_mount` before the `erofs` line in the `boot.img` ramdisk would add one mount attempt and one fallback path. Cost: one mount attempt; any `boot.img` rebuild must recheck AVB and size |
+| 2 | The port ships **neither `product`, `system_ext` nor `odm`** | Either merge `product` + `system_ext` into `system` (gain 373 + 341 MiB; `product` in `nofail`), or mount `system_ext` with an fstab entry. Today 357 MiB of `system_ext` are written and nothing mounts them. The merge breaks `/product` and `/system_ext` paths if the vivo framework expects them; the port uses a root link farm |
+| 3 | The port `fstab` sets `product` in **`nofail`** | Setting `product` in `nofail` prevents an absent or unreadable `product` from blocking the first mount. An absent `product` leaves a crippled system, but one that can boot |
+| 4 | The port **does not rewrite the `super` table**: it uses three streaming `dd` writes | This build writes `super.img` once with a size check. Adding a backup `dd` per partition when `mapper/<p>` already exists, as in the port, would add a second write path to maintain; it must not be enabled by default |
+| 5 | The diagnosis "`target-level` 4 = bootloop" is **contradicted** | `docs/VENDOR-LEVEL.md` §5 and `docs/VENDOR.md` §6 are not proven; the VINTF level is not shown fatal. Replacing the vendor is a fallback, not a first step |
+| 6 | Vendor `plat_sepolicy_vers.txt` = **`30.0`** | Check that `/system/etc/selinux/mapping/30.0.cil` exists in the vivo tree. `docs/SEPOLICY-VENDOR.md` §1 gives the version read as `202604`; `init` uses **the vendor version** to choose `mapping/<ver>.cil`. If the file is missing, `init` compiles and fails in `FATAL` (`Unable to open SELinux policy`) |
+| 7 | Density **600 dpi** is set in ramdisk `prop.default` | Set `ro.sf.lcd_density=600` in ramdisk `prop.default` or `system/build.prop`. The S20 is also 1440x3200; the interface scale changes |
+| 8 | The port uses a **different** kernel (same tree, +133 120 B) | Do not copy that kernel: it is compiled for `y2s`. Keep the ArtisanROM `x1s` `boot.img`; its compile date is identical. Copying it risks `dtb`, RKP and drivers tied to the model |
+| 9 | `extras/` are installed **at first boot** from `/data/local/s20plus_preload` | Do not preinstall APKs in `product` before a successful first boot; a folder on `/data` avoids a faulty APK blocking boot. The port's installer program was not identified; this build has no equivalent |
+| 10 | The port image holds **precompiled** code (`oat/arm64/*.odex/.vdex/.art`) | Not precompiling makes the first boot longer but reduces dependence on the phone's ART compiler |
 
 ## 8. What stays uncertain
 
-- **Neither our image nor the `y2s` port has a boot log**: both claims are of the
-  same order.
-- The `build.prop` and `manifest.xml` of the vendor were not read (compressed,
-  outside the window read). The exact `target-level` of the port vendor is
-  therefore unknown: between 4 and 5, in any case far below 7.
-- The content of the port `system/bin`, `system/etc`, `system/framework` and
-  `system/lib64` was not read: the real fixes (properties, disabled services,
-  removed HAL) can be there.
-- The installation mechanism of the `extras/` is not identified.
-- The `plat_sepolicy_vers.txt` value of **our** `x1s` vendor was not read again
-  here: it is assumed to be `30.0` by analogy with `y2s`, not measured.
-- We still have no log of our own failure (`pstore`, `last_kmsg`, `logcat`):
-  without it, the cause of our bootloop stays a hypothesis, and this document only
-  removes the worst of the possible causes.
+- **Neither this image nor the `y2s` port has a boot log**: both claims have the same evidential status.
+- The port vendor's `build.prop` and `manifest.xml` were not read (compressed, outside the read window). Its exact `target-level` is unknown: between 4 and 5, far below 7.
+- The content of the port `system/bin`, `system/etc`, `system/framework` and `system/lib64` was not read; real fixes (properties, disabled services, removed HAL) may be there.
+- The installation mechanism for `extras/` is not identified.
+- The `plat_sepolicy_vers.txt` value of the `x1s` vendor was not re-read here: it is assumed to be `30.0` by analogy with `y2s`, not measured.
+- No log of this port's own failure (`pstore`, `last_kmsg`, `logcat`) exists. Without it, the cause of the bootloop remains a hypothesis; this page only eliminates the worst of the possible causes.
 
 ## See also
 
-- [`hw/ref/reference-port.md`](../hw/ref/reference-port.md): the files taken from
-  the port, with their provenance and their fingerprint.
-- [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md): the raw values of our vendor.
-- [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md): the fingerprint of the precompiled
-  policy.
-- [`BOOT-DIAG.md`](BOOT-DIAG.md): the evidence collection on the phone.
+- [`hw/ref/reference-port.md`](../hw/ref/reference-port.md): files taken from the port, with provenance and fingerprints.
+- [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md): raw values of the `x1s` vendor.
+- [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md): fingerprint of the precompiled policy.
+- [`BOOT-DIAG.md`](BOOT-DIAG.md): evidence collection on the phone.

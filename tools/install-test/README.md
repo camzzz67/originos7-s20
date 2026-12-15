@@ -1,173 +1,162 @@
-# Banc de test de `assets/install-logical.sh`
+# Test bench for `assets/install-logical.sh`
 
-Ce banc exécute l'installateur logique **tel quel**, sans téléphone. Il construit
-autour de lui un décor : un répertoire racine simulé, un faux `$ZIPFILE`, de faux
-périphériques bloc et des outils factices. Il vérifie le code de sortie de chaque
-cas et, pour les refus qui arrivent avant la première écriture, que rien n'a été
-écrit.
+This bench runs the real logical installer without a phone. It builds a
+simulated root directory, a fake `$ZIPFILE`, fake block devices and fake tools
+around it. It checks the exit code of every case and, for refusals that occur
+before the first write, checks that nothing was written.
 
-Version anglaise des textes de l'installateur : le script et ses messages sont en
-anglais, ce document est en français.
-
-## Lancer le banc
+## Run
 
 ```sh
-sh tools/install-test/run.sh        # rend 0 si tous les cas passent
-KEEP=1 sh tools/install-test/run.sh # garde le répertoire de travail
-CC=gcc sh tools/install-test/run.sh # impose le compilateur C
+sh tools/install-test/run.sh        # exits 0 when all cases pass
+KEEP=1 sh tools/install-test/run.sh # keeps the working directory
+CC=gcc sh tools/install-test/run.sh # selects the C compiler
 ```
 
-Prérequis : Linux, `sh` (dash), `cc`, `unzip`, `zip`, `sha256sum`, `dd`.
-Aucun droit root n'est demandé. Le banc écrit seulement dans un répertoire
-temporaire (`mktemp -d`), sauf si `KEEP=1`.
+Prerequisites: Linux, `sh` (dash), `cc`, `unzip`, `zip`, `sha256sum`, `dd`. No
+root rights are required. The bench writes only to a temporary directory
+(`mktemp -d`), unless `KEEP=1` is set.
 
-Codes de sortie du banc : `0` tous les cas passent, `1` au moins un cas échoue,
-`2` le banc ne peut pas tourner (pas de compilateur, `LD_PRELOAD` bloqué...).
+Bench exit codes: `0` all cases pass, `1` at least one case fails, `2` the bench
+cannot run (no compiler, blocked `LD_PRELOAD`).
 
-## Le décor
+## Test setup
 
-- `fake-root.c` est compilé en `fake-root.so` et chargé par `LD_PRELOAD`. Il
-  redirige `/dev/block`, `/external_sd`, `/sdcard`, `/usb-otg` et le journal
-  `/tmp/install-logical.log` vers un répertoire racine simulé. Il fait aussi
-  passer les fichiers de `/dev/block/mapper/` et `/dev/block/by-name/` pour des
-  périphériques bloc (`stat` renvoie `S_IFBLK`), parce qu'un vrai nœud bloc
-  demande root et que l'installateur teste `[ -b ... ]`.
-- Les cinq « partitions » sont des fichiers réguliers remplis de `O`, donc une
-  écriture se voit. Des sentinelles couvrent `mapper/super`, `by-name/super`,
-  `by-name/vbmeta`, `by-name/metadata` et `by-name/userdata`.
-- `$ZIPFILE` est construit sur place : cinq `.img` avec un contenu reconnaissable
-  et un en-tête, plus `images.sha256`.
-- Trois outils factices sont placés devant dans `PATH` :
-  - `dd` journalise chaque écriture vers un mapper, peut faire échouer une
-    écriture (cas 36) ou corrompre une relecture (cas 37), puis appelle le vrai
-    `dd` pour le reste ;
-  - `blockdev` renvoie la taille du fichier, ou rien du tout (cas 33) ;
-  - `mkdir` crée un composant à la fois, parce que `mkdir -p` de coreutils perd
-    le répertoire simulé.
-  `unzip`, `sha256sum`, `head`, `tee`, `sha256sum` restent les vrais outils.
+- `fake-root.c` is compiled to `fake-root.so` and loaded with `LD_PRELOAD`. It
+  redirects `/dev/block`, `/external_sd`, `/sdcard`, `/usb-otg` and the log
+  `/tmp/install-logical.log` into a simulated root directory. It also makes
+  files under `/dev/block/mapper/` and `/dev/block/by-name/` report as block
+  devices (`stat` returns `S_IFBLK`), because real block nodes need root and the
+  installer tests `[ -b ... ]`.
+- The five "partitions" are regular files filled with `O`, so writes are
+  visible. Sentinels cover `mapper/super`, `by-name/super`, `by-name/vbmeta`,
+  `by-name/metadata` and `by-name/userdata`.
+- `$ZIPFILE` is built in place: five `.img` files with recognizable content and
+  a header, plus `images.sha256`.
+- Three fake tools are placed first in `PATH`:
+  - `dd` logs every write to a mapper, can fail a write (case 36) or corrupt a
+    read-back (case 37), then calls the real `dd` for the rest;
+  - `blockdev` returns the file size, or nothing at all (case 33);
+  - `mkdir` creates one component at a time, because coreutils `mkdir -p` loses
+    the simulated directory.
+  `unzip`, `sha256sum`, `head` and `tee` remain the real tools.
 
-Le script n'est ni copié ni réécrit : c'est `assets/install-logical.sh` qui
-tourne, avec les mêmes chemins absolus qu'à bord.
+The script is neither copied nor rewritten: `assets/install-logical.sh` runs
+with the same absolute paths as on the phone.
 
-## Cas couverts
+## Cases covered
 
-| Cas | Attendu | Ce qui est fait | Vérifié en plus du code |
+| Case | Expected | Setup | Additional checks |
 |---|---|---|---|
-| zip absent ou illisible | 40 | `ZIPFILE=` vide, puis un chemin inexistant | — |
-| partition logique absente | 30 | `odm` retiré du mapper | aucune écriture, journal sans « starting the writes », aucun `dd` vers un mapper |
-| taille de partition illisible | 33 | `blockdev` muet pour `product`, pas de `/sys` | idem |
-| image absente du zip | 34 | `product.img` retiré du zip | idem |
-| image plus grande que la partition | 35 | image `product` de 200 Kio, partition de 64 Kio | idem |
-| empreinte absente | 41 | `images.sha256` sans ligne `product.img` | idem |
-| empreinte relue différente | 37 | le `dd` factice change un octet de la relecture de `system` | le journal montre `got` et `want` |
-| `dd` en échec | 36 | le `dd` factice échoue sur l'écriture de `vendor` | le journal montre l'échec et `dd` a reçu l'écriture |
-| cas heureux | 0 | cinq images, cinq partitions, cinq empreintes | chaque partition contient son image octet pour octet, les queues de `vendor` et `odm` sont à zéro, les sentinelles sont intactes, le journal finit par la ligne de succès |
-| lecture statique | — | le script, commentaires retirés | aucun `lpmake`, aucun `by-name/` d'une partition logique, `vbmeta`, `metadata`, `userdata` ; `by-name/super`, `boot` et `dtbo` sont permis |
+| zip missing or unreadable | 40 | empty `ZIPFILE=`, then a nonexistent path | — |
+| logical partition missing | 30 | `odm` removed from the mapper | no write, no `starting the writes` in the log, no `dd` to a mapper |
+| partition size unreadable | 33 | `blockdev` silent for `product`, no `/sys` | same |
+| image missing from zip | 34 | `product.img` removed from the zip | same |
+| image larger than partition | 35 | `product` image of 200 KiB, partition of 64 KiB | same |
+| digest missing | 41 | `images.sha256` without a `product.img` line | same |
+| read-back digest differs | 37 | fake `dd` changes one byte in the `system` read-back | log shows `got` and `want` |
+| `dd` fails | 36 | fake `dd` fails while writing `vendor` | log shows the failure and `dd` received the write |
+| happy path | 0 | five images, five partitions, five digests | each partition holds its image byte for byte, `vendor` and `odm` tails are zero, sentinels are intact, log ends with the success line |
+| static read | — | script with comments removed | no `lpmake`, no `by-name/` of a logical partition, `vbmeta`, `metadata` or `userdata`; `by-name/super`, `boot` and `dtbo` are allowed |
 
-Un refus « avant écriture » est prouvé de trois façons : les périphériques
-factices gardent leur empreinte SHA256, le journal ne contient pas
-`starting the writes`, et le journal des écritures de `dd` est vide.
+A refusal "before write" is proven in three ways: the fake devices keep their
+SHA256, the log does not contain `starting the writes`, and the `dd` write log
+is empty.
 
-## Résultat au 2026-12-13
+## Result on 2026-12-13
 
-Le banc donne **49 vérifications sur 49** et rend **0**. Le cas heureux écrit et
-relit les cinq partitions, les queues de `vendor` et `odm` sont à zéro, et les
-sentinelles `super`, `vbmeta`, `metadata` et `userdata` restent intactes.
+The bench reports **49 checks out of 49** and returns **0**. The happy path
+writes and reads back the five partitions. The `vendor` and `odm` tails are
+zero, and the `super`, `vbmeta`, `metadata` and `userdata` sentinels remain
+intact.
 
-### Historique : le défaut 38, trouvé puis corrigé
+### History: defect 38, found and fixed
 
-La première version du banc a trouvé un vrai défaut. Le cas heureux rendait
-**38** : l'installateur zéro les queues de `vendor` et `odm` avec
-`dd ... oflag=seek_bytes,notrunc`, or `notrunc` est un drapeau `conv=`, pas un
-`oflag`. Les deux `dd` testés refusaient :
+The first bench version found a real defect. The happy path returned **38**:
+the installer zeroed the `vendor` and `odm` tails with
+`dd ... oflag=seek_bytes,notrunc`, but `notrunc` is a `conv=` flag, not an
+`oflag`. Both tested `dd` versions refused:
 
-- GNU coreutils 9.4 : `invalid output flag: 'notrunc'` ;
-- BusyBox 1.35.0 : `invalid argument 'notrunc' to 'oflag'`.
+- GNU coreutils 9.4: `invalid output flag: 'notrunc'`;
+- BusyBox 1.35.0: `invalid argument 'notrunc' to 'oflag'`.
 
-Sur un téléphone, les cinq partitions étaient écrites et relues, puis le script
-refusait avec le code 38. L'`updater-script` s'arrêtait alors avec `E1100` avant
-d'écrire `boot` et `dtbo`. Le message d'abandon « nothing was written » ne
-valait pas pour ce cas.
+On a phone, all five partitions were written and read back, then the script
+failed with code 38. `updater-script` stopped with `E1100` before writing `boot`
+and `dtbo`. The abort message "nothing was written" did not apply to that case.
 
-`main` a corrigé le drapeau dans `0e313f2` (`oflag=seek_bytes conv=notrunc`).
-Le banc repasse alors à 49 sur 49 : c'est la preuve que le banc sert à quelque
-chose.
+`main` fixed the flag in `0e313f2` (`oflag=seek_bytes conv=notrunc`). The bench
+then passed 49 out of 49.
 
-### Note sur le banc : le faux négatif `od`
+### Bench note: the `od` false negative
 
-La première relance après la correction a donné un faux échec : « the vendor or
-odm tail is not zeroed ». La cause était dans le banc, pas dans l'installateur.
-`od` compresse les lignes répétées avec `*`, donc `od -An -tx1` renvoyait
-`000…0*` et la vérification voyait un caractère non nul. Le banc utilise
-maintenant `od -v -An -tx1`. Ce faux négatif ne change pas ce que le test
-vérifie.
+The first rerun after the fix gave a false failure: "the vendor or odm tail is
+not zeroed". The cause was in the bench, not the installer. `od` compresses
+repeated lines with `*`, so `od -An -tx1` returned `000…0*` and the check saw a
+non-zero character. The bench now uses `od -v -An -tx1`. This false negative
+does not change what the test checks.
 
-## Ce que le banc prouve
+## What the bench proves
 
-- Les refus 30, 33, 34, 35, 41 arrivent avant la première écriture, et le
-  journal le montre.
-- Aucune écriture ne va vers `super`, `vbmeta`, `metadata` ou `userdata` dans
-  les cas joués, y compris le cas heureux (sentinelles intactes).
-- Les écritures vont uniquement vers les cinq chemins
-  `/dev/block/mapper/<nom>`.
-- Le contenu relu correspond à l'image et aux empreintes du zip.
-- Un `dd` en échec et une empreinte relue différente sont détectés (36, 37).
-- Un zip absent ou sans empreinte est refusé (40, 41).
+- Refusals 30, 33, 34, 35 and 41 occur before the first write, and the log shows
+  it.
+- No write targets `super`, `vbmeta`, `metadata` or `userdata` in the played
+  cases, including the happy path (sentinels intact).
+- Writes go only to the five `/dev/block/mapper/<name>` paths.
+- The read-back content matches the image and the digests in the zip.
+- A failed `dd` and a different read-back digest are detected (36, 37).
+- A missing zip or missing digest is refused (40, 41).
 
-## Ce que le banc ne prouve pas
+## What the bench does not prove
 
-- **Le banc ne lance pas TWRP.** Ni TWRP, ni l'`update-binary`, ni edify ne
-  sont exécutés ici : le banc rejoue les commandes du script avec ses propres
-  outils.
-- **`$ZIPFILE` exporté par TWRP non prouvé.** Le banc fixe lui-même la variable.
-  Si TWRP l'exporte avec un autre nom ou pas du tout, le banc ne le voit pas.
-- **Le `busybox` de TWRP non prouvé.** Le banc utilise `dash` et les outils de
-  coreutils de la machine, pas le shell ni les applets de TWRP. Un
-  comportement propre à BusyBox (options de `dd`, `blockdev`, `readlink -f`,
-  `awk`) peut différer.
-- **Le vrai périphérique bloc non prouvé.** Les partitions sont des fichiers
-  réguliers maquillés par `LD_PRELOAD`. Le noyau, `dm-verity`, les permissions
-  SELinux, les erreurs d'E/S, le `fsync` réel et la géométrie ne sont pas
-  exercés.
-- **La table `super` réelle n'est pas lue.** Les cinq partitions sont inventées,
-  avec des tailles choisies par le banc.
-- **Les tailles du cas 35 sont réduites.** Le banc utilise 200 Kio contre
-  64 Kio, pas les tailles du zip de 7,8 Go.
-- **Le zip de release n'est pas rejoué ici.** Il fait 7,8 Go ;
-  `check-release-zip.sh` le lit, plus bas.
-- **Le décor peut mentir.** `fake-root.so` est un outil du banc : un défaut dans
-  ce shim peut cacher un problème ou en créer un faux.
+- **It does not run TWRP.** TWRP, `update-binary` and edify are not executed.
+  The bench replays the script commands with its own tools.
+- **`$ZIPFILE` from TWRP is not proven.** The bench sets the variable itself. If
+  TWRP exports another name or none, the bench does not see it.
+- **TWRP's `busybox` is not proven.** The bench uses `dash` and the machine's
+  coreutils, not the TWRP shell or applets. BusyBox-specific behaviour (`dd`,
+  `blockdev`, `readlink -f`, `awk` options) may differ.
+- **Real block devices are not proven.** Partitions are regular files disguised
+  by `LD_PRELOAD`. The kernel, `dm-verity`, SELinux permissions, I/O errors,
+  real `fsync` and geometry are not exercised.
+- **The real `super` table is not read.** The five partitions are invented, with
+  sizes chosen by the bench.
+- **Case 35 sizes are reduced.** The bench uses 200 KiB against 64 KiB, not the
+  sizes of a 7.8 GB zip.
+- **The release zip is not replayed here.** It is 7.8 GB; `check-release-zip.sh`
+  reads it statically.
+- **The setup can lie.** `fake-root.so` is a bench tool: a defect in the shim
+  can hide a problem or create a false one.
 
-## La relecture de `super` (code 46)
+## `super` read-back (code 46)
 
 ```sh
 sh tools/install-test/super-readback.sh
 ```
 
-Ce banc découpe le bloc de relecture de `assets/install-logical.sh` et le lance
-sur des fichiers : image écrite à l'offset 0 (doit passer), écriture courte
-(doit rendre 46), un octet faux (46), cible de la taille de l'image (0). Il
-montre aussi l'expression remplacée sur un flux à lectures courtes : `dd …
-count=` perd des octets, `head -c` non. 10 contrôles, rend 0 quand tout passe.
+This bench extracts the read-back block of `assets/install-logical.sh` and runs
+it on files: image written at offset 0 (must pass), short write (must return
+46), wrong byte (46), target of image size (0). It also shows the replaced
+expression on a stream of short reads: `dd … count=` loses bytes, `head -c` does
+not. It runs 10 checks and returns 0 when all pass.
 
-## Vérifier le zip de release
+## Verify the release zip
 
 ```sh
-sh tools/install-test/check-release-zip.sh /chemin/vers/OriginOS7-S20.zip
+sh tools/install-test/check-release-zip.sh /path/to/OriginOS7-S20.zip
 ```
 
-Le contrôle est statique, il ne lance rien du zip. Il vérifie :
+The check is static and runs nothing from the zip. It checks:
 
-1. les cinq `.img` ;
-2. `images.sha256` avec exactement cinq lignes et une empreinte SHA256 de 64
-   caractères par image ;
-3. `install-logical.sh` présent, non vide, commençant par `#!/sbin/sh` ;
-4. l'`updater-script` qui extrait `install-logical.sh`, le passe en 0755 et
-   l'exécute avec `/sbin/sh` ;
-5. la somme des cinq images sous 9 437 184 000 octets.
+1. the five `.img` files;
+2. `images.sha256` with exactly five lines and a 64-character SHA256 for each
+   image;
+3. `install-logical.sh` present, non-empty and starting with `#!/sbin/sh`;
+4. the `updater-script` that extracts `install-logical.sh`, sets mode 0755 and
+   runs it with `/sbin/sh`;
+5. the sum of the five images below 9 437 184 000 bytes.
 
-Au 2026-12-13, aucun zip complet n'est publié sur GitHub Releases : les
-releases existantes (`ci-report`, `content-report`, `base-v1.0.0`,
-`restore-v1.0.0`, `framework-patch-v1`) ne contiennent pas le zip de ROM. La
-section Téléchargements du `README.md` ne donne encore aucun lien : elle
-renvoie au travail de publication. Ce banc ne télécharge rien.
+As of 2026-12-13, no complete zip is published on GitHub Releases. The existing
+releases (`ci-report`, `content-report`, `base-v1.0.0`, `restore-v1.0.0`,
+`framework-patch-v1`) do not contain the ROM zip. The Downloads section of
+`README.md` gives no link yet and points to the publication work. This bench
+downloads nothing.

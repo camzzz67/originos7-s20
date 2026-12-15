@@ -1,21 +1,18 @@
 # First boot runbook
 
-The execution guide for the first flash of OriginOS 7 on the S20 (`x1s`), from a
-computer. One route, from the first command to the decision after the reboot. A
-person or an agent that reads this page from top to bottom does not have to guess
-anything: every command is written out, and every step gives the result to
-expect.
+This page gives the first-flash procedure for OriginOS 7 on the S20 (`x1s`) from
+a computer: one route, from the first command to the decision after reboot.
+Every command is written out, and every step states the expected result.
 
-This page does not promise that the phone boots. It says what to run, what to
-read, and when to stop. What depends on the phone itself is marked at the place
-where it matters, in section 9.
+The procedure does not establish that the phone boots. It describes what to run,
+what to read, and when to stop. Section 9 lists what depends on the phone.
 
 The order the installer takes is `super`, then `boot`, then `dtbo`
 (`assets/update-binary:98-101`, `assets/install-logical.sh:92-120`).
 
-## 1. What you need, and what must be true
+## 1. Requirements
 
-### 1.1 The hardware and the files
+### 1.1 Hardware and files
 
 | Item | Detail |
 |---|---|
@@ -27,7 +24,7 @@ The order the installer takes is `super`, then `boot`, then `dtbo`
 | Way back | the Odin pack and the stock firmware of the exact model, on the computer: [`../odin/README.md`](../odin/README.md) |
 | Card | a microSD card in the phone, for the TWRP backup of section 1.3 |
 
-### 1.2 The tools and their versions
+### 1.2 Tools and versions
 
 | Tool | Version seen when this page was written | Check | Needed by |
 |---|---|---|---|
@@ -42,7 +39,7 @@ Install them before step 1: Debian or Ubuntu
 `sudo apt install adb coreutils python3 erofs-utils unzip zip`, macOS
 `brew install android-platform-tools coreutils python erofs-utils`.
 
-### 1.3 What must be true before step 1
+### 1.3 Conditions before step 1
 
 All five are true, or the run does not start.
 
@@ -63,7 +60,7 @@ The installer also makes its own copy, during the flash, in
 `/sdcard/OriginOS7-backup/`: `boot.img`, `dtbo.img` and their hashes. Both copies
 serve the rollback; the TWRP one survives a `Format Data`, the other does not.
 
-### 1.4 The paths used below
+### 1.4 Paths
 
 All of them are relative to the repository root, which is the folder that holds
 `README.md`.
@@ -82,10 +79,10 @@ All of them are relative to the repository root, which is the folder that holds
 | `tools/pc-test/recover-pc.sh` | the way back from the computer: restore zip, ROM zip, TWRP backup |
 | `tools/pc-test/runs/` | what the PC tools write, and create: `flash-<date>/`, `run-<date>/` |
 
-## 2. The order of operations
+## 2. Procedure order
 
-Do the steps in this order. Each one gives its command, the result to expect, and
-its exit code.
+Run the steps in this order. Each step gives its command, expected result and
+exit code.
 
 ### Step 1 — the phone answers
 

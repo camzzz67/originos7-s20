@@ -10,13 +10,13 @@ SystemUI tile -> FlashlightManager -> CameraManager.setTorchMode(id, true)
               -> /sys/class/camera/flash/rear_flash
 ```
 
-There is **no** torch HAL on this vendor. The `light` HAL Samsung only handles
-the backlight; the S20 has no notification LED. So:
+There is **no** torch HAL on this vendor. The Samsung `light` HAL only handles
+the backlight; the S20 has no notification LED. Therefore:
 
-- camera provider missing -> no torch;
-- no camera declaring `FLASH_INFO_AVAILABLE` -> no torch;
-- camera works but torch does not -> the flash sub-device or its sysfs
-  permission is the suspect.
+- Camera provider missing: no torch.
+- No camera declaring `FLASH_INFO_AVAILABLE`: no torch.
+- Camera works but torch does not: suspect the flash sub-device or its sysfs
+  permission.
 
 Checks, in order:
 
@@ -27,7 +27,7 @@ adb shell ls -l /sys/class/camera/flash/ 2>/dev/null
 ```
 
 A camera entry with `FLASH_INFO_AVAILABLE: true` means the framework has a torch
-to offer. Then test the tile, then the vivo gesture.
+to offer. Test the tile, then the vivo gesture.
 
 ## The gesture is a separate path
 
@@ -40,12 +40,12 @@ aapt2 dump resources out/system/framework/framework-res.apk \
   | grep -i -B2 -A6 -E 'torch|flashlight'
 ```
 
-No entry means no setting creates the gesture. That needs a framework patch,
-which is outside this work.
+No entry means no setting creates the gesture. That requires a framework patch,
+which is outside this folder.
 
 ## Manual LED test (writes, root, run once)
 
-Read the original value first, and put it back.
+Read the original value first and restore it.
 
 ```sh
 adb shell su -c 'cat /sys/class/camera/flash/rear_flash'
@@ -67,9 +67,9 @@ differ. If the node is absent, the camera HAL is the only path.
 | Intensity | `/sys/class/timed_output/vibrator/intensity` (1000..10000) |
 | Effects | `cp_trigger_index`, input-FF `sec_vibrator_inputff` |
 
-Same cross-version problem as audio: a HIDL 2.0 vendor against an AIDL-only
-framework gives no vibration, and no property fixes it. If the vivo framework
-still has a HIDL path, it works as is.
+This has the same cross-version problem as audio: a HIDL 2.0 vendor against an
+AIDL-only framework gives no vibration, and no property fixes it. If the vivo
+framework still has a HIDL path, it works unchanged.
 
 Read-only checks:
 
@@ -79,5 +79,5 @@ adb shell dumpsys vibrator_manager | head -40
 adb shell ls -l /sys/class/timed_output/vibrator/
 ```
 
-Test: Settings > Sound > vibration, then a long-press on the home screen. Note
+Test: Settings > Sound > vibration, then long-press the home screen. Note
 whether the intensity setting changes anything.

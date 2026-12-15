@@ -1,18 +1,8 @@
-# Camera: what the vivo system asks for, and what we can hope for
+# Camera on OriginOS 7 for the Galaxy S20
 
-Question: can the S20 camera work with the vivo system and the Samsung vendor?
-It is the feature the owner uses most.
+This page covers the camera path of the vivo system with the Samsung vendor.
 
-**Short answer: the system still accepts a HIDL camera provider; the libraries
-are what is missing.** Measured on 2026-12-15 (section 6): the vivo
-`hwservicemanager` accepts the Samsung interface chain, the vivo `cameraserver`
-asks both HIDL 2.4 to 2.7 and AIDL `ICameraProvider`, and the level-202604 matrix
-is not enforced at boot. The vendor the zip ships is Samsung's factory Android 11
-one, which serves the HIDL provider only (section 2,
-[`BOOT-DIAG.md`](BOOT-DIAG.md) §19.2). Of the ten camera HIDL libraries that
-stack needs, seven are in `/system/lib64` of the vivo system and three
-(`android.hardware.camera.provider@2.4.so`, `@2.5.so`, `@2.6.so`) are in none of
-the images we hold. Section 6 gives the one recommended way.
+**Measured on 2026-12-15: the system accepts a HIDL camera provider, and the libraries are missing.** In section 6, the vivo `hwservicemanager` accepts the Samsung interface chain. The vivo `cameraserver` asks for HIDL 2.4 to 2.7 and AIDL `ICameraProvider`. The level-202604 matrix is not enforced at boot. The vendor in the zip is Samsung's factory Android 11 image, which serves the HIDL provider only (section 2, [`BOOT-DIAG.md`](BOOT-DIAG.md) §19.2). The stack needs ten camera HIDL libraries. Seven are in `/system/lib64` of the vivo system. Three (`android.hardware.camera.provider@2.4.so`, `@2.5.so`, `@2.6.so`) are absent from every image held by the project. Section 6 describes the HIDL path.
 
 Measures: `/system/bin/cameraserver` and `/system/lib64` of the `PD2609`
 payload, read by HTTP Range. The binary is compressed in the EROFS image; it was
@@ -295,7 +285,7 @@ Two facts follow:
    `vendor.vivo.hardware.camera.provider@1.0.so` (`NEEDED` link). It is not a
    configuration file to fix.
 2. The **service** of that provider, on a vivo phone, is in the vivo vendor
-   partition. Our vendor is the Samsung one: it holds neither
+   partition. The shipped vendor is Samsung's. It holds neither
    `vendor.vivo.hardware.camera.provider@1.0-service`, nor
    `vendor.vivo.hardware.camera.vif`, nor `vivodevice` on the service side.
 
@@ -364,7 +354,7 @@ Leads to test, with no guarantee:
 
 ---
 
-## 6. Where the libraries are, whether the system accepts a HIDL provider, and the one way
+## 6. Camera libraries, HIDL provider acceptance and the HIDL path
 
 Short version, measured on 2026-12-15 on the `PD2609` payload (`system` and
 `system_ext`), the `y2s` package and the LineageOS `vendor.img`:
@@ -375,10 +365,10 @@ Short version, measured on 2026-12-15 on the `PD2609` payload (`system` and
 - **Libraries stop it.** Of the ten HIDL camera libraries the Samsung stack
   needs, seven are in `/system/lib64` of the vivo system; the three provider
   libraries (`android.hardware.camera.provider@2.4.so`, `@2.5.so`, `@2.6.so`)
-  are in none of the sources held.
-- **One way: the HIDL path.** The ten libraries belong in `/vendor/lib64` of the
-  vendor image, not in the system (the vendor linker namespace cannot read
-  `/system/lib64`). Section 6.4 gives the files, the sources and the checks.
+  are absent from every source held by the project.
+- **Path: HIDL.** The ten libraries belong in `/vendor/lib64` of the vendor
+  image, not in the system, because the vendor linker namespace cannot read
+  `/system/lib64`. Section 6.4 gives the files, the sources and the checks.
 
 ### 6.1 The libraries, source by source
 
@@ -474,7 +464,7 @@ system_ext, LineageOS vendor. Their names are
 `android.hardware.camera.provider@2.4.so`, `@2.5.so`, `@2.6.so`. On a device
 that ships the Android 11 AOSP camera stack they are interface libraries
 (`Bn`/`Bp` code generated from `hardware/interfaces/camera/provider/2.4`, `2.5`
-and `2.6`, Apache-2.0); no copy exists in what we hold.
+and `2.6`, Apache-2.0); no copy exists in the images held by the project.
 
 ### 6.2 Are the found files compatible with the Samsung camera binary?
 
@@ -655,12 +645,12 @@ policy rule is added. No property, no manifest line, no init service change.
    2.4 and 2.5; the two `hwservice_contexts` entries and the `allow
    hal_camera_server` rule of §6.3 are unchanged.
 
-**On the phone, later** (not done here, nothing was flashed or rebuilt):
-`service list | grep -i camera` should list
+**On-phone checks** (not run; nothing was flashed or rebuilt):
+`service list | grep -i camera` lists
 `android.hardware.camera.provider@2.4/2.5/2.6/2.7::ICameraProvider/legacy/0`
-and `vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0`;
-`dumpsys media.camera` should show the Samsung sensors; `logcat` should show no
-`Refusing to register`, no `No match for interface`, no
+and `vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0`.
+`dumpsys media.camera` shows the Samsung sensors. `logcat` has no
+`Refusing to register`, no `No match for interface` and no
 `HIDL Camera provider HAL 'legacy/0' is not actually available`.
 
 **What could still fail after that, and is not measured here:** SELinux is now
@@ -673,9 +663,7 @@ unmeasured without a phone; the vivo `cameraserver` binding and its AIDL
 hooks also remain unmeasured. If the on-phone test fails on one of these, the
 AIDL bridge of section 4 stays the fallback and is not a small job.
 
-**State: the files and the gate are in place; the three provider libraries are
-not built.** No image was rebuilt, nothing was flashed. The next section says
-what the build does now and what was measured without a phone.
+**State: the files and the gate are in place; the three provider libraries are not built.** No image was rebuilt and nothing was flashed. Section 6.5 describes the current build behavior and what was measured without a phone.
 
 ### 6.5 What the build does now
 
@@ -751,14 +739,7 @@ The release will use `CAMERA_STRICT=1` once the three provider libraries exist.
 - Collisions: none of the ten names exists in the factory vendor `lib64` or
   `lib64/hw`.
 
-**What remains:** build the three provider libraries on a PC with an AOSP 11
-tree (`bash hw/camera/prebuilt/build-provider.sh --aosp /path/to/aosp`), add the
-three lines it prints to `SHA256SUMS`, run the hook with `CAMERA_STRICT=1`, then
-flash and check `service list | grep -i camera`, `dumpsys media.camera`, `logcat`
-and `/dev/video*`. The SELinux policy and `libexynoscamera3.so` are read in §6.6
-to §6.8; the runtime behavior of the vivo kernel, the `/dev/ion` label and the
-vivo `cameraserver` binding still remain unmeasured without a phone.
-This page does not say that the camera works.
+The three provider libraries are not built. `bash hw/camera/prebuilt/build-provider.sh --aosp /path/to/aosp` builds them from an AOSP 11 tree and prints three lines for `SHA256SUMS`. The hook runs with `CAMERA_STRICT=1`. On-phone checks are `service list | grep -i camera`, `dumpsys media.camera`, `logcat` and `/dev/video*`. The SELinux policy and `libexynoscamera3.so` are covered in §6.6 to §6.8. The runtime behavior of the vivo kernel, the `/dev/ion` label and the vivo `cameraserver` binding are unmeasured without a phone. This page does not state that the camera works.
 
 ### 6.6 SELinux of the camera service, measured from the two policies
 
@@ -879,25 +860,14 @@ Measured on `work/ota/sy/system/bin/cameraserver`, 4 498 312 bytes, sha256
   manifest or in its `manifest/` fragments. No `checkvintf` binary and no init
   call to it were found in the vivo system or system_ext (§6.3), so this matrix
   is not enforced at boot; it is a compatibility matrix, not a runtime gate.
-- **Our vendor manifest:** factory `vendor/etc/vintf/manifest.xml` lines 79-88
+- **Shipped vendor manifest:** factory `vendor/etc/vintf/manifest.xml` lines 79-88
   already declare HIDL `android.hardware.camera.provider`, transport `hwbinder`,
   version `2.6`, `ICameraProvider`, instance `legacy/0`. Factory
   `vendor/etc/vintf/manifest/deviceManifest.xml` declares HIDL
   `vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0`.
   Nothing in the build rewrites these entries.
 
-**Conclusion:** keep the two HIDL declarations already present (2.6
-`ICameraProvider/legacy/0` and Samsung `ISehCameraProvider/legacy/0`). The HIDL
-2.6 entry is sufficient for `cameraserver`'s HIDL path: `hwservicemanager`
-accepts the Samsung chain because 2.6 is at least 2.4 and 2.5 (§6.3), and the
-HIDL lookup reads the device manifest. **Do not add an AIDL manifest entry by
-itself:** no AIDL camera provider service exists in our vendor, and a manifest
-line cannot make one visible; only a real AIDL `ICameraProvider` service would
-need an AIDL declaration (versions 1-4, instance regex as in the matrix). The
-matrix entry is not enforced at boot; if a strict `checkvintf` were ever run it
-would report the missing AIDL HAL, but that tool does not run here. What remains
-unmeasured without a phone: whether the vivo `cameraserver` actually binds the
-HIDL 2.6 provider at boot.
+**Conclusion:** the two existing HIDL declarations are sufficient (2.6 `ICameraProvider/legacy/0` and Samsung `ISehCameraProvider/legacy/0`). The HIDL 2.6 entry covers `cameraserver`'s HIDL path: `hwservicemanager` accepts the Samsung chain because 2.6 is at least 2.4 and 2.5 (§6.3), and the HIDL lookup reads the device manifest. An AIDL manifest entry alone provides no service: no AIDL camera provider service exists in the shipped vendor, and a manifest line cannot make one visible. A real AIDL `ICameraProvider` service would need an AIDL declaration (versions 1-4, instance regex as in the matrix). The matrix entry is not enforced at boot. A strict `checkvintf` would report the missing AIDL HAL, but that tool is not run here. Unmeasured without a phone: whether the vivo `cameraserver` binds the HIDL 2.6 provider at boot.
 
 ### 6.8 `libexynoscamera3.so`: `NEEDED` resolution and kernel requests
 
@@ -958,7 +928,7 @@ work, and whether the vendor calibration/firmware files exist. The binary
 proves what this library tries to open and call; it proves nothing about the
 vivo kernel. This page does not say that the camera works.
 
-### 6.9 One capture script for the phone: what to run and how to read it
+### 6.9 Capture evidence from the phone
 
 When the three provider libraries exist and a build is on the phone, one
 read-only script collects the proof needed to decide whether the camera service
@@ -1022,7 +992,7 @@ are `UNKNOWN`, never a false `NO`.
 
 **Decision table.**
 
-| Evidence | Meaning | Next action |
+| Evidence | Meaning | Action |
 |---|---|---|
 | `ANSWER 1 : NO`, soname `absent` | the vendor image does not hold this library | redo the vendor image with the ten libraries (`CAMERA_STRICT=1` refuses a partial set); do not expect the service to load |
 | `ANSWER 1 : NO`, `mismatch` | the file in `/vendor/lib64` is not the pinned one | check the build hook and `SHA256SUMS`; replace the image, do not edit the phone |
@@ -1110,10 +1080,9 @@ fails if a file, a fingerprint or a key is missing.
 The first-boot service copies the XML from `/product/etc/gcam/` to
 `/sdcard/LMC8.4/`, after `sys.boot_completed=1`. It is idempotent.
 
-## A.3 The exact line for the build chat
+## A.3 Install command and policy check
 
-`ci/build7.sh` already calls `install.sh` before the `mkfs.erofs` of product.
-The SELinux policy still has to be compiled. Give these lines to the build chat:
+`ci/build7.sh` calls `install.sh` before the `mkfs.erofs` of `product`. The SELinux policy still has to be compiled. The install command is:
 
 ```bash
 P="$W/vivo/root/product"; [ -d "$P/app" ] || P="$P/product"
@@ -1127,12 +1096,9 @@ ls -Z "$P/app/GCam/LMC8.4_R15_ruler.apk" \
      "$P/etc/init/gcam-first-boot.rc"
 ```
 
-Without the compilation of `hw/camera/gcam/sepolicy/gcam_config.te` into the
-vendor policy, init refuses the first-boot service. The init copy stays
-possible, and `verify-camera.py --push-config` can push the file over adb. It is
-the only missing wiring.
+Without compiling `hw/camera/gcam/sepolicy/gcam_config.te` into the vendor policy, init refuses the first-boot service. `verify-camera.py --push-config` can push the XML over adb instead. The policy compilation is the missing step.
 
-## A.4 What is expected, what stays uncertain
+## A.4 Expected behavior and unmeasured points
 
 | Feature | Expected | Uncertain |
 |---|---|---|

@@ -1,6 +1,10 @@
+# Build report: last run
 
-## 1. Outils
+This page records the measured output of one build run. Each section keeps the values printed by the build tools for that run. Paths are CI runner paths.
 
+## 1. Tools
+
+```text
 ok: lpmake
 ok: lpunpack
 ok: payload-dumper-go
@@ -8,79 +12,53 @@ ok: fsck.erofs
 ok: mkfs.erofs
 ok: brotli
 ok: getfattr
+```
 
-## 2. OTA vivo
+## 2. vivo OTA
 
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0 12.27G   0 32.46M   0      0 16.17M      0   12:57   00:02   12:55 16.17M  1 12.27G   1 218.3M   0      0 72.63M      0   02:53   00:03   02:50 72.63M  3 12.27G   3 408.5M   0      0 102.0M      0   02:03   00:04   01:59 102.0M  4 12.27G   4 595.0M   0      0 118.9M      0   01:45   00:05   01:40 118.9M  6 12.27G   6 772.3M   0      0 128.6M      0   01:37   00:06   01:31 154.5M  7 12.27G   7 927.4M   0      0 132.0M      0   01:35   00:07   01:28 178.3M  8 12.27G   8  1.07G   0      0 136.8M      0   01:31   00:08   01:23 175.3M 10 12.27G  10  1.25G   0      0 143.0M      0   01:27   00:09   01:18 175.7M 11 12.27G  11  1.45G   0      0 148.3M      0   01:24   00:10   01:14 177.6M 13 12.27G  13  1.63G   0      0 152.0M      0   01:22   00:11   01:11 180.1M 14 12.27G  14  1.80G   0      0 153.4M      0   01:21   00:12   01:09 183.2M 15 12.27G  15  1.89G   0      0 148.3M      0   01:24   00:13   01:11 166.5M 16 12.27G  16  2.08G   0      0 151.7M      0   01:22   00:14   01:08 167.5M 18 12.27G  18  2.27G   0      0 154.5M      0   01:21   00:15   01:06 166.9M 20 12.27G  20  2.46G   0      0 157.1M      0   01:19   00:16   01:03 168.2M 21 12.27G  21  2.65G   0      0 159.3M      0   01:18   00:17   01:01 173.5M 23 12.27G  23  2.84G   0      0 161.0M      0   01:18   00:18   01:00 194.1M 24 12.27G  24  3.04G   0      0 163.1M      0   01:17   00:19   00:58 195.0M 26 12.27G  26  3.23G   0      0 165.0M      0   01:16   00:20   00:56 196.5M 27 12.27G  27  3.43G   0      0 166.7M      0   01:15   00:21   00:54 197.4M 29 12.27G  29  3.61G   0      0 167.3M      0   01:15   00:22   00:53 194.8M 30 12.27G  30  3.77G   0      0 167.4M      0   01:15   00:23   00:52 190.4M 32 12.27G  32  3.96G   0      0 168.7M      0   01:14   00:24   00:50 190.2M 33 12.27G  33  4.11G   0      0 168.0M      0   01:14   00:25   00:49 180.1M 35 12.27G  35  4.30G   0      0 169.1M      0   01:14   00:26   00:48 179.0M 36 12.27G  36  4.51G   0      0 170.6M      0   01:13   00:27   00:46 185.0M 38 12.27G  38  4.68G   0      0 170.8M      0   01:13   00:28   00:45 186.7M 39 12.27G  39  4.88G   0      0 171.9M      0   01:13   00:29   00:44 187.1M 41 12.27G  41  5.07G   0      0 172.8M      0   01:12   00:30   00:42 196.7M 42 12.27G  42  5.27G   0      0 173.6M      0   01:12   00:31   00:41 197.4M 44 12.27G  44  5.43G   0      0 173.6M      0   01:12   00:32   00:40 189.8M 45 12.27G  45  5.62G   0      0 174.0M      0   01:12   00:33   00:39 191.9M 46 12.27G  46  5.76G   0      0 173.3M      0   01:12   00:34   00:38 181.5M 48 12.27G  48  5.97G   0      0 174.3M      0   01:12   00:35   00:37 183.5M 50 12.27G  50  6.17G   0      0 175.3M      0   01:11   00:36   00:35 185.4M 51 12.27G  51  6.37G   0      0 176.1M      0   01:11   00:37   00:34 192.2M 53 12.27G  53  6.57G   0      0 176.6M      0   01:11   00:38   00:33 194.2M 55 12.27G  55  6.76G   0      0 177.3M      0   01:10   00:39   00:31 204.6M 56 12.27G  56  6.92G   0      0 177.0M      0   01:10   00:40   00:30 196.1M 57 12.27G  57  7.11G   0      0 177.3M      0   01:10   00:41   00:29 191.8M 59 12.27G  59  7.29G   0      0 177.5M      0   01:10   00:42   00:28 187.4M 60 12.27G  60  7.45G   0      0 177.3M      0   01:10   00:43   00:27 182.2M 62 12.27G  62  7.64G   0      0 177.5M      0   01:10   00:44   00:26 179.2M 63 12.27G  63  7.78G   0      0 176.8M      0   01:11   00:45   00:26 174.6M 64 12.27G  64  7.95G   0      0 176.9M      0   01:11   00:46   00:25 173.5M 66 12.27G  66  8.14G   0      0 177.2M      0   01:10   00:47   00:23 174.9M 67 12.27G  67  8.33G   0      0 177.4M      0   01:10   00:48   00:22 178.5M 69 12.27G  69  8.51G   0      0 177.7M      0   01:10   00:49   00:21 179.4M 70 12.27G  70  8.67G   0      0 177.4M      0   01:10   00:50   00:20 183.3M 72 12.27G  72  8.86G   0      0 177.6M      0   01:10   00:51   00:19 184.9M 73 12.27G  73  8.98G   0      0 176.7M      0   01:11   00:52   00:19 171.9M 74 12.27G  74  9.13G   0      0 176.3M      0   01:11   00:53   00:18 165.3M 75 12.27G  75  9.31G   0      0 176.4M      0   01:11   00:54   00:17 163.6M 77 12.27G  77  9.48G   0      0 176.2M      0   01:11   00:55   00:16 164.5M 78 12.27G  78  9.67G   0      0 176.6M      0   01:11   00:56   00:15 165.7M 80 12.27G  80  9.86G   0      0 177.0M      0   01:11   00:57   00:14 180.2M 81 12.27G  81 10.05G   0      0 177.2M      0   01:10   00:58   00:12 187.3M 83 12.27G  83 10.22G   0      0 177.2M      0   01:10   00:59   00:11 186.2M 84 12.27G  84 10.40G   0      0 177.2M      0   01:10   01:00   00:10 188.2M 86 12.27G  86 10.57G   0      0 177.0M      0   01:10   01:01   00:09 182.1M 87 12.27G  87 10.74G   0      0 177.0M      0   01:10   01:02   00:08 177.6M 89 12.27G  89 10.93G   0      0 177.3M      0   01:10   01:03   00:07 178.5M 90 12.27G  90 11.07G   0      0 176.8M      0   01:11   01:04   00:07 171.9M 91 12.27G  91 11.26G   0      0 177.1M      0   01:10   01:05   00:05 175.9M 93 12.27G  93 11.46G   0      0 177.4M      0   01:10   01:06   00:04 182.4M 94 12.27G  94 11.64G   0      0 177.7M      0   01:10   01:07   00:03 185.7M 96 12.27G  96 11.83G   0      0 177.8M      0   01:10   01:08   00:02 183.8M 97 12.27G  97 12.01G   0      0 178.0M      0   01:10   01:09   00:01 192.4M 99 12.27G  99 12.20G   0      0 178.3M      0   01:10   01:10         192.8M100 12.27G 100 12.27G   0      0 178.4M      0   01:10   01:10         192.8M100 12.27G 100 12.27G   0      0 178.4M      0   01:10   01:10         192.8M100 12.27G 100 12.27G   0      0 178.4M      0   01:10   01:10         192.8M
-- OTA : 12570 Mo
+```text
+- OTA: 12570 Mo
+```
 
-## 3. Partitions vivo
+## 3. vivo partitions
 
-…  
-…  
-[3A[J…  
-…  
-…  
-[3A[J…  
-…  
-…  
+```text
+…
+…
+…
+…
+…
+…
+…
+…
 - system.img : 9348 Mo
 - product.img : 380 Mo
 - system_ext.img : 340 Mo
+```
 
-## 4. Arbres vivo
+## 4. vivo trees
 
-ok: system extrait
-ok: product extrait
-ok: system_ext extrait
-xattr selinux : 
+```text
+ok: system extracted
+ok: product extracted
+ok: system_ext extracted
+xattr selinux:
+```
 
-## 5. Gros dossiers du system vivo
+## 5. Largest folders in the vivo system tree
 
-13169	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/vgc
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/vendor_dlkm
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/vendor
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/tmp
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system_ext
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system_dlkm
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/sys
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/storage
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/second_stage_resources
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/product
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/proc
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/postinstall
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/oem
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/odm_dlkm
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/odm
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/mnt
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/metadata
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/logdata
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/linkerconfig
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/init.vivo.soc.rc
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/init.vivo.rc
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/init.vivo.common.rc
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/init.environ.rc
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/factory
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/dev
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/debug_ramdisk
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/data_mirror
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/data
-1	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/config
-- system extrait : 13169 Mo
+```text
+- system extracted: 13169 Mo
 - system.img     : 9348 Mo
+```
 
-## 6. ArtisanROM
+## 6. ArtisanROM package
 
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0  6.22G   0 768.0k   0      0 768.4k      0 2:21:37         2:21:37 768.0k  2  6.22G   2 186.9M   0      0 93.54M      0   01:08   00:01   01:07 93.53M  7  6.22G   7 454.7M   0      0 151.7M      0   00:42   00:02   00:40 151.6M 11  6.22G  11 722.2M   0      0 180.6M      0   00:35   00:03   00:32 180.6M 15  6.22G  15 990.4M   0      0 198.2M      0   00:32   00:04   00:28 198.2M 19  6.22G  19  1.22G   0      0 209.8M      0   00:30   00:05   00:25 251.7M 23  6.22G  23  1.48G   0      0 218.1M      0   00:29   00:06   00:23 267.9M 28  6.22G  28  1.75G   0      0 224.4M      0   00:28   00:07   00:21 267.9M 32  6.22G  32  2.01G   0      0 229.0M      0   00:27   00:08   00:19 267.7M 36  6.22G  36  2.27G   0      0 233.1M      0   00:27   00:09   00:18 268.0M 40  6.22G  40  2.53G   0      0 236.3M      0   00:26   00:10   00:16 268.1M 44  6.22G  44  2.79G   0      0 238.9M      0   00:26   00:11   00:15 267.9M 49  6.22G  49  3.05G   0      0 241.1M      0   00:26   00:12   00:14 267.8M 53  6.22G  53  3.32G   0      0 243.0M      0   00:26   00:13   00:13 268.3M 57  6.22G  57  3.58G   0      0 244.7M      0   00:26   00:14   00:12 267.9M 61  6.22G  61  3.84G   0      0 246.2M      0   00:25   00:15   00:10 267.8M 65  6.22G  65  4.10G   0      0 247.4M      0   00:25   00:16   00:09 268.0M 70  6.22G  70  4.36G   0      0 248.6M      0   00:25   00:17   00:08 268.0M 74  6.22G  74  4.62G   0      0 249.6M      0   00:25   00:18   00:07 268.1M 78  6.22G  78  4.89G   0      0 250.6M      0   00:25   00:19   00:06 268.1M 81  6.22G  81  5.10G   0      0 249.1M      0   00:25   00:20   00:05 258.6M 84  6.22G  84  5.29G   0      0 246.5M      0   00:25   00:21   00:04 243.4M 89  6.22G  89  5.55G   0      0 247.4M      0   00:25   00:22   00:03 243.4M 93  6.22G  93  5.81G   0      0 248.2M      0   00:25   00:23   00:02 242.9M 97  6.22G  97  6.07G   0      0 249.0M      0   00:25   00:24   00:01 242.6M100  6.22G 100  6.22G   0      0 249.5M      0   00:25   00:25         242.6M100  6.22G 100  6.22G   0      0 249.5M      0   00:25   00:25         242.6M100  6.22G 100  6.22G   0      0 249.5M      0   00:25   00:25         242.6M
-- vendor : 1019 Mo, magic 5aafc287
-- odm : 0 Mo, magic 35393461
-- boot.img : 64 Mo
-- dtbo.img : 8 Mo
+```text
+- vendor: 1019 Mo, magic 5aafc287
+- odm: 0 Mo, magic 35393461
+- boot.img: 64 Mo
+- dtbo.img: 8 Mo
 getprop("ro.boot.em.model") == "SM-G980F" || getprop("ro.boot.em.model") == "SM-G981B" || abort("E3004: This package is for \"x1s\" devices; this is a \"" + getprop("ro.product.device") + "\".");
 ui_print(" ");
 ui_print("****************************************************");
@@ -95,7 +73,6 @@ ui_print("Target: samsung/x1sxxx/x1s:13/TP1A.220624.014/G981BXXSNHYB1:user/relea
 ui_print("****************************************************");
 
 # --- Start patching dynamic partitions ---
-
 
 # Update dynamic partition metadata
 
@@ -121,83 +98,88 @@ ui_print("Patching product image unconditionally...");
 show_progress(0.100000, 0);
 block_image_update(map_partition("product"), package_extract_file("product.transfer.list"), "product.new.dat.br", "product.patch.dat") ||
   abort("E2001: Failed to update product image.");
+```
 
-## 7. Budget
+## 7. Super partition budget
 
-- groupe super : 9000 Mo
-- system vivo  : 9348 Mo
-- reste        : -348 Mo
-ECHEC: system trop gros pour le super du S20
+```text
+- super group: 9000 Mo
+- vivo system: 9348 Mo
+- remaining: -348 Mo
+FAIL: system is too large for the S20 super partition
+```
 
-## 8. GApps
+## 8. GApps payload
 
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0 26 519.0M  26 140.0M   0      0 123.9M      0   00:04   00:01   00:03 139.3M 67 519.0M  67 350.1M   0      0 164.4M      0   00:03   00:02   00:01 174.6M100 519.0M 100 519.0M   0      0 166.4M      0   00:03   00:03         174.6M100 519.0M 100 519.0M   0      0 166.4M      0   00:03   00:03         174.6M100 519.0M 100 519.0M   0      0 166.4M      0   00:03   00:03         174.6M
+```text
 ok: GApps 519 Mo, sha256 ok
+```
 
-## 9. Bilan
+## 9. Run summary
 
-- date : 2026-12-15T20:53:54+00:00
-- echecs : 1
+```text
+- date: 2026-12-15T20:53:54+00:00
+- failures: 1
+```
 
-## 0b. erofs-utils, the tool that writes system.img
+## 10. erofs-utils, the tool that writes system.img
 
+```text
 - mkfs.erofs in PATH is not the pinned 1.8.1 with --file-contexts
 - building erofs-utils 1.8.1 from the pinned tarball, with selinux support
 - mkfs.erofs: /usr/local/bin/mkfs.erofs, version 1.8.1, sha256 5bfaa9260e5f190c82984897fe24b78a6bbbe26dca946ed8f2a4d5b657014182
 - source tarball: https://codeload.github.com/erofs/erofs-utils/tar.gz/refs/tags/v1.8.1, sha256 5dbf7b492f7682462b97a77121d43ca7609cd90e65f8c96931aefc820a6f0da3
 - probe image: magic e2e1f5e0, feature_incompat 00000000
 - OK: 1.8.1 writes layout 1, feature_incompat 0, with --file-contexts: what the 4.19 kernel mounts
+```
 
-## 0. Kernel of the pack
+## 11. Kernel of the package
 
+```text
   - source pin: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 (kernel.yml artifact boot.img (bpf111 @ 0fc53c9a5, run 49376770166, 2026-12-14))
   - kernel run: 49376770166 (last successful run of kernel.yml)
   - received: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
   - fits: 16871424 bytes free in the boot partition
   - copied: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652, unchanged)
   KERNEL_BOOT /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
+```
 
-## 9. Debloat and rebuild
+## 12. Debloat and rebuild
 
+```text
 - list: ci/debloat-content.txt
 - removed: 0
 - system.img: 9172 MiB
 - budget: 9000 MiB
 - left: -172 MiB
+```
 
-## 20. Patches on the tree
+## 13. Patches applied to the tree
 
+```text
 - tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
 - system image root: vivo/root/system/system
 - tree given to the system kits (holds system/): vivo/root/system
 - vivo neutralize services
   verdict: ok
-  fichiers .rc actifs: 69 (dont 22 en .rc.off)
-  applique: 33 changement(s). Sauvegarde: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/vivo-off-system
+  active .rc files: 69 (22 of them .rc.off)
+  applied: 33 change(s). Backup: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/vivo-off-system
 - init: 22 neutralised .rc, 69 active .rc left, list asks 22
 - boot 01 triplet: skipped, no base tree (BASE_TREE is not set)
 - boot 02 vivo services
-  verdict: ECHEC (non bloquant)
+  verdict: FAIL (non-blocking)
   sudo: preserving the entire environment is not supported, '-E' is ignored
   tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system
   list: /home/runner/work/originos7-s20/originos7-s20/hw/boot/targets/vivo-services.tsv
   mode: apply
-  
+
   [Vivo3rdAlgoService]
     not present
   error: Vivo3rdAlgoService is not in this tree at system/system/app/Vivo3rdAlgoService or system/app/Vivo3rdAlgoService, and this kit did not remove it. Check the tree.
 - boot 03 display smali
-  verdict: ECHEC (non bloquant)
+  verdict: FAIL (non-blocking)
   decode: baksmali classes2.dex
   LogicalDisplayMapper: 5 candidates, none named. The patch will not guess.
-    1) createNewLogicalDisplayLocked(Lcom/android/server/display/DisplayDevice;I)Lcom/android/server/display/LogicalDisplay;
-    2) updateLogicalDisplaysLocked(I)V
-    3) updateLogicalDisplaysLocked(IZ)V
-    4) updateLogicalDisplays()V
-    5) updateLogicalDisplaysLocked()V
   error: pass --method NAME --signature '(P)R'.
 - boot 03 vibration smali
   verdict: ok
@@ -217,25 +199,25 @@ ok: GApps 519 Mo, sha256 ok
   verdict: ok
   mode: apply
 - polish 01 gallery
-  verdict: ECHEC (non bloquant)
+  verdict: FAIL (non-blocking)
   sudo: preserving the entire environment is not supported, '-E' is ignored
   tree: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
   package: Vivo3rdAlgoService
   mode: apply
-  
+
   error: Vivo3rdAlgoService is not in this tree at any known path, and this kit did not remove it. Check --tree.
 - polish 02 vibration
-  verdict: ECHEC (non bloquant)
+  verdict: FAIL (non-blocking)
   sudo: preserving the entire environment is not supported, '-E' is ignored
   error: services.jar not found: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/framework/services.jar
 - polish 03 cutout
-  verdict: ECHEC (non bloquant)
+  verdict: FAIL (non-blocking)
   sudo: preserving the entire environment is not supported, '-E' is ignored
   tree:   /home/runner/work/originos7-s20/originos7-s20/work/vivo/root
   dest:   /product/overlay
   apk:    (built by this script)
   mode:   apply
-  
+
   error: aapt2, zipalign and apksigner are needed (Android build-tools).
     Install build-tools or pass --sdk, or pass a ready APK with --apk.
 - polish 04 brightness
@@ -247,9 +229,11 @@ ok: GApps 519 Mo, sha256 ok
   verdict: ok
 - patches ok: 7
 - patches failed: [boot 02 vivo services] [boot 03 display smali] [polish 01 gallery] [polish 02 vibration] [polish 03 cutout]
+```
 
-## 13a. Vivo services, by rule
+## 14. Vivo services, by rule
 
+```text
   - mode: apply
   - .rc files read: 117, AOSP files never touched: 18
   - services seen: 122, neutralised: 0
@@ -258,60 +242,16 @@ ok: GApps 519 Mo, sha256 ok
   - still active and not allowed: 0
 - stage exit code: 0
 - date: 2026-12-15T21:01:37+00:00
+```
 
-## 11. Apps and stronger debloat
+## 15. Apps and stronger debloat
 
+```text
 - root: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system
 - mode: CONTENT=1
 - top app:
-540	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VivoCamera
-271	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/AIService
-205	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/HybridPlatform
-159	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VivoThemeRes
-147	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VisionAid
-140	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/LiveWallpaperBoxRes
-121	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VivoAssistant
-116	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/Favorite
-110	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/GameCube
-106	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/AIEngine
-92	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/HiBoard
-92	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKAppStore
-90	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VoiceWakeup
-79	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/GlobalSearch
-79	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKLauncher2
-71	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKFileManager
-64	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKCloud
-63	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKThemeLite
-62	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/NightPearlUI
-62	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKAccount
 - top priv-app:
-210	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Settings
-171	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/JoviIme
-168	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/NewCall
-123	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SystemUIPlugin
-87	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SystemUI
-82	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/AiAgent
-66	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Mms
-55	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/ConnBase
-45	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/VivoShare
-45	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/TeleService
-41	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Contacts
-37	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/VivoCredentialManager
-35	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/VivoBackupRestore
-32	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/PcSuite
-32	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/DeviceAccessory
-28	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/UpSlide
-28	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SmartAnswer
-27	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SetupWizard
-22	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/ConnectCenter
-19	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/PackageInstaller
 - big dirs:
-449	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/framework
-517	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/lib64
-246	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/lib
-690	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/etc
-141	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/media
-5	/home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/usr
 - AI folders removed:
   app/AIService: 271 MiB
   app/VisionAid: 147 MiB
@@ -336,17 +276,21 @@ ok: GApps 519 Mo, sha256 ok
 - before: 12333 MiB, after: 10660 MiB
 - rebuilt system.img: 7373 MiB
 - left for vendor/product/system_ext/odm: 1627 MiB
+```
 
-## 19. Branding
+## 16. Branding
 
+```text
 - patched system/system/build.prop
 - patched product/etc/build.prop
 - wrote system/etc/camzzz-rom.txt
 - build line: Origin OS 7 for S20 by camzzz | TikTok: flobrg59
 - date: 2026-12-15T21:06:51+00:00
+```
 
-## 12. Product trim
+## 17. Product trim
 
+```text
 - product tree: 503 -> 503 MiB
 - GCam installed: 133 MiB
   install.sh: checksum: bafd9a5737fafc2e5fd02f72e1de21e03a1ed685fadb34c61221a409c6c4af31
@@ -370,29 +314,33 @@ ok: GApps 519 Mo, sha256 ok
 - product.img: 561 MiB
 - system_ext.img: 340 MiB (from OTA, unchanged), vendor: 1019 MiB
 - date: 2026-12-15T21:07:38+00:00
+```
 
-## 21b. SELinux mapping for the factory vendor
+## 18. SELinux mapping for the factory vendor
 
+```text
 - tree packed by build9: vivo/root/system/system
 - mapping path: vivo/root/system/system/etc/selinux/mapping
 ok: /tmp/tmp.rZGp5L1Dbw/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
 - source: 30.0.cil 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd, 30.0.compat.cil b4801a3a99cfa52c22f557eb4ee5814d49eb1a1e0a568933ca9e6910f0960b77
 ok: /tmp/tmp.gBrgrydbzY/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
-30.0.cil: installed
-30.0.compat.cil: installed
 TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/etc/selinux/mapping, mapping 30.0 set
 - in tree: vivo/root/system/system/etc/selinux/mapping/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
 - in tree: vivo/root/system/system/etc/selinux/mapping/30.0.compat.cil 2759 bytes, sha256 b4801a3a99cfa52c22f557eb4ee5814d49eb1a1e0a568933ca9e6910f0960b77
+```
 
-## 16b. VNDK 30 apex
+## 19. VNDK 30 APEX
 
+```text
 - tree packed by build9: vivo/root/system/system
 - source: /home/runner/work/originos7-s20/originos7-s20/work/vndk/com.android.vndk.v30.apex 114761728 bytes, sha256 af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b
 - in tree: vivo/root/system/system/apex/com.android.vndk.v30.apex 114761728 bytes, sha256 af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b
 - free in super before packing: see ci/build12.sh; this file adds 109 Mio
+```
 
-## 19b. Port properties and the level-4 matrix
+## 20. Port properties and the level-4 matrix
 
+```text
 - tree: vivo/root/system/system
 - hw/core/props/10-core-port.prop: 2 properties written
 - hw/core/props/20-usb-debug.prop: 3 properties written
@@ -404,9 +352,11 @@ TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/syst
 - check ro.product.first_api_level: 29
 - matrix: vivo/root/system/system/etc/vintf/compatibility_matrix.4.xml (1561 bytes, type=framework, level=4)
 - date: 2026-12-15T21:07:40+00:00
+```
 
-## 13a. Look profile
+## 21. Look profile
 
+```text
 - replaced ro.surface_flinger.supports_background_blur
 - added debug.renderengine.blur_algorithm
 - profile lines applied to system/system/build.prop: 2
@@ -419,14 +369,16 @@ TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/syst
     [kept]    system/build.prop  debug.renderengine.blur_algorithm = kawase2
   warning: no data/system/users/0/settings_global.xml: the four global keys are not applied to this tree
   warning: no data/system/users/0/settings_system.xml: the two refresh-rate bounds are not applied to this tree
-  
+
   apply: 0 key(s) written, 0 failed. State in /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/.originos7-look-state
   undo with: bash hw/look/apply-look.sh --revert --tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system
 - settings: the three animation scales and the two rate bounds are written in the tree
 - date: 2026-12-15T21:07:40+00:00
+```
 
-## 13b. Fit: cut what the image does not need
+## 22. Fit: cut unused image content
 
+```text
 - cut custom/app/JoviCopilot: 237 MiB (list says 237 MiB, measured 2026-12-13)
   loses: the vivo AI assistant app. No button opens it. It is not a service and has no .rc.
   boot:  the assistant is an ordinary app of custom/app. Stage 11 already removed AiAgent, AIService and VivoGptAgent: the framework path to the assistant is gone in this build already, and the system booted the same way.
@@ -440,13 +392,13 @@ TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/syst
   loses: the iQOO security app (phone cleaner, virus scan). This S20 is an x1s: vivo's own security settings remain.
   boot:  it is a foreground app of custom/app with no service and no .rc. hw/vivo/boot-min/targets/boot-min.tsv lists the iQOO power-saving package as "risqué" only for power management, not for boot; this one is the UI, and its removal is the same shape.
 - tree: 10643
-10770 -> 10064
-10190 MiB, cut 4, absent 0, 582 MiB out
 - the image loses at least 80% of that, measured on the 2026-12-13 image
 - date: 2026-12-15T21:07:41+00:00
+```
 
-## 13b. Fingerprint library
+## 23. Fingerprint library
 
+```text
 sudo: preserving the entire environment is not supported, '-E' is ignored
 library: android.hardware.biometrics.fingerprint@2.1.so
   size   190984 bytes
@@ -455,25 +407,23 @@ library: android.hardware.biometrics.fingerprint@2.1.so
          taken from the LineageOS 18.1 GSI of 2024-01-21 (public download)
   licence Apache License 2.0, AOSP code, no Samsung or vivo blob
 
-1. source
    prebuilt in the repository: /home/runner/work/originos7-s20/originos7-s20/hw/fingerprint/prebuilt/system/lib64/android.hardware.biometrics.fingerprint@2.1.so
    no network used
 
-2. verify
    ok 190984 bytes, sha256 f5be5187cf0bc821f2742cdde42d53975d2894f1c438c47745c85ba4ce3c4225
 
-3. place
    target: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/lib64/android.hardware.biometrics.fingerprint@2.1.so
    mode 0644, root:root, label system_file (default for /system)
    written
 
-4. check
 PASS  android.hardware.biometrics.fingerprint@2.1.so  190984 bytes  sha256 f5be5187cf0bc821f2742cdde42d53975d2894f1c438c47745c85ba4ce3c4225  mode 644
 
 done
+```
 
-## 13c. Camera app: Open Camera 1.57
+## 24. Camera app: Open Camera 1.57
 
+```text
 - APK: 5187066 bytes (5066 KiB), sha256 4a9c6d8c98d536e8858bb15c15aa405124e4190a23fe641e6e53cbeb35a930d9
 - signer certificate sha256: 438991c968e8d308ca34078d37511c90c502d596baf9f0d0c5fbd1c9bf67df6d (F-Droid signer index, net.sourceforge.opencamera)
 - package net.sourceforge.opencamera, versionCode 97, minSdk 23, targetSdk 36
@@ -484,9 +434,11 @@ done
 - intents: IMAGE_CAPTURE, STILL_IMAGE_CAMERA, VIDEO_CAPTURE answered by this package and by the accepted co-handler(s) com.samsung.android.ruler: Android shows a chooser (scan-intents.py)
 - vivo camera: not removed, not replaced by this stage
 - date: 2026-12-15T21:07:44+00:00
+```
 
-## 14. Final trim and labels in image
+## 25. Final trim and labels in the image
 
+```text
 - removed app/LiveWallpaperBoxRes
 - kept app/VivoThemeRes (KEEP)
 - removed app/GameCube
@@ -523,14 +475,13 @@ sort: write failed: 'standard output': Broken pipe
 - system.img: 6567 MiB, product: 561 MiB
 - total used: 8487 MiB / 9000 MiB
 - date: 2026-12-15T21:12:01+00:00
+```
 
-## 21. Factory vendor and odm (base-v1.0.0)
+## 26. Factory vendor and ODM (base-v1.0.0)
 
+```text
 - download: https://github.com/camzzz67/originos7-s20/releases/download/base-v1.0.0/OriginOS7-base-x1s.zip
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0 15 895.1M  15 134.8M   0      0 132.3M      0   00:06   00:01   00:05 134.8M 31 895.1M  31 281.0M   0      0 139.2M      0   00:06   00:02   00:04 140.5M 47 895.1M  47 428.0M   0      0 141.8M      0   00:06   00:03   00:03 142.7M 62 895.1M  62 557.8M   0      0 138.2M      0   00:06   00:04   00:02 138.8M 77 895.1M  77 697.2M   0      0 138.4M      0   00:06   00:05   00:01 139.0M 95 895.1M  95 858.4M   0      0 142.2M      0   00:06   00:06         144.3M100 895.1M 100 895.1M   0      0 143.6M      0   00:06   00:06         144.3M100 895.1M 100 895.1M   0      0 143.6M      0   00:06   00:06         144.3M100 895.1M 100 895.1M   0      0 143.6M      0   00:06   00:06         144.3M
+
 - base zip: 938658370 bytes, sha256 6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22
 - vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
 - vendor.img: factory image, unchanged
@@ -539,14 +490,16 @@ sort: write failed: 'standard output': Broken pipe
 - vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
 - odm.img: 540672 bytes, sha256 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad
 - date: 2026-12-15T21:12:19+00:00
+```
 
-## 22. Boot, dtbo, SELinux mapping, flat tree
+## 27. Boot, DTBO, SELinux mapping and flat tree
 
+```text
 - boot.img: from /home/runner/work/originos7-s20/originos7-s20/work/dl/artisan (67108864 bytes)
 - dtbo.img: from /home/runner/work/originos7-s20/originos7-s20/work/dl/artisan (8388608 bytes)
 - mapping: vivo/root/system/system/etc/selinux/mapping/30.0.cil (123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd)
 - flat tree: system is nested, link to vivo/root/system/system
-- flat tree: /home/runner/work/originos7-s20/originos7-s20/work/ptree -> product system system_ext vendor 
+- flat tree: /home/runner/work/originos7-s20/originos7-s20/work/ptree -> product system system_ext vendor
 - flat tree: system/bin/init present
 BOOTIMG=/home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
 - boot: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes), page 2048, header 2
@@ -587,9 +540,11 @@ BOOTIMG=/home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
 /tmp/system_ext_contexts.NcEUlu:  line 546 has unsupported escaped character d (0x64) for literal matching, continuing using regex
 - system_ext rebuilt from tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext (679 MiB), with labels
 - vendor_dlkm rebuilt from tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/vendor_dlkm, mount point /vendor_dlkm
+```
 
-## 16b. One super image, sizes taken from the images
+## 28. Single super image sized from the images
 
+```text
 - system: image 6886363136 bytes, partition 6887047168 bytes (rounded up to 1 MiB)
 - system_ext: image 351432704 bytes, partition 352321536 bytes (rounded up to 1 MiB)
 - product: image 588525568 bytes, partition 589299712 bytes (rounded up to 1 MiB)
@@ -598,12 +553,6 @@ BOOTIMG=/home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
 - vendor_dlkm: image 4096 bytes, partition 1048576 bytes (rounded up to 1 MiB)
 - sum of the six partitions: 8903458816 bytes
 - image limit: 9382658048 bytes (device 9437184000 less margin 54525952), 479199232 bytes stay free
-12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition system will resize from 0 bytes to 6887047168 bytes
-12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition system_ext will resize from 0 bytes to 352321536 bytes
-12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition product will resize from 0 bytes to 589299712 bytes
-12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition vendor will resize from 0 bytes to 1072693248 bytes
-12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition odm will resize from 0 bytes to 1048576 bytes
-12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition vendor_dlkm will resize from 0 bytes to 1048576 bytes
 Invalid sparse file format at header magic
 Invalid sparse file format at header magic
 Invalid sparse file format at header magic
@@ -631,37 +580,31 @@ Invalid sparse file format at header magic
     Group: main
     Attributes: readonly
     Extents:
-      0 .. 13451263 linear super 2048
   ------------------------
     Name: system_ext
     Group: main
     Attributes: readonly
     Extents:
-      0 .. 688127 linear super 13453312
   ------------------------
     Name: product
     Group: main
     Attributes: readonly
     Extents:
-      0 .. 1150975 linear super 14141440
   ------------------------
     Name: vendor
     Group: main
     Attributes: readonly
     Extents:
-      0 .. 2095103 linear super 15292416
   ------------------------
     Name: odm
     Group: main
     Attributes: readonly
     Extents:
-      0 .. 2047 linear super 17387520
   ------------------------
     Name: vendor_dlkm
     Group: main
     Attributes: readonly
     Extents:
-      0 .. 2047 linear super 17389568
   ------------------------
   Super partition layout:
   ------------------------
@@ -704,9 +647,11 @@ Invalid sparse file format at header magic
   TABLE OK: 6 partition(s) at the expected sizes
 
 - super.img: 9382658048 bytes, sha256 a37f0b84468e50e4d37cd5e1adf82e15e56b8339c07e2a2eb728f101849cf105, device 9437184000, margin 54525952 bytes
+```
 
-## 17. Flashable zip
+## 29. Flashable ZIP
 
+```text
 - boot.img of the pack: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes, 16871424 bytes free in the boot partition)
 - image check before packaging:
 - system.img: 6886363136 bytes, sha256 cc1bfed312d66f66366c6debea8559c42bb1f490c8417218910513f05a3fcd7b
@@ -807,25 +752,13 @@ EROFS-GUARD: OK
 Archive:  /home/runner/work/originos7-s20/originos7-s20/out/OriginOS7-S20.zip
   Length      Date    Time    Name
 ---------  ---------- -----   ----
-     1567  2026-12-15 21:15   FLASH-INFO.txt
-9382658048  2026-12-15 21:15   super.img
-     1356  2026-12-15 21:15   check-super.sh
- 44994560  2026-12-15 21:16   boot.img
-        0  2026-12-15 21:15   META-INF/
-        0  2026-12-15 21:15   META-INF/com/
-        0  2026-12-15 21:15   META-INF/com/google/
-        0  2026-12-15 21:15   META-INF/com/google/android/
-     3931  2026-12-15 21:15   META-INF/com/google/android/updater-script
-     6134  2026-12-15 21:15   META-INF/com/google/android/update-binary
-      305  2026-12-15 21:15   images.sha256
-  8388608  2026-12-15 21:16   dtbo.img
-     8587  2026-12-15 21:15   install-logical.sh
 ---------                     -------
-9436063096                     13 files
 - date: 2026-12-15T21:24:18+00:00
+```
 
-## 24. Can this zip be installed
+## 30. ZIP install checks
 
+```text
 - super.img: 9382658048 bytes, super partition 9437184000 bytes
 - super.img fits: 52 MiB stay free on the partition
 - information only: super is 9382658048 bytes, the old table had 9437184000 (fits)
@@ -835,9 +768,11 @@ Archive:  /home/runner/work/originos7-s20/originos7-s20/out/OriginOS7-S20.zip
 - information only: vendor is 1072431104 bytes, the old table had 1072431104 (fits)
 - information only: odm is 540672 bytes, the old table had 540672 (fits)
 - the installer writes this file in one pass: nothing has to be cut
+```
 
-## 21. Root packs
+## 31. Root packs
 
+```text
 - boot.img in: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes, sha256 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8)
 root-image.sh: magisk: APK Magisk-v31.1.apk, 10679283 bytes, sha256 89cefac0a318…, package com.topjohnwu.magisk
 root-image.sh: apatch: kptools-linux sha256 4964fe04a3e9…, kpimg-android sha256 fff34c4667fb…
@@ -854,10 +789,7 @@ ramdisk   : 693005 bytes
 expected  : a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8
 expected  : match
 download  : https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100 10.18M 100 10.18M   0      0 113.4M      0                              0100 10.18M 100 10.18M   0      0 113.1M      0                              0100 10.18M 100 10.18M   0      0 112.9M      0                              0
+
 Magisk    : v31.1 (APK SHA256 match)
 
 patching  : this takes a few seconds
@@ -962,35 +894,25 @@ root-image.sh: image: /home/runner/work/originos7-s20/originos7-s20/out/root/boo
 - apatch: SKIP (APATCH_SUPERKEY is not set; the key is the owner's, never the repository's)
 - kernel root: none (the kernel of this build carries no root driver)
 managers.sh: magisk: download https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100 10.18M 100 10.18M   0      0 93.64M      0                              0100 10.18M 100 10.18M   0      0 93.56M      0                              0100 10.18M 100 10.18M   0      0 93.50M      0                              0
+
 managers.sh: magisk: Magisk-v31.1.apk, 10679283 bytes, sha256 89cefac0a318…, package com.topjohnwu.magisk
 managers.sh: ksunext: download https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100 15.90M 100 15.90M   0      0 67.93M      0                              0100 15.90M 100 15.90M   0      0 67.90M      0                              0100 15.90M 100 15.90M   0      0 67.88M      0                              0
+
 managers.sh: ksunext: KernelSU_Next_v3.4.2_33355-release.apk, 16682167 bytes, sha256 774a5511f703…, package com.rifsxd.ksunext
 managers.sh: resukisu: download https://github.com/Baka-SU/BakaSU/releases/download/v4.2.0-rc3/ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100  8.94M 100  8.94M   0      0 47.87M      0                              0100  8.94M 100  8.94M   0      0 47.85M      0                              0100  8.94M 100  8.94M   0      0 47.83M      0                              0
+
 managers.sh: resukisu: ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk, 9379362 bytes, sha256 25657bc44943…, package com.resukisu.resukisu
 managers.sh: apatch: download https://github.com/bmax121/APatch/releases/download/11307/APatch_11307_6ccd02f_HEAD-release-signed.apk
-  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
-                                 Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100  7.07M 100  7.07M   0      0 41.17M      0                              0100  7.07M 100  7.07M   0      0 41.15M      0                              0100  7.07M 100  7.07M   0      0 41.13M      0                              0
+
 managers.sh: apatch: APatch_11307_6ccd02f_HEAD-release-signed.apk, 7415690 bytes, sha256 ebe74d0c404d…, package me.bmax.apatch
 MANAGERS PASS (4 verified)
 - managers: 4 APK verified in out/root/managers
 - date: 2026-12-15T21:25:33+00:00
+```
 
-## 23. Z08 diagnosis
+## 32. Z08 diagnosis
 
+```text
 - system: start 1048576, file 6886363136, declared 6886363136
   file       cc1bfed312d66f66366c6debea8559c42bb1f490c8417218910513f05a3fcd7b
   image@file cc1bfed312d66f66366c6debea8559c42bb1f490c8417218910513f05a3fcd7b MATCH
@@ -1012,9 +934,11 @@ MANAGERS PASS (4 verified)
   image@file 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad MATCH
   image@decl 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad MATCH
 - date: 2026-12-15T21:26:12+00:00
+```
 
-## 18. Labels and single file
+## 33. Labels and single files
 
+```text
 - system build.prop: [u:object_r:system_file:s0]
 - system framework/framework.jar: [u:object_r:system_file:s0]
 - system bin/app_process64: [u:object_r:zygote_exec:s0]
@@ -1070,24 +994,26 @@ MANAGERS PASS (4 verified)
   etc/group u:object_r:vendor_configs_file:s0
   etc/passwd u:object_r:vendor_configs_file:s0
 - odm: probes 1, typed 1, unlabeled 0, distinct types 2
-- system stock top: adb_keys apex bin bootstrap-apex bugreports 
-- system built top: apex app bin build.prop custom 
+- system stock top: adb_keys apex bin bootstrap-apex bugreports
+- system built top: apex app bin build.prop custom
 - system vs stock: 36 common files, 36 same label, 0 different
-- product stock top: apex app bin camera etc 
-- product built top: apex app bin camera etc 
+- product stock top: apex app bin camera etc
+- product built top: apex app bin camera etc
 - product vs stock: 95 common files, 95 same label, 0 different
-- system_ext stock top: apex app bin etc framework 
-- system_ext built top: apex app bin etc framework 
+- system_ext stock top: apex app bin etc framework
+- system_ext built top: apex app bin etc framework
 - system_ext vs stock: 120 common files, 120 same label, 0 different
 - zip: 7459449263 bytes, sha256 29b35da71e676fd955b982f4ff434b6d8b61a051c511a669204cd98721497b9c
 - publish disabled (NO_PUBLISH=1): zip built, not uploaded
 - results: system=PASS system_ext=PASS product=PASS vendor=PASS odm=PASS
 - date: 2026-12-15T21:26:41+00:00
+```
 
-## 24. Images check
+## 34. Images check
 
+```text
   IMAGES - 2026-12-15T21:26:41+00:00
-  
+
   == 1. EROFS: superblock, readability, and the four bytes at 9296
      system: magic ok, block size 4096, feature_incompat 0x00000000, fsck.erofs exit 0, bytes at 9296: 1600105f
         not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
@@ -1099,19 +1025,21 @@ MANAGERS PASS (4 verified)
         compression code in {0,1}: the measurement holds here
      odm: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: c00c0061
         not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
-  
+
   == 2. odm precompiled policy against the system policy
      odm    precompiled: ce604792a5d11583da397cdeed1a82a7ca4871b12b626997ca4d7032b0e74078
      system platform: 0756670a58b2a62b3484b82538f32dc3a96d94e51018d69b029daafa5dddc29f
      VERDICT: different, init compiles the policy itself
-  
+
   == 3. boot.img as produced (fstab and prop.default inside the ramdisk)
      system rows [('erofs', 'wait,logical,first_stage_mount')] | product rows [('erofs', 'nofail,logical,first_stage_mount')] | density 600
-  
+
   VERDICT: PASS
+```
 
-## 23. Measure (no cut)
+## 35. Measurements without removal
 
+```text
 == 1. Packed images in out/ (bytes, Mio)
 == 2. Budget of the super group (from ci/build12.sh)
    group  9432989696 bytes (8996 Mio), margin 50331648 bytes
@@ -1198,3 +1126,4 @@ MANAGERS PASS (4 verified)
 == 8. The reference, for scale
 update-docs.sh: docs/ZIP.txt and DOWNLOAD.md now say 7459449263 bytes, 29b35da71e676fd955b982f4ff434b6d8b61a051c511a669204cd98721497b9c
 update-docs.sh: link <https://github.com/camzzz67/originos7-s20/releases/download/v6/OriginOS7-S20.zip>
+```

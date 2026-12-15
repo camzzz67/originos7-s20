@@ -1,14 +1,15 @@
 # What the Android 17 `init` does with the Android 11 `vendor` scripts
 
-Question: can the `.rc` of the factory `vendor` of the `x1s` (Android 11,
-unchanged) stop the phone from booting under an Android 17 `init`?
+This page measures whether the `.rc` files of the factory `x1s` `vendor`
+(Android 11, unchanged) can stop the phone from booting under an Android 17
+`init`.
 
-**Answer: no.** None of the 23 commands used has disappeared from `init`
-between Android 11 and Android 17 (measured, §2), and a refused `setprop` never
-makes an action fail: `do_setprop` calls `SetProperty` then always returns
+**They cannot.** None of the 23 commands used has disappeared from `init`
+between Android 11 and Android 17 (measured, §2). A refused `setprop` never
+makes an action fail: `do_setprop` calls `SetProperty` and always returns
 success (`builtins.cpp:707-719`). The refused properties (§3) cost settings,
-not the boot. The `y2s` reference confirms it: same Android 11 factory
-`vendor`, Android 17 system, and it boots
+not the boot. The `y2s` reference confirms this: the same Android 11 factory
+`vendor` under an Android 17 system boots
 ([`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md), §0).
 
 ## 0. How the `vendor` was read
@@ -18,9 +19,9 @@ zip of release `base-v1.0.0` (`OriginOS7-base-x1s.zip`, 938 658 370 B,
 downloaded in 20 s). Both images are **EROFS**, not ext4: `debugfs` refuses
 them.
 
-`dump.erofs` is not installed and we do not have root rights. The read was
-therefore done with `fsck.erofs` 1.7.1 (Alpine package), started by the `musl`
-loader extracted next to it:
+`dump.erofs` is not installed and root rights are not available. The read used
+`fsck.erofs` 1.7.1 (Alpine package), started by the `musl` loader extracted next
+to it:
 
 ```
 /tmp/apkr/lib/ld-musl-x86_64.so.1 --library-path /tmp/apkr/usr/lib:/tmp/apkr/lib \
@@ -295,21 +296,21 @@ option: they are the bytes of Samsung, and the refusals listed in §3.2 cost
 settings, not services.
 
 If a symptom appears (Wi-Fi that does not see `wlan0`), the least invasive fix
-is **one line of home policy**, not a change of the `vendor`: add
-`set_prop(vendor_init, wifi_hal_prop)` in our own policy directory, next to
-`mapping/30.0.cil`. Never edit `vendor.rc`: that would change the factory bytes
-and break the reference `cmp`.
+is **one line of project policy**, not a change of the `vendor`: add
+`set_prop(vendor_init, wifi_hal_prop)` in the project policy directory, next to
+`mapping/30.0.cil`. Do not edit `vendor.rc`: that changes the factory bytes and
+breaks the reference `cmp`.
 
-## 6. What I could not check
+## 6. Limits
 
-- The SELinux policy **of the vivo platform** (Android 17) was not read: the
+- The SELinux policy **of the vivo platform** (Android 17) was not read. The
   permissions cited come from AOSP `main`. If that platform compiles the broad
   rule `not_compatible_property` (`vendor_init.te:258-265`), the types of §3.2
   other than `shell_prop`, `userdebug_or_eng_prop` and the properties without a
-  context would pass. The verdict "refused" is therefore the strict case.
-- The `plat_property_contexts` of vivo was not read (7.5 GiB system image not
-  downloaded). The five "no context" properties are so against AOSP `main` and
-  the file of the `vendor`.
-- Those scripts were not run under `init` 17: the chain is read, not executed.
-- The `vendor` of `y2s` was not compared file by file with ours: the likeness is
-  the one of the two references of the same project.
+  context would pass. "Refused" is therefore the strict case.
+- The `plat_property_contexts` of vivo was not read (the 7.5 GiB system image
+  was not downloaded). The five "no context" properties are so against AOSP
+  `main` and the `vendor` file.
+- The scripts were not run under `init` 17. The chain is read, not executed.
+- The `vendor` of `y2s` was not compared file by file with the `x1s` vendor. The
+  likeness is that of the two references of the same project.

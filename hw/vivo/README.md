@@ -1,58 +1,48 @@
-# `hw/vivo/` — neutraliser les services vivo sur le S20
+# `hw/vivo/`: neutralize vivo services on the S20
 
-Ce dossier coupe les services vivo qui ne peuvent pas marcher sur un `vendor`
-Samsung `x1s`. Il ne touche ni `hw/vendor/`, ni `hw/boot/`, ni `hw/display/`,
-ni `ci/`.
+This folder disables vivo services that cannot work on a Samsung `x1s` vendor. It does not touch `hw/vendor/`, `hw/boot/`, `hw/display/` or `ci/`.
 
-Le raisonnement, les mesures et les chiffres sont dans
-[docs/VIVO-SERVICES.md](../../docs/VIVO-SERVICES.md).
+The reasoning, measurements and numbers are in [docs/VIVO-SERVICES.md](../../docs/VIVO-SERVICES.md).
 
-## Le script
+## Script
 
 ```sh
-# lire seulement, ne rien écrire
+# read only, write nothing
 bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --check
 
-# appliquer : renomme 22 fichiers .rc en .rc.off
+# apply: rename 22 .rc files to .rc.off
 bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --apply
 
-# retirer aussi les 11 paquets de targets/packages-off.tsv
+# also remove the 11 packages from targets/packages-off.tsv
 bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --apply --with-packages
 
-# remettre tout en place
+# restore everything
 bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --revert
 ```
 
-`--tree` est la racine de l'image montée : `<tree>/system`, `<tree>/vendor`.
+`--tree` is the root of the mounted image: `<tree>/system`, `<tree>/vendor`.
 
-| Point | Comportement |
+| Point | Behavior |
 |---|---|
-| Écriture | seulement avec `--apply` ou `--revert` ; `--check` n'écrit rien |
-| Idempotent | un second `--apply` répond `deja neutralise` et ne change rien |
-| Garde | refuse (code 3) si `system/build.prop` n'a pas `ro.build.version.sdk=37` et `ro.system.build.fingerprint=vivo/`, ou si `system/etc/init/hw/init.rc` ou `system/etc/init/vdfs.rc` manquent |
-| Cible absente | erreur (code 2), sauf si le script l'a déjà déplacée : un mauvais arbre ne passe pas pour « déjà fait » |
-| Sauvegarde | `../vivo-off-<arbre>/` par défaut, jamais dans l'arbre ; `--backup` pour choisir |
-| Paquets | déplacés dans la sauvegarde, avec leur taille ; `--revert` les remet |
+| Write | only with `--apply` or `--revert`; `--check` writes nothing |
+| Idempotent | a second `--apply` reports `deja neutralise` and changes nothing |
+| Guard | refuses (code 3) if `system/build.prop` lacks `ro.build.version.sdk=37` and `ro.system.build.fingerprint=vivo/`, or if `system/etc/init/hw/init.rc` or `system/etc/init/vdfs.rc` is missing |
+| Missing target | error (code 2), unless the script already moved it: a wrong tree does not pass as "already done" |
+| Backup | `../vivo-off-<tree>/` by default, never inside the tree; use `--backup` to choose |
+| Packages | moved into the backup with their size; `--revert` restores them |
 
-## Les deux listes
+## The two lists
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `targets/services-off.tsv` | 22 fichiers `.rc` de `/system/etc/init`, avec le nom du service et la raison |
-| `targets/packages-off.tsv` | 11 paquets, avec le chemin, la raison et la taille mesurée |
+| `targets/services-off.tsv` | 22 `.rc` files under `/system/etc/init`, with service name and reason |
+| `targets/packages-off.tsv` | 11 packages, with path, reason and measured size |
 
-Une ligne n'entre dans ces listes que si le fichier ou le paquet est lu dans
-l'image vivo réelle. Ajouter une ligne « parce que ça a l'air vivo » est
-interdit : `docs/DEBLOAT.md` rappelle pourquoi.
+A row enters these lists only if the file or package was read in the real vivo image. Adding a row "because it looks vivo" is forbidden; `docs/DEBLOAT.md` explains why.
 
-## Ce que le script ne fait pas
+## Limits
 
-- Il ne coupe pas les 29 `.rc` MediaTek de `system_ext/etc/init` : ce sont des
-  services de la plateforme vivo, pas des services vivo nommés. Les couper
-  demande un test, et ce n'est pas la demande du propriétaire.
-- Il ne garde pas le partage de fichiers, la boutique, le cloud, les thèmes,
-  la musique et `JoviIme` : il ne les touche pas du tout.
-- Il ne reconstruit pas l'image. Lancer `ci/` après, et exclure le dossier de
-  sauvegarde.
-- Il ne dit rien du comportement de l'image sur le téléphone : il compare des
-  fichiers et des lignes `.rc`.
+- It does not disable the 29 MediaTek `.rc` files in `system_ext/etc/init`: those are vivo platform services, not named vivo services. Disabling them requires a test and is outside the owner's request.
+- It does not keep file sharing, the store, cloud, themes, music or `JoviIme`: it does not touch them at all.
+- It does not rebuild the image. Run `ci/` afterwards and exclude the backup folder.
+- It says nothing about image behavior on the phone: it compares files and `.rc` lines.

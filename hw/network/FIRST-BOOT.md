@@ -1,100 +1,83 @@
-# Premier démarrage : vérifier le réseau, dans l'ordre
+# First boot: check the network in order
 
-Document court. À suivre une fois, juste après le premier démarrage réussi.
-Une étape ne passe à OK qu'après un usage réel, pas après une commande.
+Short document. Run it once, just after the first successful boot. A step passes only after real use, not after a command.
 
-Prérequis : le téléphone a démarré, ADB est actif, une SIM française est dedans,
-le forfait est actif.
+Prerequisites: the phone booted, ADB active, a French SIM inserted, active plan.
 
-## 1. La commande unique
+## 1. Single command
 
 ```sh
 bash hw/network/check-data.sh --wifi-off
 ```
 
-`--wifi-off` coupe le Wi-Fi pendant le test, puis le rallume. Sans lui, le test
-internet peut réussir par le Wi-Fi alors que la data mobile est morte.
+`--wifi-off` turns off Wi-Fi during the test, then turns it back on. Without it, the internet test can pass through Wi-Fi while mobile data is dead.
 
-Le script fait six contrôles, dans cet ordre, et s'arrête de compter au premier
-échec logique :
+The script runs six checks in order and stops counting at the first logical failure:
 
-| # | Contrôle | Ce qu'il lit |
+| # | Check | What it reads |
 |---|---|---|
-| 1 | Carte SIM | `gsm.sim.state`, MCC/MNC de la SIM |
-| 2 | Réseau accroché | `gsm.operator.numeric`, `gsm.network.type` |
-| 3 | Données activées | mode avion, `mobile_data` |
-| 4 | APN | base `content://telephony/carriers` pour ce MCC/MNC |
-| 5 | Adresse IP | interface `rmnet*` / `ccmni*` et son IPv4 |
-| 6 | Internet | ping `1.1.1.1`, puis résolution d'un nom |
+| 1 | SIM card | `gsm.sim.state`, SIM MCC/MNC |
+| 2 | Network attached | `gsm.operator.numeric`, `gsm.network.type` |
+| 3 | Data enabled | airplane mode, `mobile_data` |
+| 4 | APN | `content://telephony/carriers` database for this MCC/MNC |
+| 5 | IP address | `rmnet*` / `ccmni*` interface and its IPv4 address |
+| 6 | Internet | ping `1.1.1.1`, then name resolution |
 
-Sortie attendue quand tout va bien :
+Expected output when everything works:
 
 ```
 Données mobiles : OK — les 6 contrôles passent.
 ```
 
-Chaque échec affiche deux lignes : `cause probable` et `action`.
+Each failure prints two lines: `cause probable` and `action`.
 
-## 2. Si un contrôle échoue
+## 2. If a check fails
 
-Traiter **le premier** échec. Les suivants en découlent presque toujours.
+Fix **the first** failure. The following failures almost always follow from it.
 
-| Symptôme | Cause probable | Action |
+| Symptom | Probable cause | Action |
 |---|---|---|
-| « aucun téléphone ne répond à adb » | câble de charge seule, débogage USB coupé, autorisation refusée | câble d'origine, Options développeur > Débogage USB, accepter sur l'écran |
-| SIM `ABSENT` | SIM mal insérée, ou HAL SIM non liée | tester la SIM dans un autre téléphone, puis `adb shell logcat -b radio -d \| grep -i sim` |
-| SIM `PIN_REQUIRED` | carte verrouillée | saisir le code sur l'écran, relancer le script |
-| SIM `NOT_READY` | lecture en cours, ou HAL SIM non liée | attendre 30 s; sinon `bash hw/ims/probe.sh` |
-| aucun MCC/MNC | HAL radio non liée, bandes, ou pas de couverture | `adb shell lshal \| grep -i radio`; recherche manuelle des réseaux |
-| type `EDGE` ou `GPRS` | la 2G est fermée en France, le téléphone s'accroche mal | forcer LTE/3G dans Réglages > Réseau |
-| « mode avion actif » | mode avion | `adb shell cmd connectivity airplane-mode disable` |
-| « données mobiles coupées » | réglage `mobile_data=0` | `adb shell svc data enable` |
-| « aucun APN pour 208xx » | `apns-conf.xml` absent ou non lu au premier démarrage | voir §3, puis reconstruire l'image |
-| « APN présent mais aucun de type default » | seul l'APN MMS est là | ajouter l'APN data, réinitialiser les APN |
-| « aucune adresse IPv4 » | session PDP refusée: APN faux, protocole, ou données suspendues | `adb shell logcat -b radio -d \| grep -i -E 'apn\|pdp'` |
-| « pas de réponse à 1.1.1.1 » | une IP existe mais rien ne sort | `adb shell dumpsys connectivity \| grep -i mobile` |
-| « un nom ne se résout pas » | DNS absent ou DNS privé mal réglé | `getprop net.dns1`, couper le DNS privé |
+| "no phone answers adb" | charge-only cable, USB debugging off, authorization refused | original cable, Developer options > USB debugging, accept on screen |
+| SIM `ABSENT` | SIM inserted incorrectly, or SIM HAL not bound | test the SIM in another phone, then `adb shell logcat -b radio -d \| grep -i sim` |
+| SIM `PIN_REQUIRED` | locked card | enter the code on screen, rerun the script |
+| SIM `NOT_READY` | reading in progress, or SIM HAL not bound | wait 30 s; otherwise `bash hw/ims/probe.sh` |
+| no MCC/MNC | radio HAL not bound, bands, or no coverage | `adb shell lshal \| grep -i radio`; manual network search |
+| type `EDGE` or `GPRS` | 2G is closed in France; attachment fails | force LTE/3G in Settings > Network |
+| "airplane mode active" | airplane mode | `adb shell cmd connectivity airplane-mode disable` |
+| "mobile data off" | `mobile_data=0` setting | `adb shell svc data enable` |
+| "no APN for 208xx" | `apns-conf.xml` absent or not read at first boot | see section 3, then rebuild the image |
+| "APN present but none of type default" | only the MMS APN exists | add the data APN, reset APNs |
+| "no IPv4 address" | PDP session refused: wrong APN, protocol, or suspended data | `adb shell logcat -b radio -d \| grep -i -E 'apn\|pdp'` |
+| "no reply from 1.1.1.1" | an IP exists but no traffic leaves | `adb shell dumpsys connectivity \| grep -i mobile` |
+| "a name does not resolve" | no DNS or wrong private DNS | `getprop net.dns1`, turn off private DNS |
 
-## 3. Réparer un APN manquant
+## 3. Fix a missing APN
 
-Si le contrôle 4 échoue et que le téléphone a **déjà** démarré, l'APN ne
-reviendra pas tout seul : la base est créée.
+If check 4 fails after the phone has **already** booted, the APN will not return by itself: the database is already created.
 
-Dans l'ordre, du moins cher au plus cher :
+In order, cheapest first:
 
-1. Réglages > Réseau > SIM > APN > menu > **Réinitialiser les APN**.
-2. Vérifier que l'APN de l'opérateur est dans la liste. S'il manque encore,
-   l'ajouter à la main avec les valeurs de
-   [apns/OPERATORS.md](apns/OPERATORS.md).
-3. Reconstruire l'image avec le fichier fusionné (voir
-   [README.md](README.md)) et reflasher, ou effacer la base téléphonie en root :
-   `rm /data/user_de/0/com.android.providers.telephony/databases/telephony.db*`,
-   puis redémarrer.
+1. Settings > Network > SIM > APN > menu > **Reset to default**.
+2. Check that the operator APN is in the list. If it is still missing, add it by hand with the values in [apns/OPERATORS.md](apns/OPERATORS.md).
+3. Rebuild the image with the merged file (see [README.md](README.md)) and flash it again, or delete the telephony database with root: `rm /data/user_de/0/com.android.providers.telephony/databases/telephony.db*`, then reboot.
 
-## 4. Les deux tests que le script ne fait pas
+## 4. Two tests the script does not run
 
-Le script lit l'état. Il ne prouve pas l'usage.
+The script reads state. It does not prove use.
 
-1. **SMS** : envoyer un SMS vers un autre numéro, puis en recevoir un.
-   Échec d'envoi : centre de messages (SMSC) absent de la SIM.
-   `adb shell dumpsys isms | head -40`
-2. **Appel** : appeler un fixe, puis se faire rappeler. Le son doit passer dans
-   les deux sens. Échec : `IRadioVoice` non liée, ou route audio d'appel.
+1. **SMS**: send an SMS to another number, then receive one. Send failure: message centre (SMSC) missing from the SIM. `adb shell dumpsys isms | head -40`
+2. **Call**: call a landline, then receive a call back. Sound must work both ways. Failure: `IRadioVoice` not bound, or call audio route.
 
-En France fin 2026, la 2G est fermée : un appel ne passe que par la 3G ou par la
-VoLTE. La 3G est prévue jusqu'en 2028-2029. La VoLTE, elle, n'est pas attendue
-sur ce port : voir `docs/NETWORK.md`, section 4.3.
+In France at the end of 2026, 2G is closed: a call uses 3G or VoLTE. 3G is planned until 2028-2029. VoLTE is not expected on this port; see `docs/NETWORK.md` section 4.3.
 
-## 5. Si tout échoue dès le contrôle 1
+## 5. If every check fails from check 1
 
-Ce n'est plus un problème de réseau, c'est un problème de radio. Passer à
-`hw/ims/test-plan.md`, étape 0 : `adb shell lshal | grep -i radio`. La réponse
-décide de toute la suite.
+This is a radio problem, not a network problem. Go to `hw/ims/test-plan.md`, step 0: `adb shell lshal | grep -i radio`. That result decides the rest.
 
-Pour joindre un rapport :
+To attach a report:
 
 ```sh
 bash hw/ims/probe.sh -o probe-report
 ```
 
-Le dossier contient `summary.txt` et tous les `dumpsys`.
+The folder contains `summary.txt` and all `dumpsys` outputs.
