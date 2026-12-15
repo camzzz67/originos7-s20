@@ -958,6 +958,89 @@ work, and whether the vendor calibration/firmware files exist. The binary
 proves what this library tries to open and call; it proves nothing about the
 vivo kernel. This page does not say that the camera works.
 
+### 6.9 One capture script for the phone: what to run and how to read it
+
+When the three provider libraries exist and a build is on the phone, one
+read-only script collects the proof needed to decide whether the camera service
+is bound, refused by SELinux, or absent. It runs on the PC with the S20 in adb,
+in Android or in TWRP when the system does not boot:
+
+```sh
+sh tools/device/camera-capture.sh
+# with several devices:
+sh tools/device/camera-capture.sh --serial R58M
+# then copy the report to the PC (the script prints this exact line):
+adb pull /sdcard/camera-report/<date> ./camera-report
+```
+
+It writes only `/sdcard/camera-report/<date>/` on the phone; no partition, no
+system file and no setting is changed, and nothing is flashed. The folder holds
+`SUMMARY.txt`, `libraries.tsv`, `selinux-denials.txt` and `raw/`:
+
+| File | What it holds |
+|---|---|
+| `SUMMARY.txt` | the three answers (YES, NO or UNKNOWN) with their proof, plus the device state and the commands that did not exist on the phone |
+| `libraries.tsv` | the ten libraries of `/vendor/lib64`: state, bytes, sha256, pin expected, match |
+| `selinux-denials.txt` | every camera-related `avc: denied` line found in the collected logcat and dmesg, with its source file |
+| `raw/service-list.txt` | `service list \| grep -i camera` |
+| `raw/dumpsys-media-camera.txt`, `raw/dumpsys-media-camera-a.txt` | `dumpsys media.camera`, and `-a` when that option exists on the build |
+| `raw/getprop-camera.txt`, `raw/getprop-ro-boot.txt` | properties with `camera` or `vendor.camera`, and `ro.boot.*` for the hardware |
+| `raw/ls-dev.txt` | `ls -lZ` of `/dev/video*`, `/dev/v4l-subdev*`, `/dev/ion`, `/dev/dmabuf_container`, `/dev/caminfo`; an absent node is written `ABSENT:` |
+| `raw/dmesg-camera.txt` | `dmesg` lines with `csis`, `fimc`, `isp`, `csid`, `camera` or `ion` |
+| `raw/logcat-camera.txt` | `logcat -d -b all` lines with `camera`, `avc: denied`, `hwservicemanager` or `cameraserver` |
+| `raw/vendor-libraries.txt` | the on-phone size and sha256 probe of the ten sonames in `/vendor/lib64` |
+| `raw/vendor-bin.txt` | `ls -lZ` of the Samsung camera service in `/vendor/bin` |
+| `raw/getenforce.txt`, `raw/proc-cmdline.txt`, `raw/uname.txt` | enforcement mode, kernel command line, kernel release |
+
+On TWRP many Android commands do not exist. The script records
+`COMMAND_MISSING: <name>` in the raw file and lists it under "COMMANDS NOT
+AVAILABLE ON THIS DEVICE" in `SUMMARY.txt`; the answers that depend only on
+files under `/vendor` can still be read. Answers that need a missing command
+are `UNKNOWN`, never a false `NO`.
+
+**What the three answers mean.**
+
+1. **Seven pinned libraries in place.** `libraries.tsv` compares each of the
+   seven common/device libraries with its line in
+   `hw/camera/prebuilt/SHA256SUMS` (bytes and sha256). YES means all seven are
+   present in `/vendor/lib64` and match the pins. NO means one is absent, has
+   another size or hash, or its hash could not be read. The three provider
+   libraries are listed in the same table; they show `no-pin` while their pins
+   are not in `SHA256SUMS`, and their own presence is reported in the proof.
+2. **Camera service registered with `hwservicemanager`.** YES means
+   `service list` has a camera provider line (`android.hardware.camera.provider`
+   or `vendor.samsung.hardware.camera.provider`), or the logcat has a
+   `hwservicemanager` registration line for a camera provider. NO means the
+   service list has only `media.camera` / `media.camera.proxy` or no provider
+   line, with no registration in the log. UNKNOWN means both `service` and
+   `logcat` are unavailable (TWRP).
+3. **SELinux denials for the camera.** YES means `selinux-denials.txt` has at
+   least one `avc: denied` line tied to the camera (`camera`, `hal_camera`,
+   `video_device`, `ion_device`, `caminfo`, `v4l_subdev`, `dmabuf`, or a camera
+   property type). NO means the collected logcat/dmesg have none. UNKNOWN means
+   both `logcat` and `dmesg` are unavailable.
+
+**Decision table.**
+
+| Evidence | Meaning | Next action |
+|---|---|---|
+| `ANSWER 1 : NO`, soname `absent` | the vendor image does not hold this library | redo the vendor image with the ten libraries (`CAMERA_STRICT=1` refuses a partial set); do not expect the service to load |
+| `ANSWER 1 : NO`, `mismatch` | the file in `/vendor/lib64` is not the pinned one | check the build hook and `SHA256SUMS`; replace the image, do not edit the phone |
+| `libraries.tsv` shows `provider@2.x` `no-pin` | the three provider pins are absent from `SHA256SUMS` | build them with `hw/camera/prebuilt/build-provider.sh` and add their three pins before evaluating further |
+| `ANSWER 2 : YES` | `hwservicemanager` or `service list` sees a camera provider | keep the HIDL 2.6 path; read `dumpsys media.camera` and `raw/ls-dev.txt` next |
+| `ANSWER 2 : NO` and `ANSWER 3 : YES` | SELinux refuses an access needed by the camera service | read the quoted line in `selinux-denials.txt`, fix only that source/label in `docs/selinux/port-minimal.cil` or the file contexts, rebuild, capture again |
+| `ANSWER 2 : NO` and `ANSWER 3 : NO` | no provider is registered and no denial explains it | read `raw/dmesg-camera.txt`, `raw/logcat-camera.txt` and `/vendor/bin` line: the service did not start or the provider libraries failed to load; check the init service and `provider@2.x` pins |
+| `ANSWER 2 : UNKNOWN` in TWRP | the system is not running, so registration cannot be read | capture in Android when it boots; the TWRP report still gives the file and library state |
+| `raw/ls-dev.txt` has `ABSENT: /dev/video*` or `ABSENT: /dev/ion` | the node is not exposed by the running kernel | this is a kernel/driver question; do not change SELinux for a node that does not exist |
+| `raw/dumpsys-media-camera.txt` lists camera devices | the camera service answers with devices | this is one more proof of binding; an image capture is still the next measurement and is not proven by this report |
+| `COMMAND_MISSING: logcat` or `dmesg` | the command does not exist on the phone as launched | use the report as partial; run again in Android when possible |
+
+When all three answers are `YES`, `YES`, `NO` and the device nodes are present,
+the report shows that the service is bound and not refused; it does not say
+that the camera works. The remaining measurements on the phone are an app
+request, a JPEG or video file in `proof/`, and the check of `/dev/ion` and the
+Exynos kernel nodes described in §6.6 and §6.8.
+
 # Annex: GCam LMC8.4 on the S20 (x1s)
 
 State at 2026-12-12. This annex describes the setup and the checks to run. It
