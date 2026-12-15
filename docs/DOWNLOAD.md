@@ -19,12 +19,12 @@ Ces trois lignes sont réécrites par `tools/release/update-docs.sh` à chaque
 compilation : elles disent le zip que le build vient de produire, pas une
 promesse.
 
-- Link : <https://gofile.io/d/A5zCkmDy>
-- Taille totale : 9 436 060 681 octets (8.79 GiB)
-- SHA256 : `1778061b7f8ded2ebbaeda6d3d620be10498fe3136f4697e882e53af500b5a08`
+- Link : <https://gofile.io/d/Al1asg9Z>
+- Taille totale : 7 459 472 349 octets (6.95 GiB)
+- SHA256 : `08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc`
 
 Ce que ce zip contient, ce qui a été contrôlé et ce qui ne l'a pas été :
-[RELEASE-V3.md](RELEASE-V3.md).
+[RELEASE-V4.md](RELEASE-V4.md).
 
 ## 0c. L'archive Odin de `boot`
 
@@ -34,7 +34,7 @@ contrôle l'en-tête Android avant d'écrire l'archive.
 
 - Fichier : `boot-x1s-fit.tar`
 - Taille : 45 004 800 octets
-- SHA256 : `36cc44c7cec0e161738eb99d241e151848e6b31e24b4b07b0b47fc281c87a191`
+- SHA256 du tar : `36cc44c7cec0e161738eb99d241e151848e6b31e24b4b07b0b47fc281c87a191`
 - Membre : `boot.img`, 44 994 560 octets, `3521f615…`
 
 Le pack complet `out/odin-pack.tar` (les trois images dans un seul tar) n'a pas
