@@ -134,10 +134,14 @@ repository.
 
 - Branches: `main` is the branch the documentation describes, and the only one
   the release work pushes to. `git branch -r` lists the others; on 2026-12-15
-  they were work branches for the run report, the camera reproduction and the
-  fingerprint work. `third_party/` and `tools/docs/check-third-party.sh` are on
-  `main`; the `third-party` branch is gone. `docs/BRANCHES.md` keeps the
-  inventory of the removed branches.
+  they were work branches for the run report and the camera reproduction.
+  `third_party/` and `tools/docs/check-third-party.sh` are on `main`; the
+  `third-party` branch is gone. `docs/BRANCHES.md` keeps the inventory of the
+  removed branches.
+- Fingerprint: the HIDL 2.1 library is in `main`, under
+  `hw/fingerprint/prebuilt/`. The probe `hw/fingerprint/probe.sh` and the
+  wrapper `tools/device/fingerprint-check.sh` are in `main`. The capture on the
+  S20 is still not measured.
 - Removed on 2026-12-14: `patches/` (one patch already applied, one that no
   longer applied), the step of `build.yml` that downloaded a patch from the
   previous repository, and the transport leftovers.
