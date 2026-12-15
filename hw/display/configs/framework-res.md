@@ -1,10 +1,11 @@
 # Framework resources that decide the screen
 
-These live in `framework-res.apk` of the vivo system. They are **not properties**,
-so they need a static RRO (if vivo marks the resource overlayable) or a patched
-`framework-res.apk`. Both are build-side work; nothing here is a patch.
+These resources live in `framework-res.apk` of the vivo system. They are **not
+properties**, so changing them requires a static RRO (if vivo marks the resource
+overlayable) or a patched `framework-res.apk`. Both are build-side work; nothing
+here is a patch.
 
-Each row says what the value does on this port and how to measure it.
+Each row gives the effect on this port and the measurement.
 
 | Resource | Type | Wanted on S20 | Why |
 |---|---|---|---|
@@ -22,9 +23,9 @@ Each row says what the value does on this port and how to measure it.
 | `config_screenBrightnessSettingMinimum/Maximum` | integer | measure | wrong range makes the slider useless at one end |
 | `config_screenBrightnessDim` | integer | measure | the dim step before screen off |
 
-## How to read the stock S20 values
+## Read stock S20 values
 
-The correct cutout path and the density are on the phone, not in this repository.
+The correct cutout path and density are on the phone, not in this repository.
 Read them from the stock S20 firmware of the same model:
 
 ```sh
@@ -34,16 +35,16 @@ aapt2 dump resources framework-res.apk | grep -A6 -E "config_mainBuiltInDisplayC
 Do not invent a cutout path. A wrong path is worse than none: it draws a black
 notch in the wrong place and the clock jumps.
 
-## Order of work
+## Measurement order
 
 1. Get the display up at 60 Hz first. A wrong density or cutout does not stop
    the boot, but it hides every other problem.
-2. One resource per build. A resource and a resolution change in the same flash
-   cannot be told apart.
-3. Only then the refresh rate.
+2. Change one resource per build. A resource and a resolution change in the same
+   flash cannot be distinguished.
+3. Check the refresh rate last.
 
-## What has no chance by resource
+## Not achievable through resources
 
 - 1440x3200 at 120 Hz: the mode is not in the panel table.
-- Samsung colour profiles ("Vivid", "Natural" with Samsung's own tuning): the
-  code is in Samsung's framework. AOSP colour modes are separate.
+- Samsung colour profiles ("Vivid", "Natural" with Samsung tuning): the code is
+  in Samsung's framework. AOSP colour modes are separate.

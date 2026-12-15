@@ -1,22 +1,23 @@
 # Third-party components
 
-Everything this port uses that was not written here, with its version, licence,
-provenance and hash. A component whose file cannot be measured is written
-`unknown`; nothing below is guessed.
+Third-party components used by this port, with version, licence, provenance and
+hash. `unknown` means the file cannot be measured from the repository. No value
+is guessed.
 
-The machine-readable copy of this table is [`third_party/sources.tsv`](third_party/sources.tsv). It is checked by `tools/docs/check-third-party.sh`.
+The machine-readable copy is [`third_party/sources.tsv`](third_party/sources.tsv),
+checked by `tools/docs/check-third-party.sh`.
 
-## 0. What the licence of this repository covers
+## 0. Licence scope
 
-`LICENSE` is GPL-3.0-or-later. It covers the code, the scripts, the patches and
-the documentation written for this project: `ci/`, `assets/`, `hw/`, `kernel/`,
-`tools/`, `site/`, `docs/` and the files at the root.
+`LICENSE` is GPL-3.0-or-later. It covers the code, scripts, patches and
+documentation written for this project under `ci/`, `assets/`, `hw/`, `kernel/`,
+`tools/`, `site/`, `docs/` and at the root.
 
-It covers nothing else. The vivo system, the Samsung vendor and odm, the
-ArtisanROM images, the Google applications, the TWRP build and the reference
-port `y2s` keep their own terms. None of them is stored in this repository.
-A patch written here that applies to the Linux kernel is a derived work of that
-kernel and stays under GPL-2.0 when it is distributed inside a kernel build.
+It covers nothing else. The vivo system, Samsung vendor and odm, ArtisanROM
+images, Google applications, TWRP build and reference port `y2s` keep their own
+terms. None is stored in this repository. A patch written here for the Linux
+kernel is a derived work of that kernel and remains GPL-2.0 when distributed in
+a kernel build.
 
 ## 1. Kernel and boot
 
@@ -87,7 +88,7 @@ project has no right to redistribute them.
 | Reference port `y2s` (redminote11tech) | zip of 2026-12-07 | **none**: a community zip with no licence | `OriginOS7_A17_y2s_S20Plus_Exynos990_by_redminote11tech.zip` | unknown: not downloaded here | text extracts only, `hw/ref/`, `docs/REFERENCE-PORT-S20PLUS.md` |
 | Base release `OriginOS7-base-x1s.zip` | `base-v1.0.0` | as the Samsung images it carries: proprietary | release of this repository, rebuilt from the ArtisanROM zip on 2026-12-14 | 938 658 370 bytes, `6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22` | `docs/VENDOR.md`, `docs/BASE.md`, `ci/build15.sh` |
 
-## 7. Provenance that is still missing
+## 7. Missing provenance
 
 | Gap | Why it matters |
 |---|---|

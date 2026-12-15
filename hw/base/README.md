@@ -1,96 +1,97 @@
-# `hw/base/` — la base ArtisanROM, réparable depuis TWRP
+# `hw/base/` — ArtisanROM base, repairable from TWRP
 
-Ce dossier construit `OriginOS7-base-x1s.zip`. Ce zip remet les quatre fichiers
-de la couche matérielle ArtisanROM Aether 4.0.2 dans le téléphone, depuis TWRP,
-sans PC et sans Odin : `boot`, `dtbo`, `vendor`, `odm`.
+This folder builds `OriginOS7-base-x1s.zip`. The zip restores the four files of
+the ArtisanROM Aether 4.0.2 hardware layer from TWRP, without a PC or Odin:
+`boot`, `dtbo`, `vendor` and `odm`.
 
-Il n'écrit rien d'autre. Ni `super`, ni la table GPT, ni le bootloader, ni la
-recovery, ni `vbmeta`, ni le modem, ni EFS. Il n'efface et ne formate rien.
+The zip writes nothing else. It does not write `super`, the GPT table, the
+bootloader, `recovery`, `vbmeta`, the modem or EFS. It does not erase or format
+anything.
 
-Ordre complet quand un flash a mal tourné : [docs/BASE.md](../../docs/BASE.md).
+The complete order after a failed flash is in
+[docs/BASE.md](../../docs/BASE.md).
 
-Les images viennent de la release du projet, et `tools/audit/audit-zip.sh`
-relit leurs empreintes dans le zip. Le script écrit les quatre partitions
-listées ci-dessous, et rien d'autre.
+The images come from the project release. `tools/audit/audit-zip.sh` reads
+their hashes from the zip. The installer writes only the four partitions listed
+below.
 
-## Ce que contient le zip
+## Zip contents
 
-| Fichier | Partition écrite | Taille | Source |
+| File | Partition written | Size | Source |
 |---|---|---|---|
-| `boot.img` | `/dev/block/by-name/boot` | 67 108 864 | fichier du zip de ROM |
-| `dtbo.img` | `/dev/block/by-name/dtbo` | 8 388 608 | fichier du zip de ROM |
-| `vendor.img` | `/dev/block/mapper/vendor` (sinon `by-name/vendor`) | 1 072 431 104 | partition logique dans `super.img` |
-| `odm.img` | `/dev/block/mapper/odm` (sinon `by-name/odm`) | 540 672 | partition logique dans `super.img` |
+| `boot.img` | `/dev/block/by-name/boot` | 67 108 864 | file in the ROM zip |
+| `dtbo.img` | `/dev/block/by-name/dtbo` | 8 388 608 | file in the ROM zip |
+| `vendor.img` | `/dev/block/mapper/vendor`, fallback `by-name/vendor` | 1 072 431 104 | logical partition in `super.img` |
+| `odm.img` | `/dev/block/mapper/odm`, fallback `by-name/odm` | 540 672 | logical partition in `super.img` |
 
-`vendor` et `odm` sont dynamiques sur ce téléphone : ils vivent dans `super`.
-Le zip écrit donc sur le périphérique `mapper` quand la table `super` est déjà
-montée. Sans table `super`, il s'arrête et n'écrit rien : dans ce cas les deux
-fichiers reviennent avec le zip de ROM, après la table.
+`vendor` and `odm` are dynamic partitions on this phone and live inside
+`super`. The zip writes to the `mapper` device when the `super` table is
+mounted. Without a `super` table it stops before writing anything. In that
+case, restore the two files with the ROM zip after writing the table.
 
-## Contrôles avant la première écriture
+## Checks before the first write
 
-1. modèle `SM-G980F` / `SM-G981B` et appareil `x1s`, sinon `E3004` ;
-2. les quatre images sont présentes, sinon `E1000` ;
-3. chaque image a le SHA256 et la taille de `images.sha256`, sinon `E1000` ;
-4. chaque partition cible existe et est au moins aussi grande que son image,
-   sinon `E1002` (`check-base.sh`) ;
-5. `boot` et `dtbo` sont sauvegardés dans `/sdcard/OriginOS7-backup/`.
+1. Model `SM-G980F` or `SM-G981B` and device `x1s`, otherwise `E3004`.
+2. All four images are present, otherwise `E1000`.
+3. Every image matches the SHA256 and size in `images.sha256`, otherwise `E1000`.
+4. Every target partition exists and is at least as large as its image,
+   otherwise `E1002` (`check-base.sh`).
+5. `boot` and `dtbo` are backed up to `/sdcard/OriginOS7-backup/`.
 
-Après chaque écriture, la partition est relue et comparée à son SHA256. Un
-échec arrête tout avant l'étape suivante.
+After each write, the installer reads the partition back and compares its
+SHA256. A failure stops the sequence before the next step.
 
-## Construire
+## Build
 
 ```sh
 bash hw/base/build-base-zip.sh
 ```
 
-Le script lit les images dans `work/base/`. Si elles manquent, il les extrait du
-zip de ROM de la release `v0.1.0-pre` avec `extract-base.py` : `boot.img` et
-`dtbo.img` sont des fichiers de ce zip, `vendor.img` et `odm.img` sont les
-extents liblp des deux partitions logiques de `super.img`. Le zip est lu en
-HTTP range : seuls les octets nécessaires sont téléchargés, rien n'est stocké
-sauf les quatre images.
+The script reads images from `work/base/`. If they are missing, it extracts
+them from the ROM zip of release `v0.1.0-pre` with `extract-base.py`. `boot.img`
+and `dtbo.img` are files in that zip. `vendor.img` and `odm.img` are the liblp
+extents of the two logical partitions in `super.img`. The zip is read by HTTP
+range: only the required bytes are downloaded, and only the four images are
+stored.
 
-Avec des images déjà prêtes, ou un zip de ROM local :
+With prepared images or a local ROM zip:
 
 ```sh
 bash hw/base/build-base-zip.sh --images work/base
 bash hw/base/build-base-zip.sh --zip ~/OriginOS7-S20.zip
 ```
 
-Le résultat va dans `out/OriginOS7-base-x1s.zip`. Deux constructions des mêmes
-images donnent le même SHA256.
+The output is `out/OriginOS7-base-x1s.zip`. Two builds from the same images
+produce the same SHA256.
 
-## Vérifier
+## Verify
 
 ```sh
 bash tools/audit/audit-zip.sh --deep out/OriginOS7-base-x1s.zip
 sh hw/base/selftest.sh out/OriginOS7-base-x1s.zip
 ```
 
-`audit-zip.sh` reconnaît un zip de base : il exige `boot.img`, `dtbo.img`,
-`vendor.img`, `odm.img` et `check-base.sh`, refuse toute écriture hors de
-`boot`, `dtbo`, `vendor`, `odm` (et `super`, jamais présent ici), exige le
-contrôle de taille avant la première écriture, le contrôle du modèle et une
-relecture après chaque écriture.
+`audit-zip.sh` recognizes a base zip. It requires `boot.img`, `dtbo.img`,
+`vendor.img`, `odm.img` and `check-base.sh`. It refuses any write outside
+`boot`, `dtbo`, `vendor` and `odm` (`super` is never present here). It requires
+the size check before the first write, the model check and a read-back after
+each write.
 
-`selftest.sh` rejoue l'installateur sur un faux `/dev/block` : mauvais modèle,
-image manquante, image abîmée, partition absente, puis une installation
-réussie.
+`selftest.sh` replays the installer on a fake `/dev/block`: wrong model,
+missing image, damaged image, absent partition, then a successful install.
 
-## Installer
+## Install
 
-TWRP > `Install` > le zip > glisser pour confirmer. Ensuite la table `super`,
-puis la ROM. Détail et ordre : [docs/BASE.md](../../docs/BASE.md).
+TWRP > `Install` > select the zip > swipe to confirm. Then write the `super`
+table and install the ROM. Steps and order: [docs/BASE.md](../../docs/BASE.md).
 
-## Limites
+## Limits
 
-- Le zip ne répare pas la table GPT. Si une partition manque dans la table,
-  c'est Odin et le firmware stock du modèle exact.
-- Il ne remplace pas le zip de ROM : sans système, le téléphone ne démarre pas
-  après lui. Il prépare seulement la couche matérielle.
-- Le bootloader, le modem et EFS ne sont jamais touchés : un souci de ce côté
-  ne se répare pas ici.
-- Les images ne sont pas dans le dépôt (1,14 Go). Elles viennent de la release
-  du projet et de l'empreinte de `base-images.sha256`.
+- The zip does not repair the GPT. A missing partition requires Odin and the
+  stock firmware of the exact model.
+- The zip does not replace the ROM zip. Without a system image, the phone does
+  not boot after it. It only restores the hardware layer.
+- It does not touch the bootloader, modem or EFS. A problem in those areas
+  cannot be repaired here.
+- The images, 1.14 GB, are not in the repository. They come from the project
+  release with the hashes in `base-images.sha256`.

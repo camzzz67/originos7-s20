@@ -1,15 +1,12 @@
 # Polish: the four defects fixed before the first boot
 
-State on 2026-12-12. All that follows is a prepared fix, not a seen result. Each
-statement carries a mark:
+State on 2026-12-12. All fixes are prepared; none was observed on a phone. Each claim has a mark:
 
 - **certain**: read in a source, a published file, or an AOSP schema.
 - **probable**: follows from a certain fact, not seen on that device.
 - **to test**: asks for the phone.
 
-Work files: [`hw/polish/`](../hw/polish/README.md). That folder touches neither
-`ci/`, nor `assets/`, nor `hw/boot/`. It **drives** the boot kit when a patch
-exists in it already; it does not copy it.
+Work files: [`hw/polish/`](../hw/polish/README.md). That folder writes in none of `ci/`, `assets/` or `hw/boot/`. It calls the boot kit when a patch already exists there; it does not copy it.
 
 ---
 
@@ -25,8 +22,7 @@ Four rules decided each choice.
    still holds.
 3. **No invented property.** A key with no named reader is a dead line. It is
    the rule of [`docs/UI.md`](UI.md) and it applies here.
-4. **One defect per build.** Two fixes in the same flash, and we no longer know
-   which one broke what.
+4. **One defect per build.** Two fixes in the same flash prevent attribution when a defect appears.
 
 The delicate point of that folder: `02` holds no DEX patcher. The patcher exists,
 it is tested, it is in `hw/boot/03-framework-smali.sh`. A second patcher for
@@ -75,8 +71,7 @@ not come. **Certain** for the chain, seen in a published port of that system
    the folder goes to `.polish/backup/`, `--revert` puts it back.
 3. **No leftover code.** A disabled service can be turned on again by an app
    update or a `pm enable`; an absent service cannot.
-4. **Bounded failure.** If removal was not the cause, the gallery still freezes:
-   we restore, and look elsewhere. No boot risk.
+4. **Bounded failure.** If removal is not the cause, the gallery still freezes. `--revert` restores the folder and the defect is elsewhere. The removal does not modify boot files.
 
 Two side effects to watch at the first boot, and they are **to test**:
 
@@ -120,8 +115,7 @@ The vivo framework calls `com.android.server.vibrator.VibratorController`
 `.getEffectId()I` and sends the result to the HAL as a waveform identifier. That
 method **does not exist in AOSP 17**: it is a vivo addition. The identifier is
 unknown to the Samsung HAL, so the vibration does not stop, or does not start.
-**Probable**: the method name comes from a community source, not from a read of
-our `services.jar`.
+**Probable**: the method name comes from a community source, not from a read of the vivo `services.jar`.
 
 ### 4.2 The fix
 
@@ -174,11 +168,7 @@ buzz that does not stop, or no buzz, is a failure.
 bash hw/polish/02-vibration.sh --tree out --revert
 ```
 
-**Careful, and it is written in the output of the script**: the tool restores the
-**original** `services.jar`. If a display patch (`LogicalDisplayMapper`) is
-recorded in the same jar, it goes with it. It is deliberate: the original jar is
-the only coherent version. A partial rollback on a rebuilt DEX is not
-reproducible.
+The script output states that the tool restores the **original** `services.jar`. If a display patch (`LogicalDisplayMapper`) is recorded in the same jar, it is reverted with it. This is deliberate: the original jar is the only coherent version, and a partial rollback on a rebuilt DEX is not reproducible.
 
 ### 4.5 What that fix does not prove
 
@@ -271,15 +261,8 @@ adb logcat -b all | grep -iE 'overlay|not overlayable|targetName'
 
 ### 5.6 What that overlay does not settle
 
-- **The vivo status bar** is drawn by `SystemUI`, another overlay target. If the
-  clock stays too low or too close, the next lever is an RRO on
-  `com.android.systemui` (`status_bar_height`), and the real name of its resource
-  must be read on the device first. **To test**, not done here: stacking two
-  overlays in the same build makes the diagnosis impossible.
-- **Density.** The LineageOS `x1s` tree pairs 640 dpi with 1440x3200, while
-  [`docs/DISPLAY.md`](DISPLAY.md) computes 560 dpi for about 411 dp. That gap
-  belongs to the display chat: it is not settled here, and the brightness file
-  shipped deliberately does not touch `densityMapping`.
+- **The vivo status bar** is drawn by `SystemUI`, another overlay target. If the clock stays too low or too close, the next option is an RRO on `com.android.systemui` (`status_bar_height`); its resource name must be read on the device first. This is unmeasured. Stacking two overlays in the same build makes diagnosis impossible.
+- **Density.** The LineageOS `x1s` tree pairs 640 dpi with 1440x3200, while [`docs/DISPLAY.md`](DISPLAY.md) computes 560 dpi for about 411 dp. This gap is outside this page and is not settled here. The shipped brightness file does not touch `densityMapping`.
 
 ### 5.7 Cancel
 
@@ -294,10 +277,9 @@ A file changed by someone else is not deleted.
 
 ## 6. Defect 4 — auto brightness
 
-### 6.1 The answer to the question asked
+### 6.1 The configuration file
 
-**Yes, there is a file that the system reads directly, and it does not ask for the
-Samsung framework.**
+The AOSP display service reads a per-display configuration file and does not require the Samsung framework.
 
 The AOSP display service reads one configuration per screen:
 
@@ -306,9 +288,7 @@ The AOSP display service reads one configuration per screen:
 ```
 
 reader: `com.android.server.display.DisplayDeviceConfig`. The identifier of the
-S20 is `4633128672291735937`: the LineageOS `x1s` tree publishes a file **of that
-exact name** (it holds only the density mapping there). It is therefore not an
-invented name.
+S20 is `4633128672291735937`. The LineageOS `x1s` tree publishes a file with that exact name; it holds only the density mapping there.
 
 The curve tags are the ones of the AOSP schema
 `services/core/xsd/display-device-config/display-device-config.xsd` (**certain**):
@@ -324,10 +304,7 @@ The curve tags are the ones of the AOSP schema
 ```
 
 `lux` is a positive integer, `nits` a decimal, the points must be increasing in
-lux. `displayBrightnessMapping` is the tag name of Android 12 to 17. The most
-recent AOSP `main` branch introduces another name, `luxToBrightnessMapping`; if
-the log of a build does not read our block, it is the first thing to try, and the
-shape is:
+lux. `displayBrightnessMapping` is the tag name in Android 12 to 17. Recent AOSP `main` uses `luxToBrightnessMapping`; if the build log does not read this block, the alternative shape is:
 
 ```xml
 <autoBrightness enable="true">
@@ -361,7 +338,7 @@ What anchors the curve:
 - the shape (steep between 400 and 1200 lux) comes from the usual scales, not
   from a measurement here.
 
-What is not done, and must be:
+Unmeasured on the phone:
 
 ```sh
 # after the flash: did the service read the file?
@@ -373,8 +350,7 @@ adb logcat -b all | grep -iE 'DisplayDeviceConfig|display config'
 and that `config.xml` takes over: the curve has no effect, and the boot is not in
 danger. `04 --revert` puts the previous state back.
 
-Calibration, if the curve is read but badly set: edit `curve.tsv`, apply again on
-a new tree. The detailed procedure is at the top of the `curve.tsv` file.
+Calibration with bad values after the curve is read: edit `curve.tsv` and apply again on a new tree. The procedure is at the top of `curve.tsv`.
 
 ### 6.4 Plan B, if the file is ignored
 
@@ -414,12 +390,11 @@ defect is fixed on the screen.
 
 ---
 
-## 8. What is proven without a phone, and what stays uncertain
+## 8. Proven without a phone and unmeasured points
 
 ### Proven without a phone
 
-1. **The list of fixes does not touch the areas of another chat**: no write in
-   `ci/`, `assets/`, `hw/boot/`.
+1. **The fix scripts write in none of `ci/`, `assets/` or `hw/boot/`.**
 2. **The scripts are in simulation by default**, write with `--apply`, cancel
    with `--revert`, and record each write with its SHA-256.
 3. **The removal of `Vivo3rdAlgoService` is the method of a published port** of
@@ -434,7 +409,7 @@ defect is fixed on the screen.
    same number of entries.
 7. **The hashes of the published files are verifiable** and are so in section 7.
 
-### Uncertain, and asking for the phone
+### Unmeasured on the phone
 
 1. **Does the gallery stop freezing** after the removal? If a `<uses-library>`
    names the package, a `PackageManager` error will appear at boot. Bounded

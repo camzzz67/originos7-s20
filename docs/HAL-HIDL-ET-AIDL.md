@@ -1,22 +1,12 @@
-# The other vendor HALs against Android 17
+# Vendor HALs under Android 17
 
-Question: our `vendor` (Android 11, `G981BXXSNHYB1`) declares its HALs in HIDL.
-Does Android 17 still take them, or is AIDL needed?
+The shipped `vendor` (Android 11, `G981BXXSNHYB1`) declares its HALs in HIDL. This page checks whether Android 17 accepts them or requires AIDL.
 
-**Measured result:** AOSP 17 removed no HIDL package. What changed is the
-**framework compatibility matrix, level 7**: it no longer asks for HIDL for
-`power`, `vibrator`, `light`, `memtrack`, `health`, and for `radio` it keeps
-`ISap` only. For the others, it **still requires HIDL**: audio 6.0, camera 2.4-7,
-sensors 2.0-2.1, keymaster 4.0, gatekeeper 1.0, bluetooth 1.0-1, wifi 1.3-6,
-thermal 2.0, usb 1.0-3, drm 1.3-4, cas 1.1-2.
+**Measured result:** AOSP 17 removed no HIDL package. The **framework compatibility matrix, level 7** no longer asks for HIDL for `power`, `vibrator`, `light`, `memtrack` or `health`, and for `radio` it keeps `ISap` only. It **still requires HIDL** for audio 6.0, camera 2.4-7, sensors 2.0-2.1, keymaster 4.0, gatekeeper 1.0, bluetooth 1.0-1, wifi 1.3-6, thermal 2.0, usb 1.0-3, drm 1.3-4 and cas 1.1-2.
 
-It is the **vivo system** that runs on the phone. Its Wi-Fi and Bluetooth modules
-are APEX, extracted and measured here. The native Wi-Fi is in AIDL, but its Java
-service keeps the HIDL path too. The conclusion "Wi-Fi will not work" written in
-the previous version of this document was **too strong**: it rested on the
-absence of `.so`, and a HIDL client in Java needs no `.so` per interface.
+The **vivo system** runs on the phone. Its Wi-Fi and Bluetooth modules are APEX files, extracted and measured here. The native Wi-Fi is AIDL, while its Java service also keeps the HIDL path. The earlier conclusion that "Wi-Fi will not work" was too strong: it rested on the absence of `.so` files, and a Java HIDL client needs no `.so` per interface.
 
-Measurements made here:
+Measurements:
 
 | Object | Source | Size |
 |---|---|---:|
@@ -90,11 +80,11 @@ The matrix file is
 | usb | `:713-715` hidl 1.0-3 | accepted |
 | drm | `:223-225` hidl 1.3-4 | accepted |
 | cas | `:192-194` hidl 1.1-2 | accepted |
-| soundtrigger | `:641-643` hidl 2.3 | we have 2.0 |
+| soundtrigger | `:641-643` hidl 2.3 | the vendor serves 2.0 |
 
 ## 3. Wi-Fi: the native part is AIDL, the Java service keeps HIDL
 
-### 3.1 The native part of the APEX
+### 3.1 Native Wi-Fi in the APEX
 
 `com.android.wifi.apex`, 53 755 904 B, ext4 load of 53 563 392 B. `/lib64`:
 
@@ -152,15 +142,12 @@ The dex also holds the descriptors `android/hardware/wifi/V1_0` to `V1_6`.
 `android.hardware.wifi-V1_4-java.jar`: the Java stubs of `IWifi` are therefore
 in the service itself.
 
-### 3.3 What should be true for the fallback to work
+### 3.3 Conditions for the HIDL fallback
 
 1. The HIDL service of the vendor starts: `android.hardware.wifi@1.4-service`
    must run as a `vendor` daemon, and `hwservicemanager` must register it.
-2. The served version must fall in the accepted range: 1.3 to 6 according to
-   `cm7.xml:768-770`, and we have 1.4.
-3. SELinux must let the domain of the system Wi-Fi service reach
-   `hal_wifi_default`. Our `vendor_hwservice_contexts` come from Samsung and the
-   vivo policy knows `hal_wifi`: plausible, not checked.
+2. The served version must fall in the accepted range: 1.3 to 6 according to `cm7.xml:768-770`; the vendor serves 1.4.
+3. SELinux must let the system Wi-Fi service domain reach `hal_wifi_default`. The shipped `vendor_hwservice_contexts` come from Samsung, and the vivo policy knows `hal_wifi`. This is plausible but unchecked.
 4. The supplicant must be the right one. Vivo starts its own
    `wpa_supplicant_mainline` in AIDL; for HIDL, the binary of the vendor
    `android.hardware.wifi.supplicant@1.3-service` must serve. Two supplicants on
@@ -169,8 +156,7 @@ in the service itself.
 5. The hostapd HIDL 1.2 must serve for tethering, distinct from the client
    Wi-Fi.
 
-**Plausible**: yes, the binding code exists and logs the HIDL case explicitly.
-**Proven**: no.
+The binding code exists and logs the HIDL case explicitly. This is plausible, not proven.
 
 ## 4. Bluetooth, extracted and measured
 
@@ -190,7 +176,7 @@ No `bluetooth@1.x.so`, but **54 strings `HIDL::IBluetoothHci`** in
 `libbluetooth_jni.so` (`initialize::client`, `initialize::passthrough`,
 `close::server`, `getHashChain::passthrough`). The stubs are linked statically.
 The stack also names `bluetooth.audio@2.0` and `@2.1`, which match the 2.1
-fragments of our vendor.
+fragments of the shipped vendor.
 
 ## 5. Telephony and mobile data
 
@@ -204,17 +190,13 @@ In `/system/lib64`: `radio@1.5.so` (1 428 288), `radio@1.6.so` (1 656 496),
 
 The AOSP matrix level 7 requires the AIDL `radio.network`, `radio.data`,
 `radio.sim`, `radio.messaging`, `radio.config`, `radio.modem`
-(`cm7.xml:506-560`) and keeps `ISap` only in HIDL (`:574-581`). Our vendor
-declares none of those AIDL services.
+(`cm7.xml:506-560`) and keeps `ISap` only in HIDL (`:574-581`). The shipped vendor declares none of those AIDL services.
 
-Mobile data does **not** go through the Wi-Fi path: it goes through the RIL, and
-therefore through `android.hardware.radio`. The two are independent. Practical
-consequence: if the Wi-Fi fails **and** the AIDL RIL is missing, there is **no
-Internet access** at all, neither in Wi-Fi nor in mobile data.
+Mobile data does **not** use the Wi-Fi path. It uses the RIL, and therefore `android.hardware.radio`. The two paths are independent. If Wi-Fi fails **and** the AIDL RIL is missing, the phone has **no Internet access** over Wi-Fi or mobile data. [`TELEPHONIE.md`](TELEPHONIE.md) gives the current telephony analysis and corrects sections 5 and 7 of this page.
 
-## 6. What the `y2s` reference says of the Wi-Fi
+## 6. The `y2s` reference and Wi-Fi
 
-Search made on XDA, Telegram, download sites, YouTube and TikTok.
+Searches on XDA, Telegram, download sites, YouTube and TikTok found the following.
 
 - **No XDA thread** for that OriginOS 7 S20/S20+ port. The S20 threads found
   cover other ROMs (ColorOS 16, ExtremeROM).
@@ -233,35 +215,22 @@ screen is not a ROM whose Wi-Fi works. The only indirect clue is the ColorOS 16
 port of the same model, from another author, which lists "Wifi" and "Mobile
 data" as working — different ROM and author, so not transposable.
 
-## 7. Final verdict
+## 7. Verdict
 
-**Wi-Fi: uncertain, more probably yes than no.** The Java service of vivo keeps
-the HIDL classes and the logging "HIDL service available for the Wifi Vendor
-HAL". The Android 17 matrix still requires the HIDL wifi 1.3-6, and our vendor
-serves 1.4. What remains to prove: that the vendor service starts, that SELinux
-lets it through, and that the HIDL supplicant takes over the one of vivo.
+**Wi-Fi: uncertain.** The vivo Java service keeps the HIDL classes and the string "HIDL service available for the Wifi Vendor HAL". The Android 17 matrix requires HIDL Wi-Fi 1.3-6, and the shipped vendor serves 1.4. Unmeasured: whether the vendor service starts, whether SELinux permits it, and whether the HIDL supplicant takes over from the vivo supplicant.
 
-**Mobile data: rather no.** The Android 17 RIL waits for AIDL and our vendor
-offers HIDL `IRadio@1.5` only.
+**Mobile data: unlikely.** The Android 17 RIL waits for AIDL; the shipped vendor offers HIDL `IRadio@1.5` only.
 
-**What that means for the user:** if both fail, the phone has **no Internet**. It
-stays an offline device: camera, screen, emergency call depending on the modem.
-That is the honest promise to make today. The Wi-Fi must be tested first, before
-the port is announced.
+If both fail, the phone has **no Internet access**. It remains an offline device; camera, screen and emergency call depend on their own stacks and the modem.
 
-**Bluetooth: will work**, 54 symbols `HIDL::IBluetoothHci` in the stack, same
-version 1.0 as the vendor.
+**Bluetooth: supported by the files.** The stack contains 54 `HIDL::IBluetoothHci` symbols and uses version 1.0, the same as the vendor. Runtime behavior is unmeasured.
 
-**The rest:** audio 6.0, camera 2.6/3.x, sensors 2.0-2.1, keymaster 4.0,
-gatekeeper 1.0, drm 1.3-1.4: matrix and client present. HIDL `memtrack@1.0` and
-`soundtrigger@2.0`: not served. `usb@1.3`, `cas@1.2`, `thermal@2.0`,
-`ISehCameraProvider@4.0`: uncertain.
+**Other HALs:** audio 6.0, camera 2.6/3.x, sensors 2.0-2.1, keymaster 4.0, gatekeeper 1.0 and drm 1.3-1.4 have the matrix entry and client present. HIDL `memtrack@1.0` and `soundtrigger@2.0` are not served. `usb@1.3`, `cas@1.2`, `thermal@2.0` and `ISehCameraProvider@4.0` are uncertain.
 
-## 8. What I could not check
+## 8. Unchecked points
 
-- Nothing is observed at run time: all the rest is read in the files.
-- The `classes.dex` of `service-wifi.jar` was not decompiled: I read strings and
-  class names, not the exact condition of the AIDL/HIDL choice.
+- Nothing was observed at run time. All other findings are read from files.
+- The `classes.dex` of `service-wifi.jar` was not decompiled. Only strings and class names were read, not the exact condition of the AIDL/HIDL choice.
 - The vivo SELinux policy for `hal_wifi`: not read.
 - `telephony-common.jar` (7 123 533 B): not extracted, so the vivo RIL is not
   measured.

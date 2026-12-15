@@ -1,118 +1,86 @@
-# `hw/polish/` — quatre défauts réglés avant le premier démarrage
+# `hw/polish/`: four defects fixed before first boot
 
-Ce dossier traite les quatre petits défauts connus d'avance du port OriginOS 7
-sur le Galaxy S20 (`x1s`, SM-G980F / SM-G981B, Exynos 990). Il ne remplace ni
-`hw/boot/`, ni `hw/display/`, ni `hw/ui/` : il complète ce qui y manque, et il
-réutilise ce qui y est déjà prouvé.
+This folder covers the four known small defects of the OriginOS 7 port on the Galaxy S20 (`x1s`, SM-G980F / SM-G981B, Exynos 990). It does not replace `hw/boot/`, `hw/display/` or `hw/ui/`. It completes what is missing there and reuses what is already proven.
 
-L'analyse, la décision et les limites sont dans
-[docs/POLISH.md](../../docs/POLISH.md). Lis-la avant les scripts.
+The analysis, decision and limits are in [docs/POLISH.md](../../docs/POLISH.md). Read it before the scripts.
 
-**Rien ici n'a été testé sur un téléphone.** Rien ici n'est appliqué par le
-build actuel : le chat qui possède `ci/` reconstruit l'image.
+**Nothing here has been tested on a phone.** Nothing here is applied by the current build: the owner of `ci/` rebuilds the image.
 
-| # | Défaut | Script | Ce qu'il change | Annulation |
+| # | Defect | Script | Change | Undo |
 |---|---|---|---|---|
-| 1 | la galerie se fige | `01-gallery-algo.sh` | retire `Vivo3rdAlgoService` de l'image | `--revert` |
-| 2 | la vibration ne s'arrête pas | `02-vibration.sh` | `getEffectId` renvoie `0` dans `services.jar` | `--revert` |
-| 3 | l'heure est sous le poinçon | `03-cutout.sh` | RRO sur `android` : découpe du S20 | `--revert` |
-| 4 | luminosité auto générique | `04-brightness.sh` | courbe lux → nits dans `/vendor/etc/displays/` | `--revert` |
+| 1 | gallery freezes | `01-gallery-algo.sh` | removes `Vivo3rdAlgoService` from the image | `--revert` |
+| 2 | vibration does not stop | `02-vibration.sh` | `getEffectId` returns `0` in `services.jar` | `--revert` |
+| 3 | clock sits under the punch hole | `03-cutout.sh` | RRO on `android`: S20 cutout | `--revert` |
+| 4 | generic auto-brightness | `04-brightness.sh` | lux -> nits curve in `/vendor/etc/displays/` | `--revert` |
 
-Deuxième ligne de table : `02` ne patche pas le DEX lui-même, il pilote
-`hw/boot/03-framework-smali.sh`. Deux writers pour `services.jar`, et le port ne
-démarre plus.
+In row 2, `02` does not patch the DEX itself; it drives `hw/boot/03-framework-smali.sh`. Two writers for `services.jar` stop the port from booting.
 
-## Règles
+## Rules
 
-- Simulation par défaut. `--apply` écrit. `--revert` remet l'état d'avant.
-- Chaque écriture est enregistrée avec son SHA-256 dans `<arbre>/.polish/`.
-- Aucune propriété inventée. Une clé que personne ne lit est une ligne morte.
-- `.polish/` est un état de travail : il ne va pas dans l'image.
-- Les scripts sont livrés en mode 644. Les lancer avec `bash <script>`, pas `./`.
+- Dry run by default. `--apply` writes. `--revert` restores the previous state.
+- Every write is recorded with its SHA-256 in `<tree>/.polish/`.
+- No invented property. A key that nothing reads is a dead line.
+- `.polish/` is working state; it does not go into the image.
+- Scripts are committed with mode 644. Run them with `bash <script>`, not `./`.
 
-## Ordre conseillé
+## Recommended order
 
-Un défaut, un build, un démarrage, un `check-device.sh`, puis le suivant. Deux
-défauts dans le même build, et on ne sait plus lequel a cassé quoi.
+One defect, one build, one boot, one `check-device.sh`, then the next. With two defects in one build, the cause of a failure is unclear.
 
 ```sh
-bash hw/polish/01-gallery-algo.sh --tree out            # voir
-bash hw/polish/01-gallery-algo.sh --tree out --apply    # écrire
-bash hw/polish/check/check-device.sh gallery            # après le flash
+bash hw/polish/01-gallery-algo.sh --tree out            # view
+bash hw/polish/01-gallery-algo.sh --tree out --apply    # write
+bash hw/polish/check/check-device.sh gallery            # after flash
 ```
 
-## Contenu
+## Contents
 
-| Chemin | Ce que c'est |
+| Path | Purpose |
 |---|---|
-| `lib/polish-kit.sh` | état, empreintes, helpers partagés (sourcé, pas exécuté) |
-| `01-gallery-algo.sh` | retrait du service d'algorithmes vivo |
-| `02-vibration.sh` | pilote du patch vibration, avec vérification et retour arrière |
-| `03-cutout.sh` | construit et installe l'overlay de découpe |
-| `04-brightness.sh` | installe la courbe de luminosité automatique |
-| `overlay/cutout/` | manifeste et ressources de l'overlay (valeurs S20) |
-| `brightness/` | fichier de configuration d'écran, et la table de la courbe |
-| `check/check-device.sh` | lectures adb, sans écriture, une par défaut |
-| `verify-polish.sh` | empreintes des fichiers, et état d'un arbre |
-| `SHA256SUMS` | empreintes des fichiers publiés |
+| `lib/polish-kit.sh` | shared state, hashes and helpers (sourced, not executed) |
+| `01-gallery-algo.sh` | removal of the vivo algorithm service |
+| `02-vibration.sh` | driver for the vibration patch, with check and revert |
+| `03-cutout.sh` | builds and installs the cutout overlay |
+| `04-brightness.sh` | installs the auto-brightness curve |
+| `overlay/cutout/` | overlay manifest and resources (S20 values) |
+| `brightness/` | display configuration file and curve table |
+| `check/check-device.sh` | read-only adb checks, one by default |
+| `verify-polish.sh` | file hashes and tree state |
+| `SHA256SUMS` | hashes of published files |
 
-## Ce que l'intégration continue prouve
+## What continuous integration proves
 
-`.github/workflows/polish-build.yml` compile réellement deux choses, et il
-échoue si l'une échoue.
+`.github/workflows/polish-build.yml` builds two things and fails if either fails.
 
-**L'overlay de découpe.** Le job installe le JDK 17, le SDK Android 34 et les
-build-tools 34.0.0, puis lance le script livré :
+**Cutout overlay.** The job installs JDK 17, Android SDK 34 and build-tools 34.0.0, then runs the delivered script:
 
 ```sh
 bash hw/polish/03-cutout.sh --build-only --out out/polish --sdk "$ANDROID_SDK_ROOT"
 ```
 
-`OriginOS7CutoutOverlay.apk` est compilé, signé, et passé à
-`hw/fingerprint/verify/check-overlay.sh --apk … --package
-org.originos7.cutout.overlay --resource string/config_mainBuiltInDisplayCutout
---expect "M 0,0 H -12 V 35 H 12 V 0 H 0 Z @dp"`. Les contrôles qui doivent
-passer : signature, aucune permission, `targetPackage=android`, `isStatic`,
-ressource présente et valeur identique. Une seule ligne `CHECK FAIL` arrête le
-run.
+`OriginOS7CutoutOverlay.apk` is compiled, signed and passed to `hw/fingerprint/verify/check-overlay.sh --apk … --package org.originos7.cutout.overlay --resource string/config_mainBuiltInDisplayCutout --expect "M 0,0 H -12 V 35 H 12 V 0 H 0 Z @dp"`. Checks that must pass: signature, no permission, `targetPackage=android`, `isStatic`, resource present with the same value. A single `CHECK FAIL` line stops the run.
 
-**La chaîne de patch vibration.** Le job construit un `services.jar` de test
-(`VibratorController.getEffectId()` renvoie 42, par `javac` puis `d8`),
-télécharge baksmali et smali 3.0.10, vérifie un aller-retour décompilation →
-recompilation, puis :
+**Vibration patch chain.** The job builds a test `services.jar` (`VibratorController.getEffectId()` returns 42, with `javac` then `d8`), downloads baksmali and smali 3.0.10, checks a decompile -> recompile round trip, then:
 
-- `02-vibration.sh --apply` : `PATCHED getEffectId()I` ;
-- `02-vibration.sh --check` : `PASS    vibration: getEffectId patched`, et
-  `PASS    system/framework/services.jar matches its recorded hash` ;
-- la méthode est relue dans le DEX du jarre reconstruit : `const/16 v0, 0x0`
-  puis `return v0` ;
-- un jarre **sans** la méthode arrête la chaîne avec un message clair : elle ne
-devine pas.
+- `02-vibration.sh --apply`: `PATCHED getEffectId()I`;
+- `02-vibration.sh --check`: `PASS    vibration: getEffectId patched`, and `PASS    system/framework/services.jar matches its recorded hash`;
+- the method is read again in the DEX of the rebuilt jar: `const/16 v0, 0x0` then `return v0`;
+- a jar **without** the method stops the chain with a clear message; it does not guess.
 
-Les deux artefacts sont attachés au run. Leur SHA-256 est dans le résumé, et
-dans une annotation `Artifact sha256` (lisible sans jeton).
+Both artifacts are attached to the run. Their SHA-256 is in the summary and in an `Artifact sha256` annotation readable without a token.
 
-Premier run vert : `#6`, commit `deae2b4`,
-run 49035741614, sur le dépôt précédent (retiré).
+First green run: `#6`, commit `deae2b4`, run 49035741614, on the previous repository (removed).
 
-Deux défauts trouvés par ce workflow, et écrits ici pour ne pas les rechercher :
+Two defects found by this workflow:
 
-1. Les jars baksmali/smali 2.x ne sont plus publiés : la chaîne tourne sur
-   3.0.10 (`*-fat.jar`). La syntaxe `d --use-locals` et `a` n'a pas changé.
-2. `hw/boot/03-framework-smali.sh` échoue avec un arbre relatif : il écrit
-   `( cd "$WORK" && zip -q -X "$WORK/new.jar" … )`, donc après le `cd` le chemin
-   ne se résout plus et `zip` répond `Could not create output file`.
-   `02-vibration.sh` résout `--tree` et `--jar` avant l'appel. La correction
-d'une ligne appartient au chat qui tient `hw/boot/`.
+1. The baksmali/smali 2.x jars are no longer published; the chain uses 3.0.10 (`*-fat.jar`). The syntax `d --use-locals` and `a` is unchanged.
+2. `hw/boot/03-framework-smali.sh` fails with a relative tree: it writes `( cd "$WORK" && zip -q -X "$WORK/new.jar" … )`, so after the `cd` the path no longer resolves and `zip` reports `Could not create output file`. `02-vibration.sh` resolves `--tree` and `--jar` before the call. The one-line fix belongs to `hw/boot/`.
 
-Ce que la CI ne prouve pas : l'APK n'est posé dans aucune image et n'est pas
-flashé ; le jarre patché est un jarre de test, pas celui de vivo ; `not
-overlayable`, la lecture de la découpe par la barre vivo et l'effet `0` sur le
-HAL Samsung demandent le téléphone.
+What CI does not prove: the APK is not placed in any image and is not flashed; the patched jar is a test jar, not vivo's; `not overlayable`, the vivo bar reading the cutout, and effect `0` on the Samsung HAL require the phone.
 
-## Vérifier ce qui est publié
+## Verify published files
 
 ```sh
 cd hw/polish && bash verify-polish.sh
-bash verify-polish.sh --tree out      # l'état écrit dans un arbre extrait
+bash verify-polish.sh --tree out      # state written in an extracted tree
 ```

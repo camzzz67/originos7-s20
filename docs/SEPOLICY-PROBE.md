@@ -1,15 +1,11 @@
-# SELinux at the first boot: the decisive measurement
+# SELinux at first boot: policy compilation with the LineageOS 24.0 vendor
 
-Question: **with the LineageOS 24.0 `x1s` `vendor`, can the vivo Android 17
-system compile its SELinux policy at boot?**
+With the LineageOS 24.0 `x1s` `vendor`, the vivo Android 17 system can compile
+its SELinux policy at boot. Every file `init` passes to `secilc` is present in
+the vivo system, including `/system/etc/selinux/mapping/202604.cil`. The
+compilation was run with those files and produced a binary policy.
 
-Answer: **yes.** Every file that `init` gives to `secilc` is present in the real
-vivo system, including the part that decided everything,
-`/system/etc/selinux/mapping/202604.cil`. The compilation was run here with
-those real files, and it produces a binary policy.
-
-Nothing is deduced from an argument: everything below comes from the published
-images, and the compilation was started here.
+All values below come from the published images.
 
 ## 0. The three measured images
 
@@ -40,9 +36,9 @@ fsck.erofs --extract=vendx --path=/etc/selinux vendor.img
 fsck.erofs --extract=odmx --path=/etc/selinux odm.img
 ```
 
-Trap met: in the vivo `system` image, `/etc` is a **symbolic link** to
-`/system/etc`. `fsck.erofs --path=/etc/selinux` fails (`failed to lookup`). The
-path to read is `/system/etc/selinux`.
+In the vivo `system` image, `/etc` is a **symbolic link** to `/system/etc`.
+`fsck.erofs --path=/etc/selinux` fails (`failed to lookup`). Read
+`/system/etc/selinux` instead.
 
 ## 1. What is present, value by value
 
@@ -137,7 +133,7 @@ system_ext 91879628b93e72ae66d7341f1fae021985e5c6759f98cb8193d7a85fd1fe779d
 The `build.prop` of that `odm` says `ro.odm.build.version.sdk=30`, release `11`,
 fingerprint `samsung/x1sxxx/x1s:11/RP1A.200720.012/G981BXXSNHYB1:user/release-keys`.
 
-Two measured points, and one correction to `docs/SEPOLICY.md`:
+Two measured facts and one correction to [SEPOLICY.md](SEPOLICY.md):
 
 - that `odm` **does not contain** `odm_sepolicy.cil`, nor `odm_file_contexts`,
   nor `plat_sepolicy_vers.txt`. Its policy is only the precompiled one. `init`
@@ -162,7 +158,7 @@ returns an error when the side file exists without its system counterpart).
 `init` logs the difference then compiles. The `odm` precompiled policy is
 therefore a false start with no consequence, not a block.
 
-## 2. Verdict: yes, `secilc` can produce the policy
+## 2. Verdict: `secilc` produces the policy
 
 The exact list `init` passes to `secilc` in this port, and the measured state:
 
@@ -208,11 +204,12 @@ Two bench differences, which do not change the conclusion:
 The real `init` of the phone has neither of those two problems: its `secilc` is
 the one of the vivo image, built with the same libsepol as its policy.
 
-## 3. If a part were missing: the options, ranked
+## 3. Fallback options if a file is missing
 
-None is missing here. The order stays useful the day the system changes.
+No file is missing in the measured images. These options apply only if the
+system changes.
 
-### Option 1 — remove the precompiled policy of the `odm` (no risk)
+### Option 1 — remove the precompiled policy of the `odm`
 
 Delete `odm/etc/selinux/precompiled_sepolicy` and its three `.sha256` files.
 
@@ -226,17 +223,17 @@ Delete `odm/etc/selinux/precompiled_sepolicy` and its three `.sha256` files.
   returns a read error, still with no consequence, but the diagnostic becomes
   false.
 
-### Option 2 — copy `mapping/202604.cil` from a LineageOS 24.0 system (dangerous)
+### Option 2 — copy `mapping/202604.cil` from a LineageOS 24.0 system
 
 - What it breaks: the mapping is not a neutral file. It is computed from the
   platform policy: it links the old type names to the ones of the platform. The
   Lineage mapping describes the Lineage types, not the vivo ones. At best
   `secilc` refuses (`type in mapping not defined`), at worst it compiles and the
   `vendor` policy applies to the wrong types.
-- For a first boot: no. It is the false good idea of this file: it looks like it
-  fills a missing part while it breaks a present one.
+- For a first boot: do not use. It appears to fill a missing file while
+  breaking a present one.
 
-### Option 3 — change the version declared in the `vendor` (useless here)
+### Option 3 — change the version declared in the `vendor`
 
 Write `202504` in `/vendor/etc/selinux/plat_sepolicy_vers.txt` to take the
 `202504` mapping of the system.
@@ -279,11 +276,10 @@ image, missing `erofs-utils`). A `2` is not a verdict.
 
 What it does not do: it does not compile. It checks the files and the hashes,
 not the type conflicts. The compilation of section 2 is the proof that those
-files compile; `probe.sh` says whether we may still try.
+files compile; `probe.sh` states whether a boot attempt can proceed.
 
-Preflight: `probe.sh` is not wired into `tools/preflight/`. That task was
-limited to `hw/sepolicy/probe/` and to this document. The wiring is one line in
-`tools/preflight/checks.tsv` plus one call, to be done in a separate task.
+`probe.sh` is not called by `tools/preflight/`. Its output is `OK` or
+`MANQUE: <file>`; exit code `2` means the tool could not run.
 
 ## 5. What is not verified
 

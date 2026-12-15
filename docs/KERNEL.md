@@ -1,101 +1,102 @@
-# Noyau pour le Galaxy S20 (Exynos 990) : build, overclock, retour arrière
+# Kernel for the Galaxy S20 (Exynos 990): build, overclock, rollback
 
-Ce document décrit le noyau du port OriginOS 7 pour `x1s` (SM-G980F, SM-G981B) :
-comment le compiler, où sont les tables de fréquence et de tension, ce qui est
-réellement atteignable, et comment revenir en arrière.
+This page describes the OriginOS 7 port kernel for `x1s` (SM-G980F, SM-G981B):
+how to build it, where the frequency and voltage tables are, what is reachable,
+and how to roll back.
 
-Le noyau vient d'ArtisanROM / ArtisanKRNL :
-<https://github.com/Android-Artisan/android_kernel_samsung_exynos990>, branche
-`bpf111` (branche par défaut). C'est Linux **4.19.325**, non-GKI, avec le
-`LOCALVERSION` `-ArtisanKRNL-v5.0.0` dans le défconfig.
+The kernel comes from ArtisanROM / ArtisanKRNL:
+<https://github.com/Android-Artisan/android_kernel_samsung_exynos990>, branch
+`bpf111` (default branch). It is Linux **4.19.325**, non-GKI, with
+`LOCALVERSION` `-ArtisanKRNL-v5.0.0` in the defconfig.
 
-## 0. Ce qui est certain, probable, à tester
+## 0. Confidence levels
 
-| Point | Niveau | Preuve |
+| Point | Level | Evidence |
 |---|---|---|
-| Toolchain `clang-r450784d`, `LLVM=1 LLVM_IAS=1`, pas de GCC | **Certain** | `build.sh` du dépôt noyau, lignes 50-100 |
-| Défconfig `exynos9830_defconfig` + `x1s.config` | **Certain** | `build.sh` (`make ... exynos9830_defconfig $MODEL.config`) |
-| `boot.img` en en-tête v2, pages 2048, base `0x10000000` | **Certain** | `build.sh`, et `android_device_samsung_universal9830-common/BoardConfigCommon.mk` |
-| Le plafond `max-freq` du DTS masque des paliers, il n'en crée pas | **Certain** | `exynos-acme.c`, `init_table()` |
-| Les couples fréquence/tension viennent de l'ECT (blob du bootloader, `0x90000000`) | **Certain** | nœud `ect` du DTS, `ect_parser.c`, `vclk.c` |
-| L'ACPM (firmware) applique et peut refuser un palier, souvent **sans erreur** | **Probable** | `acpm_dvfs.c` (IPC `FREQ_REQ`), rapports XDA mesurés |
-| 2834 MHz tient sur la plupart des exemplaires | **Probable** | mesures XDA sur S20/S20 Ultra |
-| 3016 MHz tient sur certains exemplaires, pas tous | **À tester** | une mesure stable au voltage d'origine, une autre non |
-| Au-delà de 3016 MHz (3068, 3341) | **Non atteignable** | 3068 reboote ; le « 3341 » mesuré tournait en réalité à 2834 |
-| L'undervolt se fait par marge en pourcent, pas par palier | **Certain** | `fvmap.c`, `/sys/kernel/percent_margin/*` |
-| Le noyau stock et la variante 2834 compilent en CI | **Certain** | deux runs verts le 12/12/2026, voir §6 |
-| Le noyau compilé ici démarre sur ton S20 | **À tester** | la preuve se lit sur l'appareil (voir §6) |
+| Toolchain `clang-r450784d`, `LLVM=1 LLVM_IAS=1`, no GCC | **Certain** | `build.sh` of the kernel repository, lines 50-100 |
+| Defconfig `exynos9830_defconfig` + `x1s.config` | **Certain** | `build.sh` (`make ... exynos9830_defconfig $MODEL.config`) |
+| `boot.img` header v2, 2048-byte pages, base `0x10000000` | **Certain** | `build.sh` and `android_device_samsung_universal9830-common/BoardConfigCommon.mk` |
+| DTS `max-freq` masks frequency steps; it creates none | **Certain** | `exynos-acme.c`, `init_table()` |
+| Frequency/voltage pairs come from ECT (bootloader blob, `0x90000000`) | **Certain** | DTS `ect` node, `ect_parser.c`, `vclk.c` |
+| ACPM firmware applies and can refuse a frequency step, often **without error** | **Probable** | `acpm_dvfs.c` (IPC `FREQ_REQ`), measured XDA reports |
+| 2834 MHz is stable on most units | **Probable** | XDA measurements on S20/S20 Ultra |
+| 3016 MHz is stable on some units, not all | **To test** | One stable measurement at stock voltage, one unstable |
+| Above 3016 MHz (3068, 3341) | **Not reachable** | 3068 MHz reboots; the measured "3341" ran at 2834 |
+| Undervolt uses a percentage margin, not a per-step table | **Certain** | `fvmap.c`, `/sys/kernel/percent_margin/*` |
+| Stock kernel and the 2834 MHz variant compile in CI | **Certain** | Two green runs on 2026-12-12, see §6 |
+| This kernel boots on the S20 | **To test** | The proof is read on the device (see §6) |
 
-## 1. La méthode de build
+## 1. Build method
 
-### 1.1 Toolchain exact
+### 1.1 Exact toolchain
 
-Identique à `build.sh` du dépôt noyau :
+Identical to `build.sh` in the kernel repository:
 
-- **clang-r450784d**, archive AOSP
-  `android-13.0.0_r13/clang-r450784d.tar.gz`, décompressée dans
-  `toolchain/clang_14` (notre script : `kernel/.toolchain/clang-14`).
-- `LLVM=1 LLVM_IAS=1` : assemblage et éditeur de liens LLVM. Aucun
-  `aarch64-linux-android-gcc` n'est nécessaire.
+- **clang-r450784d**, AOSP archive
+  `android-13.0.0_r13/clang-r450784d.tar.gz`, unpacked into
+  `toolchain/clang_14` (project script: `kernel/.toolchain/clang-14`).
+- `LLVM=1 LLVM_IAS=1`: LLVM assembler and linker. No
+  `aarch64-linux-android-gcc` is needed.
 - `ARCH=arm64`, `O=out`, `PLATFORM_VERSION=11`, `ANDROID_MAJOR_VERSION=r`.
 
-Un GCC 4.9 ou un clang différent produit aussi un noyau, mais ce n'est plus le
-même binaire que celui d'ArtisanROM. On ne mélange pas.
+GCC 4.9 or another clang also produces a kernel, but not the same binary as
+ArtisanROM. Do not mix them.
 
-### 1.2 Défconfig
+### 1.2 Defconfig
 
 ```bash
 make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 exynos9830_defconfig x1s.config
 ```
 
-- `arch/arm64/configs/exynos9830_defconfig` : base SoC, 6 765 lignes.
-- `arch/arm64/configs/x1s.config` : une ligne, `CONFIG_MODEL_X1S=y`.
-- `kernel/config/oc.config` : nos options minimales (ACPM, PSTORE,
-  `SEC_DEBUG_LAST_KMSG`, `PSTATE_HAFM`), appliquées par `scripts/config`.
+- `arch/arm64/configs/exynos9830_defconfig`: SoC base, 6 765 lines.
+- `arch/arm64/configs/x1s.config`: one line, `CONFIG_MODEL_X1S=y`.
+- `kernel/config/oc.config`: project minimal options (ACPM, PSTORE,
+  `SEC_DEBUG_LAST_KMSG`, `PSTATE_HAFM`), applied by `scripts/config`.
 
-Attention : `android_device_samsung_x1s/BoardConfig.mk` demande
-`exynos9830-x1sxxx_defconfig`. Ce fichier **n'existe pas** dans ces branches :
-c'est un reste du dépôt OSRC de Samsung. Le build qui marche est celui
-ci-dessus, celui de `build.sh`.
+Note: `android_device_samsung_x1s/BoardConfig.mk` requests
+`exynos9830-x1sxxx_defconfig`. That file does not exist in these branches. It is
+a leftover from Samsung's OSRC repository. The build above, the one in
+`build.sh`, is the working one.
 
-### 1.3 Compilation et assemblage du `boot.img`
+### 1.3 Build and assemble `boot.img`
 
 ```bash
-bash kernel/build-kernel.sh            # OC=none UV=0 par défaut
+bash kernel/build-kernel.sh            # OC=none UV=0 by default
 MODEL=x1s OC=2834 UV=0 bash kernel/build-kernel.sh
 ```
 
-Le script fait, dans l'ordre :
+The script runs, in order:
 
-1. clone superficiel du noyau (branche `KERNEL_REF`) **avec son sous-module
-   `KernelSU-Next`** : `drivers/kernelsu` est un lien vers
-   `../KernelSU-Next/kernel`, et `drivers/Kconfig` le lit ;
-2. applique les patches après `git apply --check` ;
-3. télécharge clang ;
-4. défconfig + `oc.config` + `LOCALVERSION` (`-ArtisanKRNL-v5.0.0-stock-oc2834`) ;
-5. `make` (Image, dtbs, modules) ;
-6. assemble `boot.img` et `dtbo.img` ;
-7. vérifie et écrit le zip.
+1. Shallow clone of the kernel (`KERNEL_REF`) **with its `KernelSU-Next`
+   submodule**: `drivers/kernelsu` links to `../KernelSU-Next/kernel`, and
+   `drivers/Kconfig` reads it.
+2. Applies patches after `git apply --check`.
+3. Downloads clang.
+4. Runs defconfig + `oc.config` + `LOCALVERSION`
+   (`-ArtisanKRNL-v5.0.0-stock-oc2834`).
+5. Runs `make` (Image, dtbs, modules).
+6. Assembles `boot.img` and `dtbo.img`.
+7. Verifies and writes the zip.
 
-Chaque étape écrit un log complet dans `kernel/out/<tag>/` (`configure.log`,
-`olddefconfig.log`, `build.log`) et, en cas d'échec, affiche ses 80 dernières
-lignes. Le zip contient `files/boot.img` et le `update-binary` d'Artisan, mais
-**son propre** `updater-script` (`kernel/zip/updater-script`), qui n'écrit que
-`boot` : celui du dépôt noyau écrit aussi `dtbo`, et le zip ne contient pas ce
-fichier.
+Each step writes a full log in `kernel/out/<tag>/` (`configure.log`,
+`olddefconfig.log`, `build.log`). On failure it prints the last 80 lines. The zip
+contains `files/boot.img` and the Artisan `update-binary`, but **its own**
+`updater-script` (`kernel/zip/updater-script`), which writes `boot` only. The
+kernel repository script also writes `dtbo`, and this zip does not contain that
+file.
 
-`boot.img` est reconstruit **autour du noyau compilé et du ramdisk existant** :
+`boot.img` is rebuilt around the compiled kernel and the existing ramdisk:
 
 ```bash
-# conteneur DTB du boot.img : une seule entrée, exynos9830.dtb
+# boot.img DTB container: one entry, exynos9830.dtb
 toolchain/mkdtimg cfg_create dtb.img build/dtconfigs/exynos9830.cfg \
     -d out/arch/arm64/boot/dts/exynos
 
-# dtbo : les 5 overlays de révision matérielle de x1s
+# dtbo: the 5 hardware-revision overlays of x1s
 toolchain/mkdtimg cfg_create dtbo.img build/dtconfigs/x1s.cfg \
     -d out/arch/arm64/boot/dts/samsung
 
-# ramdisk : celui du dépôt noyau, tel quel (init, fstab.exynos990, dev, proc, sys, mnt)
+# ramdisk: from the kernel repository, unchanged (init, fstab.exynos990, dev, proc, sys, mnt)
 cd build/ramdisk && find . ! -name . | LC_ALL=C sort | \
     cpio -o -H newc -R root:root | gzip > ramdisk.cpio.gz
 
@@ -111,25 +112,25 @@ toolchain/mkbootimg \
     -o boot.img
 ```
 
-Chaque valeur vient de `build.sh`. Deux points importants :
+Every value comes from `build.sh`. Two points matter:
 
-- Le bootloader du S20 **ignore la cmdline de l'en-tête** (commentaire dans
-  `BoardConfigCommon.mk` et dans `build.sh`). La vraie cmdline est le nœud
-  `chosen/bootargs` du DTS. Changer `--cmdline` ne change rien.
-- `dtbo.img` n'est pas modifié par nos patches (le plafond est dans le DTB de
-  base, donc dans `boot.img`). Le zip de test n'écrit **que** `boot`.
+- The S20 bootloader **ignores the header cmdline** (comment in
+  `BoardConfigCommon.mk` and `build.sh`). The real cmdline is the
+  `chosen/bootargs` node of the DTS. Changing `--cmdline` has no effect.
+- `dtbo.img` is not modified by the project patches. The limit is in the base
+  DTB, inside `boot.img`. The test zip writes **only** `boot`.
 
-### 1.4 Vérifier le résultat
+### 1.4 Verify the result
 
-Hors téléphone, `kernel/verify-boot.py` (appelé par le script) contrôle :
+Off the phone, `kernel/verify-boot.py` (called by the script) checks:
 
-- en-tête v2, pages de 2048 octets ;
-- section noyau identique au `Image` compilé (comparaison octet par octet) ;
-- ramdisk non vide et gzip ;
-- `dtb.img` = 1 entrée, `dtbo.img` = plusieurs entrées ;
-- `max-freq` attendu présent dans le DTB de base, via `dtc -I dtb -O dts`.
+- header v2, 2048-byte pages;
+- kernel section identical to the compiled `Image` (byte-by-byte comparison);
+- ramdisk non-empty and gzip;
+- `dtb.img` = 1 entry, `dtbo.img` = several entries;
+- expected `max-freq` present in the base DTB, through `dtc -I dtb -O dts`.
 
-Sur le téléphone, après flash :
+On the phone, after a flash:
 
 ```bash
 adb shell uname -r          # 4.19.325-ArtisanKRNL-v5.0.0-stock-oc2834
@@ -139,194 +140,191 @@ adb shell dmesg | grep "CPUFREQ of domain2"
 adb shell cat /sys/devices/system/cpu/cpufreq/policy6/scaling_available_frequencies
 ```
 
-Si `max freq` affiche 2834000 mais que `scaling_cur_freq` plafonne plus bas
-sous charge, le blocage est en aval (ACPM, thermique, OCP), pas dans le DTS.
+If `max freq` shows 2834000 but `scaling_cur_freq` stays lower under load, the
+limit is downstream (ACPM, thermal, OCP), not in the DTS.
 
-### 1.5 Le plafond de la partition `boot`
+### 1.5 `boot` partition limit
 
-La partition `boot` du `x1s` fait **61 865 984 octets** (59 MiB), pas 64 MiB :
+The `x1s` `boot` partition is **61 865 984 bytes** (59 MiB), not 64 MiB:
 
-| Source | Valeur |
+| Source | Value |
 |---|---|
 | `blockdev --getsize64 /dev/block/by-name/boot`, SM-G981B, `G981BXXSNHYB1` | 61 865 984 |
-| `BOARD_BOOTIMAGE_PARTITION_SIZE`, `android_device_samsung_universal9830-common/BoardConfigCommon.mk`, `lineage-23.0` et `lineage-23.2` | 61 865 984 |
-| `boot.img` publié par LineageOS pour `x1s` | 61 865 984 |
+| `BOARD_BOOTIMAGE_PARTITION_SIZE`, `android_device_samsung_universal9830-common/BoardConfigCommon.mk`, `lineage-23.0` and `lineage-23.2` | 61 865 984 |
+| `boot.img` published by LineageOS for `x1s` | 61 865 984 |
 
-Une image plus grande n'est pas écrite : `dd` s'arrête à 59 Mo de 64 avec
-`No space left on device`, et l'ancien `boot` reste en place. Le contrôle est
-dans le build, à quatre endroits :
+A larger image is not written: `dd` stops at 59 MiB of 64 with
+`No space left on device`, and the old `boot` stays in place. Four locations
+check the size:
 
-| Fichier | Contrôle |
+| File | Check |
 |---|---|
-| `kernel/verify-boot.py` | `--max-boot-bytes` (défaut 61 865 984) : `FAIL` et sortie 1 |
-| `kernel/build-kernel.sh` | même contrôle, puis sortie 8 avant d'écrire le zip ; `BOOT_MAX` dans `report.txt` |
-| `ci/kernel-boot.sh` | refuse le `boot.img` récupéré s'il dépasse la limite (sortie 3) |
-| `ci/build12.sh` | refuse de mettre un tel `boot.img` dans le zip de ROM |
+| `kernel/verify-boot.py` | `--max-boot-bytes` (default 61 865 984): `FAIL`, exit 1 |
+| `kernel/build-kernel.sh` | Same check, then exit 8 before writing the zip; `BOOT_MAX` in `report.txt` |
+| `ci/kernel-boot.sh` | Refuses a retrieved `boot.img` above the limit (exit 3) |
+| `ci/build12.sh` | Refuses to put such a `boot.img` in the ROM zip |
 
-Le noyau compilé ici donne **44 994 560 octets**, donc 16 871 424 octets de
-marge. Aucune recompression n'est nécessaire, et il n'y a pas de build
-« rev 23 » à faire : la taille de `boot` est la même sur les deux branches
-LineageOS de la révision courante.
+The kernel built here gives **44 994 560 bytes**, leaving 16 871 424 bytes of
+margin. No recompression is needed, and there is no "rev 23" build to make: the
+`boot` size is the same on both LineageOS branches of the current revision.
 
-## 2. L'overclock : où sont les tables
+## 2. Overclock: where the tables are
 
-### 2.1 Les quatre couches, de la source au silicium
+### 2.1 Four layers, from source to silicon
 
-| Couche | Fichier | Rôle |
+| Layer | File | Role |
 |---|---|---|
-| Plafond du noyau | `arch/arm64/boot/dts/exynos/exynos9830.dts`, nœuds `cpufreq_domain0/1/2` | `max-freq`, `min-freq` : le noyau marque `CPUFREQ_ENTRY_INVALID` au-delà |
-| Liste des paliers | ECT, `0x90000000` (nœud `ect` du DTS, 0x4B000 octets), lu par `ect_parser.c` | blocs `DVFS`, `ASV`, `GEN` (`MINMAX_CPUCL2`) |
-| Tension | groupes ASV gravés en efuse (`asv_exynos9830.h`, SMC `0x10009000`) + table de tension ECT | une tension par groupe ASV et par palier |
-| Application | ACPM (firmware Cortex-M), via `cal-if/acpm_dvfs.c` | programme PLL et régulateur, peut refuser |
+| Kernel limit | `arch/arm64/boot/dts/exynos/exynos9830.dts`, nodes `cpufreq_domain0/1/2` | `max-freq`, `min-freq`: the kernel marks entries above them `CPUFREQ_ENTRY_INVALID` |
+| Frequency steps | ECT, `0x90000000` (DTS `ect` node, 0x4B000 bytes), read by `ect_parser.c` | Blocks `DVFS`, `ASV`, `GEN` (`MINMAX_CPUCL2`) |
+| Voltage | ASV groups burned in efuse (`asv_exynos9830.h`, SMC `0x10009000`) + ECT voltage table | One voltage per ASV group and frequency step |
+| Application | ACPM (Cortex-M firmware), through `cal-if/acpm_dvfs.c` | Programs PLL and regulator; can refuse |
 
-`exynos-acme.c` (`init_table()`) fait :
-`cal_dfs_get_rate_table()` + `cal_dfs_get_asv_table()`, puis invalide tout
-palier hors `[min-freq, max-freq]`, et envoie `cal_dfs_set_rate()` à chaque
-changement. **Le noyau ne contient aucune table fréquence/tension pour les
-cœurs.** Il n'y a rien à « éditer » dans `drivers/` pour l'overclock.
+`exynos-acme.c` (`init_table()`) calls `cal_dfs_get_rate_table()` +
+`cal_dfs_get_asv_table()`, invalidates every step outside
+`[min-freq, max-freq]`, and sends `cal_dfs_set_rate()` at each change. **The
+kernel contains no frequency/voltage table for the cores.** There is nothing to
+edit in `drivers/` for overclocking.
 
-### 2.2 Les valeurs du plan d'horloge
+### 2.2 Clock plan values
 
-Dans `exynos9830.dts` :
+In `exynos9830.dts`:
 
-- `cpufreq_domain0` (cpus 0-3) : 2002 MHz max, 442 MHz min ;
-- `cpufreq_domain1` (cpus 4-5) : 2600 MHz max, 507 MHz min ;
-- `cpufreq_domain2` (cpus 6-7) : **2730 MHz** max, 546 MHz min ;
-- `exynos-hiu` : `boost-max = <2730000>` (plafond du boost) ;
-- `exynos-ocp` : `max-freq-wo-ocp = <2002000>` (protection surconsommation) ;
-- table `mif-perf` de `cpufreq_domain2` : elle liste **3016000, 2834000,
-  2730000, 2626000, 2522000**…
+- `cpufreq_domain0` (cpus 0-3): 2002 MHz max, 442 MHz min;
+- `cpufreq_domain1` (cpus 4-5): 2600 MHz max, 507 MHz min;
+- `cpufreq_domain2` (cpus 6-7): **2730 MHz** max, 546 MHz min;
+- `exynos-hiu`: `boost-max = <2730000>` (boost limit);
+- `exynos-ocp`: `max-freq-wo-ocp = <2002000>` (overcurrent protection);
+- `cpufreq_domain2` `mif-perf` table: lists **3016000, 2834000, 2730000,
+  2626000, 2522000**…
 
-Autrement dit : 2834 et 3016 MHz existent dans le plan d'horloge Samsung et
-sont connus du noyau, mais le plafond du nœud `cpufreq_domain2` les coupe.
-C'est exactement ce que lèvent nos patches.
+The 2834 and 3016 MHz steps exist in Samsung's clock plan and are known to the
+kernel, but the `cpufreq_domain2` node limit cuts them. The project patches
+remove that limit.
 
-### 2.3 Le mécanisme ACPM, et la vérité sur 3016
+### 2.3 ACPM mechanism and the truth about 3016
 
-`acpm_dvfs.c` envoie au firmware un message `{id, rate, FREQ_REQ, 0}`. Le
-firmware choisit le PLL, la tension du groupe ASV et applique. Trois
-conséquences :
+`acpm_dvfs.c` sends the firmware a message `{id, rate, FREQ_REQ, 0}`. The
+firmware selects the PLL and ASV-group voltage, then applies them. Three
+consequences:
 
-1. Le noyau ne programme pas le PLL du CPUCL2 : il **demande**.
-2. Un refus se voit mal. Le chemin d'erreur du noyau
-   (`failed to scale frequency of domain%d`) ne se déclenche que si l'IPC
-   échoue. Un palier refusé côté firmware peut être remplacé en silence par le
-   palier inférieur, pendant que `scaling_cur_freq` affiche la valeur demandée.
-3. La seule preuve acceptable est une **mesure** : cycles PMU sur un thread
-   épinglé, ou un benchmark qui varie. Pas `scaling_cur_freq`.
+1. The kernel does not program the CPUCL2 PLL. It **requests** it.
+2. A refusal is hard to see. The kernel error path
+   (`failed to scale frequency of domain%d`) triggers only when the IPC fails.
+   A step refused by the firmware can be silently replaced by the step below,
+   while `scaling_cur_freq` shows the requested value.
+3. The only acceptable proof is a **measurement**: PMU cycles on a pinned
+   thread, or a varying benchmark. `scaling_cur_freq` is not proof.
 
-Ce que les mesures publiques donnent sur Exynos 990 (XDA, S20/S20+/Ultra) :
+Public measurements on Exynos 990 (XDA, S20/S20+/Ultra):
 
-| Palier | Résultat |
+| Step | Result |
 |---|---|
-| 2730 MHz | stock |
-| 2834 MHz | stable, gain réel mesuré (≈ +3,8 %) |
-| 2912 MHz | stable sur au moins un exemplaire |
-| 3016 MHz | stable au voltage d'origine sur certains exemplaires, reboot sur d'autres |
-| 3068 MHz | démarre puis reboote |
-| 3120 MHz | +12 % de tension, instable sous charge |
-| 3341 MHz | annoncé puis **retiré** par son auteur : l'ACPM refusait, le CPU tournait à 2834 |
+| 2730 MHz | Stock. |
+| 2834 MHz | Stable; measured real gain of about +3.8 %. |
+| 2912 MHz | Stable on at least one unit. |
+| 3016 MHz | Stable at stock voltage on some units; reboots on others. |
+| 3068 MHz | Starts, then reboots. |
+| 3120 MHz | +12 % voltage; unstable under load. |
+| 3341 MHz | Announced, then **withdrawn** by its author: ACPM refused, and the CPU ran at 2834 MHz. |
 
-Donc : **2834 = objectif probablement atteignable. 3016 = à tester, pas promis.
-Au-delà = non.** Le facteur limitant n'est pas la température mais la livraison
-de puissance (SMPL_WARN 3,1 V, batterie 4 000 mAh sur le S20).
+**2834 MHz is probably reachable. 3016 MHz needs a device test and is not
+promised. Higher steps are not reachable.** The limiting factor is power
+delivery (SMPL_WARN 3.1 V, 4 000 mAh battery on the S20), not temperature.
 
-### 2.4 Comment on modifie les tables proprement
+### 2.4 How tables are changed
 
-Ce qu'on fait :
+Changes made:
 
-- `kernel/patches/0001-oc-big-2834.patch` : `max-freq` 2730 → 2834 MHz et
-  `exynos-hiu boost-max` idem ;
-- `kernel/patches/0002-oc-big-3016.patch` : les deux à 3016 MHz ;
-- `kernel/patches/0003-uv-big-margin.patch` : marge de tension par défaut du
-  gros cluster (voir §4).
+- `kernel/patches/0001-oc-big-2834.patch`: `max-freq` 2730 → 2834 MHz and
+  `exynos-hiu boost-max` likewise;
+- `kernel/patches/0002-oc-big-3016.patch`: both to 3016 MHz;
+- `kernel/patches/0003-uv-big-margin.patch`: default voltage margin of the big
+  cluster (see §4).
 
-Ce qu'on ne fait pas :
+Changes not made:
 
-- modifier les blocs ECT (ils sont dans la RAM réservée, écrits par le
-  bootloader ; toute retouche est perdue au reboot) ;
-- ajouter une entrée fréquence inventée (le noyau n'a pas de table à éditer) ;
-- toucher `exynos-ocp max-freq-wo-ocp` : c'est une protection, pas un plafond
-  de performance. La baisser ou la monter change le comportement en cas de
-  surconsommation, pas la fréquence max.
+- Modify ECT blocks: they are in reserved RAM, written by the bootloader; any
+  change is lost at reboot.
+- Add an invented frequency entry: the kernel has no table to edit.
+- Touch `exynos-ocp max-freq-wo-ocp`: it is a protection, not a performance
+  limit. Raising or lowering it changes overcurrent behaviour, not maximum
+  frequency.
 
-## 3. Objectif progressif
+## 3. Step-by-step targets
 
-Quatre étapes, chacune testable seule. Ne saute pas d'étape : chaque build
-répond à une question différente.
+Four steps, each testable alone. Each build answers a different question.
 
-### Étape 0 — noyau d'origine recompilé (aucun overclock)
+### Step 0: stock kernel recompiled (no overclock)
 
 ```bash
-OC=none UV=0 bash kernel/build-kernel.sh     # ou le workflow, inputs none / 0
+OC=none UV=0 bash kernel/build-kernel.sh     # or the workflow, inputs none / 0
 ```
 
-Question : est-ce que ma chaîne de build produit un `boot.img` que le téléphone
-démarre ? Le noyau est fonctionnellement identique à celui de la ROM.
+Question: does the build chain produce a `boot.img` the phone boots? The kernel
+is functionally identical to the ROM kernel.
 
-Réussi si : logo Samsung, boot animation, `uname -r` se termine par
-`-stock`, Wi-Fi et réseau OK, pas de reboot en 30 min.
+Pass criteria: Samsung logo, boot animation, `uname -r` ends with `-stock`,
+Wi-Fi and network work, no reboot in 30 minutes.
 
-### Étape 1 — 2834 MHz
+### Step 1: 2834 MHz
 
 ```bash
 OC=2834 UV=0
 ```
 
-Vérifier : `dmesg | grep "CPUFREQ of domain2"` montre 2834000 ; sous charge
-(`taskset` + boucle, ou un jeu) `scaling_cur_freq` atteint 2834000 ; une
-mesure de cycles confirme le gain. Stable 10 min de charge, puis veille/réveil.
+Checks: `dmesg | grep "CPUFREQ of domain2"` shows 2834000; under load
+(`taskset` + loop, or a game) `scaling_cur_freq` reaches 2834000; a cycle
+measurement confirms the gain. Stable for 10 minutes of load, then suspend and
+resume.
 
-### Étape 2 — 3016 MHz
+### Step 2: 3016 MHz
 
 ```bash
 OC=3016 UV=0
 ```
 
-Même vérification. Si le téléphone reboote sous charge, ou si la mesure montre
-2834 malgré 3016 affiché, l'ACPM refuse : reste à l'étape 1.
+Same checks. If the phone reboots under load, or the measurement shows 2834
+despite a displayed 3016, ACPM refuses the step: stay at stage 1.
 
-### Étape 3 — undervolt
+### Step 3: undervolt
 
 ```bash
-OC=2834 UV=1     # puis UV=2, puis UV=3
+OC=2834 UV=1     # then UV=2, then UV=3
 ```
 
-Marge de tension en pourcent, appliquée au gros cluster au démarrage
-(`/sys/kernel/percent_margin/big_margin` accepte -100..100 ; le patch pose la
-valeur initiale). Vérifier avec `dmesg | grep -i margin`, puis une charge
-longue : un undervolt trop fort se voit en erreur corrigible, en reboot ou en
-gel, pas en message.
+Percentage voltage margin applied to the big cluster at boot
+(`/sys/kernel/percent_margin/big_margin` accepts -100..100; the patch sets the
+initial value). Check with `dmesg | grep -i margin`, then a long load test. An
+excessive undervolt appears as a correctable error, a reboot or a freeze, not as
+a message.
 
-L'undervolt ne rend pas l'overclock plus atteignable : il réduit la
-consommation à fréquence égale. Teste-le **après** avoir validé la fréquence.
+Undervolt does not make overclocking more reachable. It reduces power at the
+same frequency. Test it **after** validating the frequency.
 
-## 4. Tension et marge
+## 4. Voltage and margin
 
-Il n'y a **pas** de table de tension par palier dans le noyau. La tension vient
-du groupe ASV du SoC (efuse) et de la table ECT. Le seul levier propre est la
-marge :
+The kernel has **no per-step voltage table**. Voltage comes from the SoC ASV
+group (efuse) and the ECT table. The only clean control is the margin:
 
-- `/sys/kernel/percent_margin/big_margin` (idem `mid`, `lit`, `mif`, `g3d`),
-  écriture root, `-100..100`, envoyée à l'ACPM en `MARGIN_REQ` ;
-- `early_param("big=")` existe dans `fvmap.c`, mais la cmdline du `boot.img`
-  est ignorée par le bootloader du S20 ; il faudrait passer par
-  `chosen/bootargs` du DTS ;
-- notre patch pose la valeur **au démarrage** via `init_margin_table`.
+- `/sys/kernel/percent_margin/big_margin` (same for `mid`, `lit`, `mif`, `g3d`),
+  root write, `-100..100`, sent to ACPM as `MARGIN_REQ`;
+- `early_param("big=")` exists in `fvmap.c`, but the S20 bootloader ignores the
+  `boot.img` cmdline; it would have to go through DTS `chosen/bootargs`;
+- the project patch sets the value **at boot** through `init_margin_table`.
 
-Deux réserves à vérifier sur l'appareil :
+Two caveats to check on the device:
 
-- l'ACPM peut perdre la marge après une mise en veille (rapport communautaire,
-  non vérifié ici) : rejoue l'écriture au réveil si besoin ;
-- la sémantique exacte de `MARGIN_REQ` (pourcent ou µV) n'est pas documentée :
-  le nom du nœud et la plage -100..100 indiquent un pourcentage. Commence par
-  -1 %, une heure de charge, puis -2 %.
+- ACPM can lose the margin after suspend (community report, not verified here).
+  Reapply the write at resume if needed.
+- The exact semantics of `MARGIN_REQ` (percent or µV) are undocumented. The node
+  name and range -100..100 indicate a percentage. Start with -1 %, one hour of
+  load, then -2 %.
 
-## 5. Risque et retour arrière
+## 5. Risk and rollback
 
-### 5.1 Ne jamais perdre le boot d'origine
+### 5.1 Keep the original boot
 
-Avant **tout** flash, dans TWRP :
+Before **any** flash, in TWRP:
 
 ```bash
 adb shell "mkdir -p /sdcard/kernel-backup"
@@ -335,42 +333,40 @@ adb shell "dd if=/dev/block/by-name/dtbo of=/sdcard/kernel-backup/dtbo-orig.img"
 adb pull /sdcard/kernel-backup ./kernel-backup
 ```
 
-Garde `boot-orig.img` sur le PC **et** sur la carte. L'installeur de la ROM
-sauvegarde déjà `boot` et `dtbo` dans `/sdcard/OriginOS7-backup/`, mais ce
-dossier peut être effacé par un formatage de `/data`.
+Keep `boot-orig.img` on the PC **and** on the card. The ROM installer already
+backs up `boot` and `dtbo` into `/sdcard/OriginOS7-backup/`, but formatting
+`/data` can erase that folder.
 
-Notre zip de noyau n'écrit que `boot`. Il n'écrit ni `dtbo`, ni `vbmeta`, ni
-`system` : un mauvais noyau ne casse pas la ROM, et le retour arrière est un
-seul fichier.
+The project kernel zip writes only `boot`. It writes neither `dtbo`, `vbmeta`
+nor `system`: a bad kernel does not break the ROM, and rollback is one file.
 
-### 5.2 Retour arrière
+### 5.2 Rollback
 
 ```bash
 # TWRP: Install > Install Image > boot-orig.img > Boot
-# ou en shell :
+# or in a shell:
 adb shell "dd if=/sdcard/kernel-backup/boot-orig.img of=/dev/block/by-name/boot"
 adb shell sync && adb reboot
 ```
 
-Si le téléphone ne va plus en recovery : mode download, puis firmware stock
-complet du modèle exact (AP + BL + CP + CSC) avec Odin. C'est la seule méthode
-garantie. Point de vigilance : après un flash stock, `vbmeta` revient avec la
-vérification active ; il faut reflasher le `vbmeta` désactivé du pack
-[odin/](../odin/README.md) pour redémarrer sur une image modifiée. Un
-`KG Status: PRENORMAL` bloque les binaires non signés, pas le firmware
-officiel : c'est pour ça que le stock reste la sortie de secours.
+If the phone no longer reaches recovery, use download mode and flash the full
+stock firmware of the exact model (AP + BL + CP + CSC) with Odin. That is the
+only guaranteed method. After a stock flash, `vbmeta` returns with verification
+enabled; flash the disabled `vbmeta` from the pack in [odin/](../odin/README.md)
+to boot a modified image. `KG Status: PRENORMAL` blocks unsigned binaries, not
+official firmware, which is why stock firmware remains the recovery route.
 
-### 5.3 Diagnostiquer un noyau qui ne démarre pas
+### 5.3 Diagnose a kernel that does not boot
 
-Le S20 garde deux traces du boot précédent :
+The S20 keeps two traces of the previous boot:
 
-| Source | Chemin | Remarque |
+| Source | Path | Note |
 |---|---|---|
-| Samsung `last_kmsg` | `/proc/last_kmsg` | région `debug_snapshot/log_kernel` à `0xfd910000`, 2 Mo, `CONFIG_SEC_DEBUG_LAST_KMSG=y` |
-| pstore / ramoops | `/sys/fs/pstore/console-ramoops-0`, `dmesg-ramoops-0` ou `dmesg-ramoops-0.enc.z` | `CONFIG_PSTORE_RAM`, `PSTORE_CONSOLE` |
+| Samsung `last_kmsg` | `/proc/last_kmsg` | Region `debug_snapshot/log_kernel` at `0xfd910000`, 2 MB, `CONFIG_SEC_DEBUG_LAST_KMSG=y` |
+| pstore / ramoops | `/sys/fs/pstore/console-ramoops-0`, `dmesg-ramoops-0` or `dmesg-ramoops-0.enc.z` | `CONFIG_PSTORE_RAM`, `PSTORE_CONSOLE` |
 
-Procédure : après l'échec, démarrer **directement** en TWRP, sans laisser
-Android démarrer, puis :
+Procedure: after the failure, boot **directly** into TWRP without letting
+Android start, then:
 
 ```bash
 adb shell ls -l /sys/fs/pstore
@@ -378,112 +374,106 @@ adb pull /sys/fs/pstore ./pstore
 adb shell cat /proc/last_kmsg > last_kmsg.txt
 ```
 
-Lire `console-ramoops-0` en premier (texte brut). `dmesg-ramoops-0.enc.z` est du
-DEFLATE brut, sans en-tête zlib :
+Read `console-ramoops-0` first (plain text). `dmesg-ramoops-0.enc.z` is raw
+DEFLATE without a zlib header:
 
 ```bash
 python3 -c "import zlib,sys; d=open(sys.argv[1],'rb').read().split(b'\n',1)[1]; \
   sys.stdout.buffer.write(zlib.decompress(d,-15))" dmesg-ramoops-0.enc.z > dmesg.txt
 ```
 
-Deux pièges :
+Two pitfalls:
 
-- TWRP a son propre noyau. Si celui-ci réutilise la même région, `/proc/last_kmsg`
-  peut contenir le log de TWRP. Regarde `/sys/fs/pstore` d'abord, et l'horodatage.
-- Une coupure d'alimentation réelle perd la RAM. Un reset forcé
-  (Volume bas + Power) la garde.
+- TWRP has its own kernel. If that kernel reuses the same region,
+  `/proc/last_kmsg` can contain the TWRP log. Check `/sys/fs/pstore` first, and
+  check the timestamp.
+- A real power cut loses RAM. A forced reset (Volume down + Power) keeps it.
 
-Symptômes typiques : écran noir avant le logo = noyau ou DTB refusé par le
-bootloader ; logo puis reboot = panic tôt (souvent le DTB ou la marge de
-tension) ; boot animation puis reboot = plus loin, souvent `vendor`/`system`,
-pas le noyau.
+Typical symptoms: black screen before the logo = kernel or DTB refused by the
+bootloader; logo then reboot = early panic, often the DTB or voltage margin; boot
+animation then reboot = later stage, often `vendor`/`system`, not the kernel.
 
-## 6. Les builds réels (12 décembre 2026)
+## 6. Actual builds (2026-12-12)
 
-Deux runs du workflow **Build S20 kernel (Exynos 990)**, sur `main` (commit
-`c244284`), inputs `kernel_ref=bpf111`, `model=x1s`, `uv=0`. Noyau
-`bpf111` @ `0fc53c9`. Runner `ubuntu-24.04`, `JOBS=4`, clang-r450784d.
+Two runs of the **Build S20 kernel (Exynos 990)** workflow on `main` (commit
+`c244284`), inputs `kernel_ref=bpf111`, `model=x1s`, `uv=0`. Kernel `bpf111` @
+`0fc53c9`. Runner `ubuntu-24.04`, `JOBS=4`, clang-r450784d.
 
 | | Run `oc=none` | Run `oc=2834` |
 |---|---|---|
 | Run | [49010911626](https://github.com/camzzz67/originos7-s20/actions/runs/49010911626) | [49012361634](https://github.com/camzzz67/originos7-s20/actions/runs/49012361634) |
-| Résultat | **succès** | **succès** |
-| Durée du job | 13 min 40 s | 14 min 50 s |
-| Dont étape de build | 12 min 02 s | 13 min 44 s |
+| Result | **success** | **success** |
+| Job duration | 13 min 40 s | 14 min 50 s |
+| Build step | 12 min 02 s | 13 min 44 s |
 | `LOCALVERSION` | `-ArtisanKRNL-v5.0.0-stock` | `-ArtisanKRNL-v5.0.0-stock-oc2834` |
-| `uname -r` dans l'image | `4.19.325-cip119-st3-ArtisanKRNL-v5.0.0-stock+` | `4.19.325-cip119-st3-ArtisanKRNL-v5.0.0-stock-oc2834+` |
-| `max-freq` du gros cluster dans le DTB | 2 730 000 kHz | 2 834 000 kHz |
-| `Image` | 43 954 192 octets | 43 954 192 octets |
-| `boot.img` | 44 994 560 octets | 44 994 560 octets |
+| `uname -r` in the image | `4.19.325-cip119-st3-ArtisanKRNL-v5.0.0-stock+` | `4.19.325-cip119-st3-ArtisanKRNL-v5.0.0-stock-oc2834+` |
+| Big-cluster `max-freq` in the DTB | 2 730 000 kHz | 2 834 000 kHz |
+| `Image` | 43 954 192 bytes | 43 954 192 bytes |
+| `boot.img` | 44 994 560 bytes | 44 994 560 bytes |
 | `boot.img` SHA256 | `d94329b497b430d4da14b04f41058299fcd56b7abc87651ebf7a651e46070556` | `f112ddf911c1e82479b15c734c9f678556d997e4804390aa265ae124974de52c` |
-| Artefact | `kernel-x1s-none-uv0` | `kernel-x1s-2834-uv0` |
+| Artifact | `kernel-x1s-none-uv0` | `kernel-x1s-2834-uv0` |
 | Zip | `ArtisanKRNL-x1s-stock-20261212-1837.zip` | `ArtisanKRNL-x1s-stock-oc2834-20261212-1850.zip` |
-| Taille du zip | 21 531 479 octets | 21 532 297 octets |
-| SHA256 du zip | `7acfb6850377ae58245ec3920efd14adc65d19ae45a441ad150f3f03460e7c20` | `5f7d798f8ab55ec32d6d2b533eef6c7f4842965a75a876bdb8e3e6f9d448f583` |
-| `verify-boot.py` | tout PASS | tout PASS |
+| Zip size | 21 531 479 bytes | 21 532 297 bytes |
+| Zip SHA256 | `7acfb6850377ae58245ec3920efd14adc65d19ae45a441ad150f3f03460e7c20` | `5f7d798f8ab55ec32d6d2b533eef6c7f4842965a75a876bdb8e3e6f9d448f583` |
+| `verify-boot.py` | all PASS | all PASS |
 
-Chaque artefact contient le zip, son `.sha256` et `dtbo-x1s-*.img` (le `dtbo`
-**n'est pas** nécessaire au noyau : le plafond est dans le DTB de `boot.img` ;
-le zip ne l'écrit pas).
+Each artifact contains the zip, its `.sha256` and `dtbo-x1s-*.img`. The `dtbo` is
+**not** needed by the kernel: the limit is in the `boot.img` DTB, and the zip
+does not write it.
 
-Erreurs trouvées et corrigées pendant ces runs :
+Errors found and fixed during these runs:
 
 1. **Run 1** ([49007185140](https://github.com/camzzz67/originos7-s20/actions/runs/49007185140),
-   échec) : `configure` tombait avec
-   `drivers/Kconfig:258: can't open file "drivers/kernelsu/Kconfig"`. Cause :
-   clone sans sous-module. Correction : `--recurse-submodules`, plus
-   `git submodule update --init` sur un arbre réutilisé.
-2. **Message d'erreur invisible** : l'étape finissait par `| tail -5`, qui
-   coupait le message de `conf`. Correction : `run_logged` garde le log entier
-   et imprime les 80 dernières lignes ; les logs sont dans l'artefact.
-3. **Zip dangereux** : l'`updater-script` du dépôt noyau écrit `boot` **et**
-   `dtbo`, alors que le zip ne contient que `boot.img`. Le script aurait touché
-   `dtbo` puis échoué. Correction : `kernel/zip/updater-script` (boot seul) et
-   contrôle bloquant dans le script de build. Le run stock a été relancé pour
-   produire un zip correct.
-4. Un run `oc=2834` lancé avant la correction 3 a été annulé et relancé.
+   failed): `configure` failed with
+   `drivers/Kconfig:258: can't open file "drivers/kernelsu/Kconfig"`. Cause:
+   clone without the submodule. Fix: `--recurse-submodules`, plus
+   `git submodule update --init` on a reused tree.
+2. **Hidden error message**: the step ended with `| tail -5`, which cut the
+   `conf` message. Fix: `run_logged` keeps the full log and prints the last 80
+   lines; the logs are in the artifact.
+3. **Dangerous zip**: the kernel repository `updater-script` writes `boot` **and**
+   `dtbo`, while the zip contains only `boot.img`. The script would touch `dtbo`
+   and then fail. Fix: `kernel/zip/updater-script` (boot only) and a blocking
+   check in the build script. The stock run was restarted to produce a correct
+   zip.
+4. An `oc=2834` run started before fix 3 was cancelled and restarted.
 
-Reproduire : **Actions > Build S20 kernel (Exynos 990) > Run workflow**, puis
-`oc=none` / `uv=0` et `oc=2834` / `uv=0`.
+Reproduce: **Actions > Build S20 kernel (Exynos 990) > Run workflow**, then
+`oc=none` / `uv=0` and `oc=2834` / `uv=0`.
 
-### 6.1 Le run du 14 décembre 2026 : `boot.img` sous la limite de la partition
+### 6.1 Run of 2026-12-14: `boot.img` under the partition limit
 
-Un run de plus, sur `main` à `b51b9d83`, inputs `kernel_ref=bpf111`,
-`model=x1s`, `oc=none`, `uv=0`, avec le contrôle de taille en place :
+One more run on `main` at `b51b9d83`, inputs `kernel_ref=bpf111`, `model=x1s`,
+`oc=none`, `uv=0`, with the size check in place:
 
 | | |
 |---|---|
 | Run | [49376770166](https://github.com/camzzz67/originos7-s20/actions/runs/49376770166) |
-| Résultat | **succès** |
-| Durée du job | 15 min 13 s, dont 12 min 20 s de compilation |
-| `Image` | 43 954 192 octets |
-| `boot.img` | **44 994 560 octets** |
+| Result | **success** |
+| Job duration | 15 min 13 s, including 12 min 20 s of compilation |
+| `Image` | 43 954 192 bytes |
+| `boot.img` | **44 994 560 bytes** |
 | `boot.img` SHA256 | `3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652` |
-| Limite de la partition `boot` | 61 865 984 octets |
-| Marge | **16 871 424 octets** |
-| `verify-boot.py` | tout PASS, dont `boot.img fits the boot partition` |
-| Zip | `ArtisanKRNL-x1s-stock-20261214-1950.zip` 21 532 166 octets, sha256 `7f15359fccbd4ae4c5eb5f0985238615fc0a46c5816433c013232da84d1e92bb` |
-| Artefact | `kernel-x1s-none-uv0` |
+| `boot` partition limit | 61 865 984 bytes |
+| Margin | **16 871 424 bytes** |
+| `verify-boot.py` | all PASS, including `boot.img fits the boot partition` |
+| Zip | `ArtisanKRNL-x1s-stock-20261214-1950.zip` 21 532 166 bytes, sha256 `7f15359fccbd4ae4c5eb5f0985238615fc0a46c5816433c013232da84d1e92bb` |
+| Artifact | `kernel-x1s-none-uv0` |
 
-Le même fichier est épinglé dans `kernel/boot-pinned.txt` : c'est ce `boot.img`
-que `ci/kernel-boot.sh` récupère et que `ci/build12.sh` met dans le zip de ROM.
-Tout autre fichier est refusé (sortie 2), et un fichier plus gros que la
-partition est refusé aussi (sortie 3).
+The same file is pinned in `kernel/boot-pinned.txt`: `ci/kernel-boot.sh`
+retrieves it and `ci/build12.sh` puts it in the ROM zip. Any other file is
+refused (exit 2), and a file larger than the partition is also refused (exit 3).
 
-## 7. Ce qui reste à essayer sur l'appareil
+## 7. Device checks not yet performed
 
-1. Flasher `ArtisanKRNL-x1s-stock-20261214-1950.zip` (noyau stock, 44,99 Mo).
-   Attendu : `uname -r` finit par `-stock`.
-2. Flasher `ArtisanKRNL-x1s-stock-oc2834-20261212-1850.zip`. Attendu :
-   `dmesg | grep "CPUFREQ of domain2"` montre 2 834 000 kHz. Puis mesurer sous
-   charge (`scaling_cur_freq` ne suffit pas).
-3. Si 2834 est stable : `oc=3016`, puis `uv=1`, `uv=2`, `uv=3`.
+| Item | Expected observation |
+|---|---|
+| Flash `ArtisanKRNL-x1s-stock-20261214-1950.zip` (stock kernel, 44.99 MB) | `uname -r` ends with `-stock`. |
+| Flash `ArtisanKRNL-x1s-stock-oc2834-20261212-1850.zip` | `dmesg | grep "CPUFREQ of domain2"` shows 2 834 000 kHz. A load test and cycle measurement follow; `scaling_cur_freq` is not sufficient. |
+| Further variants | `oc=3016`, then `uv=1`, `uv=2`, `uv=3` if 2834 MHz is stable. |
 
-Non vérifié : les fréquences réelles, la stabilité, la valeur de marge acceptée
-par l'ACPM, et le comportement du noyau sur la ROM.
-
-Le premier point qui bloque est le premier à corriger. Un seul changement par
-build.
+Not verified: real frequencies, stability, the margin value accepted by ACPM,
+and kernel behaviour on the ROM. One change per build isolates the cause.
 
 ## 8. What the shipped image proves
 
@@ -517,8 +507,8 @@ of this exact binary, not the `.config` file of the source tree.
 | `CONFIG_EROFS_FS_SECURITY` | `y` | `security.selinux` labels on EROFS files |
 | `CONFIG_EROFS_FS_ZIP` | `y` | compressed EROFS (`mkfs.erofs -zlz4hc`) |
 | `CONFIG_LZ4_DECOMPRESS` | `y` | the decompressor that compressed EROFS uses here |
-| `CONFIG_ZSTD_DECOMPRESS` | `y` | not used by our images, available |
-| `CONFIG_EROFS_FS_ZIP_LZMA` | absent | correct: no such option in 4.19; our images are not LZMA |
+| `CONFIG_ZSTD_DECOMPRESS` | `y` | not used by the project images; available |
+| `CONFIG_EROFS_FS_ZIP_LZMA` | absent | correct: no such option in 4.19; the project images are not LZMA |
 | `CONFIG_BLK_DEV_DM` | `y` | device mapper, hence `dm-linear` for the logical partitions |
 | `CONFIG_DM_VERITY` | `y` | `dm-verity` target |
 | `CONFIG_DM_VERITY_FEC` | `y` | forward error correction for `dm-verity` |

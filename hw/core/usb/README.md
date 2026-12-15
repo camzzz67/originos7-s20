@@ -13,11 +13,11 @@ Full analysis: [docs/CORE.md §4](../../../docs/CORE.md).
 | Android 17 HAL | `android.hardware.usb.IUsb/default` (AIDL v3) |
 | Gadget HAL | `android.hardware.usb.gadget-service.samsung` (LineageOS side) |
 
-**adb does not need the USB HAL.** It needs `adbd`, the `ffs.adb` function, and
-`sys.usb.config` containing `adb`. This is why logs are still reachable when
-MTP is dead.
+**adb does not need the USB HAL.** It needs `adbd`, the `ffs.adb` function and
+`sys.usb.config` containing `adb`. Logs are therefore reachable when MTP is
+dead.
 
-**MTP needs the HAL**, because `UsbDeviceManager` asks it to change functions.
+**MTP needs the HAL** because `UsbDeviceManager` asks it to change functions.
 Without a matching HAL, the phone stays on charging only.
 
 ## Modes
@@ -42,7 +42,7 @@ Without a matching HAL, the phone stays on charging only.
 Ready-to-use files: `../props/20-usb-debug.prop` and
 `../props/30-usb-release.prop`.
 
-Runtime change, no rebuild:
+Runtime change without rebuilding:
 
 ```sh
 adb shell su -c 'setprop persist.sys.usb.config mtp,adb'
@@ -60,14 +60,14 @@ adb shell ls /config/usb_gadget/g1/functions
 adb shell dumpsys usb | head -60
 ```
 
-A UDC value of `none` means the gadget is not bound: no USB data at all, only
-charging. A missing function means the init script did not create it.
+A UDC value of `none` means the gadget is not bound: no USB data, charging only.
+A missing function means the init script did not create it.
 
-## Honest limits
+## Limits
 
 - MTP and USB tethering may not work if the vendor HAL is HIDL 1.3 and the
-  framework only speaks AIDL v3. That is a VINTF and vendor gap.
-- USB OTG depends on the controller and the kernel, not on this folder. Test it
+  framework only supports AIDL v3. That is a VINTF and vendor gap.
+- USB OTG depends on the controller and kernel, not on this folder. Test it
   with a real key.
 - The vivo USB menu can list modes this vendor does not implement. No property
   removes an entry from that menu.

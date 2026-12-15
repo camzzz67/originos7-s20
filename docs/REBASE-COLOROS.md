@@ -1,24 +1,10 @@
-# Rebuild OriginOS 7 on the ColorOS 16.0.5 base (`x1s`)
+# ColorOS 16.0.5 base for OriginOS 7 on `x1s`: assessment and constraints
 
-This document is the analysis and the ordered rebuild plan for moving the
-OriginOS 7 port for the Galaxy S20 (`x1s`, SM-G980F / SM-G981B, Exynos 990)
-onto a base that is verified to start on this phone. It defines what comes
-from the ColorOS 16.0.5 port, what comes from OriginOS 7, what must be adapted,
-and in which order to do the work.
+This page assesses using the ColorOS 16.0.5 port for the Galaxy S20 (`x1s`, SM-G980F / SM-G981B, Exynos 990) as hardware, boot and installer base, with the vivo OriginOS 7 payload as system. It records measured facts, layer ownership and technical constraints. No zip was built during this assessment. A rebuilt port's boot result requires a device run and logs; see [BOOT-LOG-KIT.md](BOOT-LOG-KIT.md).
 
-No zip is built in this change. The boot result of the rebuilt port is a
-matter for the device run and its logs; see
-[`BOOT-LOG-KIT.md`](BOOT-LOG-KIT.md) for the capture procedure.
+## 1. Base choice and measured context
 
-## 1. Decision
-
-Use the ColorOS 16.0.5 port by MiguelBarreto7669 as the hardware, boot and
-installer base, and replace its system payload with the vivo OriginOS 7
-payload (`system`, `product`, `system_ext`, `mi_ext`).
-
-The reason is measured. The v4 and v5 builds used a hardware layer that does
-not start on this phone, and changing the system between v4 and v5 did not
-change the boot result:
+The assessed base is the ColorOS 16.0.5 port by MiguelBarreto7669, with its system payload replaced by the vivo OriginOS 7 payload (`system`, `product`, `system_ext`, `mi_ext`). The v4 and v5 builds used a hardware layer that did not start on this phone; changing the system between v4 and v5 did not change the boot result:
 
 | Fact measured this week | Value |
 |---|---|
@@ -33,10 +19,7 @@ change the boot result:
 
 A boot image with a SWREV 18 header, unchanged between two builds, and a
 vivo Android 17 system on top of a Samsung Android 11 vendor is not the stack
-that the ColorOS 16.0.5 port uses. The ColorOS port is the reference that is
-reported to start on `x1s` and is used as a daily driver by its author, with
-SD card and OTG as the reported bugs. The rebuild therefore starts from that
-base instead of changing the v4/v5 pack again.
+that the ColorOS 16.0.5 port uses. The ColorOS port is reported to start on `x1s` and is used as a daily driver by its author, with SD card and OTG as reported bugs. That report, not a boot log in this repository, is the basis for assessing it as a base.
 
 ## 2. Verified references and inputs
 
@@ -230,151 +213,38 @@ function with the project's `hw/` tools.
 - Do not reuse the v4/v5 installer unchanged: it was built around the old
   five-partition table and the old boot image.
 
-## 5. Ordered rebuild steps
+## 5. Rebuild constraints
 
-The work is split so that each step has an output and a check. No step claims
-a boot result.
+- The final `super` table must fit 9 437 184 000 bytes. Partition capacities are aligned to 1 MiB and verified with `lpdump` and `lpmake` read-back.
+- Every image must be at most its partition. `boot.img` must not exceed the 61 865 984-byte `boot` partition.
+- `system`, `product`, `system_ext` and `mi_ext` must be rebuilt as EROFS with matching `--mount-point` and `--file-contexts`. The 4.19 kernel requires compatible EROFS features (`legacy-compress`; see [IMAGES.md](IMAGES.md)).
+- SELinux labels must be checked by kernel mount and `getfattr`; extraction loses xattrs. The ColorOS base vendor policy and boot-time SELinux patches stay, with added rules limited to hardware paths the Samsung vendor exposes.
+- VINTF declarations, VNDK versions and APEX files required by the boot chain and Samsung vendor HALs must stay consistent; existing measurements are in [BOOT-PATCHES.md](BOOT-PATCHES.md), [NETWORK.md](NETWORK.md), [DISPLAY.md](DISPLAY.md), [FINGERPRINT.md](FINGERPRINT.md) and [CAMERA.md](CAMERA.md).
+- The installer keeps the model guard (SM-G980F / SM-G981B / `x1s`), `boot` and `dtbo` backup, read-back hash checks, and the verified write order.
+- Hardware glue from the ColorOS base (Exynos IMS fixes, APN/CarrierConfig fixes, 120 Hz flicker and brightness handling, Samsung fingerprint bridge, touch-panel hooks, optional kernel root support) is separated from ColorOS framework code before reuse.
+- Properties stay consistent: `ro.product.model=S20`, `ro.product.device=x1s`, OriginOS build fingerprint and project branding; the Samsung vendor fingerprint and `ro.vendor.api_level` follow the base vendor.
+- Risk checks are in section 6. Boot evidence collection uses [BOOT-LOG-KIT.md](BOOT-LOG-KIT.md), `tools/device/boot-log-kit/` and `reports/device/README.md`.
 
-### Step 0 — Freeze the inputs
+## 6. Risk list and open checks
 
-1. Download the ColorOS 16.0.5 zip and the vivo OriginOS 7 OTA.
-2. Record URL, file size, SHA-256 and download date for both in a build report.
-3. Keep the ColorOS kernel source commit and the Android-Artisan kernel tree
-   reference used by the base.
-4. Copy the official TWRP/ArtisanROM Odin pack and the stock firmware for the
-   exact model as rollback assets, outside the repository.
-
-Output: a hashed input list.
-
-### Step 1 — Audit the ColorOS zip
-
-1. List the zip contents without flashing anything.
-2. Extract and read `META-INF/com/google/android/update-binary`,
-   `updater-script` or the shell installer, and every partition or image
-   metadata file (`dynamic_partitions_op_list`, `super` metadata, `lpmake`
-   inputs, `images.sha256`, `FLASH-INFO.txt`, or the base's equivalent).
-3. Hash every image and extract `boot.img`, `dtbo.img`, `vendor`, `odm` (if
-   present) into a work directory.
-4. Write the base inventory: partition name, size, filesystem, group,
-   attributes, mount point, and whether the base installer writes or keeps it.
-5. List every boot patch and system file the base adds outside the standard
-   partitions, with source and destination.
-
-Output: `reports/` base inventory and hashes; the exact partition table to
-reproduce.
-
-### Step 2 — Audit the vivo payload
-
-1. Extract `system`, `product`, `system_ext` and `mi_ext` from the vivo
-   `payload.bin` with `payload-dumper-go`.
-2. Record each image's size, filesystem, mount point from the vivo fstab and
-   the SHA-256.
-3. Check SELinux labels on the original images by kernel mount or `getfattr`
-   where supported; record the context files and APEX/VNDK versions.
-4. Record the vivo debloat and `mi_ext` contents relevant to mounting and
-   permissions.
-
-Output: payload inventory and sizes against the S20 `super` budget.
-
-### Step 3 — Design the partition table and mount map
-
-1. Build the union of the ColorOS-required logical partitions and the four
-   OriginOS payload partitions.
-2. Resolve `my_product` and `mi_ext` mount points and the matching `fstab` /
-   init entries.
-3. Use `lpmake` to build an empty table and a test `super` layout with the
-   real image sizes, inside 9 437 184 000 bytes.
-4. Verify with `lpdump` and `lpmake` read-back; confirm every partition name
-   is unique and every image fits.
-
-Output: final table definition, group and sizes, and a fit report.
-
-### Step 4 — Build the OriginOS payload images
-
-1. Apply the project's vivo debloat list to `system` and `product` to fit the
-   budget; keep the ColorOS base out of the shipped payload.
-2. Rebuild `system`, `product`, `system_ext` (and `mi_ext` if it must be
-   rebuilt) as EROFS with `-zlz4hc`, matching mount points and the correct
-   `--file-contexts`; keep the kernel's EROFS feature compatibility (see
-   [`IMAGES.md`](IMAGES.md) for the `legacy-compress` finding).
-3. Add the base-required boot compatibility files to the appropriate OriginOS
-   partition, or patch the boot chain deliberately.
-4. Apply the color/branding properties and model values.
-5. Verify with `fsck.erofs`, kernel-mount label checks, APEX/VNDK presence
-   checks and checksum read-back.
-
-Output: image files with sizes and SHA-256 values, and the image check report.
-
-### Step 5 — Assemble the new TWRP zip
-
-1. Start from the ColorOS installer files and keep the verified write order.
-2. Put in the zip: OriginOS `system`, `product`, `system_ext`, `mi_ext`
-   images; base `vendor`, `odm` (as the base format requires); base `boot.img`
-   and `dtbo.img`; `super` table or metadata for the new layout; model guard,
-   backup and hash read-back logic.
-3. Verify offline: zip structure, required members, image sizes against the
-   table, image hashes, `boot.img` size against the 61 865 984-byte `boot`
-   partition, model guard and installer syntax. Reuse the project's existing
-   audit and preflight tools where they apply, and update them for `mi_ext`
-   and the new table.
-4. Record the zip size and SHA-256.
-
-Output: one flashable zip candidate for the phone run, plus its offline
-verification report. No zip is built in this change; this step is the next
-implementation task.
-
-### Step 6 — Device run and evidence collection
-
-1. On the phone, keep the TWRP backup of `boot` and `dtbo`, the ColorOS base
-   zip, the new zip and the stock firmware available.
-2. Before the first candidate flash, run the base ColorOS 16.0.5 zip on the
-   phone when a clean reference is needed, and capture logs with
-   [`BOOT-LOG-KIT.md`](BOOT-LOG-KIT.md) to confirm the base state.
-3. Flash the OriginOS candidate, boot it, and run the boot-log kit. The kit
-   captures pstore/ramoops, `last_kmsg`, `dmesg` and the TWRP log around the
-   reboot and stores the run in `reports/device/<RUN_ID>/`.
-4. Read `MANIFEST.md` and the inventories first. Change one boot-level factor
-   per attempt: partition table or mount entry, boot compatibility file,
-   SELinux label or rule, VINTF declaration. Keep the ColorOS boot/dtbo/vendor
-   combination fixed unless a whole replacement is tested.
-5. Use the logs to decide the next change; do not infer a result from a
-   silent screen.
-
-Output: run report with hashes and the next single change.
-
-### Step 7 — Hardware bring-up
-
-After a candidate reaches Android and reports boot completion, validate the
-S20 functions in the project's established order: display/touch/brightness,
-Wi-Fi/Bluetooth, mobile data/SMS/calls/IMS, audio, camera, fingerprint, USB,
-SD card/OTG. Use the existing `hw/` probes and update the function status
-tables with measured results. Carry over the ColorOS base's known SD/OTG bug as
-an open item until it is resolved.
-
-## 6. Risk list and decision points
-
-| Risk | Check | Decision point |
+| Risk | Check | Open question |
 |---|---|---|
 | OriginOS `init` / `libfs_mgr` incompatible with the Samsung vendor or ColorOS boot ramdisk | Offline symbol/ELF comparison and boot log | Keep the ColorOS boot chain and adapt system files, or test one OriginOS boot file at a time |
-| Boot expects `my_product` or files that are not in OriginOS | Base fstab/init audit and boot log | Keep an adapted `my_product` or remove its mount references |
+| Boot expects `my_product` or files absent from OriginOS | Base fstab/init audit and boot log | Keep an adapted `my_product` or remove its mount references |
 | `mi_ext` has no mount or context in the base | Base fstab and SELinux audit | Add the mount/context or relocate the content |
-| OriginOS Android 17 VINTF HALs absent from Samsung Android 11 vendor | `checkvintf` / VINTF file comparison | Adapt OriginOS manifest/matrix to Samsung HALs before first boot, then refine per HAL |
-| EROFS features unreadable by the base kernel | Compare image superblock with kernel `erofs_fs.h` compatibility | Rebuild with the accepted layout (`legacy-compress` when required) |
-| SELinux labels lost during EROFS rebuild | Kernel mount + `getfattr` check | Fix `--mount-point` / context file paths before packaging |
-| ColorOS framework dependencies inside base patches | Read every extracted base patch | Reapply only hardware/boot glue to OriginOS; drop ColorOS-only changes |
+| OriginOS Android 17 VINTF HALs absent from Samsung Android 11 vendor | `checkvintf` / VINTF file comparison | Adapt OriginOS manifest/matrix to Samsung HALs, then refine per HAL |
+| EROFS features unreadable by the base kernel | Compare image superblock with kernel `erofs_fs.h` compatibility | Rebuild with accepted layout (`legacy-compress` when required) |
+| SELinux labels lost during EROFS rebuild | Kernel mount + `getfattr` check | Check `--mount-point` and context file paths before packaging |
+| ColorOS framework dependencies inside base patches | Read every extracted base patch | Reapply only hardware/boot glue; drop ColorOS-only changes |
 | Boot image or table mismatch | Size/hash checks before first write | Stop before writing if any check fails |
-| Known base SD card / OTG bug | Device test after bring-up | Track as open item; do not mix a fix into a boot experiment |
+| Known base SD card / OTG bug | Device test after bring-up | Open item; keep separate from boot experiments |
 
-## 7. Deliverables of this change
+## 7. Related files
 
-- This plan: `docs/REBASE-COLOROS.md`.
-- The boot log capture procedure and kit:
-  [`BOOT-LOG-KIT.md`](BOOT-LOG-KIT.md), `tools/device/boot-log-kit/`,
-  `reports/device/README.md`.
-
-The next implementation task is Step 1 to Step 5: audit the ColorOS zip and
-the vivo payload, then build the first OriginOS-on-ColorOS zip candidate. No
-zip is produced in this change.
+- This assessment: `docs/REBASE-COLOROS.md`.
+- Companion audit of the base zip and vivo payload: [REBASE-AUDIT.md](REBASE-AUDIT.md).
+- Boot log capture: [BOOT-LOG-KIT.md](BOOT-LOG-KIT.md), `tools/device/boot-log-kit/`, `reports/device/README.md`.
+- No zip is produced by this assessment.
 
 ## 8. Sources and credits
 

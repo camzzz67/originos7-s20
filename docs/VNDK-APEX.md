@@ -1,28 +1,27 @@
-# The VNDK APEX: the file, its place, its link
+# The VNDK APEX: file, location and linking
 
-The factory `vendor` of the `x1s` declares `<vendor-ndk><version>30</version></vendor-ndk>`
+The factory `x1s` `vendor` declares `<vendor-ndk><version>30</version></vendor-ndk>`
 in `vendor/etc/vintf/manifest.xml`, and its `/default.prop` carries
 `ro.vndk.version=30`. Its 48 HAL are built against VNDK 30. Without
-`com.android.vndk.v30`, none of them links, and the screen itself depends on the
-composer of the `vendor`.
+`com.android.vndk.v30`, none of them links, and the screen depends on the
+`vendor` composer.
 
-## 0. The conclusion, in three lines
+## 0. Summary
 
-1. **`com.android.vndk.v30.apex` is needed** in `/system/apex`, exact name, and a
-   manifest **without** a `vndkVersion` field: measured, the file of the reference
-   does not have it (§7), and `ro.vndk.version=30` is in place already.
-2. **We have** the file, identified: 114 761 728 B, sha256
+1. **`com.android.vndk.v30.apex` is required** in `/system/apex` under the exact
+   name, with a manifest **without** a `vndkVersion` field. The reference file has
+   no such field (§7), and `ro.vndk.version=30` is already set.
+2. **The file is available and identified**: 114 761 728 B, sha256
    `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b`,
    manifest `com.android.vndk.v30` version 1, signed by a self-signed "Android"
    certificate.
-3. **So yes, it is feasible**, on one condition: the build downloads it itself
-   with the pinned hash and stops if it does not match (§9). No binary enters the
-   repository.
+3. **It is feasible**, on one condition: the build downloads the file with the
+   pinned hash and stops on a mismatch (§9). No binary enters the repository.
 
-**Firm conclusion (§12.4): the APEX placed in `/system/apex` before packing is
-enough, because `apexd` always mounts before `linkerconfig` generates its file,
-and because nothing else — neither the `linker.config.pb` of vivo nor an absent
-`ld.config` — can turn the `vndk` namespace off.**
+**Conclusion (§12.4): placing the APEX in `/system/apex` before packing is
+enough.** `apexd` always mounts before `linkerconfig` generates its file, and
+neither the vivo `linker.config.pb` nor the absence of an `ld.config` can turn
+the `vndk` namespace off.**
 
 ## 1. `base-v1.0.0`: measured, no VNDK
 
@@ -138,7 +137,7 @@ extracted by `debugfs`, then erased.
 Decoded: field 1 (string, 20 B) = `com.android.vndk.v30`, field 2 (varint) = `1`.
 **No other field: `vndkVersion` is absent.**
 
-## 8. Signature: what we know, what we do not know
+## 8. Signature: known and unknown points
 
 - v1 signature: `META-INF/CERT.RSA` (2 373 B), `CERT.SF` (779 B), `MANIFEST.MF`
   (644 B).
@@ -147,9 +146,10 @@ Decoded: field 1 (string, 20 B) = `com.android.vndk.v30`, field 2 (varint) = `1`
 - Embedded key `apex_pubkey`: 1 032 B, sha256
   `19d2131d80d4238098af9969233ab821199f0cfd059d817bc01c028ddf03e2f1`.
 
-A preinstalled one is checked against its own key (§4): nothing to do. **I cannot
-conclude** that it is exactly the AOSP key: no comparison with a published key,
-and the v2/v3 signature of the archive was not checked.
+A preinstalled APEX is checked against its own key (§4), so no extra step is
+needed. Whether this is exactly the AOSP key is not established: it was not
+compared with a published key, and the v2/v3 signature of the archive was not
+checked.
 
 ## 9. Import: the file, its place, the command
 
@@ -245,7 +245,7 @@ The 22 of `llndk`: `libEGL`, `libGLESv1_CM`, `libGLESv2`, `libGLESv3`, `libRS`,
 `libft2`, `liblog`, `libm`, `libmediandk`, `libnativewindow`,
 `libneuralnetworks`, `libselinux`, `libsync`, `libvndksupport`, `libvulkan`.
 
-Sizes of the libraries you cite, read in `/lib64`: `libui.so` 289 200 B,
+Sizes of named libraries read in `/lib64`: `libui.so` 289 200 B,
 `libcutils.so` 70 344 B, `libbase.so` 254 048 B, `libutils.so` 122 920 B,
 `libbinder.so` 551 736 B.
 
@@ -272,8 +272,8 @@ by `linkerconfig`. Three facts, three lines:
    return false;
    ```
 
-   One APEX named `com.android.vndk.*` in the list of mounted APEX is enough. That
-   is our case as soon as the file is in `/system/apex`.
+   One APEX named `com.android.vndk.*` in the list of mounted APEX is enough. The
+   port meets this condition as soon as the file is in `/system/apex`.
 
 2. **Does the partition have a VNDK version?** `context.cc:113`,
    `IsSectionVndkEnabled()`: `IsVndkAvailable()`, then
@@ -312,7 +312,7 @@ On the binary side, the linker chooses its configuration file in that order
 - `/system/lib64` holds **no** folder `vndk-30`, `vndk-sp-30` or `vndk`, and no
   `lib64/vndk*`.
 - `ro.vndk.version` in `system/build.prop`: **not read**. The file is in an EROFS
-  compressed layout that our reader does not decompress. The property is
+  compressed layout that the project reader does not decompress. The property is
   provided by the `vendor` in any case (`vendor/default.prop`,
   `ro.vndk.version=30`).
 
@@ -432,7 +432,7 @@ APEX, a complete pass after `apexd.status=activated`.
 
 `main.cc:214-221`, `ScanActiveApexes(args.root)` reads `/apex/apex-info-list.xml`,
 published by `apexd`. Only the APEX that have `has_bin` or `has_lib` enter the
-list (`main.cc:219`). Our `v30` has `.so` in `/lib64`: it enters.
+list (`main.cc:219`). `v30` has `.so` in `/lib64`: it enters.
 
 ### 12.2 Can an unfavourable order leave the HAL without a path?
 
@@ -463,13 +463,12 @@ the mounting.
    the `linker.config.pb` of vivo (61 provided, 23 expected, no `permittedPaths`)
    touches the `system` namespaces only, never `vndk`.
 
-## 13. The honest limit
+## 13. Limits
 
-None of all this was loaded by a phone. The file is measured, its manifest is
-read, its key is read; what `apexd` and `linkerconfig` will do with it on a device
-is not measured. The code lines cited come from AOSP `main`, not from the exact
-branch of the vivo system: neither its `init.rc` nor its `linkerconfig` was read.
-The `linker.config.pb` of vivo was read (1 610 B, decoded in §11) — it is the only
-file of that chain I have in front of me. The 48 HAL were not checked one by one,
-and the `init.rc` order cited is the one of AOSP, not the possibly modified one
-of vivo.
+No phone has loaded this configuration. The file, its manifest and its key were
+measured; what `apexd` and `linkerconfig` do with it on a device is not measured.
+The cited code lines come from AOSP `main`, not from the exact branch of the vivo
+system: neither its `init.rc` nor its `linkerconfig` was read. The vivo
+`linker.config.pb` was read (1 610 B, decoded in §11). The 48 HAL were not checked
+one by one, and the cited `init.rc` order is AOSP's, not a possibly modified vivo
+order.

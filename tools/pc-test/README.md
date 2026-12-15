@@ -1,86 +1,85 @@
 # pc-test
 
-Test du démarrage et flash depuis un ordinateur, avec `adb` et le câble USB.
-Guide complet : [docs/PC-TEST.md](../../docs/PC-TEST.md).
+Boot testing and flashing from a computer over USB with `adb`. Full guide:
+[docs/PC-TEST.md](../../docs/PC-TEST.md).
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `test-boot.bat` | entrée Windows du test, appelle `pc-test.ps1` |
-| `test-boot.sh` | entrée Linux et macOS du test, collecte puis analyse |
-| `pc-test.ps1` | collecte Windows : attente, mode, fichiers, verdict |
-| `flash-pc.bat` | entrée Windows du flash, appelle `flash-pc.ps1` |
-| `flash-pc.sh` | flash Linux et macOS : contrôles, copie, `twrp install` |
-| `flash-pc.ps1` | flash Windows : mêmes contrôles et même résultat |
-| `recover-pc.bat` | entrée Windows du retour en arrière, appelle `recover-pc.ps1` |
-| `recover-pc.sh` | retour en arrière Linux et macOS : contrôles, `dd`, relecture |
-| `recover-pc.ps1` | retour en arrière Windows : mêmes contrôles et même résultat |
-| `analyze.sh` | analyse d'un dossier, verdict en français |
-| `analyze.ps1` | même analyse sous Windows |
-| `verdict.rules` | règles communes aux deux analyseurs |
-| `selftest.sh` | test sans téléphone, faux `adb` et scénarios de test, de flash et de retour en arrière |
-| `selftest-dry-run.sh` | rejoue les étapes 1 à 4 du premier flash avec le faux `adb`, sans téléphone |
-| `fixtures/adb` | faux `adb` de ce rejeu : un S20 en recovery, et rien d'autre |
+| `test-boot.bat` | Windows test entry point; calls `pc-test.ps1` |
+| `test-boot.sh` | Linux and macOS test entry point; collects then analyzes |
+| `pc-test.ps1` | Windows collection: wait, mode, files, verdict |
+| `flash-pc.bat` | Windows flash entry point; calls `flash-pc.ps1` |
+| `flash-pc.sh` | Linux and macOS flash: checks, copy, `twrp install` |
+| `flash-pc.ps1` | Windows flash: same checks and result |
+| `recover-pc.bat` | Windows rollback entry point; calls `recover-pc.ps1` |
+| `recover-pc.sh` | Linux and macOS rollback: checks, `dd`, read-back |
+| `recover-pc.ps1` | Windows rollback: same checks and result |
+| `analyze.sh` | analyze a folder and write a French verdict |
+| `analyze.ps1` | same analysis for Windows |
+| `verdict.rules` | shared rules for both analyzers |
+| `selftest.sh` | phone-free test with fake `adb` and test, flash and rollback scenarios |
+| `selftest-dry-run.sh` | replay steps 1 to 4 of the first flash with fake `adb`, without a phone |
+| `fixtures/adb` | fake `adb` for that replay: one S20 in recovery, nothing else |
 
-Les scripts n'ont besoin que d'`adb`. Rien n'est flashé, formaté ni redémarré
-sans une réponse `oui` tapée à la main.
+The scripts need only `adb`. Nothing is flashed, formatted or rebooted without a
+`oui` typed by hand.
 
-## Commandes
+## Commands
 
-```
+```sh
 cd tools\pc-test
 test-boot.bat
 flash-pc.bat
 recover-pc.bat -RestoreZip D:\restore-x1s.zip -Sha256 <hex>
 ```
 
-```
+```sh
 cd tools/pc-test
 sh test-boot.sh
 sh flash-pc.sh
 sh recover-pc.sh --restore-zip ~/restore-x1s.zip --sha256 <hex>
 ```
 
-Le dossier daté va dans `runs/run-<date>/` pour le test,
-`runs/flash-<date>/` pour le flash et `runs/recover-<date>/` pour le retour en
-arrière (ignorés par Git). Le verdict est écrit dans
-`VERDICT-fr.txt`, dans le dossier de collecte. Sur Linux ou macOS, `sh` devant le
-script évite de dépendre du droit d'exécution du fichier.
+The dated folder is `runs/run-<date>/` for the test, `runs/flash-<date>/` for
+the flash and `runs/recover-<date>/` for rollback (ignored by Git). The verdict
+is written to `VERDICT-fr.txt` inside the collection folder. On Linux or macOS,
+`sh` before the script avoids depending on the file's execute bit.
 
-## Vérifier avant de flasher
+## Check before flashing
 
-```
+```sh
 flash-pc.bat --check-only
 sh flash-pc.sh --check-only
 ```
 
-## Revenir en arrière
+## Roll back
 
-Trois entrées, une seule à la fois :
+Three entry points; use one at a time:
 
-```
+```sh
 recover-pc.bat -RestoreZip D:\restore-x1s.zip -Sha256 <hex>
 recover-pc.bat -RomZip D:\EvolutionX.zip -Images D:\images -RomSha256 <hex>
 recover-pc.bat -Backup D:\TWRP\BACKUPS\R58M1234\2026-12-01--10-00-00
 ```
 
-```
+```sh
 sh recover-pc.sh --restore-zip ~/restore-x1s.zip --sha256 <hex>
 sh recover-pc.sh --rom-zip ~/EvolutionX.zip --images ~/images --rom-sha256 <hex>
 sh recover-pc.sh --backup ~/TWRP/BACKUPS/R58M1234/2026-12-01--10-00-00
 ```
 
-## Analyse seule
+## Analysis only
 
-```
+```sh
 sh analyze.sh runs/run-20261212-2100
 powershell -NoProfile -ExecutionPolicy Bypass -File analyze.ps1 -Folder runs\run-20261212-2100
 ```
 
-## Test sans téléphone
+## Test without a phone
 
-```
+```sh
 sh selftest.sh
 ```
 
-Le test est en POSIX `sh`, sans `bash`. `analyze.sh` et `analyze.ps1` lisent le
-même `verdict.rules`, donc les deux systèmes donnent le même verdict.
+The test uses POSIX `sh`, not `bash`. `analyze.sh` and `analyze.ps1` read the
+same `verdict.rules`, so both systems give the same verdict.

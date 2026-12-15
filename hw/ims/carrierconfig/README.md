@@ -1,77 +1,62 @@
-# CarrierConfig pour les opérateurs français
+# CarrierConfig for French operators
 
-Surcharge `CarrierConfig` (RRO) pour Orange, SFR, Bouygues Telecom et Free
-Mobile.
+`CarrierConfig` overlay (RRO) for Orange, SFR, Bouygues Telecom and Free Mobile.
 
-**Ce que ce paquet fait** : il rend la VoLTE *disponible* pour ces opérateurs et
-coupe le Wi-Fi calling. Il ne crée aucune pile IMS. Sans pile IMS liée au
-framework, ces valeurs ne changent rien de visible. Voir
-[docs/NETWORK.md](../../../docs/NETWORK.md), section 4.2.
+**What it does**: makes VoLTE *available* for these operators and turns off Wi-Fi calling. It creates no IMS stack. Without an IMS stack bound to the framework, these values change nothing visible. See [docs/NETWORK.md](../../../docs/NETWORK.md), section 4.2.
 
-## Contenu
+## Contents
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
 | `Android.bp` | module `runtime_resource_overlay` |
-| `AndroidManifest.xml` | cible `com.android.carrierconfig`, statique |
-| `res/xml/vendor.xml` | valeurs par MCC/MNC |
-| `res/values/strings.xml` | libellé |
+| `AndroidManifest.xml` | target `com.android.carrierconfig`, static |
+| `res/xml/vendor.xml` | values per MCC/MNC |
+| `res/values/strings.xml` | label |
 
-## Valeurs écrites, et pourquoi
+## Values and reasons
 
-| Clé | Valeur | Raison |
+| Key | Value | Reason |
 |---|---|---|
-| `carrier_volte_available_bool` | `true` | les quatre opérateurs proposent la VoLTE |
-| `carrier_wfc_ims_available_bool` | `false` | ce port n'a pas de pile ePDG. Une valeur `true` ferait apparaître un réglage qui échoue |
-| `carrier_vt_available_bool` | `false` | l'appel vidéo demande la même pile IMS |
-| `show_4g_for_lte_data_icon_bool` | `true` | affichage attendu en France |
+| `carrier_volte_available_bool` | `true` | all four operators offer VoLTE |
+| `carrier_wfc_ims_available_bool` | `false` | this port has no ePDG stack; `true` would show a setting that fails |
+| `carrier_vt_available_bool` | `false` | video calls need the same IMS stack |
+| `show_4g_for_lte_data_icon_bool` | `true` | expected display in France |
 
-Non écrit, volontairement :
+Deliberately not written:
 
-- `carrier_volte_provisioning_required_bool` : dépend du contrat et de la ligne,
-  pas du réseau. À relever sur un téléphone stock du même opérateur.
-- `volte_replacement_rat_int` : la valeur par défaut d'AOSP convient.
-- les clés MMS : elles dépendent de l'APN, voir `../apns/`.
-- les clés d'appel d'urgence : le préfixe exact des clés récentes n'est pas
-  vérifié, une clé inventée est ignorée sans bruit.
+- `carrier_volte_provisioning_required_bool`: depends on the plan and line, not the network. Read it from a stock phone on the same operator.
+- `volte_replacement_rat_int`: the AOSP default is suitable.
+- MMS keys: they depend on the APN; see `../apns/`.
+- Emergency-call keys: the exact prefix of recent keys is not verified; an invented key is ignored silently.
 
-## Compiler et préinstaller
+## Build and preinstall
 
 ```sh
-# dans un arbre de build Android qui accepte ce module
+# in an Android build tree that accepts this module
 m CarrierConfigFranceOverlay
 ```
 
-Puis copier l'APK dans `product/overlay/` de l'arbre extrait. L'overlay cible un
-paquet système : **il doit être signé avec la clé plateforme** du système vivo,
-sinon il est ignoré. Le certificat `platform` du `Android.bp` ne suffit que si
-l'arbre possède cette clé.
+Then copy the APK to `product/overlay/` of the extracted tree. The overlay targets a system package: **it must be signed with the platform key** of the vivo system, or it is ignored. The `platform` certificate in `Android.bp` works only if the tree holds that key.
 
-## Avant de compiler, vérifier le nom du paquet cible
+## Check the target package name first
 
-Le framework vivo peut renommer le paquet de configuration opérateur. Sur
-l'appareil :
+The vivo framework may rename the carrier configuration package. On the device:
 
 ```sh
 adb shell pm list packages | grep -i carrierconfig
 adb shell dumpsys carrier_config | head -40
 ```
 
-Si le paquet n'est pas `com.android.carrierconfig`, changer
-`android:targetPackage` dans `AndroidManifest.xml`. Sinon l'overlay ne s'applique
-à rien.
+If the package is not `com.android.carrierconfig`, change `android:targetPackage` in `AndroidManifest.xml`. Otherwise the overlay applies to nothing.
 
-## Vérifier que la surcharge est lue
+## Check that the overlay is read
 
 ```sh
 adb shell dumpsys carrier_config | grep -i -E 'volte|wfc|mcc|mnc'
 ```
 
-La valeur affichée doit être celle du XML. Si elle ne l'est pas, l'overlay n'est
-pas signé correctement, ou il n'est pas dans le bon dossier.
+The displayed value must match the XML. If it does not, the overlay is not signed correctly or is in the wrong folder.
 
-## Limite honnête
+## Limit
 
-Ces valeurs viennent d'AOSP et des conditions commerciales publiques des
-opérateurs. Aucune n'a été comparée à un dump `CarrierConfig` d'un S20 stock
-avec une SIM française. Elles sont un point de départ, pas une vérité.
+These values come from AOSP and public commercial terms of the operators. None was compared with a `CarrierConfig` dump from a stock S20 with a French SIM. They are a starting point, not a verified setting.
