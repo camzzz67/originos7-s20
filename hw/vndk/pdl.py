@@ -9,6 +9,9 @@ is appended to OUT.state, so a second run resumes where the first stopped.
 
 Exit 0 when every slice is on disk, 1 otherwise. A server that answers 403
 after a burst is normal here: the script backs off and keeps the slices it has.
+Run 49456056860 lost the VNDK APEX on a 403 at slice 865 of 1095, after six
+minutes of retries; the waits are longer now, one slow slice no longer kills
+the others, and hw/vndk/fetch.sh calls this script again on the same state.
 """
 import os
 import queue
@@ -39,6 +42,7 @@ for i in range(NCH):
 state_lock = threading.Lock()
 sf = open(STATE, "a")
 counter = [0]
+failed = []
 start_time = time.time()
 
 
@@ -52,7 +56,8 @@ def worker():
             return
         a = i * CHUNK
         b = min(a + CHUNK, LENGTH) - 1
-        for attempt in range(8):
+        ok = False
+        for attempt in range(18):
             try:
                 req = urllib.request.Request(
                     URL, headers={"Range": f"bytes={OFFSET + a}-{OFFSET + b}"})
@@ -64,13 +69,18 @@ def worker():
                     sf.write(f"{i}\n")
                     sf.flush()
                     counter[0] += len(data)
+                ok = True
                 break
             except Exception as exc:                      # noqa: BLE001
-                if attempt == 7:
-                    print(f"slice {i} failed: {exc}", file=sys.stderr)
-                    os.close(fd)
-                    os._exit(1)
-                time.sleep(10 * (attempt + 1))
+                # 403 after a burst: wait longer each time, up to 3 minutes.
+                print(f"slice {i} try {attempt + 1}: {exc}", file=sys.stderr,
+                      flush=True)
+                time.sleep(min(20 * (attempt + 1), 180))
+        if not ok:
+            with state_lock:
+                failed.append(i)
+            print(f"slice {i} failed after 18 tries, kept for the next run",
+                  file=sys.stderr, flush=True)
 
 
 threads = [threading.Thread(target=worker) for _ in range(THREADS)]
@@ -85,9 +95,9 @@ for t in threads:
 sf.close()
 
 have = len(open(STATE).read().split())
-if have != NCH:
-    print(f"INCOMPLETE: {have} of {NCH} slices, run again to resume",
-          file=sys.stderr)
+if failed or have != NCH:
+    print(f"INCOMPLETE: {len(failed)} slice(s) failed, {have} of {NCH} on disk, "
+          f"run again to resume", file=sys.stderr)
     sys.exit(1)
 os.replace(PART, OUT)
 os.remove(STATE)

@@ -34,7 +34,22 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 cleanup() { rm -f "$OUT/system.img" "$OUT/system.img.gz" "$OUT/system.img.gz.part" "$OUT/system.img.gz.state"; }
 trap cleanup EXIT INT TERM
 
-python3 "$HERE/pdl.py" "$OUT/system.img.gz" "$ZIP" "$DATA" "$CSIZE" 8
+# pixeldrain answers 403 after a burst. pdl.py keeps every finished slice in
+# $OUT/system.img.gz.state; calling it again resumes on the same files, so the
+# download is tried four times before the stage gives up.
+k=0
+while :; do
+  k=$((k + 1))
+  if python3 "$HERE/pdl.py" "$OUT/system.img.gz" "$ZIP" "$DATA" "$CSIZE" 8; then
+    break
+  fi
+  if [ "$k" -ge 4 ]; then
+    echo "ECHEC: pixeldrain download incomplete after $k calls" >&2
+    exit 1
+  fi
+  echo "pdl.py incomplete, call $k of 4 failed, retry in 90 s" >&2
+  sleep 90
+done
 
 gzip -dc "$OUT/system.img.gz" > "$OUT/system.img"
 
