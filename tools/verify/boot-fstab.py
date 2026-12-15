@@ -10,16 +10,15 @@ found, 1 when none was, 2 on a bad argument or an unreadable file.
 How it reads: an Android boot image (header v2, page size 2048 on this phone)
 holds the kernel, then the ramdisk. The ramdisk is a gzip stream of a cpio
 archive in the "newc" format. This script finds the gzip magic after the
-kernel, stops at the end of the gzip stream, and walks the cpio entries in
+kernel, reads ramdisk_size bytes of gzip stream, and walks the cpio entries in
 memory. It never writes a file and never needs cpio, which a small CI runner
 may not have.
 """
 
-import gzip
-import io
 import os
 import struct
 import sys
+import zlib
 
 
 def read_boot(path):
@@ -37,8 +36,10 @@ def read_boot(path):
         if page not in (2048, 4096, 8192, 16384):
             page = 2048
     kernel_size = 0
+    ramdisk_size = 0
     try:
         (kernel_size,) = struct.unpack_from('<I', data, 8)
+        (ramdisk_size,) = struct.unpack_from('<I', data, 16)
     except struct.error:
         pass
     start = page + ((kernel_size + page - 1) // page) * page
@@ -47,9 +48,14 @@ def read_boot(path):
         gz = data.find(b'\x1f\x8b\x08')
     if gz < 0:
         return None
+    # The gzip stream is ramdisk_size bytes; the dtb and the page padding come
+    # after it. zlib stops at the end of the stream, so trailing bytes are
+    # never read as a second member.
+    end = gz + ramdisk_size if ramdisk_size else len(data)
     try:
-        return gzip.GzipFile(fileobj=io.BytesIO(data[gz:])).read()
-    except (OSError, EOFError):
+        dec = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        return dec.decompress(data[gz:end]) + dec.flush()
+    except zlib.error:
         return None
 
 
@@ -66,9 +72,14 @@ def cpio_entries(blob):
         mode, filesize, namesize = fields[1], fields[6], fields[11]
         name_at = pos + 110
         name = blob[name_at:name_at + namesize - 1].decode('utf-8', 'replace')
-        data_at = name_at + ((namesize + 3) // 4) * 4
+        # newc pads the pathname so that the fixed header (110 bytes) plus the
+        # pathname is a multiple of 4. The header is not a multiple of 4, so
+        # this is not the pathname padded alone.
+        data_at = pos + 110 + namesize
+        data_at += (4 - data_at % 4) % 4
         content = blob[data_at:data_at + filesize]
-        pos = data_at + ((filesize + 3) // 4) * 4
+        pos = data_at + filesize
+        pos += (4 - pos % 4) % 4
         if name == 'TRAILER!!!':
             return
         if mode & 0o170000 == 0o100000:

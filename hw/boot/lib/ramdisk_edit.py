@@ -5,9 +5,9 @@ Measured on the published OriginOS 7 port for the S20+ (docs/REFERENCE-PORT-S20P
 section 3): its ramdisk is the ArtisanROM x1s ramdisk with the mount table of
 the logical partitions rewritten, and a prop.default of 22 bytes.
 
-  1. the five logical partitions get the rows of the reference fstab:
-     `system` twice (ext4 first, then erofs), `system_ext`, `product` in
-     nofail, `vendor` and `odm`;
+  1. the logical partitions get the rows of the reference fstab:
+     `system` twice (ext4 first, then erofs), `system_ext` in nofail, `product`
+     in nofail, `vendor`, `odm`, and `vendor_dlkm`;
   2. prop.default: ro.sf.lcd_density=600.
 
 Why system_ext and product matter: the ArtisanROM and Samsung ramdisks mount
@@ -16,9 +16,10 @@ libraries in /system_ext/lib64 and its apps in /product. Without the rows,
 first stage mount never mounts them, and the services that need them start
 without their libraries.
 
-The reference fstab has no system_ext row: that port carries
+The reference fstab has no system_ext row of ours: that port carries
 hwservicemanager in its system partition. This build does not, so the row is
-ours and is added here (SYSTEM_EXT).
+ours and is added here (SYSTEM_EXT), in nofail. vendor_dlkm is kept when the
+ramdisk already has a row for it, and added otherwise (VENDOR_DLKM).
 
 Every other cpio record is written back with its own header, so nothing else
 changes. The kernel, the second stage and the dtb are copied byte for byte.
@@ -55,18 +56,20 @@ LOGICAL = ("/system", "/product", "/system_ext", "/vendor", "/odm")
 # carries hwservicemanager in its system partition, our vivo system keeps it in
 # the system_ext image, behind /system/bin/hwservicemanager.
 REF_ONLY = ("/system", "/product", "/vendor", "/odm")
-SYSTEM_EXT = [("erofs", "nofail,logical,first_stage_mount")]
+# First column, file system, fs_mgr flags of each row that is ours.
+SYSTEM_EXT = ("system_ext", "erofs", "nofail,logical,first_stage_mount")
+VENDOR_DLKM = ("vendor_dlkm", "erofs", "wait,logical,first_stage_mount")
 
 
 def rows(text):
-    """{mount point: [(type, fs_mgr flags), ...]} for the rows that mount."""
+    """{mount point: [(src, type, fs_mgr flags), ...]} for the rows that mount."""
     out = {}
     for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         cols = line.split()
         if len(cols) >= 5 and cols[1].startswith("/"):
-            out.setdefault(cols[1], []).append((cols[2], cols[4]))
+            out.setdefault(cols[1], []).append((cols[0], cols[2], cols[4]))
     return out
 
 
@@ -82,7 +85,10 @@ def reference(ref_text):
     if missing:
         raise SystemExit("ECHEC: the reference fstab has no row for %s"
                          % ", ".join(missing))
-    want.setdefault("/system_ext", SYSTEM_EXT)
+    # system_ext: our row, nofail, so a missing image never stops the boot.
+    want["/system_ext"] = [SYSTEM_EXT]
+    # vendor_dlkm: kept when the ramdisk already mounts it, added otherwise.
+    want.setdefault("/vendor_dlkm", [VENDOR_DLKM])
     return want
 
 
@@ -107,16 +113,16 @@ def edit_fstab(text, ref_text):
             dropped += 1
             continue
         done.add(mp)
-        if (cols[2], cols[4]) not in want[mp]:
+        if (cols[2], cols[4]) not in [(fs, flags) for _, fs, flags in want[mp]]:
             replaced += 1
-        for fs, flags in want[mp]:
-            out.append("%s\t%s\t%s\tro\t%s\n" % (mp, mp, fs, flags))
+        for src, fs, flags in want[mp]:
+            out.append("%s\t%s\t%s\tro\t%s\n" % (src, mp, fs, flags))
             written += 1
-    for mp in LOGICAL:
+    for mp in LOGICAL + ("/vendor_dlkm",):
         if mp in done:
             continue
-        for fs, flags in want[mp]:
-            out.append("%s\t%s\t%s\tro\t%s\n" % (mp, mp, fs, flags))
+        for src, fs, flags in want[mp]:
+            out.append("%s\t%s\t%s\tro\t%s\n" % (src, mp, fs, flags))
             written += 1
     text = "".join(out)
     got = rows(text)
@@ -157,8 +163,8 @@ def main():
     names[fstab_name].data = after.encode()
     print("- fstab %s: %d rows written, %d wrong rows replaced, %d duplicates dropped"
           % (fstab_name, written, replaced, dropped))
-    for mp in LOGICAL:
-        for fs, flags in rows(after).get(mp, []):
+    for mp in LOGICAL + ("/vendor_dlkm",):
+        for src, fs, flags in rows(after).get(mp, []):
             print("  %-12s %-6s %s" % (mp, fs, flags))
 
     prop = names.get("prop.default")
