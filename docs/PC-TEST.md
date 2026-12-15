@@ -119,10 +119,10 @@ typed by hand.
 1. The phone in TWRP: `Volume Up` + `Power`, until the TWRP screen.
 2. `OriginOS7-S20.zip` on the computer, next to the script or in `Downloads`.
    Otherwise, pass the path with `--zip`.
-3. The SHA256 announced for that zip. The default value is the one of
-   [docs/TESTING.md](TESTING.md):
-   `48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569`.
-   If the version changed, pass the new value with `--sha256`.
+3. The SHA256 announced for that zip. The script keeps an old default
+   (`48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569`) that does
+   not match the published zip: pass the value of the release you downloaded
+   with `--sha256` (see [DOWNLOAD.md](DOWNLOAD.md)).
 
 ### The exact command
 
@@ -165,9 +165,9 @@ not:
 FLASH DEPUIS LE PC - RESUME
 ----------------------------------------
 Zip            : OriginOS7-S20.zip
-Taille         : 7571771584 octets (7.05 Gio)
-SHA256 calcule : 48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569
-SHA256 annonce : 48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569
+Taille         : 9436060681 octets (8.79 Gio)
+SHA256 calcule : 1778061b7f8ded2ebbaeda6d3d620be10498fe3136f4697e882e53af500b5a08
+SHA256 annonce : 1778061b7f8ded2ebbaeda6d3d620be10498fe3136f4697e882e53af500b5a08
 Modele         : SM-G980F (device x1s)
 TWRP           : 3.7.0_12-1
 Partitions     : 68 trouvees

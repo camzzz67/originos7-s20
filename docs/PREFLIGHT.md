@@ -13,7 +13,7 @@ NE PAS FLASHER - 1 contrôle(s) bloquant(s) : C13
 or
 
 ```
-PRÊT À FLASHER - les 24 contrôles sont verts
+PRÊT À FLASHER - les 25 contrôles sont verts
 ```
 
 Exit code: `0` ready to flash, `1` at least one `FAIL`, `2` bad usage. A `FAIL`
@@ -124,6 +124,7 @@ check that is not in it.
 | C12 | no | the APNs are in `product` | `hw/network/README.md` |
 | C13 | yes | the `vendor` and the `odm` of the zip are the factory images of the `x1s`, sha256 for sha256 | `tools/preflight/stock-images.conf`, `docs/STOCK-VENDOR-X1S.md` §2 |
 | C14 | yes | `system/etc/selinux/mapping/30.0.cil` and `30.0.compat.cil` are in the packed `system` image, sha256 for sha256 | `hw/sepolicy/mapping/README.md` |
+| C15 | yes | `system/apex/com.android.vndk.v30.apex` is in the packed `system` image, sha256 for sha256 | `docs/VNDK-APEX.md`, `hw/vndk/fetch.sh` |
 
 Why those marks:
 

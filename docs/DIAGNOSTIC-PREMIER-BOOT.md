@@ -59,10 +59,10 @@ in TWRP, then `sh /external_sd/diag.sh --wait 900`.
 
 | Item | Old base | New base | Consequence |
 |---|---|---|---|
-| `system` | EROFS | EROFS **LZ4** | Checked on `boot.img`: EROFS, LZ4 and `incompat 0x1` are supported (appendix §4). |
+| `system` | EROFS | EROFS **LZ4** | Checked on `boot.img`: EROFS, LZ4 and `incompat 0x1` are supported (appendix §2). |
 | `vendor`, `odm` | recent ArtisanROM | **factory x1s, Android 11**, `target-level` 4 | The HALs are in VNDK 30. An Android 17 system expects a precise VINTF compatibility. |
 | VNDK | — | `ro.vndk.version=30`, `mapping/30.0.cil`, `com.android.vndk.v30.apex` | A missing apex or mapping blocks the linker and the services. |
-| Kernel | Artisan v5 | Artisan **v4.0.1**, `4.19.325-cip119-st3` | `pstore` and `last_kmsg` are present (appendix §4). |
+| Kernel | Artisan v5 | Artisan **v4.0.1**, `4.19.325-cip119-st3` | `pstore` and `last_kmsg` are present (appendix §3). |
 | Installer | `super` table rebuilt | logical partitions **one by one**, `super` table untouched | A failed flash can leave a new `system` and an old `vendor`. Check each partition, not only the table. |
 | TWRP | Artisan | Artisan | `lpdump`, `lpdumpd`, `sha256sum` are in the ramdisk (checked). |
 

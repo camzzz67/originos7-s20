@@ -435,25 +435,26 @@ phone starts on stock.
 
 ## 11. The error codes of the flash
 
-There are two sources. `assets/updater-script` writes the five `E` codes below.
-`assets/install-logical.sh` writes the internal codes 30 to 41; the diagnostic
-tools print them from `E1030` to `E1041`
-(`tools/boot-diag/premier-demarrage.sh`).
+There are two sources. `assets/updater-script` writes the six `E` codes below.
+`assets/install-logical.sh` writes the internal codes 30 and 32 to 46; the
+diagnostic tools print them from `E1030` to `E1041`
+(`tools/boot-diag/premier-demarrage.sh`, pattern `E103[0-9]|E104[01]`).
 
 The log of the logical installer is `/tmp/install-logical.log`. The TWRP one is
 `/sdcard/recovery.log`, or `/external_sd/recovery.log` after `Advanced` >
 `Copy Log`.
 
-### 11.1 The five codes of the `updater-script`
+### 11.1 The six codes of the `updater-script`
 
 | Code | Meaning | Action |
 |---|---|---|
 | `E3004` | The model or the device is neither `SM-G980F`, nor `SM-G981B`, nor `x1s`. | Nothing was written. Check the model (chapter 8.3). |
 | `E5001`, `E5002` | The backup of `boot` or of `dtbo` failed. | Nothing was written. Check `/sdcard`, then start again. |
-| `E1100` | The logical installer refused, or did not finish. | Read `/tmp/install-logical.log` and section 11.2. Nothing was written to `super`. |
+| `E1100` | The logical installer refused, or did not finish. | Read `/tmp/install-logical.log` and section 11.2. Boot and `dtbo` are backed up; nothing was written after the refusal. |
+| `E1002` | The `super` partition is too small for this image, or it cannot be read. | Nothing was written. Check the zip and the `super` table; put the base or the stock back (chapter 8). |
 | `E1001` | Writing `boot` or `dtbo` failed. | The five partitions are already written. Flash `boot` and `dtbo` again (chapter 7). |
 
-### 11.2 The internal codes 30 to 41
+### 11.2 The internal codes 30 and 32 to 46
 
 Each code is also written in clear in `/tmp/install-logical.log`, as
 `REFUSED code NN`.
@@ -461,14 +462,13 @@ Each code is also written in clear in `/tmp/install-logical.log`, as
 | Code | Cause | Action |
 |---|---|---|
 | 30 | A logical partition is missing from the `super` table. | The table is not the expected one. Put the base or the stock back (chapter 8). |
-| 31 | The `dm` device found does not carry the expected name. | Same cause as 30. Do not force anything by hand. |
 | 32 | The resolved path is not a block device. | Same cause as 30. |
 | 33 | The partition size cannot be read. | Same cause as 30. |
 | 34 | An image is missing from the zip, or it is empty. | The zip is incomplete. Rebuild it from the source and compare its SHA256. |
 | 35 | The image is larger than its partition. | Wrong zip or wrong `super` table. Put the base or the stock back (chapter 8). |
 | 36 | `dd` failed during the write. | Write error. Try once more, then go to stock (chapter 8). |
 | 37 | The hash read back differs from the build one. | The write is corrupted. Try once more, then go to stock (chapter 8). |
-| 38 | Zeroing the tail of `vendor` or `odm` failed. | The five partitions are written, `boot` and `dtbo` are not. Try again, then go to stock. |
+| 38 | Zeroing the tail of `vendor` or `odm` failed. | Some partitions are already written, `boot` and `dtbo` are not. Try again, then go to stock. |
 | 39 | The backup of `boot` and `dtbo` failed. | Nothing was written. Check `/sdcard`, or the SD card. |
 | 40 | `$ZIPFILE` is not set or not readable. | Start the zip through `Install` in TWRP, not the script alone. |
 | 41 | `images.sha256` has no line for that image. | The zip is incomplete. Rebuild it from the source and compare its SHA256. |
