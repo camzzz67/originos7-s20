@@ -26,7 +26,7 @@ No binary. `.gitignore` refuses `*.img`, `*.zip` and `*.tar`. There is no
 | Release | File | Size | Role |
 |---|---|---|---|
 | `base-v1.0.0` | `OriginOS7-base-x1s.zip` | 938 658 370 bytes | the base zip: `boot`, `dtbo`, `vendor`, `odm` (section 2) |
-| `restore-v1.0.0` | `OriginOS7-restore-super-x1s.zip` | 69 065 bytes | the empty `super` table |
+| `restore-v1.0.0` | `OriginOS7-restore-super-x1s.zip` | 69 622 bytes | the empty `super` table |
 
 ### In the ROM zip (release `v0.1.0-pre`)
 

@@ -279,7 +279,7 @@ Eleven made-up zips, all judged with `--device TEST`: good, without `vendor`,
 `boot` missing, `dtbo` without magic, broken liblp geometry, sparse `super`,
 installer that writes on `modem`, truncated zip. The "good" zip and the tree
 carry a `vendor` that declares `target-level="4"`, the factory level of the
-`x1s`: they must pass, and that is the non-regression test of `C02`. Then a
+`x1s`: they must pass, and that is the non-regression test of the VINTF level. Then a
 `vendor` whose hash is not the one of the factory images (`C13` fails) and a
 corrupted mapping file (`C14` fails).
 

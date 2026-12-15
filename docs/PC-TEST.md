@@ -417,7 +417,7 @@ sh selftest.sh
 ```
 
 The test builds a fake `adb` and fake phones in a temporary folder, then checks
-91 points: collection of the four modes, verdicts, flash refusals (hash, space,
+74 points: collection of the four modes, verdicts, flash refusals (hash, space,
 outside TWRP, answer `non`, incomplete copy), successful installation, failure
 followed by the diagnosis, and `--check-only`. For the rollback: zip, ROM with
 images, TWRP backup, wrong hash, missing partition, wrong model, answer `non`,

@@ -226,7 +226,7 @@ registered.
 
 `premier-demarrage.sh` looks for EROFS mount errors in the whole log. If it
 finds some, it puts a block `>>> ALERTE PRIORITAIRE : MONTAGE EROFS / SYSTEM` at
-the head of the file, before the rest. The exact texts are in appendix §4.5.
+the head of the file, before the rest. The exact texts are in appendix §3.
 
 ### Case (b) — Android `adbd` does not answer, but TWRP starts
 

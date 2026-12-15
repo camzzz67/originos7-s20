@@ -42,8 +42,10 @@ with the vivo application.
 
 ## Conclusion
 
-The project produces a demonstration that boots, not an everyday phone. The real
-locks are the TEE/fingerprint pair and the IMS stack. The TWRP zip and the
+The project builds a demonstration meant to boot, not an everyday phone.
+Nothing in the repository proves a boot yet: [STATE.md](STATE.md) says what is
+checked and what is missing. The real locks are the TEE/fingerprint pair and
+the IMS stack. The TWRP zip and the
 installation procedure are not the blocking points.
 
 ## What changed since

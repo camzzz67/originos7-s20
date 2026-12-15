@@ -93,9 +93,10 @@ Measured conclusion: on that system, a photo app added by the port takes the pla
 of no other one. There is no priority conflict between AlphaCamera, GCam and Open
 Camera, because there is neither AlphaCamera nor GCam.
 
-`docs/CAMERA.md` §92 says that `/system/app/AlphaCamera` still exists. The
-measurement contradicts it. The camera question was settled, so that page was not
-modified; it is reported here.
+`docs/CAMERA.md` §0.4 says that `/system/app/VivoCamera` or
+`/system/app/AlphaCamera` may still exist in a vivo system. The measurement of
+the `y2s` system contradicts that: neither folder is there. `CAMERA.md` belongs
+to another task, so it was not modified here; the contradiction is reported.
 
 ## 4. Bloat removal: what exists under the written names
 

@@ -3,9 +3,9 @@
 You read this guide on the phone. It uses TWRP and the files already on
 `/sdcard` only. It does not promise that the phone will boot again.
 
-The French version of the same steps is in
+The same steps in another form are in
 [`docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md)
-chapters 6 and 7, and in
+chapters 6 to 8, and the French version of the table restore is in
 [`docs/INSTALL-FR.md`](docs/INSTALL-FR.md) section 4.3.
 
 ---

@@ -151,11 +151,25 @@ Reference for the boot image: `kernel/boot-pinned.txt`, 44 994 560 bytes, sha256
 
 Corrected: `INSTALL.md`, `TESTING.md`, `ROOT-GMS.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`, `STATE.md`, `SOURCES.md`, `PARTITIONS.md`, `AUDIT.md`, `README.md`, `RELEASE.md`, `BRANCHES.md`, `HANDOFF.md` (dead commits, four-part zip wording), `BUILD.md` (ci list).
 
-Still to check against the tree:
+Second lot, checked against the tree on 2026-12-15: `FEASIBILITY.md`, `BASE.md`,
+`PC-TEST.md`, `PREFLIGHT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `RECOVERY.md`,
+`REFERENCE-IMAGE.md`, `DIAGNOSTIC-PREMIER-BOOT.md`. Corrected there: the
+"demonstration that boots" sentence (`FEASIBILITY.md`), the restore zip size
+(`BASE.md`), the default SHA256 and the sample block (`PC-TEST.md`), the check
+count, table `C15` and the `C02` reference (`PREFLIGHT.md`), the
+`updater-script` and internal code lists
+(`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`), the cross-reference to
+`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` (`RECOVERY.md`), the `CAMERA.md` section
+number (`REFERENCE-IMAGE.md`), the appendix section numbers
+(`DIAGNOSTIC-PREMIER-BOOT.md`).
 
-1. `FEASIBILITY.md`, `BASE.md`, `PC-TEST.md`, `PREFLIGHT.md`,
-   `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `RECOVERY.md`, `REFERENCE-IMAGE.md`,
-   `DIAGNOSTIC-PREMIER-BOOT.md`: not yet checked in this pass.
+Contradiction reported, left in place: `REFERENCE-IMAGE.md` §3 measures that the
+`y2s` system has no `/system/app/AlphaCamera`, while `CAMERA.md` §0.4 says the
+folder may still exist in a vivo system; `CAMERA.md` belongs to another task.
+
+Still to check against the tree: nothing on the pages of this index. Claims that
+need a phone or an external archive stay as written, with their measurement
+date.
 
 The corrections above were applied through a temporary `docs-apply` workflow
 reading recorded patch files; it was removed on 2026-12-15 once every record had

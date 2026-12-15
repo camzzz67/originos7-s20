@@ -472,7 +472,12 @@ Each code is also written in clear in `/tmp/install-logical.log`, as
 | 39 | The backup of `boot` and `dtbo` failed. | Nothing was written. Check `/sdcard`, or the SD card. |
 | 40 | `$ZIPFILE` is not set or not readable. | Start the zip through `Install` in TWRP, not the script alone. |
 | 41 | `images.sha256` has no line for that image. | The zip is incomplete. Rebuild it from the source and compare its SHA256. |
+| 42 | This phone has no `super` partition, or it is not a block device. | Nothing was written. This zip needs the `super` partition of the `x1s`. |
+| 43 | The size of the `super` partition cannot be read. | Nothing was written. Check the `super` partition (chapter 8). |
+| 44 | `super.img` is larger than the `super` partition. | Nothing was written. Wrong zip: rebuild it from the source and compare its SHA256. |
+| 45 | The write of `super.img` failed. | Read `/tmp/install-logical.log`, then run the zip again. |
+| 46 | The read-back of `super` differs from `images.sha256`. | The write failed. Read the log, then run the zip again. |
 
-Codes 30 to 35 and 39 to 41 happen before the first write. Codes 36 to 38 happen
-after: in those three cases, read the log to see which partitions are already
+Codes 30 to 35 and 39 to 44 happen before the first write. Codes 36 to 38, 45
+and 46 happen after a write: read the log to see which partitions are already
 written.
