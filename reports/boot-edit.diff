@@ -1,0 +1,19 @@
+boot edit proof
+source: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652)
+result: /tmp/tmp.GBQoH5dwgH/boot.new (44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff)
+sections: kernel, second, recovery_dtbo, dtb byte for byte identical
+ramdisk entries: 12 before, 13 after; 11 byte for byte identical
+changed: fstab.exynos990
+added: prop.default; removed: none
+fstab diff:
+  + product	/product	erofs	ro	nofail,logical,first_stage_mount
+  + system_ext	/system_ext	erofs	ro	nofail,logical,first_stage_mount
+  + vendor_dlkm	/vendor_dlkm	erofs	ro	wait,logical,first_stage_mount
+  - system	/system	f2fs	ro	wait,logical,first_stage_mount
+  - product	/product	erofs	ro	wait,logical,first_stage_mount
+  - product	/product	ext4	ro	wait,logical,first_stage_mount
+  - product	/product	f2fs	ro	wait,logical,first_stage_mount
+  - vendor	/vendor	ext4	ro	wait,logical,first_stage_mount
+  - vendor	/vendor	f2fs	ro	wait,logical,first_stage_mount
+  - odm	/odm	ext4	ro	wait,logical,first_stage_mount
+  - odm	/odm	f2fs	ro	wait,logical,first_stage_mount
