@@ -13,8 +13,8 @@
 #    itself. This stage writes the verdict, it changes nothing.
 # 3. The boot image was rewritten by hw/boot/05-ramdisk-fstab.sh. This stage
 #    opens the boot.img this run packs and reads the fstab and prop.default
-#    inside it: a system row in ext4 before the erofs one, product in nofail,
-#    and ro.sf.lcd_density=600. KERNEL_BOOT wins here exactly as it does in
+#    inside it: one system row in erofs, product in nofail, and
+#    ro.sf.lcd_density=600. KERNEL_BOOT wins here exactly as it does in
 #    ci/build12.sh, so this stage reads the file the zip carries.
 #
 # This stage writes reports/images-check.txt. Exit 1 when check 3 fails, or when
@@ -137,8 +137,8 @@ for name in ("fstab.exynos990", "first_stage_ramdisk/fstab.exynos990"):
 prop = recs.get("prop.default")
 prop = prop.data.decode("utf-8", "replace") if prop else ""
 
-# Every row, in file order: /system appears twice in the reference fstab, once
-# in ext4 and once in erofs, and the first one must be the ext4 one.
+# Every row, in file order: /system has exactly one row, in erofs. The ext4
+# row of the reference fstab was removed: it only cost one failed mount attempt.
 rows = []
 for line in fstab.splitlines():
     line = line.split("#", 1)[0].strip()
@@ -150,10 +150,10 @@ for line in fstab.splitlines():
 system = [(fstype, flags) for mnt, fstype, flags in rows if mnt == "/system"]
 product = [(fstype, flags) for mnt, fstype, flags in rows if mnt == "/product"]
 bad = []
-if not any(t == "ext4" for t, _ in system):
-    bad.append("no /system row in ext4 (rows: %s)" % (system,))
-elif system and system[0][0] != "ext4":
-    bad.append("the first /system row is %s, want ext4 first (rows: %s)"
+if len(system) != 1:
+    bad.append("expected one /system row, got %d (rows: %s)" % (len(system), system))
+elif system[0][0] != "erofs":
+    bad.append("the /system row is %s, want erofs (rows: %s)"
                % (system[0][0], system))
 if not any("nofail" in f for _, f in product):
     bad.append("no /product row with nofail (rows: %s)" % (product,))
