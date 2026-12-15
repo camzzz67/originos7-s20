@@ -77,8 +77,19 @@ PIN="$T/rehearse-data/kernel-pin.txt"
 KSHA=${KSHA_OVERRIDE:-$(sha256sum "$KB" | cut -d' ' -f1)}
 KBYTES=$(stat -c%s "$KB")
 printf '%s %s rehearse: fake kernel boot.img\n' "$KBYTES" "$KSHA" > "$PIN"
-export KERNEL_BOOT_SRC="$KB" KERNEL_PIN_FILE="$PIN"
-echo "   kernel: $KB ($KBYTES bytes), pin $KSHA"
+export KERNEL_BOOT_SRC="$KB" KERNEL_PIN_FILE="$PIN" KERNEL_SOURCE_PIN_FILE="$PIN"
+# The build boot of the fake kernel: the fake kernel boot after the real
+# ramdisk edit. It is the pin of the check-zip control 5 and of the ramdisk
+# edit, as kernel/boot-pinned.txt is in a real run.
+BPIN="$T/rehearse-data/boot-build-pin.txt"
+python3 "$T/hw/boot/lib/ramdisk_edit.py" --boot "$KB" \
+  --ref "$T/hw/ref/fstab.exynos990.s20plus" \
+  --out "$T/rehearse-data/boot-build.img" >/dev/null || { echo "rehearse: the ramdisk edit failed on the fake kernel boot"; exit 2; }
+printf '%s %s rehearse: fake build boot.img\n' \
+  "$(stat -c%s "$T/rehearse-data/boot-build.img")" \
+  "$(sha256sum "$T/rehearse-data/boot-build.img" | cut -d' ' -f1)" > "$BPIN"
+export BOOT_PIN_FILE="$BPIN" BOOT_SOURCE_PIN_FILE="$PIN"
+echo "   kernel: $KB ($KBYTES bytes), source pin $KSHA, build pin $(awk '{print $2}' "$BPIN")"
 
 step "2. the command list, read from .github/workflows/build.yml"
 python3 - "$T" <<'PY' || { echo "rehearse: cannot read the Build step"; exit 2; }
