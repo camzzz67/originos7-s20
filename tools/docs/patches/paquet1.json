@@ -1,0 +1,26 @@
+[
+  {
+    "file": "docs/ROOT-MAGISK.md",
+    "find": "| partition | the image passes 67 108 864 bytes (the size of `boot`) |",
+    "replace": "| partition | the image passes 61 865 984 bytes (the size of `boot`) |",
+    "count": 1
+  },
+  {
+    "file": "docs/ROOT-MAGISK.md",
+    "find": "| File size | 67 108 864 bytes (the whole `boot` partition) |",
+    "replace": "| File size | 44 994 560 bytes (the pinned build image, `kernel/boot-pinned.txt`) |",
+    "count": 1
+  },
+  {
+    "file": "docs/ROOT-MAGISK.md",
+    "find": "| File size | 67 108 864 | 67 108 864 (0 byte more) |",
+    "replace": "| File size | 44 994 560 | 44 994 560 (0 byte more) |",
+    "count": 1
+  },
+  {
+    "file": "docs/GAPPS-MAGISK.md",
+    "find": "| `hw/magisk/boot.sha256` | expected fingerprint of the ArtisanROM boot |",
+    "replace": "| `hw/magisk/boot.sha256` | expected fingerprint of the boot image the build ships, pinned in `kernel/boot-pinned.txt` |",
+    "count": 1
+  }
+]
