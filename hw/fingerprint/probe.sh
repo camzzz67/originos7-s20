@@ -5,6 +5,8 @@
 #   adb push hw/fingerprint/probe.sh /data/local/tmp/
 #   adb shell sh /data/local/tmp/probe.sh
 #   adb pull /sdcard/fp-report
+# Or, from the PC, sh tools/device/fingerprint-check.sh pushes it, runs it,
+# pulls the report and prints the verdict.
 #
 # The script writes files. It changes nothing on the phone.
 # Some sections need root. Without root they are skipped and marked.
@@ -97,6 +99,38 @@ run_sh "logcat: fingerprint and friends" \
     "logcat -b all -d 2>/dev/null | grep -iE 'finger|bauth|biometric|teecl|tzdaemon|keymaster|km_compat' | tail -400"
 run_sh "logcat: crash buffer" "logcat -b crash -d 2>/dev/null | tail -100"
 run_sh "dmesg: avc and tee" "dmesg 2>/dev/null | grep -iE 'avc|tee|tz' | tail -200"
+
+# ------------------------------------------ verdict inputs (read by the PC check)
+# These five blocks have fixed titles. tools/device/fingerprint-check.sh reads
+# them to choose its exit code. Keep the titles, and keep the LIB_* names.
+log "1. library"
+LIB=/system/lib64/android.hardware.biometrics.fingerprint@2.1.so
+if [ -f "$LIB" ]; then
+    echo "LIB_PRESENT=1" >> "$OUT/report.txt"
+    echo "LIB_SIZE=$(stat -c%s "$LIB" 2>/dev/null | tr -d '\r')" >> "$OUT/report.txt"
+    echo "LIB_SHA256=$(sha256sum "$LIB" 2>/dev/null | tr -d '\r' | cut -d' ' -f1)" >> "$OUT/report.txt"
+else
+    echo "LIB_PRESENT=0" >> "$OUT/report.txt"
+fi
+echo "" >> "$OUT/report.txt"
+
+log "2. properties"
+sh -c "getprop 2>/dev/null | grep -iE 'biometric|fingerprint'" >> "$OUT/report.txt" 2>&1
+echo "" >> "$OUT/report.txt"
+
+log "3. dumpsys"
+sh -c "dumpsys -l 2>/dev/null | grep -i finger" >> "$OUT/report.txt" 2>&1
+sh -c "dumpsys fingerprint 2>/dev/null" >> "$OUT/report.txt" 2>&1
+echo "" >> "$OUT/report.txt"
+
+log "4. lshal"
+sh -c "lshal 2>/dev/null | grep -i 'biometrics.fingerprint'" >> "$OUT/report.txt" 2>&1
+sh -c "service list 2>/dev/null | grep -i 'biometrics.fingerprint'" >> "$OUT/report.txt" 2>&1
+echo "" >> "$OUT/report.txt"
+
+log "5. logcat"
+sh -c "logcat -b all -d 2>/dev/null | grep -iE 'fingerprint|biometric' | tail -25" >> "$OUT/report.txt" 2>&1
+echo "" >> "$OUT/report.txt"
 
 # --------------------------------------------------------------------- root
 if [ "$(id -u)" = "0" ]; then

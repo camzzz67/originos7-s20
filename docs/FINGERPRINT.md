@@ -47,8 +47,8 @@ The ColorOS 16 port for this exact phone does it on the same ArtisanROM vendor
 | Fingerprint service | same jar → `com.android.server.biometrics.sensors.fingerprint.FingerprintService` | Certain that it exists; fork state unknown |
 | HAL discovery | same jar → `com.android.server.biometrics.AuthService` | AOSP version reads `config_biometric_sensors` |
 | Sensor declaration | `/system/framework/framework-res.apk` → `config_biometric_sensors` | **The decisive file.** See section 3 |
-| vivo HAL client (Java) | `/system/framework/vendor.vivo.hardware.biometrics.fingerprint-V2.0-java.jar` | Certain on vivo firmware; version on X500 unknown |
-| vivo HAL service (native) | in the **vivo vendor partition**, not in this ROM | Probable name: `/vendor/bin/hw/vendor.vivo.hardware.biometrics.fingerprint@2.0-service` |
+| vivo HAL client (Java) | `/system/framework/vendor.vivo.hardware.biometrics.fingerprint-V2.0-java.jar` | **Absent** from the vivo system: measured, no such jar in `/system/framework` |
+| vivo HAL service (native) | in the **vivo vendor partition**, not in this ROM | Measured: the vivo device matrix declares HIDL `3.1` and `3.0` `IBiometricsFingerprintExt/default`; the port keeps the Samsung vendor, so it is absent |
 | vivo enrollment UI | vivo Settings and a vivo biometric app in `/system_ext/priv-app` or `/system/priv-app` | Package name to read on the device |
 | vivo trustlet | vivo TEE | Absent. Not needed (section 1) |
 
@@ -56,10 +56,11 @@ The ColorOS 16 port for this exact phone does it on the same ArtisanROM vendor
 
 | Component | Path | State |
 |---|---|---|
-| Fingerprint HAL (HIDL 2.3) | `/vendor/bin/hw/android.hardware.biometrics.fingerprint@2.3-service.samsung` | Certain for the `x1s` device tree; check the exact name on the image |
-| init script | `/vendor/etc/init/android.hardware.biometrics.fingerprint@2.3-service.samsung.rc` | Probable |
-| VINTF fragment | `/vendor/etc/vintf/manifest/android.hardware.biometrics.fingerprint@2.3-service.samsung.xml` | Probable |
-| HAL interface libs | `/vendor/lib64/android.hardware.biometrics.fingerprint@2.1.so`, `@2.2.so`, `@2.3.so` | Probable |
+| Fingerprint HAL (HIDL 2.1) | `/vendor/bin/hw/vendor.samsung.hardware.biometrics.fingerprint@3.0-service`, 27 192 o | **Certain**, measured in the factory `vendor.img` (`vendor.samsung.hardware.biometrics.fingerprint@3.0-service.rc`, `service vendor.fps_hal`) |
+| init script | `/vendor/etc/init/vendor.samsung.hardware.biometrics.fingerprint@3.0-service.rc` | **Certain**, measured |
+| VINTF declaration | `vendor/etc/vintf/manifest.xml` lines 59-68: HIDL `2.1`, hwbinder, `@2.1::IBiometricsFingerprint/default`; the Samsung extension is at lines 291-300 (3.0) | **Certain**, measured |
+| HAL interface lib | `/system/lib64/android.hardware.biometrics.fingerprint@2.1.so`, a `NEEDED` of the service binary | **Certain** that the binary needs it; **absent** from the vivo system, see [FINGERPRINT-FEASIBILITY.md](FINGERPRINT-FEASIBILITY.md) section 4 |
+| HAL shim in the vendor | `lib/hw/fingerprint.default.so`, `lib64/hw/fingerprint.default.so` (`ss_fingerprint_*` symbols) | **Certain**, measured |
 | bauth client libs | `/vendor/lib64/libbauthserver.so`, `/vendor/lib64/libbauthtzcommon.so` | Certain (exynos990 blob list) |
 | TEE client | `/vendor/bin/tzdaemon`, `/vendor/bin/tzts_daemon`, `/vendor/lib64/libteecl.so`, `/vendor/etc/init/teegris_v4.rc` | Certain |
 | Trustlets on disk | `/vendor/tee/<uuid>`, `/vendor/tee/driver/<uuid>` | Certain |
@@ -68,10 +69,12 @@ The ColorOS 16 port for this exact phone does it on the same ArtisanROM vendor
 | Feature declaration | `/vendor/etc/permissions/android.hardware.fingerprint.xml` | Certain (copied by the device tree) |
 | Sensor test libs | `libqfp_sensortest.so` (Qualcomm ultrasonic), `libgf_in_system_lib.so`, `libegis_fp_normal_sensor_test.so`, `libsynaFpSensorTestNwd.so` | Certain |
 
-The HAL is **HIDL 2.3, instance `default`**. The `x1s` device tree builds it
-with `PRODUCT_PACKAGES += android.hardware.biometrics.fingerprint@2.3-service.samsung`
-and links it to `libbauthserver`. There is no AIDL fingerprint HAL on this
-vendor.
+The HAL is **HIDL 2.1, instance `default`**, not 2.3. The factory vendor
+(`vendor.img` of `OriginOS7-base-x1s.zip`) declares it in
+`vendor/etc/vintf/manifest.xml` as `<version>2.1</version>` on `hwbinder`, and
+the service binary links `android.hardware.biometrics.fingerprint@2.1.so`.
+`vendor.fps_hal` is the only service, and it links `libbauthserver`. There is no
+AIDL fingerprint HAL on this vendor.
 
 ### 2.3 TEE side — TEEgris 4.1 (Samsung, in the bootloader and `tzsw`)
 
@@ -121,8 +124,14 @@ Entry format: `sensorId:modality:strength`.
 
 So `0:2:15` declares sensor 0, fingerprint, strong. With that entry,
 `FingerprintSensorConfigurations.addHidlSensors()` runs and the provider binds
-`android.hardware.biometrics.fingerprint@2.3::IBiometricsFingerprint/default`.
+`android.hardware.biometrics.fingerprint@2.1::IBiometricsFingerprint/default`
+(the version the vendor serves; AOSP asks for 2.1 and casts upwards).
 Without it, the framework reports **no sensor** even when the HAL runs.
+
+The vivo framework already has that entry: its `framework-res.apk` returns
+`["0:2:15", "1:8:4095"]` for `config_biometric_sensors` (resource
+`0x01070035`). No overlay is needed. Measured, see
+[FINGERPRINT-FEASIBILITY.md](FINGERPRINT-FEASIBILITY.md) section 3.4.
 
 `isHidlDisabled()` is a secure setting that only exists on eng and userdebug
 builds. On a user build it is always false, so the HIDL path is always tried.
@@ -169,8 +178,8 @@ Three cases, and only one of them needs code:
 
 | Case | What it means | Plan |
 |---|---|---|
-| The vivo framework still has the HIDL path, and its `config_biometric_sensors` has no fingerprint entry | Most likely | **A** |
-| The HIDL path exists and the entry exists, but the HAL is not reachable | VINTF or SELinux | **B** |
+| The vivo framework still has the HIDL path, and its `config_biometric_sensors` has no fingerprint entry | **Measured false**: the entry `0:2:15` is already there | **A** is not needed |
+| The HIDL path exists and the entry exists, but the HAL is not reachable | The measured case: the library is missing, then VINTF or SELinux | **B** |
 | The vivo framework has no HIDL path at all | vivo removed it | **C** |
 
 You do not have to guess this case: `hw/fingerprint/verify/read-contract.py` reads
@@ -204,7 +213,9 @@ What the table says:
 ## 5. Plan A — declare the sensor (cheapest, try first)
 
 A static RRO that adds `0:2:15` to `config_biometric_sensors`. No code, no
-re-signing of a system APK. **In the expected case this is the whole fix.**
+re-signing of a system APK. **Measured on 2026-12-14: not needed.** The vivo
+`framework-res.apk` already returns `["0:2:15", "1:8:4095"]`, and the resource
+is not marked overlayable. Keep this plan for a ROM whose resource is empty.
 
 ```sh
 cd hw/fingerprint/framework
@@ -230,8 +241,9 @@ instead — [`framework/README.md`](../hw/fingerprint/framework/README.md) optio
 
 Only if the sensor entry exists and the HAL is still not reachable.
 
-1. **VINTF.** The vivo framework matrix must allow HIDL 2.3 fingerprint. If it
-   does not, `servicemanager` will not hand the HAL over.
+1. **VINTF.** The vivo framework matrix must allow HIDL 2.1 fingerprint. Its
+   level 7 matrix asks for `2.1-3`, so the vendor's 2.1 fits. If a matrix asks
+   for another version, `servicemanager` will not hand the HAL over.
    `inject.sh` inserts
    [`vintf/framework_compatibility_matrix_fingerprint.xml`](../hw/fingerprint/vintf/framework_compatibility_matrix_fingerprint.xml)
    before `</compatibility-matrix>`.
@@ -257,7 +269,7 @@ that interface from the Samsung HAL is the only path.
 
 Written, in [`hw/fingerprint/bridge/`](../hw/fingerprint/bridge/README.md):
 
-- `SamsungHal.java` — HIDL 2.3 client, callback conversion. Hand written.
+- `SamsungHal.java` — HIDL 2.1 client, callback conversion. Hand written.
 - `VivoBridge.java` — the operation mapping. Hand written.
 - `BridgeCallback.java` — neutral callback between the two.
 - `extract-vivo-hal.sh` — reads the vivo contract from the ROM.
@@ -281,7 +293,7 @@ delegate is compiled too, from the vivo jar of the image.
    methods from the jar.
 2. **Write a delegate with the same fully qualified name and the same method
    signatures.** Each body calls `VivoBridge`, which talks to the Samsung HIDL
-   2.3 HAL. `gen-vivo-stub.py` writes that skeleton from the contract.
+   2.1 HAL. `gen-vivo-stub.py` writes that skeleton from the contract.
 3. **Keep the vivo types.** The callback parameter stays the vivo callback class,
    and `onAuthenticated` keeps `ArrayList<Byte>` if the interface says so. The
    conversion to `byte[]` happens in the delegate, not in the framework.
@@ -384,7 +396,7 @@ The `probe.sh` report, `logcat -b all -d`, `dmesg`, `dumpsys biometric`,
 
 | Risk | Level | Note |
 |---|---|---|
-| vivo `config_biometric_sensors` has no fingerprint entry | High, and likely | Plan A |
+| vivo `config_biometric_sensors` has no fingerprint entry | **Measured false**: `0:2:15` is present | Plan A is not needed |
 | vivo does not mark the resource overlayable | Medium | Plan A fallback: patch `framework-res.apk` |
 | vivo framework has no HIDL path | Medium | Plan C |
 | vivo Settings enrollment is tied to the vivo HAL | Medium | Plan C, or the AOSP enrollment path |
@@ -404,8 +416,10 @@ Unknown, one measurement each:
 1. Run the fingerprint workflow with the vivo system image as `system_image`
    (section 12). It prints the plan and fails with a clear message if the
    contract is not the expected one.
-2. **Plan A**, and the overlay check is green: inject the overlay, flash, run the
-   10 lines of section 13.
+2. **Plan A is measured unnecessary** (section 5). Go to the library: put
+   `android.hardware.biometrics.fingerprint@2.1.so` in `system/lib64` with
+   `hw/fingerprint/install-lib.sh`, then flash and run the 10 lines of
+   section 13.
 3. **Plan A-patch**: patch `framework-res.apk` (option B in
    [`framework/README.md`](../hw/fingerprint/framework/README.md)).
 4. **Plan B**: the sensor is declared; go to VINTF and SELinux, and run
@@ -431,8 +445,8 @@ compiles the bridge. That is the green run that keeps the code honest.
 
 ## 13. Test on the phone
 
-1. Put `OriginOS7FingerprintOverlay.apk` in `system_ext/overlay/` (0644, root:root), flash, boot.
-2. `adb shell cmd overlay list | grep originos7` — the line must show `[x]`.
+1. Put the library in `system/lib64` with `hw/fingerprint/install-lib.sh --tree <tree> --apply`, flash, boot. The overlay is not needed (section 5).
+2. `adb shell ls -l /system/lib64/android.hardware.biometrics.fingerprint@2.1.so` — 190 984 bytes.
 3. `adb shell lshal | grep -i 'biometrics.fingerprint'` — one entry, `registered`.
 4. `adb shell dumpsys biometric` — one sensor, modality fingerprint, strength strong.
 5. Settings, Security, Fingerprint: add a fingerprint, lift and place 20 times; the circle must sit on the sensor.

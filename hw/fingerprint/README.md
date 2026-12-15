@@ -1,7 +1,9 @@
 # `hw/fingerprint/` — fingerprint work for OriginOS 7 on `x1s`
 
-This folder holds the files for the fingerprint feature. The full analysis is in
-[docs/FINGERPRINT.md](../../docs/FINGERPRINT.md).
+This folder holds the files for the fingerprint feature. The measured
+inventory of both images, and the verdict, are in
+[docs/FINGERPRINT-FEASIBILITY.md](../../docs/FINGERPRINT-FEASIBILITY.md). The
+planning document is [docs/FINGERPRINT.md](../../docs/FINGERPRINT.md).
 
 **Nothing here is tested on a phone.** Nothing here is applied by the current
 build. The build chat must copy these files into the image.
@@ -25,6 +27,10 @@ Three plans, cheapest first. Read `docs/FINGERPRINT.md` section 3 to choose.
 
 | File | What it is | Applied by |
 |---|---|---|
+| `measure.sh` | read-only inventory of the vendor and system images: paths, sizes, modes, SHA-256, `NEEDED` | you, on the images |
+| `install-lib.sh` | fetches, verifies and puts `android.hardware.biometrics.fingerprint@2.1.so` in `system/lib64` | the build, before packaging |
+| `verify/check-lib.sh` | fails when that library is absent from the tree, or is not the pinned file | the build, before packaging |
+| `verify/check-needed.sh` | fails when a `NEEDED` library of the Samsung service is absent from the tree | the build, before packaging |
 | `probe.sh` | read-only diagnostic, writes `/sdcard/fp-report/` | you, with `adb` |
 | `verify/extract-framework-res.sh` | reads `framework-res.apk` and `services.jar` from a system image | CI, or you |
 | `verify/read-contract.py` | decides plan A, A-patch, B or C from those two files | CI, or you |
@@ -48,11 +54,33 @@ Three plans, cheapest first. Read `docs/FINGERPRINT.md` section 3 to choose.
 | `props/fingerprint.prop` | property template, no active line yet | the build, after the probe |
 | `sepolicy/fingerprint_vendor.te` | allow rules for the framework to reach the HAL | the build, only if `avc: denied` |
 | `sepolicy/fingerprint_file_contexts` | labels for the HAL binary and its `.rc` | the build, only if the label is missing |
-| `vintf/framework_compatibility_matrix_fingerprint.xml` | HIDL 2.3 entry for the framework matrix | the build, only if absent |
+| `vintf/framework_compatibility_matrix_fingerprint.xml` | HIDL 2.1 entry for the framework matrix | the build, only if absent |
 
 ## How to use it
 
-1. Run the probe on the phone:
+0. Measure the two images before anything else:
+
+   ```sh
+   sh hw/fingerprint/measure.sh --vendor work/base/vendor.img \
+                                --system work/vivo/system.img
+   ```
+
+   It needs `dump.erofs` 1.8 or later, and writes nothing.
+
+1. Put the library in the tree, then check it:
+
+   ```sh
+   sh hw/fingerprint/install-lib.sh --tree out --apply
+   sh hw/fingerprint/verify/check-needed.sh --tree out
+   ```
+
+2. Run the probe on the phone, from the PC:
+
+   ```sh
+   sh tools/device/fingerprint-check.sh
+   ```
+
+   Or by hand:
 
    ```sh
    adb push hw/fingerprint/probe.sh /data/local/tmp/
@@ -60,8 +88,8 @@ Three plans, cheapest first. Read `docs/FINGERPRINT.md` section 3 to choose.
    adb pull /sdcard/fp-report
    ```
 
-2. Read `docs/FINGERPRINT.md` section 11 with the report in hand.
-3. Apply only the plan the report asks for. Each folder says when.
+3. Read `docs/FINGERPRINT.md` section 11 with the report in hand.
+4. Apply only the plan the report asks for. Each folder says when.
 
 ## Rules
 

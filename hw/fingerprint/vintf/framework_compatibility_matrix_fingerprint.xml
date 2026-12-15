@@ -1,21 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Framework compatibility matrix fragment: HIDL fingerprint 2.3.
+  Framework compatibility matrix fragment: HIDL fingerprint 2.1.
 
   Merge this <hal> block inside <compatibility-matrix> of
   out/system/etc/vintf/compatibility_matrix.xml, and only if the file has no
-  entry for android.hardware.biometrics.fingerprint.
+  HIDL entry for android.hardware.biometrics.fingerprint.
 
   Check first:
     grep -c 'biometrics.fingerprint' out/system/etc/vintf/compatibility_matrix.xml
 
-  The Samsung vendor for x1s serves HIDL 2.3, instance default. AOSP Android 17
-  still supports it: frameworks/base keeps HidlFingerprintSensorConfig and
-  AuthService registers HIDL configs unless isHidlDisabled() is true.
+  Why 2.1 and not 2.3:
+
+  - the factory vendor of x1s (vendor.img of OriginOS7-base-x1s.zip) declares
+    android.hardware.biometrics.fingerprint HIDL 2.1, transport hwbinder,
+    instance default, in vendor/etc/vintf/manifest.xml;
+  - the AOSP framework asks for 2.1:
+    services/core/java/com/android/server/biometrics/sensors/fingerprint/hidl/
+    HidlToAidlSensorAdapter.java imports
+    android.hardware.biometrics.fingerprint.V2_1.IBiometricsFingerprint and
+    calls IBiometricsFingerprint.getService().
+
+  A matrix that requires 2.3 while the vendor offers 2.1 makes the VINTF check
+  fail. Write the version the vendor really serves. <version>2.0-2.3</version>
+  is also accepted by libvintf; 2.1 says exactly what is there.
+
+  The Samsung service also needs this library, from the system partition:
+    /system/lib64/android.hardware.biometrics.fingerprint@2.1.so
+  It is not in the vendor. Check it on the device before flashing.
 -->
 <hal format="hidl">
     <name>android.hardware.biometrics.fingerprint</name>
-    <version>2.3</version>
+    <version>2.1</version>
     <interface>
         <name>IBiometricsFingerprint</name>
         <instance>default</instance>
