@@ -1,6 +1,6 @@
 boot edit proof
 source: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652)
-result: /tmp/tmp.FENKggfFFl/boot.new (44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff)
+result: /tmp/tmp.EmPlVf4yAr/boot.new (44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff)
 sections: kernel, second, recovery_dtbo, dtb byte for byte identical
 ramdisk entries: 12 before, 13 after; 11 byte for byte identical
 changed: fstab.exynos990

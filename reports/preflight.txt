@@ -1,24 +1,24 @@
-  scan 1.00 Gio / 8.69 Gio  scan 2.00 Gio / 8.69 Gio  scan 3.00 Gio / 8.69 Gio  scan 4.00 Gio / 8.69 Gio  scan 5.00 Gio / 8.69 Gio  scan 6.00 Gio / 8.69 Gio  scan 7.00 Gio / 8.69 Gio  scan 8.00 Gio / 8.69 Gio  scan 8.69 Gio / 8.69 Gio
+  scan 1.00 Gio / 8.29 Gio  scan 2.00 Gio / 8.29 Gio  scan 3.00 Gio / 8.29 Gio  scan 4.00 Gio / 8.29 Gio  scan 5.00 Gio / 8.29 Gio  scan 6.00 Gio / 8.29 Gio  scan 7.00 Gio / 8.29 Gio  scan 8.00 Gio / 8.29 Gio  scan 8.29 Gio / 8.29 Gio
 PREFLIGHT  out/OriginOS7-S20.zip
-device S20: super 8.79 Gio, boot 64.0 Mio, dtbo 8.0 Mio, minimum vendor SDK 33, minimum FCM 7
+device S20: super 8.79 Gio, boot 59.0 Mio, dtbo 8.0 Mio, minimum vendor SDK 33, minimum FCM 7
 
-scan of super.img: one pass, 8.69 Gio
+scan of super.img: one pass, 8.29 Gio
 
-PASS  Z01  12 entries, 8.81 Gio decompressed
+PASS  Z01  13 entries, 8.79 Gio decompressed
 PASS  Z02  super, boot, dtbo, check-super.sh and the installer are in the zip
-PASS  Z03  super.img is 8.74 Gio, 48.0 Mio free in the super partition
+PASS  Z03  super.img is 8.74 Gio, 52.0 Mio free in the super partition
 PASS  Z04  super.img is raw (first bytes 00000000)
 PASS  Z05  liblp geometry valid: metadata_max_size 65536, 2 slot(s), block 4096
 PASS  Z06  liblp metadata valid at offset 12288 (version 10.0), table checksum matches
-PASS  Z07  5 partitions: system 6.81 Gio, system_ext 340.6 Mio, product 560.2 Mio, vendor 1022.8 Mio, odm 540672 octets
-PASS  Z09  boot.img is an Android boot image, 64.0 Mio, raw write at offset 0
+PASS  Z07  5 partitions: system 6.41 Gio, system_ext 336.0 Mio, product 562.0 Mio, vendor 1023.0 Mio, odm 1.0 Mio
+PASS  Z09  boot.img is an Android boot image, 42.9 Mio, raw write at offset 0
 PASS  Z10  dtbo.img is a DTBO image, 8.0 Mio, raw write at offset 0
-PASS  Z11  model gate, size check before the first write, only super/boot/dtbo written
+PASS  Z11  model gate, super.img and the five-image fallback both checked before the first write, every write read back
 PASS  Z12  the two manifests agree with the files in the zip
 PASS  C14  system/etc/selinux/mapping/30.0.cil and 30.0.compat.cil are in the packed system image, sha256 for sha256
 PASS  C15  system/apex/com.android.vndk.v30.apex is in the packed system image, sha256 af0c5575e50d067e...
-PASS  Z08  7 hash(es) match images.sha256
-PASS  C13  vendor and odm are the factory x1s images: vendor 1072431104 bytes 1c08aef3b437..., odm 540672 bytes 3036ebe2d526...
+PASS  Z08  3 hash(es) match images.sha256
+PASS  C13  vendor and odm are the factory x1s images: vendor 1072431104 bytes 1c08aef3b437..., odm 540672 bytes 3036ebe2d526...; vendor: the factory image is the first 1072431104 bytes, the rest of the partition is zeros; odm: the factory image is the first 540672 bytes, the rest of the partition is zeros
 PASS  C04  init, libfs_mgr.so and libfs_mgr_binder.so are in the tree
 PASS  C06  Vivo3rdAlgoService is absent from the tree
 WARN  C07  services.jar is in the tree, but /home/runner/work/originos7-s20/originos7-s20/work/ptree/.boot-kit/applied.tsv does not exist, so the patch is not recorded
@@ -35,3 +35,4 @@ WARN  C05  init asks libfs_mgr.so for 30 symbol(s) it does not export, e.g. _ZN7
 
 20 PASS, 0 FAIL, 4 WARN
 PRÊT À FLASHER - 4 contenu(s) non prouvé(s) : C07, C08, C12, C05
+PASS  C16  boot fstab mounts /system_ext and /product in nofail, first stage

@@ -13,6 +13,6 @@ check:  decode the new DEX
   PRESENT getEffectId
 installed system/framework/framework.jar
   before: ed41413d7ec4b8e43bfc9424a451dfc6d8922e4b5a4e35745129224ae600c29a
-  after:  0be60b944213477cd6e031bdd86971351e822512c81b108a14a2e6c89e4aaa03
+  after:  6b18408f16c4078f18639236bda3c4f3045eb63fa79fc189e1d444a605521fa8
 
 done. Run hw/boot/verify-boot-kit.sh to check the tree.

@@ -367,3 +367,195 @@ MEASURE - 2026-12-13T18:42:47+00:00
 == 8. The reference, for scale
    y2s system.img 7 585 669 120 bytes (7234 Mio), ext4, uncompressed
    this build's system.img: see section 1: EROFS, lz4hc
+MEASURE - 2026-12-15T13:51:35+00:00
+
+== 1. Packed images in out/ (bytes, Mio)
+   system.img    6886363136    6567 Mio
+   system_ext.img    351412224     335 Mio
+   product.img    588525568     561 Mio
+   vendor.img    1072431104    1022 Mio
+   odm.img           540672       0 Mio
+   boot.img          absent
+   dtbo.img          absent
+   super.img     9382658048    8948 Mio
+
+== 2. Budget of the super group (from ci/build12.sh)
+   group  9437184000 bytes (9000 Mio), margin 54525952 bytes
+   limit  9382658048 bytes (8948 Mio)
+   system 6886363136  system_ext 351412224  product 588525568  vendor 1072431104  odm 540672
+   sum    8899272704 bytes (8487 Mio), free 483385344 bytes
+   fits, 460 Mio of the margin stay free
+
+== 3. Trees (du -sm, Mio)
+   vivo/root                                 12227 Mio
+   vivo/root/system/system                    9608 Mio
+   vivo/root/system_ext                        679 Mio
+   vivo/root/product                           739 Mio
+   vivo/root/vendor                              1 Mio
+
+== 4. The 25 largest directories of each partition (Mio)
+   -- system (vivo/root/system/system)
+        2872 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom
+        2046 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app
+        1375 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app
+         712 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/apex
+         690 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/etc
+         517 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/lib64
+         449 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/framework
+         299 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/fonts
+         246 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/lib
+         141 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/media
+         131 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/res
+         126 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/bin
+           5 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/usr
+           2 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/xbin
+           2 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/vgc-common
+           2 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/data
+           1 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/dyn
+   -- system_ext (vivo/root/system_ext)
+         235 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/lib64
+         180 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/lib
+         132 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/apex
+          75 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/etc
+          30 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/priv-app
+          14 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/bin
+          13 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/app
+           4 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/framework
+           1 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/usp
+   -- product (vivo/root/product)
+         453 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/app
+         142 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/priv-app
+         140 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/apex
+           3 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/lib64
+           2 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/etc
+           1 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/overlay
+           1 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/framework
+           1 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/camera
+           1 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/product/bin
+
+== 5. The 25 largest apk folders of the system (Mio)
+   -- system/app
+         205 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/HybridPlatform
+         159 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VivoThemeRes
+         116 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/Favorite
+          92 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKAppStore
+          79 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/GlobalSearch
+          79 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKLauncher2
+          64 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKCloud
+          63 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/BBKThemeLite
+          61 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/vibrator4d
+          40 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/SuperCard
+          38 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/InCallUI
+          37 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VoiceRecognition
+          37 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/PcLauncher
+          37 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/GameLib
+          35 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/SmartShot
+          35 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/FindPhone
+          33 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/SmartService
+          33 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/MagazineService
+          31 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/Updater
+          31 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/FamilyCareLocal
+          29 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/VTouchBase
+          29 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/FuelSummary
+          27 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/NfcNci
+          27 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/AlphaCamera
+          27 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/app/AgentScreen
+   -- system/priv-app
+         210 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Settings
+         171 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/JoviIme
+         168 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/NewCall
+         123 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SystemUIPlugin
+          87 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SystemUI
+          66 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Mms
+          55 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/ConnBase
+          45 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/VivoShare
+          45 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/TeleService
+          41 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Contacts
+          32 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/PcSuite
+          32 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/DeviceAccessory
+          28 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/UpSlide
+          28 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SmartAnswer
+          27 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/SetupWizard
+          22 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/ConnectCenter
+          19 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/PackageInstaller
+          13 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Sos
+          13 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/CallService
+          12 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/CellBroadcastAppPlatform
+          11 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/HealthService
+          10 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/Telecom
+          10 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/BuiltInPrintService
+           9 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/e2ee
+           9 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/priv-app/NumberMark
+
+== 6. What ci/debloat.txt removes, entry by entry
+   absent       VivoShell
+   absent       VivoGameCenter
+   absent       VivoWallet
+   absent       VivoSmartAssistant
+   absent       VivoShop
+   absent       VivoVideo
+   absent       VivoTips
+   absent       VivoFeedback
+   absent       VivoCommunity
+   absent       VivoGuide
+   absent       VivoPush
+   absent       VivoAIGC
+   absent       CarLife
+   absent       Jovi
+   absent       JoviVision
+
+== 7. Duplicates inside the system
+   - a name in both app/ and priv-app/:
+   - compiled code files
+      .odex: 342 files, 240 Mio
+      .vdex: 369 files, 52 Mio
+      .art: 58 files, 18 Mio
+      .oat: 54 files, 46 Mio
+   - a second system root inside the tree
+      no system/system
+      no system/product
+      no system/system_ext
+      no system/vendor
+      no system/odm
+
+== 7b. system/custom: the biggest folder, its 10 largest subdirectories (Mio)
+     2872 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom
+     2727 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app
+      146 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app
+   second level:
+        2727 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app
+         146 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app
+   what the 3169 Mio of custom/app are (its 10 largest subdirectories, Mio):
+         523 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/VivoGallery
+         246 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/SmartOffice
+         236 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/ihealth
+         168 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/VideoPlayer
+         137 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/BBKMusic
+         121 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/BBKNotes
+         108 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/VivoPhoto
+          99 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/vivospace-v2
+          86 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/VTouch
+          86 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/app/BBKTheme
+   and custom/priv-app:
+          76 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/EasyShare
+          38 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/Email
+          26 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/DesktopStickers
+           4 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/DownloadProviderUi
+           3 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/LifeService
+           1 Mio  /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/AppRecommendation
+   file kinds (top 8 by count):
+         296  .so
+          62  .apk
+          58  .vdex
+          58  .odex
+           1  .prof
+   five file names, as they are:
+      /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/Email/Email.apk
+      /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/Email/oat/arm64/Email.vdex
+      /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/Email/oat/arm64/Email.odex
+      /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/LifeService/oat/arm64/LifeService.odex
+      /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/custom/priv-app/LifeService/oat/arm64/LifeService.vdex
+
+== 8. The reference, for scale
+   y2s system.img 7 585 669 120 bytes (7234 Mio), ext4, uncompressed
+   this build's system.img: see section 1: EROFS, lz4hc
