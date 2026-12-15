@@ -1,54 +1,97 @@
 # Download OriginOS 7 for the S20
 
+This page is prepared for the next release. Fields marked `TO FILL` (à remplir) are empty on purpose. Fill them from the build output, `FLASH-INFO.txt` and the publish report only. Do not copy values from an older release.
+
+The release record is [docs/ZIP.txt](ZIP.txt) and the publication checks are in [PUBLISH-CHECKLIST.md](PUBLISH-CHECKLIST.md).
+
 ## 0. Single link
 
-Repository: <https://github.com/camzzz67/originos7-s20>. No repository release carries the ROM zip, and GitHub Pages is not enabled: no single link is ready to send to the owner yet. Repository releases carry the base (`base-v1.0.0`), the `super` table (`restore-v1.0.0`), the kernel (`kernel-boot`) and CI reports (`ci-report`), not the ROM. The old address `florojidfj.github.io` and the old `florojidfj` repository return 404 (checked 2026-12-14). The published zip is on gofile; see section 0b.
+Repository: <https://github.com/camzzz67/originos7-s20>. Repository releases carry the base (`base-v1.0.0`), the `super` table (`restore-v1.0.0`), the kernel (`kernel-boot`) and CI reports (`ci-report`), not the ROM. The next ROM zip is published as one file on GoFile. Put its link in section 0b after publication.
 
-In *Settings* > *Pages* > *Source*, choosing **GitHub Actions** activates the repository `site/` once.
+## 0b. Next release fields to fill
 
-## 0b. Numbers of the last built zip
+`tools/release/update-docs.sh` rewrites the link, total size and SHA256 lines at build time. Fill the MD5 line from the same measured file. These fields describe the exact zip being published, not an earlier build.
 
-`tools/release/update-docs.sh` rewrites these four lines at each build. They describe the zip the build produced, not a promise.
+- Link : TO FILL (GoFile link, `https://gofile.io/d/...`)
+- Taille totale : TO FILL bytes (TO FILL GiB)
+- SHA256 : TO FILL
+- MD5 : TO FILL
 
-- Link : <https://gofile.io/d/L7BmcX4S>
-- Taille totale : 7 459 471 036 octets (6.95 GiB)
-- SHA256 : `68f08e2df380d9497f41a894a533e65007edb96a5277f3c16a9e56ae2021eee5`
-- MD5 : `a5e5a0dfaa785c3603971845c696a817`
+## 0c. Contents of the ROM
 
-The contents, checks and unchecked points of this zip are in [RELEASE-V5.md](RELEASE-V5.md). The release v4 zip does not install: see [DEFECT-V4-INSTALLER.md](DEFECT-V4-INSTALLER.md).
+Fill every line from the build report and the staged trees. Leave a line marked `TO FILL` when the build does not measure it yet.
 
-## 0c. Odin archive of `boot`
+- Version and tag: TO FILL
+- Base firmware and source device: TO FILL
+- Port payload and source build: TO FILL
+- Kernel image and SHA256: TO FILL
+- `dtbo` source and SHA256: TO FILL
+- Logical partitions in `super.img`: TO FILL (take the names and sizes from `FLASH-INFO.txt`)
+- HIDL/AIDL libraries added to `system`: TO FILL (take the list and count from the HIDL library manifest and stage report)
+- Removed packages or components: TO FILL
+- Known gaps and untested functions: TO FILL
 
-`kernel/odin-tar.sh` writes a single-member tar, `boot.img`, for the **AP** slot of Odin. It refuses an image larger than the `boot` partition and checks the Android header before writing the archive.
+## 0d. What the zip contains and what it does not contain
 
-- File: `boot-x1s-fit.tar`
-- Size: 45 004 800 bytes
-- Tar SHA256: `36cc44c7cec0e161738eb99d241e151848e6b31e24b4b07b0b47fc281c87a191`
-- Member: `boot.img`, 44 994 560 bytes, `3521f615…`
+Fill the measured file list from `unzip -l`. The expected layout is below. A line that differs stops publication and needs an explanation in the release notes.
 
-The complete pack `out/odin-pack.tar` (three images in one tar) was not rebuilt. It needs 9 436 041 216 bytes and 3 520 360 448 bytes remained, short by 5 915 680 768 bytes. It is a plain tar of `super.img`, `boot.img` and `dtbo.img`; all three files are in the zip above.
+| Entry | Role | Value to fill |
+|---|---|---|
+| `super.img` | Whole `super` partition image with its liblp table | size, SHA256 |
+| `boot.img` | Kernel and ramdisk for the `boot` partition | size, SHA256 |
+| `dtbo.img` | Device tree overlay for the `dtbo` partition | size, SHA256 |
+| `META-INF/com/google/android/update-binary` | Shell installer entry point | size, SHA256 |
+| `META-INF/com/google/android/updater-script` | Installer metadata file | size, SHA256 |
+| `install-logical.sh` | Writes `super.img`, then `boot` and `dtbo` | size, SHA256 |
+| `check-super.sh` | Checks the real `super` partition size before a write | size, SHA256 |
+| `images.sha256` | Size and SHA256 of the images in the zip | size, SHA256 |
+| `FLASH-INFO.txt` | Readable sizes, partition table and warnings | size, SHA256 |
+
+The zip does not contain images for `vbmeta`, `metadata`, `userdata`, `bootloader`, `recovery`, `modem`, `misc`, `persist`, `EFS` or `param`. It does not write those partitions. Confirm this list from `unzip -l` and `FLASH-INFO.txt` before publication.
+
+## 0e. Install in TWRP
+
+Do not flash until the file size, SHA256 and MD5 in section 0b are filled and match the file.
+
+1. On the PC, check the zip:
+
+   ```sh
+   sha256sum OriginOS7-S20.zip
+   md5sum OriginOS7-S20.zip
+   ```
+
+   Compare both values with section 0b and with `docs/ZIP.txt`. Also compare the file size in bytes. If a value is missing or differs, stop.
+
+2. Copy `OriginOS7-S20.zip` to a microSD card or USB stick. Keep a second copy on the PC. Do not keep the only copy in internal storage.
+3. Boot TWRP: hold `Volume Up` and `Power` until the TWRP screen appears.
+4. Optional: use `Backup` to save `Boot` and `Dtbo` to the microSD card or USB stick.
+5. Use `Wipe` > `Format Data`, type `yes` and confirm. Wait for `Done`. Format Data erases internal storage, so the zip must stay on the microSD card, on the USB stick, or be copied again from the PC.
+6. Use `Install`, select `OriginOS7-S20.zip`, then swipe to confirm.
+7. Check the screen output. The installer must accept `SM-G980F` or `SM-G981B`, save the backup, pass `check-super.sh`, write `super.img`, read it back, write `boot.img` and `dtbo.img`, and read both back. Stop on any `REFUSED` line.
+8. Use `Reboot` > `System`.
+9. After boot, record the result of each function in [TESTING.md](TESTING.md). Do not report a function as working before you see it work.
+
+Files and partitions written by the installer: `super`, `boot`, `dtbo`. Files and partitions not written by the installer: `vbmeta`, `metadata`, `userdata`, `bootloader`, `recovery`, `modem`, `misc`, `persist`, `EFS`, `param` and every other partition.
 
 ## 1. Files to download
 
 | File | Role | Where |
 |---|---|---|
-| `OriginOS7-S20.zip` | The ROM, one file | Direct link on the release page |
+| `OriginOS7-S20.zip` | The ROM, one file | GoFile link in section 0b |
 | `sha256.txt` | Hash of the zip and of each release file | Release |
-| `boot-x1s-fit.tar` | Pinned `boot` image for Odin AP | See 0c |
-| `OriginOS7-look-<version>.zip` | Look pack, optional Magisk module | Release |
-| `boot-magisk-*.img` | `boot` image rooted by Magisk | Release |
-| `boot-apatch.img` | `boot` image rooted by APatch, if the build has the key | Release |
-| `Magisk-*.apk`, `KernelSU_Next_*.apk`, `ReSukiSU_*.apk`, `APatch_*.apk` | Manager applications for the four root methods | Release |
+| `boot-x1s-fit.tar` | Pinned `boot` image for Odin AP | Release, when present |
+| `OriginOS7-look-<version>.zip` | Look pack, optional Magisk module | Release, when present |
+| `boot-magisk-*.img` | `boot` image rooted by Magisk | Release, when present |
+| `boot-apatch.img` | `boot` image rooted by APatch | Release, when present |
+| `Magisk-*.apk`, `KernelSU_Next_*.apk`, `ReSukiSU_*.apk`, `APatch_*.apk` | Manager applications for the root methods | Release, when present |
 | Odin pack (ArtisanROM Aether) | Unlocked `vbmeta`, TWRP | See `odin/README.md` |
 | `OriginOS7-super-restore.zip` | Restores an empty `super` table | Release |
 
-No file is split. There is no `.part00`, no `cat` command, and no assembly step. A zip larger than 2 GiB is not a GitHub release file; it is served by a direct link, and `publish-release.sh` refuses to split it.
+No file is split. There is no `.part00`, no `cat` command and no assembly step. A zip larger than 2 GiB is not a GitHub release asset. It is served by the GoFile link.
 
 ## 2. Verify the zip
 
-The zip is larger than 2 GiB; a SHA256 hash is the only complete check.
-
-On Linux or macOS, in the file's folder:
+The zip is larger than 2 GiB. A SHA256 hash is the full check. On Linux or macOS, in the file's folder:
 
 ```sh
 sha256sum OriginOS7-S20.zip
@@ -60,9 +103,7 @@ Windows PowerShell:
 Get-FileHash .\OriginOS7-S20.zip -Algorithm SHA256 | Format-List
 ```
 
-Compare the result with the `OriginOS7-S20.zip` line in `sha256.txt` and with the `- SHA256 :` line above. Both must match.
-
-In TWRP's terminal:
+Compare the result with the `- SHA256 :` line in section 0b and with `sha256.txt`. Both must match. In TWRP's terminal:
 
 ```sh
 sha256sum /sdcard/OriginOS7-S20.zip
@@ -76,7 +117,7 @@ sha256sum /sdcard/OriginOS7-S20.zip
 sha256sum -c sha256.txt --ignore-missing
 ```
 
-The Odin pack does not come from this repository; it comes from the ArtisanROM release. Its hash is in `odin/sha256.txt`. See `odin/README.md` and `docs/INSTALL.md`.
+The Odin pack does not come from this repository. It comes from the ArtisanROM release. Its hash is in `odin/sha256.txt`. See `odin/README.md` and [INSTALL.md](INSTALL.md).
 
 ## 4. Root
 

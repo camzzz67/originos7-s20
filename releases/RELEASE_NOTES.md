@@ -1,82 +1,71 @@
-# Origin OS 7 for S20 — v0.1.0-pre
+# Origin OS 7 for S20 — next release notes
 
-**State: experimental.** The build assembles the zip, measures the five images
-and reads back their SELinux labels. Values are in `reports/measure.txt`. The
-installer checks the model, saves `boot` and `dtbo` to
-`/sdcard/OriginOS7-backup/`, then reads every partition back.
+**State: draft.** Fill every field marked `TO FILL` (à remplir) from the build output and the publication report before publishing. This page carries no invented values.
 
-## Download
+The same release fields are on [docs/DOWNLOAD.md](../docs/DOWNLOAD.md). The checks to run before publication are in [docs/PUBLISH-CHECKLIST.md](../docs/PUBLISH-CHECKLIST.md).
 
-The ROM is one zip. A zip under 2 GiB is a release asset; a larger zip is served
-by the direct link on the release page. The release also holds `sha256.txt`,
-`sizes.txt`, the look module when built, and the root packs:
-`boot-magisk-*.img`, `boot-apatch.img` and the four manager APKs. Compare the
-SHA256 with the line of `sha256.txt` that names `OriginOS7-S20.zip`. Root
-methods: `docs/ROOT.md`.
+## Release fields
 
-The size, SHA256 and file names of the zip are written by the build in
-[docs/DOWNLOAD.md](../docs/DOWNLOAD.md) and `docs/ZIP.txt`. This page does not
-repeat them.
+- Version and tag: TO FILL
+- Release date: TO FILL
+- GoFile link: TO FILL
+- Total size: TO FILL bytes (TO FILL GiB)
+- SHA-256: TO FILL
+- MD5: TO FILL
 
-The four `OriginOS7-S20.zip.part*` files are a mirror of the same zip. Join them
-only if the single link fails.
+The ROM is one zip named `OriginOS7-S20.zip`. A zip under 2 GiB is a release asset. A larger zip is served by the GoFile link and is not split into parts. The release also holds `sha256.txt`, `sizes.txt`, the look module when built, and the root packs (`boot-magisk-*.img`, `boot-apatch.img` and the manager APKs). Compare the SHA-256 with the line of `sha256.txt` that names `OriginOS7-S20.zip`. Root methods: [docs/ROOT.md](../docs/ROOT.md).
 
-### Base step: ArtisanROM Odin pack
+## ROM contents
 
-On a stock phone, flash this pack first. It writes TWRP and a disabled `vbmeta`.
+- Base firmware and source device: TO FILL
+- Port payload and source build: TO FILL
+- Kernel image and SHA-256: TO FILL
+- `dtbo` source and SHA-256: TO FILL
+- Logical partitions in `super.img`: TO FILL (names and sizes from `FLASH-INFO.txt`)
+- HIDL/AIDL libraries added to `system`: TO FILL (list and count from the HIDL library manifest and stage report)
+- Removed packages or components: TO FILL
 
-- File: `ArtisanROM_SM-G980F_SM-G981B_20260202.tar`
-- Link: <https://pixeldrain.com/u/J9kMZ5zY>
-- Size: 69 021 696 bytes (65.8 MiB)
-- SHA256: `654cfcb2e6ef72cfe2a1f0af6f9728711ccc61a4ec4a630173588a5f5741794d`
-- Odin slot: **AP**
+## What is in the zip
 
-Steps: [odin/README.md](https://github.com/camzzz67/originos7-s20/blob/main/odin/README.md).
+| Entry | Role | Size and SHA-256 to fill |
+|---|---|---|
+| `super.img` | Whole `super` partition image with its liblp table | TO FILL |
+| `boot.img` | Kernel and ramdisk for the `boot` partition | TO FILL |
+| `dtbo.img` | Device tree overlay for the `dtbo` partition | TO FILL |
+| `META-INF/com/google/android/update-binary` | Shell installer entry point | TO FILL |
+| `META-INF/com/google/android/updater-script` | Installer metadata file | TO FILL |
+| `install-logical.sh` | Writes `super.img`, then `boot` and `dtbo` | TO FILL |
+| `check-super.sh` | Checks the real `super` partition size before a write | TO FILL |
+| `images.sha256` | Size and SHA-256 of the images in the zip | TO FILL |
+| `FLASH-INFO.txt` | Readable sizes, partition table and warnings | TO FILL |
 
-## What it is
+## What is not in the zip
 
-vivo OriginOS 7 (`PD2609`, X500, `17.0.14.9.W10.V000L1`) on the Samsung Galaxy
-S20 (`x1s`, Exynos 990). `vendor` and `odm` are the factory Samsung images for
-`x1s`. `dtbo` comes from ArtisanROM Aether 4.0.2. `boot` is the kernel built by
-this repository (`kernel/`, pinned in `kernel/boot-pinned.txt`).
+The zip does not contain images for `vbmeta`, `metadata`, `userdata`, `bootloader`, `recovery`, `modem`, `misc`, `persist`, `EFS` or `param`. It does not write those partitions. Confirm both lists with `unzip -l` and `FLASH-INFO.txt` before publication.
 
-## Measurements
+## Install in TWRP
 
-Each build measures every partition and the zip and writes the values to
-`reports/measure.txt` and `docs/ZIP.txt`. This page does not copy them because
-they change on each build.
+See [docs/INSTALL.md](../docs/INSTALL.md) for the full guide with recovery steps. The short procedure is:
 
-## Checks done in CI
+1. Check the file size, SHA-256 and MD5 against the release fields and `docs/ZIP.txt`. Stop if a value is missing or differs.
+2. Copy `OriginOS7-S20.zip` to a microSD card or USB stick. Keep a second copy on the PC.
+3. Boot TWRP with `Volume Up` and `Power`.
+4. Optional: use `Backup` to save `Boot` and `Dtbo` to the microSD card or USB stick.
+5. Use `Wipe` > `Format Data`, type `yes` and confirm. Wait for `Done`. Format Data erases internal storage, so keep the zip on the microSD card or USB stick, or copy it again after this step.
+6. Use `Install`, select `OriginOS7-S20.zip`, then swipe to confirm.
+7. Check the log. The installer must accept `SM-G980F` or `SM-G981B`, back up `boot` and `dtbo`, pass `check-super.sh`, write `super.img`, read it back, write `boot.img` and `dtbo.img`, and read both back. Stop on any `REFUSED` line.
+8. Use `Reboot` > `System`.
 
-- SELinux labels, all five images: every sampled file carries a `u:object_r:`
-  label. `system` 120 of 120, `system_ext` 120 of 120, `product` 99 of 99,
-  `vendor` 120 of 120, `odm` 10 of 10. `system` uses `zygote_exec`,
-  `toolbox_exec` and `file_contexts_file` where required; `framework.jar` and
-  `build.prop` carry `u:object_r:system_file:s0`. `product` matches the stock
-  product image on 99 of 99 files.
-- Image gate: before writing the zip, the build checks the size and SHA256 of
-  every image and stops when one is missing or a copy does not match. The
-  values go into `images.sha256` inside the zip.
-- The installer aborts on any model except SM-G980F and SM-G981B.
-- The installer saves `boot` and `dtbo` to `/sdcard/OriginOS7-backup/` before it
-  writes anything.
+## Checks before publication
+
+Run every command in [docs/PUBLISH-CHECKLIST.md](../docs/PUBLISH-CHECKLIST.md) in order. Record the results here before publication:
+
+- Preflight: TO FILL
+- Zip audit: TO FILL
+- Release verification: TO FILL
+- Documentation controls: TO FILL
 
 ## Known gaps
 
-- No measurement on a phone for boot, display, touch, Wi-Fi, Bluetooth, mobile
-  data, calls, sound, cameras or fingerprint. This page claims nothing about
-  them.
-- Removed vivo apps: every package with `vivo`, `jovi`, `bbk` or `iqoo` in its
-  name, plus LiveWallpaperBoxRes, GameCube, NightPearlUI, HiBoard, VoiceWakeup,
-  VivoThemeRes and BBKAppStore.
-
-## Install
-
-See [`docs/INSTALL.md`](../docs/INSTALL.md). Short version: TWRP > Install >
-the zip > Format Data > Reboot.
-
-## If it fails
-
-Restore `boot.img` and `dtbo.img` from `/sdcard/OriginOS7-backup/`, then send
-`recovery.log` and `/proc/last_kmsg`. Do not report a function as working until
-you see it work.
+- No measurement on a phone for boot, display, touch, Wi-Fi, Bluetooth, mobile data, calls, sound, cameras or fingerprint after this build. Fill the result table in [docs/TESTING.md](../docs/TESTING.md) only after a real first boot.
+- Report only what you see work.
