@@ -24,8 +24,15 @@ ramdisk already has a row for it, and added otherwise (VENDOR_DLKM).
 Every other cpio record is written back with its own header, so nothing else
 changes. The kernel, the second stage and the dtb are copied byte for byte.
 
+Proof: the script reads its own output back and compares its cpio records
+with the records of the source boot, one by one. Only fstab.exynos990 and
+prop.default may differ, and kernel, second and dtb must be byte for byte the
+same. Any other difference stops the script (exit 1), so a bad edit cannot be
+written into the build. --diff FILE writes that proof to a text file.
+
 Usage:
   ramdisk_edit.py --boot <boot.img> --ref <fstab of the reference> --out <file>
+                  [--diff <proof.txt>]
 """
 
 import argparse
@@ -133,11 +140,21 @@ def edit_fstab(text, ref_text):
     return text, written, replaced, dropped
 
 
+def only_rows_changed(after, before, ref_text):
+    """Check that a prop.default edit changed only the density line."""
+    old = [ln for ln in before.splitlines() if ln.strip()]
+    new = [ln for ln in after.splitlines() if ln.strip()]
+    kept = [ln for ln in old if not ln.startswith("ro.sf.lcd_density=")]
+    got = [ln for ln in new if not ln.startswith("ro.sf.lcd_density=")]
+    return kept == got and DENSITY in new
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--boot", required=True)
     ap.add_argument("--ref", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--diff", default="")
     args = ap.parse_args()
 
     image = bootimg.read(args.boot)
@@ -146,6 +163,7 @@ def main():
              image["header_version"]))
     raw = gzip.decompress(image["ramdisk"])
     records = cpio.read(raw)
+    before_records = cpio.read(raw)
     print("- ramdisk: %d entries, %d bytes gzipped" % (len(records), len(image["ramdisk"])))
 
     names = {r.name: r for r in records}
@@ -206,6 +224,58 @@ def main():
         if check[name] != image[name]:
             raise SystemExit("ECHEC: the %s section changed" % name)
     print("- kernel, second and dtb: unchanged")
+
+    # The proof: the entries of the image just written, against the entries of
+    # the source boot. The image is read from the file, not from memory.
+    back = bootimg.read(args.out)
+    if back["ramdisk"] != new_gz:
+        raise SystemExit("ECHEC: the ramdisk of the new image is not the one written")
+    back_records = cpio.read(gzip.decompress(back["ramdisk"]))
+    extra = [r.name for r in back_records if r.name not in {b.name for b in before_records}]
+    gone = [r.name for r in before_records if r.name not in {r.name for r in back_records}]
+    if gone or extra not in ([], ["prop.default"]):
+        raise SystemExit("ECHEC: entries of the ramdisk were removed (%s) or added (%s)"
+                         % (", ".join(gone) or "none", ", ".join(extra) or "none"))
+    back_by_name = {r.name: r for r in back_records}
+    changed = []
+    same = 0
+    for b in before_records:
+        if b.raw() == back_by_name[b.name].raw():
+            same += 1
+        else:
+            changed.append(b.name)
+    allowed = {fstab_name, "prop.default"}
+    wrong = [n for n in changed if n not in allowed]
+    if wrong:
+        raise SystemExit("ECHEC: the edit changed more than the fstab: %s"
+                         % ", ".join(wrong))
+    old_prop = names.get("prop.default")
+    new_prop = back_by_name.get("prop.default")
+    if new_prop is not None and (old_prop is None or old_prop.raw() != new_prop.raw()):
+        before_text = "" if old_prop is None else old_prop.data.decode("utf-8", "replace")
+        if not only_rows_changed(new_prop.data.decode("utf-8", "replace"),
+                                 before_text, ref_text):
+            raise SystemExit("ECHEC: prop.default changed by more than the density line")
+    print("- entries: %d before, %d after, %d byte for byte identical"
+          % (len(before_records), len(back_records), same))
+    print("- changed by the edit: %s" % (", ".join(changed) or "none"))
+    header = []
+    header.append("boot edit proof")
+    header.append("source: %s (%d bytes, sha256 %s)"
+                  % (args.boot, len(image["_data"]),
+                     hashlib.sha256(image["_data"]).hexdigest()))
+    header.append("result: %s (%d bytes, sha256 %s)"
+                  % (args.out, len(out), hashlib.sha256(out).hexdigest()))
+    header.append("sections: kernel, second, recovery_dtbo, dtb byte for byte identical")
+    header.append("ramdisk entries: %d before, %d after; %d byte for byte identical"
+                  % (len(before_records), len(back_records), same))
+    header.append("changed: %s" % (", ".join(changed) or "none"))
+    header.append("added: %s; removed: none" % (", ".join(extra) or "none"))
+    header.append("fstab diff:")
+    proof = "\n".join(header + ["  " + ln for ln in diff]) + "\n"
+    if args.diff:
+        with open(args.diff, "w", encoding="utf-8") as fh:
+            fh.write(proof)
     print("- written: %s (%d bytes, sha256 %s)"
           % (args.out, len(out), hashlib.sha256(out).hexdigest()))
 
