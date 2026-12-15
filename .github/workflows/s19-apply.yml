@@ -12,8 +12,7 @@ jobs:
           set -e
           git config user.name "docs-bot"
           git config user.email "docs-bot@users.noreply.github.com"
-          : > /tmp/p.xz
-          for f in .rebuild/p*; do base64 -d "$f" >> /tmp/p.xz; done
+          cat .rebuild/p* > /tmp/p.xz
           echo "6b0ff871bd7748fc0cfba36b94f4eddfeb3ed8cc92fa50b6f94c9e44f11fb37e  /tmp/p.xz" | sha256sum -c -
           xz -d -c /tmp/p.xz > /tmp/p.diff
           git apply --whitespace=nowarn /tmp/p.diff
