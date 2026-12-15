@@ -18,6 +18,8 @@ Guide complet : [docs/PC-TEST.md](../../docs/PC-TEST.md).
 | `analyze.ps1` | même analyse sous Windows |
 | `verdict.rules` | règles communes aux deux analyseurs |
 | `selftest.sh` | test sans téléphone, faux `adb` et scénarios de test, de flash et de retour en arrière |
+| `selftest-dry-run.sh` | rejoue les étapes 1 à 4 du premier flash avec le faux `adb`, sans téléphone |
+| `fixtures/adb` | faux `adb` de ce rejeu : un S20 en recovery, et rien d'autre |
 
 Les scripts n'ont besoin que d'`adb`. Rien n'est flashé, formaté ni redémarré
 sans une réponse `oui` tapée à la main.

@@ -95,8 +95,9 @@ adb devices
 
 Expected: one line with the serial number and `recovery`. Exit code `0`.
 `unauthorized` or `offline` means the cable or the authorisation: re-plug, then
-`adb kill-server` and run it again. Nothing else is started before this line is
-right.
+`adb kill-server` and run it again. `sideload` means the recovery waits for a
+sideload: in TWRP, `Advanced` > `ADB Sideload` > `Stop`, then run it again.
+Nothing else is started before this line is right.
 
 ### Step 2 — read the images, and compare them to the reference
 
@@ -106,6 +107,10 @@ sh tools/device/read-images.sh OriginOS7-S20.zip
 
 Exit code `0` when the input could be read and answered, `1` when the zip or its
 `super.img` cannot be read, `2` when `python3` or `sha256sum` is missing.
+
+The exit code says what the read did, not what the images are. A run with exit
+`0` can hold a verdict of `UNKNOWN` on every line, for example on a computer
+without `erofs-utils`: the zip is then not proven, and step 2 is not green.
 
 This step reads the zip only: no partition is written to, and the script pulls
 nothing out of the phone. Read the `VERDICT` block at the end, and compare it
@@ -161,9 +166,12 @@ sh tools/pc-test/flash-pc.sh --zip OriginOS7-S20.zip --sha256 <the value of DOWN
 ```
 
 Exit code `0` when every check passes. `2` when adb is absent, when no device
-answers, or when the phone is not in TWRP. `3` when a check fails: the SHA256,
-the free space of `/sdcard`, a missing partition, or the `twrp` command absent
-from the recovery. `1` when the run folder cannot be written.
+answers, when the phone is not in TWRP, and when `adb devices` shows
+`unauthorized`, `offline` or `sideload`: each of those stops the run before any
+write and prints a message that names the state. `3` when a check fails: the zip
+not found, the SHA256, the free space of `/sdcard`, a missing partition, or the
+`twrp` command absent from the recovery. `1` when the run folder cannot be
+written.
 
 The summary block is the one of [`PC-TEST.md`](PC-TEST.md) section 2. Five `OK`
 lines and this last line, and nothing else:
@@ -171,6 +179,26 @@ lines and this last line, and nothing else:
 ```
 Mode --check-only : tout est pret. Rien n'a ete installe.
 ```
+
+### Step 4b — the same four steps without a phone
+
+Steps 1 to 4 can be replayed on the computer, with a fake `adb` and no phone, in
+a temporary directory:
+
+```
+sh tools/pc-test/selftest-dry-run.sh
+```
+
+Exit code `0` when the real scripts print what this page announces: one line in
+`recovery`, the verdict of `read-images.sh`, the codes of the gate, and the five
+`OK` lines of `flash-pc.sh --check-only`. It also shows the stop point blocking
+a zip the gate refuses, and the messages of the states where no usable phone
+answers.
+
+The fake is `tools/pc-test/fixtures/adb`. It is not adb: it answers the commands
+of this page as a phone in TWRP would, it refuses every command it does not
+simulate, and it never installs a zip. A passing run proves the scripts and this
+page. It does not prove that a phone starts: steps 5 to 8 stay a real flash.
 
 ### Step 5 — the stop point
 
@@ -509,6 +537,9 @@ page depends on the phone.
 | 4.1 | the duration before the lock screen | `test-boot.sh --wait 180` |
 | 4.3 | the fingerprint verdict | the report of `fingerprint-check.sh` |
 | 5 | the state the phone is in after the reboot | `VERDICT-fr.txt` of `test-boot.sh` |
+
+Steps 1 to 4 are the ones the computer decides alone: step 4b repeats them with
+a fake phone. Steps 5 to 8, and everything after the reboot, need the phone.
 
 ## See also
 

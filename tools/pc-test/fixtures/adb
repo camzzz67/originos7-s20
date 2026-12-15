@@ -1,0 +1,185 @@
+#!/bin/sh
+# adb - a fake adb for the dry run of docs/FIRST-BOOT-RUNBOOK.md.
+#
+# This is NOT adb and it never talks to a phone. It answers the commands the
+# runbook uses, as a Galaxy S20 (x1s) in TWRP would, and it refuses every
+# command it does not simulate. It never writes a partition and never installs
+# a zip: a dry run proves the scripts and the page, not the phone.
+#
+# Usage: put this directory first in PATH, then set the mode.
+#   ADB_FIXTURE_MODE=recovery|booted|absent|unauthorized|offline|sideload
+#   ADB_FIXTURE_STORE=<dir>   where push and pull keep their files (required)
+#   ADB_FAKE_LOG=<file>       every call is appended here
+#
+# It refuses to run without ORIGINOS_FIXTURE=1, so no real run reaches it.
+#
+# Its serial number is FIXTURE01, and every value it prints is invented.
+
+set -u
+
+if [ "${ORIGINOS_FIXTURE:-0}" != "1" ]; then
+    printf 'fake adb: reserved for the tests of this repository (set ORIGINOS_FIXTURE=1)\n' >&2
+    exit 97
+fi
+
+MODE=${ADB_FIXTURE_MODE:-recovery}
+STORE=${ADB_FIXTURE_STORE:-}
+[ -n "${ADB_FAKE_LOG:-}" ] && printf '%s\n' "$*" >> "$ADB_FAKE_LOG"
+
+case "$MODE" in
+    recovery|booted|absent|unauthorized|offline|sideload) : ;;
+    *)
+        printf 'fake adb: unknown mode: %s\n' "$MODE" >&2
+        printf 'fake adb: use recovery, booted, absent, unauthorized, offline or sideload\n' >&2
+        exit 64
+        ;;
+esac
+
+SERIAL=""
+case "${1:-}" in
+    -s) SERIAL=${2:-}; shift 2 ;;
+esac
+CMD=${1:-}
+[ $# -gt 0 ] && shift
+
+refuse() {
+    printf 'fake adb: not simulated: %s\n' "$*" >&2
+    printf 'fake adb: this stub answers the commands of the runbook only.\n' >&2
+    exit 1
+}
+
+state_of() {
+    case "$MODE" in
+        recovery) echo recovery ;;
+        booted) echo device ;;
+        absent) return 1 ;;
+        *) echo "$MODE" ;;
+    esac
+}
+
+props() {
+    cat <<'EOF'
+ro.product.device=x1s
+ro.product.model=SM-G980F
+ro.boot.em.model=SM-G980F
+ro.hardware=exynos990
+ro.boot.serialno=FIXTURE01
+ro.boot.mode=recovery
+ro.twrp.boot=1
+ro.twrp.version=3.7.0_12-x1s
+ro.build.version.sdk=37
+ro.build.version.release=17
+ro.build.fingerprint=
+ro.boot.verifiedbootstate=orange
+sys.boot_completed=
+EOF
+}
+
+part_list() {
+    cat <<'EOF'
+boot
+cache
+dtbo
+efs
+keymaster
+modem
+odm
+persist
+product
+recovery
+super
+system
+userdata
+vbmeta
+vendor
+EOF
+}
+
+recovery_shell() {
+    c=$1
+    case "$c" in
+        getprop) props ;;
+        getprop\ *) props | awk -F= -v k="${c#getprop }" '$1 == k { print $2; exit }' ;;
+        "command -v twrp") echo /sbin/twrp ;;
+        "ls /dev/block/by-name") part_list ;;
+        "df -k /sdcard")
+            printf 'Filesystem     1K-blocks     Used Available Use%% Mounted on\n'
+            printf '/dev/block/dm-8  52000000  1000000  51000000   2%% /sdcard\n'
+            ;;
+        "wc -c < /sdcard/"*)
+            f=${c#wc -c < /sdcard/}
+            [ -n "$STORE" ] && [ -f "$STORE/$f" ] || refuse "wc of /sdcard/$f: the store has no $f"
+            wc -c < "$STORE/$f" | tr -d ' '
+            ;;
+        twrp\ install*)
+            refuse "twrp install: a dry run cannot install a zip, and this stub will not pretend it did"
+            ;;
+        reboot*) refuse "reboot: the stub cannot restart a phone" ;;
+        *) refuse "shell command: $c" ;;
+    esac
+}
+
+case "$CMD" in
+    version) echo "Android Debug Bridge version 1.0.41 (fake adb, no phone)" ;;
+    devices)
+        printf 'List of devices attached\n'
+        s=$(state_of) && printf 'FIXTURE01\t%s\n' "$s"
+        printf '\n'
+        ;;
+    get-state)
+        s=$(state_of) || { printf 'error: no devices/emulators found\n' >&2; exit 1; }
+        echo "$s"
+        ;;
+    wait-for-device)
+        state_of >/dev/null || { printf 'error: no devices/emulators found\n' >&2; exit 1; }
+        ;;
+    start-server|kill-server) : ;;
+    shell)
+        case "$MODE" in
+            recovery) recovery_shell "$*" ;;
+            booted)
+                # A phone that booted into Android: the TWRP properties are
+                # empty, and anything else is not simulated.
+                case "$*" in
+                    "getprop ro.twrp.boot"|"getprop ro.boot.mode") echo "" ;;
+                    getprop\ *) props | awk -F= -v k="${*\#getprop }" '$1 == k { print $2; exit }' ;;
+                    *) refuse "shell command on a booted phone: $*" ;;
+                esac
+                ;;
+            *) refuse "shell in mode $MODE" ;;
+        esac
+        ;;
+    push)
+        shift_set=0
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                -p) shift ;;
+                *) break ;;
+            esac
+        done
+        src=${1:-}; dst=${2:-}
+        [ -n "$src" ] && [ -n "$dst" ] || refuse "push without a source and a destination"
+        [ -n "$STORE" ] || refuse "push without ADB_FIXTURE_STORE"
+        [ -f "$src" ] || refuse "push of $src: no such file"
+        mkdir -p "$STORE" || refuse "push: cannot write in $STORE"
+        cp "$src" "$STORE/$(basename "$src")" || refuse "push: copy failed"
+        printf '1 file pushed. (fake adb)\n'
+        ;;
+    pull)
+        src=${1:-}; dst=${2:-}
+        [ -n "$src" ] && [ -n "$dst" ] || refuse "pull without a source and a destination"
+        [ -n "$STORE" ] || refuse "pull without ADB_FIXTURE_STORE"
+        case "$src" in
+            /sdcard/*) f=${src#/sdcard/} ;;
+            *) refuse "pull of $src: the stub holds /sdcard only" ;;
+        esac
+        [ -f "$STORE/$f" ] || refuse "pull of $src: the store has no $f"
+        if [ -d "$dst" ]; then cp "$STORE/$f" "$dst/$(basename "$f")"
+        else cp "$STORE/$f" "$dst"; fi
+        printf '1 file pulled. (fake adb)\n'
+        ;;
+    *)
+        refuse "command: ${CMD:-none}"
+        ;;
+esac
+exit 0

@@ -123,6 +123,7 @@ find_zip() {
 say "Attente de TWRP ($WAIT s max)..."
 i=0
 STATE=""
+SEEN=""
 while [ "$i" -lt "$WAIT" ]; do
   if [ -n "$SERIAL" ]; then
     STATE=$("$ADB" -s "$SERIAL" get-state 2>/dev/null | tr -d '\r')
@@ -146,6 +147,10 @@ while [ "$i" -lt "$WAIT" ]; do
     esac
   fi
   case "$STATE" in device|recovery) break ;; esac
+  # Keep what adb did report, so the message below can name it.
+  case "$STATE" in
+    unauthorized|offline|sideload|bootloader|host) SEEN="$STATE" ;;
+  esac
   STATE=""
   sleep 2
   i=$((i + 2))
@@ -154,6 +159,27 @@ done
 printf '\n'
 
 if [ -z "$STATE" ]; then
+  case "${SEEN:-}" in
+    unauthorized)
+      say "Le telephone repond a adb, mais la session n'est pas autorisee (unauthorized)."
+      say "Sur l'ecran du telephone : accepte 'Autoriser le debogage USB', coche"
+      say "'Toujours autoriser'. Ensuite, sur le PC : adb kill-server, puis relance."
+      say "Rien n'a ete fait."
+      exit 2
+      ;;
+    offline)
+      say "adb voit un appareil, mais il est hors ligne (offline)."
+      say "Debranche et rebranche le cable, puis lance : adb kill-server"
+      say "Relance flash-pc ensuite. Rien n'a ete fait."
+      exit 2
+      ;;
+    sideload)
+      say "Le telephone est en mode sideload, pas en recovery normal."
+      say "Dans TWRP : Advanced > ADB Sideload > Stop, puis relance flash-pc."
+      say "Rien n'a ete fait."
+      exit 2
+      ;;
+  esac
   say "Aucun appareil adb. Le telephone n'est pas dans TWRP, ou le cable est debranche."
   say "Demarre en recovery : Volume Haut + Power, puis relance flash-pc."
   exit 2
