@@ -299,7 +299,10 @@ printf '\n6. FLASH-INFO.txt of the zip\n'
 fe=$(entry_of FLASH-INFO.txt)
 [ -n "$fe" ] || fail 8 "FLASH-INFO.txt is not in the zip"
 unzip -p "$ZIP" "$fe" > "$WORK/FLASH-INFO.txt" || fail 8 "cannot read FLASH-INFO.txt"
-info_super=$(awk '$1 == "super" && $2 ~ /^[0-9]+$/ { print $2; exit }' "$WORK/FLASH-INFO.txt")
+# FLASH-INFO.txt is a table for a person: "super (one image, table inside)
+# 9382658048 bytes". The size is the number before the word bytes, as
+# tools/release/verify-zip.sh and the preflight read it.
+info_super=$(awk '$1 == "super" && $NF == "bytes" && $(NF - 1) ~ /^[0-9]+$/ { print $(NF - 1); exit }' "$WORK/FLASH-INFO.txt")
 if [ -z "${info_super:-}" ]; then
   fail 8 "FLASH-INFO.txt announces no super size: the installer cannot check the write"
 fi
@@ -310,7 +313,7 @@ ok "FLASH-INFO.txt announces super $info_super bytes, as super.img is"
 
 VSZ=$(size_of vendor.img || true)
 if [ -n "${VSZ:-}" ]; then
-  info_vendor=$(awk '$1 == "vendor" && $2 ~ /^[0-9]+$/ { print $2; exit }' "$WORK/FLASH-INFO.txt")
+  info_vendor=$(awk '$1 == "vendor" && $NF == "bytes" && $(NF - 1) ~ /^[0-9]+$/ { print $(NF - 1); exit }' "$WORK/FLASH-INFO.txt")
   if [ -n "${info_vendor:-}" ] && [ "$info_vendor" != "$VSZ" ]; then
     fail 8 "FLASH-INFO.txt announces vendor $info_vendor bytes, vendor.img is $VSZ bytes"
   fi
