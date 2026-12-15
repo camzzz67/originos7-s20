@@ -45,6 +45,8 @@ fx_has "it found the VNDK APEX" "$T/good/good.log" "/apex/com.android.vndk.v30.a
 fx_has "it checked the pin" "$T/good/good.log" "boot.img is the pinned one"
 fx_has "it checked FLASH-INFO.txt" "$T/good/good.log" "FLASH-INFO.txt announces super"
 fx_has "it read the super table" "$T/good/good.log" "super.img holds the six logical partitions: system vendor product system_ext odm vendor_dlkm"
+fx_has "it read the shell update-binary" "$T/good/good.log" "update-binary starts with #!/sbin/sh"
+fx_has "it read the install step" "$T/good/good.log" "update-binary calls install-logical.sh"
 fx_lacks "it reports no failure" "$T/good/good.log" "[FAIL]"
 
 # 2. the defect of v3: no SELinux 30.0 mapping
@@ -114,5 +116,18 @@ fx_run "$d/other.log" env BOOT_PIN_FILE="$d/other-pin.txt" \
     bash "$ROOT/tools/verify/check-zip.sh" "$ZIP" "$d/work-other" --boot-base "$d/base-other.img"
 fx_rc "a boot.img whose kernel is not the pinned one" 7 "$FX_RC"
 fx_has "it names the kernel mismatch" "$d/other.log" "not the pinned boot with only its ramdisk replaced"
+
+# 10. the defect of v4: the update-binary of another ROM (edify, without
+#     install-logical.sh) shipped in the zip.
+build badub --bad-update-binary
+gate "$T/badub" badub "$ZIP" "$PIN"
+fx_rc "a zip whose update-binary is not our shell installer" 10 "$FX_RC"
+fx_has "it names the missing install step" "$T/badub/badub.log" "does not call install-logical.sh"
+
+# 11. an updater-script that extracts super.img with package_extract_file
+build extractsuper --extract-super
+gate "$T/extractsuper" extractsuper "$ZIP" "$PIN"
+fx_rc "a zip whose updater-script extracts super.img" 10 "$FX_RC"
+fx_has "it names the extraction" "$T/extractsuper/extractsuper.log" "package_extract_file for super.img"
 
 fx_end

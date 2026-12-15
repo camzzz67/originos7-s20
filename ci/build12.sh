@@ -29,12 +29,6 @@ mkdir -p "$O"
   echo "ERROR: system_ext.img missing, zip not written"; exit 1
 }
 
-AZ=""
-for z in $(find "$W" -maxdepth 3 -name '*.zip' 2>/dev/null); do
-  if unzip -l "$z" 2>/dev/null | grep -q 'com/google/android/update-binary'; then AZ="$z"; break; fi
-done
-[ -n "${AZ:-}" ] || { echo "ECHEC: no artisan zip" >> "$R"; echo "ERROR: no ArtisanROM zip found"; exit 1; }
-
 # The kernel of the pack. KERNEL_BOOT names the boot.img of the kernel build
 # (kernel/build-kernel.sh output); without it the ArtisanROM boot.img is used.
 # Either way everything below, the EROFS guard included, reads THIS file, so a
@@ -198,8 +192,24 @@ for n in system system_ext product vendor_dlkm; do
 done
 
 rm -rf "$P"; mkdir -p "$P/META-INF/com/google/android"
-unzip -p "$AZ" META-INF/com/google/android/update-binary > "$P/META-INF/com/google/android/update-binary" \
-  || { echo "ECHEC: update-binary" >> "$R"; echo "ERROR: ArtisanROM update-binary missing"; exit 1; }
+# The installer of the zip is OUR shell installer, never the update-binary of
+# another ROM. v4 shipped the ArtisanROM edify installer (9 140 bytes) by
+# mistake: it unpacks the whole zip in /tmp, whose RAM is too small for
+# super.img (see docs/DEFECT-V4-INSTALLER.md). A wrong installer is refused
+# here, before the zip is written.
+UB="$P/META-INF/com/google/android/update-binary"
+cp assets/update-binary "$UB" \
+  || { echo "ECHEC: assets/update-binary" >> "$R"; echo "ERROR: assets/update-binary missing"; exit 1; }
+chmod 0755 "$UB"
+sh -n "$UB" || { echo "ECHEC: update-binary does not parse" >> "$R"; echo "ERROR: assets/update-binary syntax"; exit 1; }
+UB_SZ=$(stat -c%s "$UB")
+UB_LINE=$(head -n 1 "$UB")
+if [ "$UB_LINE" != '#!/sbin/sh' ] || ! grep -qF 'install-logical.sh' "$UB" || [ "$UB_SZ" -ge 10000 ]; then
+  echo "- ECHEC: update-binary $UB_SZ bytes, first line '$UB_LINE': must start with #!/sbin/sh, call install-logical.sh and stay under 10000 bytes" >> "$R"
+  echo "ERROR: update-binary is not the shell installer of this build, zip not written"
+  exit 1
+fi
+echo "- update-binary: $UB_SZ bytes, first line #!/sbin/sh, calls install-logical.sh" >> "$R"
 # The manifest of what the zip carries: the super image, and the two images
 # written directly to their partitions. The partition images are inside
 # super.img, so they have no line here.
@@ -220,6 +230,15 @@ if [ -n "$CAMNOTE" ]; then
   echo "- $CAMNOTE" >> "$R"
 fi
 cp assets/updater-script "$P/META-INF/com/google/android/updater-script"
+if [ ! -s "$P/META-INF/com/google/android/updater-script" ]; then
+  echo "ECHEC: assets/updater-script" >> "$R"; echo "ERROR: assets/updater-script missing"; exit 1
+fi
+if grep -Eq 'package_extract_file[[:space:]]*\([^)]*super\.img' "$P/META-INF/com/google/android/updater-script"; then
+  echo "- ECHEC: updater-script extracts super.img with package_extract_file" >> "$R"
+  echo "ERROR: updater-script has package_extract_file for super.img, zip not written"
+  exit 1
+fi
+echo "- updater-script: no package_extract_file for super.img" >> "$R"
 cp "$MAN" "$P/images.sha256"
 # The size check that runs on the phone before the first write. EXPECTED is the
 # real size of the super.img in this zip, not a number written by hand.

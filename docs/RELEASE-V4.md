@@ -3,6 +3,12 @@
 This page records one file: the zip of 2026-12-15 that carries the build boot
 image and the rebuilt `super.img`. It carries no promise about a phone.
 
+**Defect:** this zip cannot install. It carries the ArtisanROM edify
+`update-binary` instead of our shell installer, so TWRP fails in `/tmp` with
+`unzip: failed to extract super.img: I/O error`. Nothing was written. See
+[DEFECT-V4-INSTALLER.md](DEFECT-V4-INSTALLER.md). The release stays in place;
+the fix ships in v5.
+
 Release page: <https://github.com/camzzz67/originos7-s20/releases/tag/v4>
 
 ## 1. The file
@@ -102,7 +108,7 @@ writes the six logical partitions through `/dev/block/mapper/`, then `boot` and
 ## 5. What was not checked
 
 - No phone was used. Nothing on this page says that the ROM boots, that the
-  display works or that a flash succeeds.
+  display turns on or that a flash succeeds.
 - The zip was not downloaded again from gofile and hashed end to end in this
   release check: the upload API checked its MD5 and size against the local
   file, and the page was read (HTTP 200). The SHA256 above is the local zip.

@@ -21,7 +21,7 @@ head -c 65536 /dev/zero | tr '\0' d > "$P/dtbo.img"
 
 printf '#!/sbin/sh\n# FAKE check-super.sh, built by tools/verify.\nEXPECTED=%s\nexit 0\n' \
     "$(stat -c%s "$P/super.img")" > "$P/check-super.sh"
-printf '#!/sbin/sh\n# FAKE update-binary, built by tools/verify.\nexit 0\n' \
+printf '#!/sbin/sh\n# FAKE update-binary, built by tools/verify.\n# install-logical.sh\nexit 0\n' \
     > "$P/META-INF/com/google/android/update-binary"
 printf '# FAKE updater-script, built by tools/verify.\n' \
     > "$P/META-INF/com/google/android/updater-script"

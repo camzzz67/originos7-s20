@@ -3,6 +3,7 @@
 
 Usage: python3 tools/verify/fixtures/make-gate-zip.py OUTDIR [--no-mapping]
            [--bad-boot] [--bad-flash-info] [--no-dtbo]
+           [--bad-update-binary] [--extract-super]
 
 Print the path of the zip, then the path of the boot pin of that zip.
 
@@ -135,6 +136,8 @@ def main():
     no_super_ext = '--no-system-ext-super' in args
     boot_tail = '--boot-tail' in args
     patched_boot = '--patched-boot' in args
+    bad_ub = '--bad-update-binary' in args
+    extract_super = '--extract-super' in args
 
     pkg = os.path.join(out, 'gate', 'pkg')
     shutil.rmtree(os.path.join(out, 'gate'), ignore_errors=True)
@@ -193,10 +196,17 @@ def main():
     write(os.path.join(pkg, 'check-vendor.sh'),
           ('#!/sbin/sh\n# FAKE check-vendor.sh, built by tools/verify.\n'
            'EXPECTED_VENDOR=%d\nEXPECTED_ODM=540672\nexit 0\n' % vendor_sz).encode())
-    write(os.path.join(pkg, 'META-INF/com/google/android/update-binary'),
-          b'#!/sbin/sh\n# FAKE update-binary, built by tools/verify.\nexit 0\n')
-    write(os.path.join(pkg, 'META-INF/com/google/android/updater-script'),
-          b'# FAKE updater-script, built by tools/verify.\n')
+    ub = (b'#!/sbin/sh\n# FAKE update-binary, built by tools/verify.\n'
+          b'# calls install-logical.sh\nsh /tmp/install-logical.sh\nexit 0\n')
+    if bad_ub:
+        # The defect of v4: an update-binary that is not our shell installer.
+        ub = (b'#!/sbin/sh\n# FAKE edify update-binary, built by tools/verify.\n'
+              b'# no install step here\nexit 1\n')
+    write(os.path.join(pkg, 'META-INF/com/google/android/update-binary'), ub)
+    us = b'# FAKE updater-script, built by tools/verify.\n'
+    if extract_super:
+        us += b'package_extract_file("super.img", "/dev/block/by-name/super");\n'
+    write(os.path.join(pkg, 'META-INF/com/google/android/updater-script'), us)
     write(os.path.join(pkg, 'FIXTURE-MARKER.txt'), MARKER)
 
     digest = hashlib.sha256(pin_boot).hexdigest()
@@ -207,7 +217,8 @@ def main():
     name = 'OriginOS7-S20-gate-fixture'
     for flag, suffix in ((no_mapping, '-nomap'), (bad_boot, '-badboot'),
                          (bad_info, '-badinfo'), (no_dtbo, '-nodtbo'),
-                         (boot_tail, '-tail'), (patched_boot, '-patched')):
+                         (boot_tail, '-tail'), (patched_boot, '-patched'),
+                         (bad_ub, '-badub'), (extract_super, '-extractsuper')):
         if flag:
             name += suffix
     zip_path = os.path.join(out, 'gate', name + '.zip')

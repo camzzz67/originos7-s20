@@ -27,6 +27,10 @@
 #     dump.erofs on the machine it lists the two directories; without it, it
 #     scans the image for the names and says so.
 #   - FLASH-INFO.txt and check-vendor.sh of the zip, for the announced sizes;
+#   - META-INF/com/google/android/update-binary and updater-script: the
+#     installer must be our shell script (starts #!/sbin/sh, calls
+#     install-logical.sh, under 10 000 bytes), and updater-script must not
+#     extract super.img with package_extract_file (docs/DEFECT-V4-INSTALLER.md);
 #   - the liblp table of super.img, by tools/verify/check-super.sh: the six
 #     logical partitions must be there. The member is extracted when it is
 #     small, and only its first 4 MiB are read when it is the real 9 GiB one.
@@ -47,6 +51,9 @@
 #   7  the boot.img in the zip is not the pinned one
 #   8  FLASH-INFO.txt, or check-vendor.sh, does not agree with the images
 #   9  the super table is not mountable, or a logical partition is absent
+#  10  the installer is not ours: update-binary is not a shell script that
+#      calls install-logical.sh in under 10 000 bytes, or updater-script
+#      extracts super.img with package_extract_file
 #
 # Environment: DEVICE (default S20), DEVICES_CONF, BOOT_PIN_FILE, MAPPING_DIR,
 # VNDK_APEX, KEEP. Each one replaces the default, for a test.
@@ -358,6 +365,41 @@ LIST=$(printf '%s\n' "$SUPEROUT" | awk '$1 == "partition" { printf "%s ", $2 }')
 ok "super.img holds the six logical partitions: $LIST"
 COUNT=$(printf '%s\n' "$SUPEROUT" | awk '$1 == "partitions" { print $2 }')
 ok "the metadata lists $COUNT logical partition(s), all inside the group"
+
+# --- 8. the installer of the zip -------------------------------------------
+# v4 shipped the ArtisanROM edify update-binary instead of our shell one, so
+# TWRP unpacked the whole zip in /tmp and super.img did not fit
+# (docs/DEFECT-V4-INSTALLER.md). The installer is checked here, member by
+# member, before the zip can be published.
+printf '\n8. The installer of the zip\n'
+ube=$(entry_of update-binary)
+[ -n "$ube" ] || fail 10 "META-INF/com/google/android/update-binary is not in the zip"
+unzip -p "$ZIP" "$ube" > "$WORK/update-binary" || fail 10 "cannot read update-binary"
+ubsz=$(stat -c%s "$WORK/update-binary" 2>/dev/null || echo 0)
+[ "$ubsz" -gt 0 ] || fail 10 "update-binary is empty"
+ubl=$(head -n 1 "$WORK/update-binary")
+if [ "$ubl" = '#!/sbin/sh' ]; then
+  ok "update-binary starts with #!/sbin/sh"
+else
+  fail 10 "update-binary starts with '$ubl', not '#!/sbin/sh': it is not our shell installer"
+fi
+if grep -qF 'install-logical.sh' "$WORK/update-binary"; then
+  ok "update-binary calls install-logical.sh"
+else
+  fail 10 "update-binary does not call install-logical.sh: it is not our installer"
+fi
+if [ "$ubsz" -lt 10000 ]; then
+  ok "update-binary is $ubsz bytes, under 10 000"
+else
+  fail 10 "update-binary is $ubsz bytes, 10 000 or more: it is not our shell installer"
+fi
+use=$(entry_of updater-script)
+[ -n "$use" ] || fail 10 "updater-script is not in the zip"
+unzip -p "$ZIP" "$use" > "$WORK/updater-script" || fail 10 "cannot read updater-script"
+if grep -Eq 'package_extract_file[[:space:]]*\([^)]*super\.img' "$WORK/updater-script"; then
+  fail 10 "updater-script has package_extract_file for super.img: TWRP would extract it in /tmp"
+fi
+ok "updater-script has no package_extract_file for super.img"
 
 printf '\nZIP: OK - %s passes every check of this gate\n' "$(basename -- "$ZIP")"
 exit 0

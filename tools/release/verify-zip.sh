@@ -116,6 +116,40 @@ for f in $NEED; do
   fi
 done
 
+# The installer of the zip must be our shell script (assets/update-binary),
+# never the edify installer of another ROM: the v4 zip carried the ArtisanROM
+# one and failed on the phone in /tmp (docs/DEFECT-V4-INSTALLER.md).
+UBTXT=$TMP/update-binary.txt
+unzip -p "$ZIP" META-INF/com/google/android/update-binary > "$UBTXT" 2>/dev/null || : > "$UBTXT"
+UB_SZ=$(stat -c%s "$UBTXT" 2>/dev/null || echo 0)
+UB_LINE=$(head -n 1 "$UBTXT" 2>/dev/null)
+if [ ! -s "$UBTXT" ]; then
+  bad "META-INF/com/google/android/update-binary is missing or empty"
+else
+  if [ "$UB_LINE" = '#!/sbin/sh' ]; then
+    ok "update-binary starts with #!/sbin/sh"
+  else
+    bad "update-binary starts with '$UB_LINE', not '#!/sbin/sh': it is not our shell installer"
+  fi
+  if grep -qF 'install-logical.sh' "$UBTXT"; then
+    ok "update-binary calls install-logical.sh"
+  else
+    bad "update-binary does not call install-logical.sh: it is not our installer"
+  fi
+  if [ "$UB_SZ" -lt 10000 ]; then
+    ok "update-binary is $UB_SZ bytes, under 10 000"
+  else
+    bad "update-binary is $UB_SZ bytes, 10 000 or more: it is not our shell installer"
+  fi
+fi
+US=$TMP/updater-script.txt
+unzip -p "$ZIP" META-INF/com/google/android/updater-script > "$US" 2>/dev/null || : > "$US"
+if grep -Eq 'package_extract_file[[:space:]]*\([^)]*super\.img' "$US"; then
+  bad "updater-script has package_extract_file for super.img: TWRP would extract it in /tmp"
+else
+  ok "updater-script has no package_extract_file for super.img"
+fi
+
 # ------------------------------------------- 2. sizes and hashes in images.sha256
 echo
 echo "2. images.sha256 against the files in the zip"

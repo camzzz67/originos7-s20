@@ -91,14 +91,11 @@ t_size() {
   for p in system system_ext product vendor odm; do
     dd if=/dev/zero of="$S/out/$p.img" bs=1k count=4 status=none
   done
-  # The stage needs what every earlier stage writes: a boot image, a dtbo and
-  # the ArtisanROM update-binary it copies.
-  mkdir -p "$S/work/art" "$S/work/ot"
+  # The stage needs what every earlier stage writes: a boot image and a dtbo.
+  # The update-binary now comes from assets/update-binary, not from another ROM.
+  mkdir -p "$S/work/art"
   python3 "$MKBOOT" --out "$S/work/art/boot.img" >/dev/null
   dd if=/dev/zero of="$S/work/art/dtbo.img" bs=1k count=4 status=none
-  ( cd "$S/work/ot" && mkdir -p META-INF/com/google/android \
-      && echo x > META-INF/com/google/android/update-binary \
-      && zip -q -r ../artisan.zip META-INF )
   # Sparse file, one byte over the 9 437 184 000-byte super partition.
   truncate -s 9437184001 "$S/out/super.img"
   note "peak: sparse super.img of 9437184001 bytes, partition 9437184000"
