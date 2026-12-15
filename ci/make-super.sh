@@ -63,7 +63,25 @@ if [ ! -f "$O/system_ext.img" ]; then
     payload-dumper-go -p system_ext -o "$W/dump2" "$OTA" >/dev/null 2>>"$R"
   fi
   SE=$(find "$W" -maxdepth 4 -name 'system_ext*.img' 2>/dev/null | head -1)
-  [ -n "${SE:-}" ] && cp "$SE" "$O/system_ext.img" && note "- system_ext from $SE"
+  T=""
+  for cand in "$W/vivo/root/system/system_ext" "$W/vivo/root/system_ext"; do
+    [ -d "$cand" ] && T="$cand" && break
+  done
+  FC=""
+  for cand in "$W/vivo/root/system/system/etc/selinux/plat_file_contexts" "$W/vivo/root/system/etc/selinux/plat_file_contexts"; do
+    [ -f "$cand" ] && FC="--file-contexts=$cand" && break
+  done
+  # The stock system_ext.img is an EROFS written for a 5.4 kernel: layout 3 and
+  # feature_incompat 0x1. The 4.19 staging driver cannot read it. Rebuild it
+  # from the extracted tree with the pinned mkfs (layout 1) when the tree is
+  # there; keep the stock copy only as a fallback.
+  if [ -n "$T" ] && command -v mkfs.erofs >/dev/null 2>&1 \
+     && mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext $FC "$O/system_ext.img" "$T" 2>>"$R"; then
+    note "- system_ext rebuilt from $T (layout 1, 4.19)"
+  else
+    rm -f "$O/system_ext.img"
+    [ -n "${SE:-}" ] && cp "$SE" "$O/system_ext.img" && note "- system_ext from $SE (stock, layout 3)"
+  fi
   if [ ! -f "$O/system_ext.img" ]; then
     T="$W/vivo/root/system_ext"; [ -d "$T/system_ext" ] && T="$T/system_ext"
     # -E legacy-compress: data layout 1, the only compressed layout of a 4.19
