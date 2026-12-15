@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stage 13: mount every partition image, read SELinux labels back, then
 # publish the single zip when publishing is allowed. A label check that fails
-# is reported but does not hide the zip: the result is written to the report
-# and to the job log.
+# stops the build (exit 1) and blocks publication: an unlabelled file or a
+# label different from the stock image is a boot defect, not a warning.
 set -uo pipefail
 W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"; O="$PWD/out"
 { echo ""; echo "## 18. Labels and single file"; echo ""; } >> "$R"
@@ -116,7 +116,12 @@ compare() {
   d=$(printf '%s\n' "$out" | awk '/^COUNT/{print $4}')
   printf '%s\n' "$out" | grep '^  DIFF' >> "$R"
   echo "- $tag vs stock: $n common files, $s same label, $d different" >> "$R"
-  echo "RESULT ${tag}-vs-stock: $n common, $s same, $d different"
+  if [ "${d:-0}" -gt 0 ]; then
+    echo "RESULT ${tag}-vs-stock: FAIL $n common, $s same, $d different"
+    TOTAL_FAIL=$((TOTAL_FAIL+1))
+  else
+    echo "RESULT ${tag}-vs-stock: PASS $n common, $s same, $d different"
+  fi
 }
 compare "$W/dl/vivo/system.img" "$O/system.img" system
 compare "$W/dl/vivo/product.img" "$O/product.img" product
@@ -147,3 +152,8 @@ fi
 echo "- results: system=${VERDICT[system]:-none} system_ext=${VERDICT[system_ext]:-none} product=${VERDICT[product]:-none} vendor=${VERDICT[vendor]:-none} odm=${VERDICT[odm]:-none}" >> "$R"
 echo "RESULT ALL: ${TOTAL_FAIL} failing image(s)"
 echo "- date: $(date -Iseconds)" >> "$R"
+if [ "${TOTAL_FAIL:-0}" -ne 0 ]; then
+  echo "ERROR: label check failed (${TOTAL_FAIL} failing image(s)); nothing is published"
+  exit 1
+fi
+exit 0
