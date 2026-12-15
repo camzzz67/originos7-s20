@@ -1,106 +1,73 @@
-# `hw/look/` — l'aspect OriginOS sur une base AOSP (plan B)
+# `hw/look/`: the OriginOS look on an AOSP base (plan B)
 
-Ce dossier est le plan B du port : **une base AOSP qui démarre déjà**
-(LineageOS 24.0, Evolution X) reçoit un zip qui installe un lanceur libre, des
-fonds d'écran, une police et des sons qui sont à nous, et un profil de
-réglages. Rien de vivo n'est copié, rien de la base n'est remplacé.
+This folder is the port's plan B. **An AOSP base that already boots** (LineageOS 24.0, Evolution X) receives a zip that installs a free launcher, wallpapers, a font, project-owned sounds and a settings profile. No vivo file is copied; no base file is replaced.
 
-Le système visé étant **OriginOS 7 vivo**, le dossier porte aussi
-`apply-look.sh`, qui travaille sur un **arbre vivo extrait** et n'y écrit que
-les clés de réglages dont le nom *et* le lecteur sont prouvés : flou, échelles
-d'animations, bornes de taux. Le zip Magisk reste le plan B AOSP ; l'outil est
-le chemin vivo. Le tableau des clés et la preuve de chacune sont dans
-[docs/LOOK.md](../../docs/LOOK.md) section 4.
+The target system is **vivo OriginOS 7**, so the folder also contains `apply-look.sh`. It works on an **extracted vivo tree** and writes only settings keys whose name *and* reader are proven: blur, animation scales, rate bounds. The Magisk zip remains the AOSP plan B; the tool is the vivo path. The key table and proof for each key are in [docs/LOOK.md](../../docs/LOOK.md) section 4.
 
-L'analyse, les licences et les limites sont dans
-[docs/LOOK.md](../../docs/LOOK.md). Lire le document avant les fichiers : il
-sépare ce qui est récupérable légalement, ce qui est récupérable
-techniquement, et ce qui restera différent.
+The analysis, licences and limits are in [docs/LOOK.md](../../docs/LOOK.md). Read the document before the files: it separates what can be recovered legally, what can be recovered technically, and what will remain different.
 
-**Rien ici n'a été flashé sur un S20.** Ce qui est prouvé l'est par
-`selftest.sh`, sur un faux téléphone.
+**Nothing here has been flashed on an S20.** What is proven is proven by `selftest.sh`, on a fake phone.
 
-## Le zip, en une phrase
+## The zip in one sentence
 
-`out/OriginOS7-look-<version>.zip` est un **module Magisk**. Il ne contient
-aucun arbre `system/` : au démarrage suivant, il installe Lawnchair, le pose
-comme accueil, copie les fichiers sur la carte SD et applique trois réglages
-d'animation, après avoir sauvé ce qu'il remplace. Le retirer dans l'app Magisk
-remet tout en place.
+`out/OriginOS7-look-<version>.zip` is a **Magisk module**. It contains no `system/` tree. On the next boot it installs Lawnchair, sets it as home, copies files to the SD card and applies three animation settings after backing up what it replaces. Removing it in the Magisk app restores everything.
 
-Un paquet Magisk se flashe dans l'app Magisk, pas dans TWRP. C'est ce qui
-permet « sans rien casser » : aucun fichier système n'est écrit, donc aucun
-label SELinux n'est perdu et le démarrage ne dépend pas de ce zip.
+A Magisk package is flashed in the Magisk app, not in TWRP. This avoids system file writes, so no SELinux label is lost and boot does not depend on this zip.
 
-## Contenu
+## Contents
 
-| Chemin | Ce que c'est | Prêt |
+| Path | Purpose | Ready |
 |---|---|---|
-| `sources.tsv` | chaque fichier tiers : URL figée, SHA-256, taille, licence, droit de redistribution | oui |
-| `fetch-sources.sh` | télécharge, vérifie le SHA-256, la taille et le contenu, refuse une licence qui interdit la redistribution | oui |
-| `build-look-zip.sh` | assemble le module et écrit le zip ; `--stub` pour un test sans réseau | oui |
-| `module/` | `module.prop`, `customize.sh`, `service.sh`, `uninstall.sh`, `lib/` | oui |
-| `module/lib/settings.tsv` | le profil de réglages écrit sur l'appareil (animations) | oui |
-| `profile/look-profile.sh` | même chose par adb, sans Magisk ; densité, taux, thème sombre en option | oui, avec un appareil |
-| `sounds/gen-tones.py` | génère les quatre sons (aucune sample tierce) | oui |
-| `wallpapers/gen-wallpapers.py` | dessine les deux fonds 1440x3200 (dégradé, halos, vignettage), MIT | oui |
-| `licenses/` | licences et sources de ce qui voyage dans le zip | oui |
-| `check/check-device.sh` | rapport en lecture seule sur le téléphone | oui, avec un appareil |
-| `apply-look.sh` | arbre vivo extrait : `--check`, `--apply`, `--revert` ; n'écrit que les clés prouvées du §4.0 de `docs/LOOK.md` | oui, sans téléphone |
-| `selftest-apply-look.sh` | 59 contrôles sur un arbre d'essai : refus, application, idempotence, annulation avec `cmp` octet pour octet | oui |
-| `selftest.sh` | 55 contrôles sans téléphone : syntaxe, images et sons, build reproductible, application et retour arrière sur un faux appareil, refus | oui |
-| `verify-look.sh` | relit `SHA256SUMS` | oui |
+| `sources.tsv` | each third-party file: fixed URL, SHA-256, size, licence, redistribution right | yes |
+| `fetch-sources.sh` | downloads, checks SHA-256, size and content, refuses a licence that forbids redistribution | yes |
+| `build-look-zip.sh` | builds the module and writes the zip; `--stub` for a network-free test | yes |
+| `module/` | `module.prop`, `customize.sh`, `service.sh`, `uninstall.sh`, `lib/` | yes |
+| `module/lib/settings.tsv` | settings profile written on the device (animations) | yes |
+| `profile/look-profile.sh` | same over adb, without Magisk; density, rate, optional dark theme | yes, with a device |
+| `sounds/gen-tones.py` | generates the four sounds (no third-party sample) | yes |
+| `wallpapers/gen-wallpapers.py` | draws the two 1440x3200 wallpapers (gradient, halos, vignette), MIT | yes |
+| `licenses/` | licences and sources of what ships in the zip | yes |
+| `check/check-device.sh` | read-only report on the phone | yes, with a device |
+| `apply-look.sh` | extracted vivo tree: `--check`, `--apply`, `--revert`; writes only the proven keys of section 4.0 of `docs/LOOK.md` | yes, without a phone |
+| `selftest-apply-look.sh` | 59 checks on a test tree: refusal, apply, idempotence, revert with byte-for-byte `cmp` | yes |
+| `selftest.sh` | 55 checks without a phone: syntax, images and sounds, reproducible build, apply and revert on a fake device, refusals | yes |
+| `verify-look.sh` | rereads `SHA256SUMS` | yes |
 
-## Les trois commandes
+## Three commands
 
 ```sh
-bash hw/look/fetch-sources.sh      # Lawnchair + Inter, SHA-256 vérifié
+bash hw/look/fetch-sources.sh      # Lawnchair + Inter, SHA-256 checked
 bash hw/look/build-look-zip.sh     # out/OriginOS7-look-1.0.0.zip
-bash hw/look/selftest.sh           # ce qui est prouvable sans téléphone
+bash hw/look/selftest.sh           # what can be proven without a phone
 
-# arbre vivo extrait (OriginOS 7), sans téléphone :
+# extracted vivo tree (OriginOS 7), without a phone:
 bash hw/look/apply-look.sh --check  --tree DIR
 bash hw/look/apply-look.sh --apply  --tree DIR
 bash hw/look/apply-look.sh --revert --tree DIR
 bash hw/look/selftest-apply-look.sh
 ```
 
-Puis, sur le téléphone : app Magisk → Modules → Installer depuis le stockage →
-`OriginOS7-look-1.0.0.zip` → redémarrer. Et pour lire le résultat :
+On the phone: Magisk app > Modules > Install from storage > `OriginOS7-look-1.0.0.zip` > reboot. To read the result:
 
 ```sh
 bash hw/look/check/check-device.sh
 ```
 
-Sans Magisk, même payload par adb :
+Without Magisk, same payload over adb:
 
 ```sh
 bash hw/look/profile/look-profile.sh --apply
 bash hw/look/profile/look-profile.sh --revert
 ```
 
-## Ce que ce dossier ne fait pas
+## Limits
 
-- Il ne touche ni à `ci/`, ni à `assets/`, ni à `hw/boot/`, ni à
-  `hw/display/`. Le taux de rafraîchissement réel reste la décision de
-  `hw/display/` ; ici on ne lit que les deux bornes de réglage.
-- Il ne remplace pas la police du système : `fonts.xml` est le chemin le plus
-  court vers une ROM qui ne démarre plus.
-- Il ne force pas le flou : `apply-look.sh` autorise celui de vivo
-  (`disable_window_blurs=0`, propriété de SurfaceFlinger) et ne dessine rien.
-  La bascule «高级材质» du système vivo n'a pas de clé publique : elle se
-  touche à la main.
-- Il ne promet pas un look identique. Les icônes, la police `vivo Sans`, les
-  sons et les composants atomiques d'OriginOS sont propriétaires ; la
-  section 5 de `docs/LOOK.md` dit ce qui restera différent.
+- It does not touch `ci/`, `assets/`, `hw/boot/` or `hw/display/`. The real refresh rate remains the decision of `hw/display/`; here only the two settings bounds are read.
+- It does not replace the system font. `fonts.xml` is the shortest path to a ROM that no longer boots.
+- It does not force blur. `apply-look.sh` allows vivo blur (`disable_window_blurs=0`, a SurfaceFlinger property) and draws nothing. The vivo "高级材质" switch has no public key; change it by hand.
+- It does not promise an identical look. Icons, `vivo Sans`, sounds and atomic components of OriginOS are proprietary; section 5 of `docs/LOOK.md` lists what remains different.
 
-## Les deux pièges rencontrés, écrits ici pour ne pas les rechercher
+## Two pitfalls, recorded
 
-1. `grep -q` dans un pipeline casse un script en `set -o pipefail` : `grep`
-   ferme le tube après la première correspondance, et le statut du pipeline
-   devient 141. `fetch-sources.sh` compte les lignes au lieu de s'arrêter au
-   premier résultat.
-2. En `sh`, les variables sont globales. `look_copy` utilisait `src` et
-   `dest`, qui écrasaient le paramètre `src` de `look_files_place` : après le
-   premier fichier, la boucle cherchait dans un fichier au lieu d'un dossier.
-   Les variables internes sont préfixées `_`.
+1. `grep -q` in a pipeline breaks a script under `set -o pipefail`: `grep` closes the pipe after the first match, and the pipeline status becomes 141. `fetch-sources.sh` counts lines instead of stopping at the first match.
+2. In `sh`, variables are global. `look_copy` used `src` and `dest`, overwriting the `src` parameter of `look_files_place`: after the first file, the loop searched in a file instead of a folder. Internal variables use the `_` prefix.

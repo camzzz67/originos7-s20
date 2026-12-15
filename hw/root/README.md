@@ -1,51 +1,39 @@
-# hw/root — les quatre roots, un seul à la fois
+# hw/root: four roots, one at a time
 
-Le zip de la ROM n'embarque aucun root. Ce dossier produit, pour chaque
-méthode, le fichier à flasher et vérifie l'appli qui la pilote.
+The ROM zip carries no root. This folder produces the file to flash for each method and verifies the manager app.
 
-| Fichier | Rôle |
+| File | Purpose |
 |---|---|
-| `root.conf` | les empreintes épinglées : quatre APK, `kptools-linux`, `kpimg-android` |
-| `root-image.sh` | `--root magisk` ou `--root apatch` : une image `boot` rootée, plus la copie d'origine |
-| `managers.sh` | vérifie ou télécharge les quatre applis de gestion |
-| `ksu-check.sh` | relit le `.config` du noyau : le pilote demandé y est-il vraiment ? |
+| `root.conf` | pinned hashes: four APKs, `kptools-linux`, `kpimg-android` |
+| `root-image.sh` | `--root magisk` or `--root apatch`: a rooted `boot` image plus the original copy |
+| `managers.sh` | checks or downloads the four manager apps |
+| `ksu-check.sh` | reads the kernel `.config` back: is the requested driver really enabled? |
 
-Appelés par :
+Called by:
 
-- `ci/root.sh` (étape 21 du build) : construit les images et vérifie les applis ;
-- `kernel/build-kernel.sh` (`ROOT_DRIVER=ksunext|resukisu`) : active le pilote,
-  puis appelle `ksu-check.sh` sur le `.config` résolu.
+- `ci/root.sh` (build step 21): builds the images and checks the apps;
+- `kernel/build-kernel.sh` (`ROOT_DRIVER=ksunext|resukisu`): enables the driver, then calls `ksu-check.sh` on the resolved `.config`.
 
-La documentation pour le propriétaire est `docs/ROOT.md` : quel fichier
-flasher, dans quel ordre, et comment revenir en arrière.
+The owner-facing guide is `docs/ROOT.md`: which file to flash, in which order, and how to roll back.
 
-## Ce que ces scripts refusent
+## Refusals
 
-- une image `boot` dont l'en-tête `ANDROID!`, la taille de page, le noyau ou le
-  ramdisk ne sont pas ceux de l'arbre (`hw/magisk` fait ce contrôle) ;
-- une image dont l'empreinte SHA256 n'est pas celle du boot du ROM, `kernel/boot-pinned.txt` (ou `hw/magisk/boot.sha256` hors dépôt) ;
-- `--root kernelsu` ou `--root resukisu` : ces deux roots vivent dans le noyau,
-  pas dans l'image `boot`. Le script le dit et renvoie vers
-  `kernel/build-kernel.sh` (sortie 3) ;
-- une clé APatch absente, trop courte ou avec un caractère hors `[A-Za-z0-9]` ;
-- un `.config` qui n'a pas `CONFIG_KSU=y`, ou dont le mode ne correspond pas au
-  pilote demandé (mode `SYSCALL_TABLE_HOOK` pour KernelSU-Next, `MANUAL_HOOK`
-  et les cinq `ksu_handle_` pour ReSukiSU).
+- A `boot` image whose `ANDROID!` header, page size, kernel or ramdisk differs from the tree (`hw/magisk` performs this check).
+- An image whose SHA256 is not the ROM boot hash in `kernel/boot-pinned.txt` (or `hw/magisk/boot.sha256` outside the repository).
+- `--root kernelsu` or `--root resukisu`: these two roots live in the kernel, not in the `boot` image. The script reports this and points to `kernel/build-kernel.sh` (exit 3).
+- A missing APatch key, a key that is too short, or a key with a character outside `[A-Za-z0-9]`.
+- A `.config` without `CONFIG_KSU=y`, or whose mode does not match the requested driver (`SYSCALL_TABLE_HOOK` for KernelSU-Next; `MANUAL_HOOK` and the five `ksu_handle_` for ReSukiSU).
 
-## Essayer sans téléphone
+## Try without a phone
 
 ```sh
-bash hw/root/root-image.sh --check          # les quatre empreintes et les outils
-bash hw/root/managers.sh                    # les APK déjà présents dans out/root
-bash hw/root/ksu-check.sh --flavor ksunext --config chemin/vers/.config
+bash hw/root/root-image.sh --check          # the four hashes and the tools
+bash hw/root/managers.sh                    # APKs already present in out/root
+bash hw/root/ksu-check.sh --flavor ksunext --config path/to/.config
 ```
 
-`--check` ne télécharge rien : il lit `root.conf` et vérifie que les fichiers
-cités existent et que leurs empreintes correspondent.
+`--check` downloads nothing: it reads `root.conf` and verifies that the named files exist and match their hashes.
 
-## Ce qui n'est pas prouvé ici
+## Not proven here
 
-Qu'un root donné prenne la main sur un Galaxy S20. Cela dépend du noyau
-compilé, de Knox et de RKP. Ce dossier prouve les octets, les empreintes et la
-présence du pilote dans la configuration ; il ne prouve pas l'exécution sur
-l'appareil, et aucun document de ce dépôt ne le prétend.
+That a given root takes control of a Galaxy S20. It depends on the compiled kernel, Knox and RKP. This folder proves bytes, hashes and the presence of the driver in the configuration. It does not prove execution on the device, and no document in this repository claims that.

@@ -1,38 +1,37 @@
 # diag
 
-Diagnostic d'un démarrage depuis un PC, avec `adb`. Guide complet :
-[docs/DIAG.md](../../docs/DIAG.md).
+Boot diagnosis from a PC with `adb`. Full guide: [docs/DIAG.md](../../docs/DIAG.md).
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `diag.sh` | attend le téléphone, dit s'il est démarré, bloqué sur le logo ou en recovery, collecte tout en une passe, écrit un seul fichier avec la conclusion en tête |
-| `partition-read.sh` | cas recovery : lit `boot`, `dtbo`, `vbmeta`, `super` et le journal persistant sans rien écrire |
-| `selftest.sh` | test sans téléphone : faux `adb`, sept cas réels, vérification du masquage et de l'absence d'écriture |
+| `diag.sh` | wait for the phone, detect booted, logo or recovery state, collect everything in one pass, and write one file with the conclusion first |
+| `partition-read.sh` | recovery case: read `boot`, `dtbo`, `vbmeta`, `super` and the persistent log without writing anything |
+| `selftest.sh` | phone-free test with a fake `adb`, seven real cases, masking checks and no-write checks |
 
-POSIX `sh`, sans `bash`. Rien n'est flashé, formaté, monté, effacé ni
-redémarré. Le fichier produit ne contient aucun numéro de série, IMEI, MEID,
-ICCID, MAC, IP, e-mail, téléphone ni Android ID : ils sont remplacés par
+The scripts use POSIX `sh`, not `bash`. Nothing is flashed, formatted, mounted,
+erased or rebooted. The produced file contains no serial number, IMEI, MEID,
+ICCID, MAC, IP, e-mail, phone number or Android ID; each is replaced with
 `[MASQUE]`.
 
-## Commande
+## Command
 
 ```sh
 cd originos7-s20
 sh tools/diag/diag.sh --wait 900
 ```
 
-Windows : Git Bash ou WSL, avec `adb` dans le `PATH`.
+Windows: Git Bash or WSL, with `adb` in `PATH`.
 
-Le rapport va dans `runs/diag-<date>.txt` (ignoré par Git).
+The report goes to `runs/diag-<date>.txt` (ignored by Git).
 
-## Vérifier sans téléphone
+## Check without a phone
 
 ```sh
 cd tools/diag
 sh selftest.sh
 ```
 
-## Voir les commandes sans contacter le téléphone
+## Show commands without contacting the phone
 
 ```sh
 sh tools/diag/diag.sh --dry-run

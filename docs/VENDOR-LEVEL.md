@@ -63,14 +63,12 @@ Exact lines, numbered as in the file:
 `grep -rn "ro.vendor.product.device\|ro.vendor.api_level\|ro.board.api_level"` on
 the whole extracted vendor and odm returns nothing.
 
-**The two measurements reconcile.** The vendor declares itself Android 11 /
-SDK 30, with an Android 11 `build.id` (`RP1A.200720.012`). Only the name, the
-build date and the patch take the Samsung PDA of March 2025 (`G981BXXSNHYB1`,
-`2025-03-01`). A Samsung Android 13 vendor would carry a `TP1A…` `build.id` and
-`sdk=33`. The search that says "`G981BXXSNHYB1` = Android 13 / SDK 33" describes
-the stock firmware; it does not describe this vendor partition. The chat that
-read Android 11 / SDK 30 was right on the value, and the search is right on the
-original firmware of the PDA.
+**The two measurements reconcile.** The vendor declares Android 11 / SDK 30,
+with an Android 11 `build.id` (`RP1A.200720.012`). Only the name, build date and
+patch come from the Samsung PDA of March 2025 (`G981BXXSNHYB1`, `2025-03-01`).
+A Samsung Android 13 vendor carries a `TP1A…` `build.id` and `sdk=33` (SDK 33).
+`G981BXXSNHYB1` identifies the stock Android 13 firmware, not this vendor
+partition. The vendor partition itself reports Android 11 / SDK 30.
 
 ## 2. `vendor/etc/vintf/manifest.xml`
 
@@ -242,13 +240,13 @@ Comparison with this vendor:
 
 ## 5. Conclusion
 
-**No, the base is not compliant with an Android 17 system**: it declares itself
-Android 11 / SDK 30 with `target-level="4"`, while the Android 17 level is
-202604 and 7 is the oldest shipped matrix. That is a compliance verdict, not a
-boot one: no component of the boot reads that level (the level 4 reference
-boots), and only `checkvintf` uses it. The boot is decided on the HALs and on
-their link (see `VENDOR-GAPS.md` section 10 and `HAL-HIDL-ET-AIDL.md`).
+**The base is not compliant with an Android 17 system.** It declares Android 11
+/ SDK 30 with `target-level="4"`, while the Android 17 level is 202604 and 7 is
+the oldest shipped matrix. This is a compliance verdict, not a boot verdict: no
+boot component reads that level (the level 4 reference boots), and only
+`checkvintf` uses it. The boot depends on the HALs and their link (see
+`VENDOR-GAPS.md` section 10 and `HAL-HIDL-ET-AIDL.md`).
 
-What is missing: a vendor rebuilt at level 202604 with its AOSP HALs in AIDL
-(audio, bluetooth, camera, composer3, allocator + mapper 5.0, keymint, health,
-sensors, wifi, radio, power.stats), and the `ro.vendor.api_level` property.
+A compliant vendor would need level 202604, its AOSP HALs in AIDL (audio,
+bluetooth, camera, composer3, allocator + mapper 5.0, keymint, health, sensors,
+wifi, radio, power.stats), and the `ro.vendor.api_level` property.

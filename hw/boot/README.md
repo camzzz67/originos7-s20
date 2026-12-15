@@ -1,106 +1,104 @@
-# `hw/boot/` — le kit de démarrage
+# `hw/boot/` — boot kit
 
-Outils et cibles pour faire démarrer le système vivo sur le `vendor` Samsung
-`x1s`. Le raisonnement, les sources et les limites sont dans
+Tools and targets for booting the vivo system on the Samsung `x1s` vendor. The
+analysis, sources and limits are in
 [docs/BOOT-PATCHES.md](../../docs/BOOT-PATCHES.md).
 
-**Rien ici n'a été testé sur un S20.** Les scripts ont été essayés sur un arbre
-de test et sur un petit DEX construit pour l'occasion. Aucun téléphone n'a
-démarré avec ce kit.
+**Nothing here has been tested on an S20.** The scripts ran on a test tree and
+on a small DEX built for the tests. No phone booted with this kit.
 
-## Ordre
+## Order
 
-| Ordre | Script | Ce qu'il change | Annulation |
+| Order | Script | What it changes | Undo |
 |---|---|---|---|
 | 1 | `01-boot-triplet.sh` | `system/bin/init`, `system/lib64/libfs_mgr.so`, `system/lib64/libfs_mgr_binder.so` | `--revert` |
-| 2 | `02-vivo-services.sh` | retire les paquets de `targets/vivo-services.tsv` | `--revert` |
-| 3 | `03-framework-smali.sh` | `services.jar` : `LogicalDisplayMapper` ; `framework.jar` : `PrebakedSegment.getEffectId` | `--revert` |
-| 4 | `04-radio-ims.sh` | matrice VINTF radio, puis APK IMS patché si fourni | `--revert` |
-| — | `verify-boot-kit.sh` | ne modifie rien | — |
+| 2 | `02-vivo-services.sh` | removes the packages in `targets/vivo-services.tsv` | `--revert` |
+| 3 | `03-framework-smali.sh` | `services.jar`: `LogicalDisplayMapper`; `framework.jar`: `PrebakedSegment.getEffectId` | `--revert` |
+| 4 | `04-radio-ims.sh` | radio VINTF matrix, then the patched IMS APK when supplied | `--revert` |
+| — | `verify-boot-kit.sh` | changes nothing | — |
 
-Chaque script est en simulation par défaut. Il faut `--apply` pour écrire.
-`--revert` remet les fichiers d'origine et efface ses lignes d'état.
+Every script is in dry-run mode by default. `--apply` is required to write.
+`--revert` restores the original files and removes its state lines.
 
-Les fichiers de ce dossier sont livrés en mode 644 dans le dépôt. Lancer avec
-`bash hw/boot/<script>.sh`, pas avec `./<script>.sh`.
+The files in this folder are stored with mode 644. Run them with
+`bash hw/boot/<script>.sh`, not `./<script>.sh`.
 
 ## Usage
 
 ```sh
-# 1. remplacer le trio de boot (inspecter d'abord, puis un fichier par essai)
-bash hw/boot/01-boot-triplet.sh --tree out --source /chemin/vers/base-x1s
-bash hw/boot/01-boot-triplet.sh --tree out --source /chemin/vers/base-x1s --only init --apply
+# 1. replace the boot triplet (inspect first, then one file per trial)
+bash hw/boot/01-boot-triplet.sh --tree out --source /path/to/base-x1s
+bash hw/boot/01-boot-triplet.sh --tree out --source /path/to/base-x1s --only init --apply
 bash hw/boot/01-boot-triplet.sh --tree out --only init --revert
 
-# 2. retirer le service qui boucle
+# 2. remove the service that loops
 bash hw/boot/02-vivo-services.sh --tree out --apply
 
-# 3. patcher le framework (baksmali et smali sont requis)
-export BAKSMALI=/chemin/baksmali.jar
-export SMALI=/chemin/smali.jar
-# lire les méthodes candidates avant de choisir
+# 3. patch the framework (baksmali and smali required)
+export BAKSMALI=/path/to/baksmali.jar
+export SMALI=/path/to/smali.jar
+# list candidate methods before choosing
 bash hw/boot/03-framework-smali.sh --tree out --target display --list-candidates
 bash hw/boot/03-framework-smali.sh --tree out --target display --apply
 bash hw/boot/03-framework-smali.sh --tree out --target vibration --apply
 
-# 4. radio et IMS
+# 4. radio and IMS
 bash hw/boot/04-radio-ims.sh --tree out --apply
 
-# contrôle, sans rien écrire
+# check without writing
 bash hw/boot/verify-boot-kit.sh --tree out
 ```
 
-`01` inspecte chaque fichier avant de le remplacer : architecture, type,
-`SONAME`, bibliothèques réclamées, marqueur Android, SDK des deux
-`build.prop`. Verdicts : `COMPATIBLE`, `DOUTEUX`, `INCOMPATIBLE`. Un
-`DOUTEUX` demande `--accept-risky`. Un `INCOMPATIBLE` n'est jamais installé.
-Si aucun fichier n'est `COMPATIBLE`, rien n'est écrit.
+`01` inspects each file before replacing it: architecture, type, `SONAME`,
+required libraries, Android marker and the SDK of both `build.prop` files.
+Verdicts are `COMPATIBLE`, `DOUTEUX` and `INCOMPATIBLE`. `DOUTEUX` requires
+`--accept-risky`. `INCOMPATIBLE` is never installed. If no file is
+`COMPATIBLE`, the script writes nothing.
 
-`03` ne devine pas la méthode : sans `--method`, il utilise l'unique méthode
-candidate, ou s'arrête avec la liste et les signatures. `--list-candidates`
-affiche cette liste sans rien modifier.
+`03` does not guess a method. Without `--method`, it uses the single candidate
+method or stops with the list and signatures. `--list-candidates` prints that
+list without changing anything.
 
-`03` a besoin de `java`, `baksmali` et `smali`. Les deux jarres se prennent sur
-<https://github.com/baksmali/smali/releases> (`baksmali-*-fat-release.jar` et
-`smali-*-fat-release.jar`). On peut aussi passer `--baksmali <jar>` et
-`--smali <jar>`.
+`03` requires `java`, `baksmali` and `smali`. Get the jars from
+<https://github.com/baksmali/smali/releases>
+(`baksmali-*-fat-release.jar` and `smali-*-fat-release.jar`), or pass
+`--baksmali <jar>` and `--smali <jar>`.
 
-## État et annulation
+## State and revert
 
-Les scripts écrivent dans `<tree>/.boot-kit/` :
+The scripts write state to `<tree>/.boot-kit/`:
 
-| Chemin | Contenu |
+| Path | Content |
 |---|---|
-| `applied.tsv` | une ligne par action, avec les empreintes SHA-256 |
-| `backup/` | les fichiers d'origine, au même chemin relatif |
-| `work/` | espace de travail smali, supprimable |
+| `applied.tsv` | one line per action, with SHA-256 hashes |
+| `backup/` | original files at the same relative paths |
+| `work/` | smali workspace, removable |
 
-`--revert` restaure depuis `backup/`. Le patch 5 porte sur `services.jar`, le
-patch 6 sur `framework.jar` : `--revert` sur une cible ne remet que son jarre
-et efface ses propres lignes.
+`--revert` restores from `backup/`. Patch 5 targets `services.jar`; patch 6
+targets `framework.jar`. Reverting a target restores only its jar and removes
+only its own state lines.
 
-Avec `01 --only <fichier> --revert`, seul ce fichier revient en arrière. Les
-autres lignes restent. C'est ce qu'il faut pour un essai fichier par fichier.
+With `01 --only <file> --revert`, only that file is reverted; the other lines
+stay. Use this for file-by-file trials.
 
-Le dossier `.boot-kit/` est un état de travail. Il ne doit pas entrer dans
-l'image finale : `ci/` reconstruit les images à partir des fichiers, pas de ce
-dossier.
+`.boot-kit/` is working state. It must not enter the final image. `ci/`
+rebuilds images from the tree files, not from this folder.
 
-## Ce que le kit ne fait pas
+## What the kit does not do
 
-- Il ne construit pas le zip, ne flashe rien, ne touche pas à `ci/`.
-- Il ne prouve pas que les trois fichiers de boot conviennent à Android 17.
-  Voir la section 3 de `docs/BOOT-PATCHES.md`.
-- Il ne lie pas l'IMS au framework : la ressource `config_ims_mmtel_package`
-  est dans `Telephony.apk`, et son nom de paquet vivo se lit sur le téléphone.
-- Il ne corrige pas SELinux. Un arbre extrait perd les labels ; il faut monter
-  l'image pour les vérifier.
+- It does not build the zip, flash anything or modify `ci/`.
+- It does not prove that the three boot files are compatible with Android 17.
+  See section 3 of `docs/BOOT-PATCHES.md`.
+- It does not bind IMS to the framework. `config_ims_mmtel_package` is in
+  `Telephony.apk`, and the vivo package name must be read on the phone.
+- It does not fix SELinux. An extracted tree loses labels; mount the image to
+  check them.
 
-## Règles
+## Rules
 
-- Ne pas écrire « démarre » avant un boot réel sur SM-G980F ou SM-G981B.
-- Ne pas appliquer deux patchs sans redémarrer entre les deux.
-- Ne pas lancer `--revert` sur un arbre où quelqu'un a modifié les fichiers
-  depuis : `verify-boot-kit.sh` le signale avant.
-- Un fichier `DOUTEUX` accepté avec `--accept-risky` ne vaut pas une preuve.
-  Noter le verdict et la raison dans le rapport de build.
+- Do not write "boots" before a real boot on SM-G980F or SM-G981B.
+- Do not apply two patches without a reboot between them.
+- Do not run `--revert` on a tree where files were changed afterwards.
+  `verify-boot-kit.sh` reports this first.
+- A `DOUTEUX` file accepted with `--accept-risky` is not proof. Record the
+  verdict and reason in the build report.

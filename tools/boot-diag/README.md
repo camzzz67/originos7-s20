@@ -1,34 +1,33 @@
 # boot-diag
 
-Outils de diagnostic du premier démarrage. Guide complet :
-[docs/BOOT-DIAG.md](../../docs/BOOT-DIAG.md).
+First-boot diagnostic tools. Full guide: [docs/BOOT-DIAG.md](../../docs/BOOT-DIAG.md).
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `twrp-collect.sh` | collecte depuis TWRP, sans système démarré |
-| `system-collect.sh` | collecte depuis Android, une fois démarré |
-| `analyze-diag.sh` | verdict en français, cause probable et action |
+| `twrp-collect.sh` | collect from TWRP without a booted system |
+| `system-collect.sh` | collect from Android after boot |
+| `analyze-diag.sh` | French verdict, probable cause and action |
 
-Les trois scripts sont en POSIX `sh`, sans `bash`. Chaque commande est testée
-avant d'être appelée. Rien n'est flashé, formaté ni envoyé.
+All three scripts use POSIX `sh`, not `bash`. Each command is checked before it
+is called. Nothing is flashed, formatted or uploaded.
 
-## Ligne unique, dans le terminal TWRP
+## One-line command in the TWRP terminal
 
 ```
 cd /tmp && U=https://github.com/camzzz67/originos7-s20/raw/main/tools/boot-diag && D=$(command -v wget || command -v curl) && case $D in *curl) F=-fsSLo;; *) F=-qO;; esac && $D $F twrp-collect.sh $U/twrp-collect.sh && $D $F analyze-diag.sh $U/analyze-diag.sh && sh twrp-collect.sh
 ```
 
-## Usage local
+## Local use
 
 ```
 sh tools/boot-diag/twrp-collect.sh /sdcard/OriginOS7-diag
 sh tools/boot-diag/analyze-diag.sh /sdcard/OriginOS7-diag
 ```
 
-Le dossier d'une collecte contient `meta.txt`, `kernel.txt`, `ramoops.txt`,
+A collection folder contains `meta.txt`, `kernel.txt`, `ramoops.txt`,
 `recovery.txt`, `partitions.txt`, `vbmeta-*.txt`, `getprop.txt`, `etat.txt`,
-et en mode système `logcat.txt`, `dmesg.txt`, `selinux.txt`, `lshal.txt`,
-`vintf-manifest.txt`, `dumpsys-services.txt`.
+and in system mode `logcat.txt`, `dmesg.txt`, `selinux.txt`, `lshal.txt`,
+`vintf-manifest.txt` and `dumpsys-services.txt`.
 
-Le dernier dossier est écrit dans `latest.txt` ; le verdict dans
+The latest folder is written to `latest.txt`; the verdict is written to
 `VERDICT-fr.txt`.

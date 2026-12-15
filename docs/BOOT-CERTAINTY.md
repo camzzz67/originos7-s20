@@ -1,4 +1,4 @@
-# Boot certainty: measured facts, and what this build still misses
+# Boot certainty: measured facts and remaining gaps
 
 Status: 2026-12-14, second pass. No image from this repository has booted on an
 SM-G981B. Nothing in this page changes that fact. This version replaces the
@@ -312,7 +312,7 @@ Decision:
 - **VNDK 31 to 34.** This vendor declares VNDK 30.
 - **A host-built precompiled policy.** `init` compiles; the `odm` precompiled
   hash differs and is rejected.
-- **SELinux rules copied from another device.** Only our own `dmesg` rules
+- **SELinux rules copied from another device.** Only `dmesg` rules from this
   belong in `hw/core/sepolicy/`.
 
 ## 9. Limits
@@ -324,7 +324,7 @@ Decision:
 - The vendor's HIDL clients were inspected with `readelf`, not run. The link
   failure without a VNDK is inferred from the VNDK contract, not from a boot.
 - No phone was used. No `boot.img`, `super.img`, zip or partition was written
-  or rebuilt. The ranking is an order of measured causes, not a promise.
+  or rebuilt. The ranking orders measured causes.
 ## 10. The gate for a finished zip
 
 Sections 2 and 4 measured two defects in the `v3` package that no check of that

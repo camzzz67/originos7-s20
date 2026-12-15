@@ -1,15 +1,13 @@
-# SELinux: the state of the `vendor`, the permissive first boot, the collection
+# SELinux: `vendor` policy, permissive first boot and denial collection
 
-The `vendor` of the port becomes the one of LineageOS 24.0 `x1s`. That `vendor`
-carries a precompiled SELinux policy made for *its* system. The vivo system has
-another policy. This document measures both sides, says what stops the boot and
-what does not, and gives four tools to pass the first boot and then return to
-`enforcing`.
+The port uses the LineageOS 24.0 `x1s` `vendor`. It carries a precompiled SELinux
+policy made for the LineageOS system, while the vivo system has another policy.
+This page measures both sides, identifies what stops the boot and describes the
+tools that allow a first boot and a return to `enforcing`.
 
-The tools are in [`hw/sepolicy/`](../hw/sepolicy/README.md).
-
-The values below are measured in the files; the behaviour of a real boot is
-deduced from the `init` code, not observed.
+The tools are in [`hw/sepolicy/`](../hw/sepolicy/README.md). All values below come
+from files. The behaviour of a real boot is deduced from the `init` code, not
+observed.
 
 ## 0. What was read, and how
 
@@ -173,8 +171,8 @@ effect only: `init` looks at it first.
 
 ### 4.1 What it writes
 
-`02-vendor-permissive.sh` adds to `vendor_sepolicy.cil` a block of
-`typepermissive` declarations, one per domain:
+`02-vendor-permissive.sh` adds to `vendor_sepolicy.cil`, adding a block of `typepermissive` declarations, one per
+domain:
 
 ```
 ; --- OriginOS7 first-boot permissive (hw/sepolicy/02-vendor-permissive.sh)
@@ -221,7 +219,7 @@ back in place and checks its sha256: the return is identical to the byte. In
 `--tree` mode, the original CIL is kept as `vendor_sepolicy.cil.orig` and the
 return is checked the same way.
 
-The moment to return: when `03` and `04` no longer produce a `permissive=0`
+Return to `enforcing` when `03` and `04` no longer produce a `permissive=0`
 refusal that counts.
 
 ### 4.4 What it does not do
@@ -315,29 +313,32 @@ sh hw/sepolicy/01-state.sh --tree work/x/lvend --check-type gcam_config
 # WARN gcam_config: MISSING from the compiled vendor policy
 ```
 
-The day it answers `compiled into vendor_sepolicy.cil`, the policy is really in
+The answer `compiled into vendor_sepolicy.cil` confirms that the policy is in
 the image.
 
-**How to install it.** Three paths, from the cleanest to the riskiest:
+Installation paths, from cleanest to riskiest:
 
 1. Compile the policy with the file: put `gcam_config.te` in the device tree
-   (`device/samsung/exynos990-common/sepolicy/vendor/`), build `vendor.img`,
-   check with `01-state.sh`. It is the only path that produces a consistent
+   (`device/samsung/exynos990-common/sepolicy/vendor/`), build `vendor.img`, and
+   check with `01-state.sh`. This is the only path that produces a consistent
    policy.
-2. Add the equivalent CIL by hand into `vendor_sepolicy.cil`. Possible, because
-   the `.te` macros (`init_daemon_domain`, `unix_socket_connect`) are already
-   expanded in that CIL. Do it with `secilc` at hand to check the compilation: a
-   syntax error here stops the boot.
-3. Do not install the policy and let the `.rc` do its copies: the service fails,
-   the rest works. No risk to the boot.
+2. Add the equivalent CIL by hand to `vendor_sepolicy.cil`. This is possible
+   because the `.te` macros (`init_daemon_domain`, `unix_socket_connect`) are
+   already expanded in that CIL. Check the compilation with `secilc`: a syntax
+   error stops the boot.
+3. Do not install the policy and let the `.rc` perform its copies. The service
+   fails; the rest works. There is no risk to the boot.
 
 `vendor_file_contexts` has no entry for `/product/bin/gcam-first-boot.sh` either:
 the file keeps `product_file`, which is enough to read it. No change is needed
 there.
 
-## 8. What remains uncertain without a phone
+## 8. Points that need a phone
 
-| Point | Why | How to settle it |
+None of these points is settled by one line in this repository. Each needs the
+phone or the vivo system image.
+
+| Point | Why | Check |
 |---|---|---|
 | the platform policy version of the vivo system | its image is not published | `adb shell cat /system/etc/selinux/plat_policy_vers.txt`, and `ls /system/etc/selinux/mapping/` |
 | the presence of `mapping/202604.cil` | it is the condition of section 3.3 | same command; measured since: present, see `SEPOLICY-PROBE.md` |
@@ -346,6 +347,3 @@ there.
 | the domain names of the `vendor` | they are in that CIL | `grep typepermissive`/`grep typeattributeset` after extraction |
 | the effect of the permissive block | no policy was compiled at the time of this page | a boot, then `dmesg | grep avc` |
 | the behaviour of the Android 11 `odm` | measured since: its policy is never loaded, see `SEPOLICY-PROBE.md` section 1.4 | `dmesg` at boot, or empty `odm/etc/selinux` |
-
-None of those points is settled by one line in this repository: the phone is
-needed, or the image of the vivo system.

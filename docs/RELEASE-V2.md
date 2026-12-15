@@ -1,7 +1,6 @@
 # Release v2: the zip with the corrected installer
 
-This page records one file: the zip built on 2026-12-14, its numbers, what was
-checked, and what was not. It carries no promise about a phone.
+This page records the zip built on 2026-12-14: its numbers, checks run and checks not run. It makes no claim about a phone.
 
 ## 1. The file
 
@@ -13,14 +12,12 @@ checked, and what was not. It carries no promise about a phone.
 | MD5 | `692ac682183fc07011a2a5076f9c86e6` |
 | Link | <https://gofile.io/d/J36CGU9v> |
 
-The file is over 2 GiB, so it is not a GitHub release asset. The release page
-carries these numbers and the link. `tools/release/publish-release.sh` never
-cuts a zip into parts.
+The file exceeds 2 GiB and is not a GitHub release asset. The release page carries these numbers and the link. `tools/release/publish-release.sh` does not split a zip into parts.
 
 ## 2. What is inside
 
 | Entry | Bytes | SHA256 |
-|---|---|---|
+|---|---:|---|
 | `super.img` | 9 382 658 048 | `35b917fd634f1eedb69766c5ead3dd5d16519d3a8fe2dc007e86251620275339` |
 | `boot.img` | 67 108 864 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` |
 | `dtbo.img` | 8 388 608 | `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699` |
@@ -33,55 +30,31 @@ cuts a zip into parts.
 
 ## 3. What changed since the first zip
 
-- `install-logical.sh`: 8 291 bytes became 8 460, and the SHA256 went from
-  `88d85769...` to `cae635aa...`. The file in the zip is byte-identical to
-  `assets/install-logical.sh` on `main`, which carries the fix of the read-back
-  check.
-- `FLASH-INFO.txt`: 964 bytes became 1 485. It now gives the size of the
-  partition `super` (9 437 184 000 bytes), the size of the image `super.img`
-  (9 382 658 048 bytes) and the 52 MiB that stay free.
-- `check-super.sh`: unchanged, `66631d7a...`. It already expected the image
-  size, 9 382 658 048 bytes.
-- `super.img`, `boot.img`, `dtbo.img`, `images.sha256` and `META-INF`: the same
-  bytes as the first zip.
-- The documents: the two sizes are named in `docs/IMAGES.md`, `TESTING.md` and
-  `RELEASE.md`, and `tools/docs/check-sizes.sh` checks them on every run.
+- `install-logical.sh`: 8 291 bytes became 8 460 bytes; SHA256 changed from `88d85769...` to `cae635aa...`. The copy in the zip is byte-identical to `assets/install-logical.sh` on `main`, which carries the read-back fix.
+- `FLASH-INFO.txt`: 964 bytes became 1 485 bytes. It now gives the `super` partition size (9 437 184 000 bytes), the `super.img` size (9 382 658 048 bytes), and the 52 MiB left free.
+- `check-super.sh`: unchanged, `66631d7a...`. It already expected the image size, 9 382 658 048 bytes.
+- `super.img`, `boot.img`, `dtbo.img`, `images.sha256` and `META-INF`: byte-identical to the first zip.
+- Documentation: both sizes are named in `docs/IMAGES.md`, `TESTING.md` and `RELEASE.md`, and `tools/docs/check-sizes.sh` checks them on every run.
 
 ## 4. What was checked
 
-- `sh tools/docs/check-sizes.sh OriginOS7-S20.zip`: 41 checks, 0 failed. The
-  zip part reads `FLASH-INFO.txt` and `check-super.sh` from the zip: the
-  partition size, the image size, no old value, and `EXPECTED=9382658048`.
-- `bash tools/audit/audit-zip.sh --deep OriginOS7-S20.zip`: `VERDICT: PASS`,
-  27 checks, 1 warning: `check-super.sh` checks `super` only, `boot` and `dtbo`
-  have no size check.
-- `bash tools/release/verify-zip.sh OriginOS7-S20.zip`: `VERIFY: PASS`, the
-  size and the SHA256 match `docs/ZIP.txt`.
-- Every entry was read back from the zip and hashed: the three images match
-  `images.sha256`.
+- `sh tools/docs/check-sizes.sh OriginOS7-S20.zip`: 41 checks, 0 failed. The zip section reads `FLASH-INFO.txt` and `check-super.sh`: partition size, image size, no old value, and `EXPECTED=9382658048`.
+- `bash tools/audit/audit-zip.sh --deep OriginOS7-S20.zip`: `VERDICT: PASS`, 27 checks, 1 warning: `check-super.sh` checks `super` only; `boot` and `dtbo` have no size check.
+- `bash tools/release/verify-zip.sh OriginOS7-S20.zip`: `VERIFY: PASS`; size and SHA256 match `docs/ZIP.txt`.
+- Every entry was read back from the zip and hashed: the three images match `images.sha256`.
 - `install-logical.sh` in the zip has the same SHA256 as the file on `main`.
-- The uploaded file: the host reports MD5 `692ac682...`, the same value as the
-  local file.
+- Uploaded file: the host reports MD5 `692ac682...`, matching the local file.
 
 ## 5. What was not checked
 
-- No phone was used. Nothing on this page says that the ROM boots, that a flash
-  succeeds, or that a partition was written.
-- `boot.img` is 67 108 864 bytes and the `boot` partition of the phone holds
-  61 865 984 bytes. `assets/install-logical.sh` compares the image with the
-  real partition and stops with code 35 before it writes `boot`. A smaller
-  `boot.img` is being built in another line of work; this release does not
-  carry it.
-- `super.img` was not rebuilt. It is the image of the first build: 9 382 658 048
-  bytes, SHA256 `35b917fd...`.
-- The CI rebuild of `main` (run 49381186919, started 2026-12-14 20:08 UTC) is a
-  separate job. Its zip is not this file.
+- No phone was used. Nothing on this page states that the ROM boots, that a flash succeeds, or that a partition was written.
+- `boot.img` is 67 108 864 bytes; the phone's `boot` partition holds 61 865 984 bytes. `assets/install-logical.sh` compares the image with the real partition and stops with code 35 before writing `boot`. This release does not carry a smaller `boot.img`.
+- `super.img` was not rebuilt. It is the first build's image: 9 382 658 048 bytes, SHA256 `35b917fd...`.
+- The CI rebuild of `main` (run 49381186919, started 2026-12-14 20:08 UTC) is a separate job. Its zip is not this file.
 
 ## 6. How this zip was made
 
-The three images came from `out/`, unchanged. The scripts came from `main`.
-`FLASH-INFO.txt` was written with the numbers of the build. The archive was
-written with `zip -0`, so no image is compressed a second time:
+The three images came unchanged from `out/`. The scripts came from `main`. `FLASH-INFO.txt` was written with the build numbers. The archive was written with `zip -0` so no image is compressed twice:
 
 ```sh
 zip -0 -X ../v2.zip FLASH-INFO.txt check-super.sh images.sha256 \

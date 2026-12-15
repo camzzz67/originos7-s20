@@ -1,40 +1,33 @@
-# APN des opérateurs français
+# French operator APNs
 
-Fichier `apns-conf.xml` à fusionner dans celui du système vivo. Il ne remplace
-pas le fichier existant : il le complète, sinon le roaming perd ses APN.
+`apns-conf.xml` is a fragment to merge into the vivo system file. It does not replace the existing file; it extends it so roaming APNs are kept.
 
-**Ce qui est écrit** : uniquement les APN data (`type="default,supl"`). Les
-valeurs sont celles publiées par les opérateurs et reprises dans la plupart des
-ROMs.
+**Written**: data APNs only (`type="default,supl"`). Values are published by the operators and used in most ROMs.
 
-**Ce qui n'est pas écrit** : les APN MMS. Le proxy et le port MMS dépendent de
-l'offre et changent. Un APN MMS faux envoie un MMS vers un proxy mort, et
-l'échec est silencieux. Le gabarit est en commentaire dans le fichier : à
-remplir avec les réglages de l'opérateur, pas avec une valeur devinée.
+**Not written**: MMS APNs. MMS proxy and port depend on the plan and change. A wrong MMS APN sends an MMS to a dead proxy, and the failure is silent. The template is commented out in the file. Fill it with the operator settings, not with a guessed value.
 
-## Vérifier sur l'appareil
+## Check on the device
 
 ```sh
 adb shell content query --uri content://telephony/carriers \
   --projection name:apn:mcc:mnc:type:numeric
 ```
 
-Puis :
+Then:
 
 ```sh
 adb shell dumpsys telephony.registry | grep -i -E 'apn|data'
 adb logcat -b radio -d | grep -i apn
 ```
 
-## Injecter
+## Inject
 
 ```sh
-# dans l'arbre extrait, après sauvegarde
+# in the extracted tree, after a backup
 cp out/product/etc/apns-conf.xml out/product/etc/apns-conf.xml.orig
 python3 - <<'PY'
-# fusion naïve : insère les <apn> avant </apns>
+# naive merge: insert the <apn> entries before </apns>
 PY
 ```
 
-Ou plus simplement : ouvrir les deux fichiers et copier les lignes `<apn>` une
-par une. Il y en a huit.
+Or open both files and copy the eight `<apn>` lines one by one.

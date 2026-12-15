@@ -1,16 +1,11 @@
 # The `vendor`: what blocks, what replaces it
 
-The port keeps the Samsung `vendor` to run the vivo Android 17 system. This
-document measures that `vendor`, says what Android 17 requires, gives the
-possible sources, compares the paths and recommends one.
-
-Everything below was measured on 2026-12-12 by extracting the images. The
-measurements refer to the files of this document.
-
-This document decides: it compares the sources and recommends one path. The raw
-values, line by line, are in [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) (sections 0
-to 5). Where the two documents repeat each other, the numbers are the same: they
-come from the same images.
+The port keeps the Samsung `vendor` to run the vivo Android 17 system. This page
+measures that `vendor`, states what Android 17 requires, compares the possible
+sources and identifies one source. The raw values, line by line, are in
+[`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) (sections 0 to 5). Measurements below were
+taken on 2026-12-12 by extracting the images. Repeated numbers come from the
+same images.
 
 ## 1. The current `vendor`, measured
 
@@ -42,9 +37,8 @@ Both images are EROFS (LZ4, 4 KiB blocks).
 | Samsung APEX in `vendor/apex` | 5 (authfw, face, fingerprint, camera unihal, wifi broadcom) |
 | partition size | 1 072 431 104 bytes |
 
-The diagnosis is therefore confirmed: **an Android 11 `vendor`, SDK 30,
-target-level 4**, with VNDK 30. The security patch is recent (2025-03-01), but
-the generation of the image is not.
+The current `vendor` is **Android 11, SDK 30, target-level 4**, with VNDK 30.
+Its security patch is 2025-03-01, but the image generation is Android 11.
 
 `odm.img` (540 672 bytes, 10 files) holds only properties and a precompiled
 Android 11 SELinux policy:
@@ -99,13 +93,13 @@ must carry `level="4"`. The matrices of a level **higher** than the device are
 added as optional (`addAllAsOptional`), which is why a level 7 `vendor` stays
 valid on a 17 system.
 
-A correction on VNDK, to stay exact: VNDK is deprecated since AOSP 15, but our
-system is Android 17 and the VNDK APEX **30 to 34 are still shipped** for the
-existing `vendor`s (`packages/modules/vndk/apex/Android.bp` on `main`). The
-VNDK 30 of the current `vendor` is therefore not the first block. Level 4 is not
-one either: the first measured block is the link of the HALs, which the VNDK 30
-APEX handles (`VNDK-APEX.md`, preflight `C15`), then the interfaces that the
-17 framework asks for and that this vendor does not serve.
+VNDK is deprecated since AOSP 15, but the Android 17 system still ships the VNDK
+APEX **30 to 34** for existing `vendor`s (`packages/modules/vndk/apex/Android.bp`
+on `main`). The VNDK 30 of the current `vendor` is therefore not the first
+block. Level 4 is not a block either: the first measured block is the link of
+the HALs, which the VNDK 30 APEX handles (`VNDK-APEX.md`, preflight `C15`),
+then the interfaces the Android 17 framework requests and this `vendor` does
+not serve.
 
 ## 3. Stock Android 13 source for SM-G980F
 
@@ -196,12 +190,12 @@ Two numbers decide:
    `super` table of the ROM gives to `vendor`. Above that, a new `super` table is
    needed, so the whole ROM has to be rebuilt.
 
-### Why it is not downloaded here
+### Why the archive is not stored here
 
-7.4 GB for two images, and no way to check the `vendor` without extracting the
-whole 5.5 GB `super`. The archive.org mirror answers, but a read test in HTTP
-Range on its central index took more than 3 minutes. The procedure above is
-therefore the clean path on a local machine.
+The download is 7.4 GB for two images, and the `vendor` cannot be checked
+without extracting the whole 5.5 GB `super`. The archive.org mirror answers,
+but a read test in HTTP Range on its central index took more than 3 minutes.
+The procedure above runs on a local machine with 15 GB free.
 
 ## 4. LineageOS 24.0 `x1s` source: obtained and measured
 
@@ -252,7 +246,7 @@ pre-device=x1s
 Both `vendor` images come from the same Samsung `x1s` blobs, but the LineageOS
 one is built for Android 17.
 
-## 5. Honest comparison
+## 5. Comparison
 
 | Criterion | Stock Android 13 | LineageOS 24.0 | Current (Android 11) |
 |---|---|---|---|
@@ -294,28 +288,25 @@ Points that count, including against the recommended solution:
   is 7.4 GB, and it stays one generation 13 behind the 17 system: no interface
   was updated for 17.
 
-## 6. Recommendation
+## 6. Selected source
 
-**Take the `vendor` of LineageOS 24.0 `x1s` as the hardware layer of the port.**
-It is the only source obtained and measured that ticks the three hard boxes:
-target-level 7, same generation as Android 17, and 253 MB that fit in the
+**The `vendor` of LineageOS 24.0 `x1s` is the selected hardware layer of the
+port.** It is the only source obtained and measured that meets the three hard
+conditions: target-level 7, Android 17 generation, and 253 MB that fit in the
 existing `super` table (1 072 431 104 bytes for `vendor`).
 
-The stock Android 13 `vendor` stays the **documented fallback**, not the first
-choice: it needs 7.4 GB, its size may exceed the room available (and would force
-a new `super` table), and it brings an Android 13 layer into a 17 system.
+The stock Android 13 `vendor` remains the **documented fallback**, not the first
+choice. It needs 7.4 GB, its size may exceed the available room and force a new
+`super` table, and it brings an Android 13 layer into an Android 17 system.
 
-The work order:
-
-1. Flash `OriginOS7-vendor-x1s.zip` (section 7) over the current base.
-2. Read `logcat` and `dmesg`. If VINTF names `android.frameworks.*` or
-   `android.hidl.*`, replace the device matrix with an `optional` version and
-   rebuild `vendor.img` (`mkfs.erofs -zlz4hc,12 --mount-point=/vendor
-   --file-contexts=…`).
-3. If the LineageOS `vendor` does not boot, extract the stock Android 13
-   `vendor` (section 3), measure its size, and test it only if it fits in
-   1 072 431 104 bytes.
-4. Go back at any time with `OriginOS7-base-x1s.zip` (release `base-v1.0.0`).
+The replacement package is `OriginOS7-vendor-x1s.zip` (section 7). The return
+package is `OriginOS7-base-x1s.zip` (release `base-v1.0.0`). A boot reports
+through `logcat` and `dmesg`. If VINTF reports `android.frameworks.*` or
+`android.hidl.*`, replace the device matrix with a version that marks them
+`optional` and rebuild `vendor.img`
+(`mkfs.erofs -zlz4hc,12 --mount-point=/vendor --file-contexts=…`). The stock
+Android 13 `vendor` (section 3) can be extracted and measured; it is usable only
+if its image fits in 1 072 431 104 bytes.
 
 ## 7. The replacement zip
 
@@ -357,13 +348,13 @@ as a release asset, for example
 `check-base.sh` and `check-super.sh`, and allows writes to `vendor` and `odm`
 only.
 
-## 8. What is not verified
+## 8. Unverified points
 
-- The LineageOS `vendor` and a stock Android 13 `vendor` have no measurement on
+- Neither the LineageOS `vendor` nor a stock Android 13 `vendor` was measured on
   a phone. The zip is checked, not flashed.
-- The size of the stock Android 13 `vendor` is not known: it decides whether
-  that path is possible.
-- The matrix of the vivo 17 system is not known: the system is not downloaded
-  here. So it cannot be said whether the HALs required by the LineageOS matrix
-  exist on the system side.
-- The SELinux behaviour of the two precompiled policies is not measured.
+- The size of the stock Android 13 `vendor` is unknown. It decides whether that
+  path is possible.
+- The matrix of the vivo Android 17 system is unknown: the system is not stored
+  here. Whether the HALs required by the LineageOS matrix exist on the system
+  side is therefore not established.
+- The SELinux behaviour of the two precompiled policies was not measured.

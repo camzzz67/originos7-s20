@@ -1,75 +1,59 @@
 # Bloat removal rules
 
-> **To fix in the build:** `ci/debloat.txt` removes `VivoEasyShare` and
-> `BBKCloud`, while this document says to keep them. Fix the list before the
-> next build. Do not change `ci/` without running a build afterwards.
+Bloat removal makes the vivo `system` fit the S20 `super` budget (8 660 MiB of partitions out of 9 000 MiB). It must not break a service the phone needs to start or to work.
 
-Bloat removal is there to make the vivo `system` fit the `super` budget of the
-S20 (8 660 MiB of partitions out of 9 000 MiB). It must not break a service the
-phone needs to start or to work.
+Basic rule: **disable, test, then remove from the image** at the next build. Never remove a package immediately.
 
-Basic rule: **disable, test, then remove from the image** at the next build.
-Never remove straight away.
+> **To fix in the build:** `ci/debloat.txt` removes `VivoEasyShare` and `BBKCloud`, while this document says to keep them. Fix the list before the next build. Do not change `ci/` without running a build afterwards.
 
 ## Keep, without exception
 
 | Item | Package or role | Why |
 |---|---|---|
-| vivo share | `com.vivo.easyshare` | File transfer between phones. Used by the port |
-| BBK accounts | BBK account packages (BBK cloud included) | System account login and the services linked to it |
-| Power management | Power saving services | Without them, the phone shuts down or does not wake up |
-| Notifications | Notification service and `SystemUI` | Without them, no usable interface |
-| Bluetooth | `com.android.bluetooth` and its HAL | Without it, no Bluetooth and sometimes no complete boot |
-| Package installer | `com.android.packageinstaller` or `com.google.android.packageinstaller` | Without it, no app installs |
-| Play Store and Google services | `com.android.vending`, `com.google.android.gms`, `com.google.android.gsf` | Required by Google apps and by many third-party apps |
+| vivo share | `com.vivo.easyshare` | File transfer between phones. Used by the port. |
+| BBK accounts | BBK account packages (BBK cloud included) | System account login and its linked services. |
+| Power management | Power saving services | Without them, the phone shuts down or does not wake up. |
+| Notifications | Notification service and `SystemUI` | Without them, there is no usable interface. |
+| Bluetooth | `com.android.bluetooth` and its HAL | Without it, there is no Bluetooth and sometimes no complete boot. |
+| Package installer | `com.android.packageinstaller` or `com.google.android.packageinstaller` | Without it, no app installs. |
+| Play Store and Google services | `com.android.vending`, `com.google.android.gms`, `com.google.android.gsf` | Required by Google apps and by many third-party apps. |
 
-These packages are not options. A removal happens only after a test on the
-device, with a log that shows nothing is missing.
+These packages are not options. Remove one only after a test on the device with a log that shows nothing is missing.
 
 ## Remove
 
 | Item | Example in the build list | Note |
 |---|---|---|
-| vivo browser | `VivoBrowser` | Can be replaced by a third-party browser |
-| CarLife | `CarLife` | Useful only with a compatible car |
-| China-only services | `VivoShop`, `VivoWallet`, `VivoCommunity`, `VivoGuide`, `VivoAIGC` | Account, payment and local services. Useless outside China |
+| vivo browser | `VivoBrowser` | Can be replaced by a third-party browser. |
+| CarLife | `CarLife` | Useful only with a compatible car. |
+| China-only services | `VivoShop`, `VivoWallet`, `VivoCommunity`, `VivoGuide`, `VivoAIGC` | Account, payment and local services. Useless outside China. |
 
-Every removal is measured: the size of `system` must go down, and the phone must
-start and work without the package.
+Every removal is measured: the size of `system` must go down, and the phone must start and work without the package.
 
 ## Grey area: do not delete without a test
 
 | Package | Role | Recommendation |
 |---|---|---|
-| `com.vivo.pushservice` | vivo push, used by third-party apps | Keep the APK, block its network access |
-| `com.vivo.vms` | vivo messaging service | Keep the APK, block its network access |
+| `com.vivo.pushservice` | vivo push, used by third-party apps | Keep the APK; block its network access. |
+| `com.vivo.vms` | vivo messaging service | Keep the APK; block its network access. |
 
-Blocking the network stops the traffic and the telemetry without breaking the
-apps that wait for a push service. Removal, on the other hand, breaks those apps
-without warning. Block by firewall or by network restriction, then test the
-notifications.
+Blocking the network stops traffic and telemetry without breaking apps that wait for a push service. Removal breaks those apps without warning. Block by firewall or network restriction, then test notifications.
 
 ## Hardware packages
 
-The hardware packages of the X500 are not deleted: they are **replaced** by the
-ones of the S20.
+The hardware packages of the X500 are not deleted. They are **replaced** by the ones of the S20.
 
 | Area | Expected source |
 |---|---|
 | Camera | Samsung HAL of the ArtisanROM `vendor` |
 | Sensors | Samsung HAL of the `vendor` |
-| Fingerprint | Samsung chain (not portable, see `docs/FEASIBILITY.md`) |
+| Fingerprint | Samsung chain (not portable, see [`FEASIBILITY.md`](FEASIBILITY.md)) |
 | Audio | Samsung HAL of the `vendor` |
 | Radio and IMS | Samsung stack, with a matching `ImsService` |
 
-A vivo hardware package left in place fails at boot or blocks a Samsung service.
-A package removed with no replacement leaves a hole in the framework.
+A vivo hardware package left in place fails at boot or blocks a Samsung service. A package removed with no replacement leaves a hole in the framework.
 
-## Gap to fix
-
-`ci/debloat.txt` today removes `VivoEasyShare` and `BBKCloud`. That goes against
-the rules above. The build list must be fixed before the next build, then
-checked on the device. Do not change `ci/` without running a build afterwards.
+A missing package must not be replaced by a guess. If the role is not known, keep it.
 
 ## Check a removal
 
@@ -79,17 +63,11 @@ checked on the device. Do not change `ci/` without running a build afterwards.
 4. If nothing is missing, remove the folder from `system` at the next build.
 5. Note the size before and after in the report.
 
-A missing package must not be replaced by a guess: if the role is not known,
-keep it.
-
 ## Measured cut of 2026-12-14
 
-One pass only, on **2026-12-14**, on the tree `work/vivo/root/system/system`
-extracted from the `system` image of the vivo OTA of 2026-09-19.
+One pass only, on 2026-12-14, on the tree `work/vivo/root/system/system` extracted from the `system` image of the vivo OTA of 2026-09-19.
 
-Every size is read with `du -sb` on the path **before** deleting it. That is a
-measured size, not an estimate. The total at the bottom is the sum of the lines,
-and it equals the drop of the tree.
+Every size is read with `du -sb` on the path before deleting it. It is a measured size, not an estimate. The total at the bottom is the sum of the lines and equals the drop of the tree.
 
 | | bytes |
 |---|---|
@@ -98,9 +76,7 @@ and it equals the drop of the tree.
 | Measured drop of the tree | 5857681343 |
 | Sum of the 92 lines below | 5857681343 |
 
-The sum of the lines equals the drop of the tree, to the byte: `du -sb` counts
-the apparent size of a directory with its content. No file is counted twice,
-and no path of the list is the parent of another.
+The sum of the lines equals the drop of the tree to the byte: `du -sb` counts the apparent size of a directory with its content. No file is counted twice, and no path in the list is the parent of another.
 
 ### Demo apps and tutorials
 
@@ -250,14 +226,8 @@ and no path of the list is the parent of another.
 
 ### Languages and fonts: nothing removed
 
-The category was open. Nothing was cut, for a measured reason: the base is
-Chinese, and the large files of `fonts/` are the CJK fonts (three
-`DroidSansFallback` at 42 234 356 bytes, `NotoSansCJK-Regular.ttc` 32 355 424,
-`NotoSerifCJK-Regular.ttc` 26 273 008). Without them, Chinese text shows as
-empty squares. The other fonts weigh less than 10 MiB each, and removing them
-does not change the budget.
+The category was open. Nothing was cut, for a measured reason: the base is Chinese, and the large files of `fonts/` are the CJK fonts (three `DroidSansFallback` at 42 234 356 bytes, `NotoSansCJK-Regular.ttc` 32 355 424, `NotoSerifCJK-Regular.ttc` 26 273 008). Without them, Chinese text shows as empty squares. The other fonts weigh less than 10 MiB each, and removing them does not change the budget.
 
 ### Play Store and Play Services
 
-They are not in `system`: `priv-app/Phonesky` and `priv-app/GmsCore` live in the
-`product` image, which was not cut.
+They are not in `system`: `priv-app/Phonesky` and `priv-app/GmsCore` live in the `product` image, which was not cut.
