@@ -106,16 +106,16 @@ jobs:
           export CONTENT=1
           mkdir -p reports
           cp reports/last-run.md reports/previous-run.md 2>/dev/null || true
-          # Our kernel, pinned by sha256 in kernel/boot-pinned.txt: the pack
-          # carries this boot.img, not the ArtisanROM one. No match, no build.
-          # ALLOW_STOCK_BOOT=1 is the only way to run without it, and the
+          # Our kernel, pinned by sha256 in kernel/boot-source-pinned.txt: the
+          # pack starts from this boot.img, not the ArtisanROM one. No match, no
+          # build. ALLOW_STOCK_BOOT=1 is the only way to run without it, and the
           # report then says so in capitals.
           KERNEL_BOOT=$(bash ci/kernel-boot.sh) || exit 1
           [ -z "$KERNEL_BOOT" ] || export KERNEL_BOOT
           # Static check of this file and ci/: a stage never called, a file
           # written twice, a reader before its writer, a gate that is not wired.
           bash ci/wiring-check.sh || exit 1
-          # The bench of the super builder: five small images, a table read back,
+          # The bench of the super builder: six small images, a table read back,
           # and one image that must be refused. It writes nothing in out/.
           bash ci/super-selftest.sh || exit 1
           # The EROFS layout reader, on the image build9 just wrote, and its
@@ -184,9 +184,19 @@ jobs:
           # Absolute path: the same file, whatever WORK is.
           BOOTIMG="${KERNEL_BOOT:-$PWD/work/art/boot.img}"
           echo "BOOTIMG=$BOOTIMG" >> reports/last-run.md
-          bash hw/boot/05-ramdisk-fstab.sh --boot "$BOOTIMG" --apply || exit 1
+          # The ramdisk edit writes the build boot.img (the one the zip packs).
+          # It proves that only fstab.exynos990 and prop.default changed, and it
+          # refuses an image that is not kernel/boot-pinned.txt, the pin of the
+          # build boot: same source boot, same edit, same sha256.
+          bash hw/boot/05-ramdisk-fstab.sh --boot "$BOOTIMG" --apply --diff reports/boot-edit.diff >> reports/last-run.md 2>&1
+          BT=$?
+          cat reports/boot-edit.diff 2>/dev/null
+          if [ "$BT" != 0 ]; then
+            echo "ECHEC: the ramdisk edit was refused, the boot.img is not the build pin, no zip"
+            exit 1
+          fi
           # One owner of out/super.img: the stage below writes the table, with
-          # sizes taken from the five images, and refuses one that does not fit
+          # sizes taken from the images, and refuses one that does not fit
           # the super partition. Gated: a refusal there must stop the run.
           bash ci/make-super.sh || exit 1
           # Gated: the packer writes system_ext.img and carries out/super.img.
@@ -207,6 +217,19 @@ jobs:
           cat reports/check-zip.txt
           if [ "$CZ" != 0 ]; then
             echo "ECHEC: the zip did not pass tools/verify/check-zip.sh, no preflight"
+            exit 1
+          fi
+          # Control 5b, separate from the pin: the source boot is the pinned
+          # kernel boot, kernel/second/dtb are byte for byte the same, and the
+          # ramdisk edit changed the fstab rows and prop.default only. The diff
+          # is the proof. Same input and same edit rebuild the zip's boot.img.
+          SRCBOOT="${BOOTIMG}.orig"
+          python3 tools/verify/check-boot-edit.py out/OriginOS7-S20.zip --source "$SRCBOOT" > reports/boot-edit.txt 2>&1
+          BE=$?
+          echo "boot-edit exit: $BE"
+          cat reports/boot-edit.txt
+          if [ "$BE" != 0 ]; then
+            echo "ECHEC: the ramdisk edit of the packed boot.img is not the proven one, no preflight"
             exit 1
           fi
           # The root packs of the release: the Magisk boot image, the APatch one
