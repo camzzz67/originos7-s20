@@ -1,0 +1,128 @@
+[
+  {
+    "file": "docs/FEASIBILITY.md",
+    "find": "The project produces a demonstration that boots, not an everyday phone. The real\nlocks are the TEE/fingerprint pair and the IMS stack.",
+    "replace": "The project builds a demonstration meant to boot, not an everyday phone.\nNothing in the repository proves a boot yet: [STATE.md](STATE.md) says what is\nchecked and what is missing. The real locks are the TEE/fingerprint pair and\nthe IMS stack.",
+    "count": 1
+  },
+  {
+    "file": "docs/BASE.md",
+    "find": "| `restore-v1.0.0` | `OriginOS7-restore-super-x1s.zip` | 69 065 bytes | the empty `super` table |",
+    "replace": "| `restore-v1.0.0` | `OriginOS7-restore-super-x1s.zip` | 69 622 bytes | the empty `super` table |",
+    "count": 1
+  },
+  {
+    "file": "docs/PC-TEST.md",
+    "find": "3. The SHA256 announced for that zip. The default value is the one of\n   [docs/TESTING.md](TESTING.md):\n   `48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569`.\n   If the version changed, pass the new value with `--sha256`.",
+    "replace": "3. The SHA256 announced for that zip. The script keeps an old default\n   (`48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569`) that does\n   not match the published zip: pass the value of the release you downloaded\n   with `--sha256` (see [DOWNLOAD.md](DOWNLOAD.md)).",
+    "count": 1
+  },
+  {
+    "file": "docs/PC-TEST.md",
+    "find": "Taille         : 7571771584 octets (7.05 Gio)\nSHA256 calcule : 48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569\nSHA256 annonce : 48314c2209ccaf2589ed8e84330846f6ce283d58bb801a00eeafe5eab5f7a569",
+    "replace": "Taille         : 9436060681 octets (8.79 Gio)\nSHA256 calcule : 1778061b7f8ded2ebbaeda6d3d620be10498fe3136f4697e882e53af500b5a08\nSHA256 annonce : 1778061b7f8ded2ebbaeda6d3d620be10498fe3136f4697e882e53af500b5a08",
+    "count": 1
+  },
+  {
+    "file": "docs/PC-TEST.md",
+    "find": "then checks\n91 points:",
+    "replace": "then checks\n74 points:",
+    "count": 1
+  },
+  {
+    "file": "docs/PREFLIGHT.md",
+    "find": "PRÊT À FLASHER - les 24 contrôles sont verts",
+    "replace": "PRÊT À FLASHER - les 25 contrôles sont verts",
+    "count": 1
+  },
+  {
+    "file": "docs/PREFLIGHT.md",
+    "find": "camera files are in `product` | `hw/camera/gcam/gcam.conf`, `hw/camera/gcam/install.sh` |\n| C12 | no | the APNs are in `product` | `hw/network/README.md` |\n| C13 | yes | the `vendor` and the `odm` of the zip are the factory images of the `x1s`, sha256 for sha256 | `tools/preflight/stock-images.conf`, `docs/STOCK-VENDOR-X1S.md` §2 |\n| C14 | yes | `system/etc/selinux/mapping/30.0.cil` and `30.0.compat.cil` are in the packed `system` image, sha256 for sha256 | `hw/sepolicy/mapping/README.md` |",
+    "replace": "camera files are in `product` | `hw/camera/gcam/gcam.conf`, `hw/camera/gcam/install.sh` |\n| C12 | no | the APNs are in `product` | `hw/network/README.md` |\n| C13 | yes | the `vendor` and the `odm` of the zip are the factory images of the `x1s`, sha256 for sha256 | `tools/preflight/stock-images.conf`, `docs/STOCK-VENDOR-X1S.md` §2 |\n| C14 | yes | `system/etc/selinux/mapping/30.0.cil` and `30.0.compat.cil` are in the packed `system` image, sha256 for sha256 | `hw/sepolicy/mapping/README.md` |\n| C15 | yes | `system/apex/com.android.vndk.v30.apex` is in the packed `system` image, sha256 for sha256 | `docs/VNDK-APEX.md`, `hw/vndk/fetch.sh` |",
+    "count": 1
+  },
+  {
+    "file": "docs/PREFLIGHT.md",
+    "find": "that is the non-regression test of `C02`.",
+    "replace": "that is the non-regression test of the VINTF level.",
+    "count": 1
+  },
+  {
+    "file": "docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md",
+    "find": "There are two sources. `assets/updater-script` writes the five `E` codes below.\n`assets/install-logical.sh` writes the internal codes 30 to 41; the diagnostic\ntools print them from `E1030` to `E1041`\n(`tools/boot-diag/premier-demarrage.sh`).",
+    "replace": "There are two sources. `assets/updater-script` writes the six `E` codes below.\n`assets/install-logical.sh` writes the internal codes 30 and 32 to 46; the\ndiagnostic tools print them from `E1030` to `E1041`\n(`tools/boot-diag/premier-demarrage.sh`, pattern `E103[0-9]|E104[01]`).",
+    "count": 1
+  },
+  {
+    "file": "docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md",
+    "find": "### 11.1 The five codes of the `updater-script`",
+    "replace": "### 11.1 The six codes of the `updater-script`",
+    "count": 1
+  },
+  {
+    "file": "docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md",
+    "find": "| `E1100` | The logical installer refused, or did not finish. | Read `/tmp/install-logical.log` and section 11.2. Nothing was written to `super`. |\n| `E1001` | Writing `boot` or `dtbo` failed. | The five partitions are already written. Flash `boot` and `dtbo` again (chapter 7). |",
+    "replace": "| `E1100` | The logical installer refused, or did not finish. | Read `/tmp/install-logical.log` and section 11.2. Boot and `dtbo` are backed up; nothing was written after the refusal. |\n| `E1002` | The `super` partition is too small for this image, or it cannot be read. | Nothing was written. Check the zip and the `super` table; put the base or the stock back (chapter 8). |\n| `E1001` | Writing `boot` or `dtbo` failed. | The five partitions are already written. Flash `boot` and `dtbo` again (chapter 7). |",
+    "count": 1
+  },
+  {
+    "file": "docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md",
+    "find": "### 11.2 The internal codes 30 to 41",
+    "replace": "### 11.2 The internal codes 30 and 32 to 46",
+    "count": 1
+  },
+  {
+    "file": "docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md",
+    "find": "| 31 | The `dm` device found does not carry the expected name. | Same cause as 30. Do not force anything by hand. |\n",
+    "replace": "",
+    "count": 1
+  },
+  {
+    "file": "docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md",
+    "find": "| 38 | Zeroing the tail of `vendor` or `odm` failed. | The five partitions are written, `boot` and `dtbo` are not. Try again, then go to stock. |",
+    "replace": "| 38 | Zeroing the tail of `vendor` or `odm` failed. | Some partitions are already written, `boot` and `dtbo` are not. Try again, then go to stock. |",
+    "count": 1
+  },
+  {
+    "file": "docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md",
+    "find": "| 41 | `images.sha256` has no line for that image. | The zip is incomplete. Rebuild it from the source and compare its SHA256. |\n\nCodes 30 to 35 and 39 to 41 happen before the first write. Codes 36 to 38 happen\nafter: in those three cases, read the log to see which partitions are already\nwritten.",
+    "replace": "| 41 | `images.sha256` has no line for that image. | The zip is incomplete. Rebuild it from the source and compare its SHA256. |\n| 42 | This phone has no `super` partition, or it is not a block device. | Nothing was written. This zip needs the `super` partition of the `x1s`. |\n| 43 | The size of the `super` partition cannot be read. | Nothing was written. Check the `super` partition (chapter 8). |\n| 44 | `super.img` is larger than the `super` partition. | Nothing was written. Wrong zip: rebuild it from the source and compare its SHA256. |\n| 45 | The write of `super.img` failed. | Read `/tmp/install-logical.log`, then run the zip again. |\n| 46 | The read-back of `super` differs from `images.sha256`. | The write failed. Read the log, then run the zip again. |\n\nCodes 30 to 35 and 39 to 44 happen before the first write. Codes 36 to 38, 45\nand 46 happen after a write: read the log to see which partitions are already\nwritten.",
+    "count": 1
+  },
+  {
+    "file": "RECOVERY.md",
+    "find": "The French version of the same steps is in\n[`docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md)\nchapters 6 and 7, and in\n[`docs/INSTALL-FR.md`](docs/INSTALL-FR.md) section 4.3.",
+    "replace": "The same steps in another form are in\n[`docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md)\nchapters 6 to 8, and the French version of the table restore is in\n[`docs/INSTALL-FR.md`](docs/INSTALL-FR.md) section 4.3.",
+    "count": 1
+  },
+  {
+    "file": "docs/REFERENCE-IMAGE.md",
+    "find": "`docs/CAMERA.md` §92 says that `/system/app/AlphaCamera` still exists. The\nmeasurement contradicts it. The camera question was settled, so that page was not\nmodified; it is reported here.",
+    "replace": "`docs/CAMERA.md` §0.4 says that `/system/app/VivoCamera` or\n`/system/app/AlphaCamera` may still exist in a vivo system. The measurement of\nthe `y2s` system contradicts that: neither folder is there. `CAMERA.md` belongs\nto another task, so it was not modified here; the contradiction is reported.",
+    "count": 1
+  },
+  {
+    "file": "docs/DIAGNOSTIC-PREMIER-BOOT.md",
+    "find": "`incompat 0x1` are supported (appendix §4).",
+    "replace": "`incompat 0x1` are supported (appendix §2).",
+    "count": 1
+  },
+  {
+    "file": "docs/DIAGNOSTIC-PREMIER-BOOT.md",
+    "find": "`pstore` and `last_kmsg` are present (appendix §4).",
+    "replace": "`pstore` and `last_kmsg` are present (appendix §3).",
+    "count": 1
+  },
+  {
+    "file": "docs/DIAGNOSTIC-PREMIER-BOOT.md",
+    "find": "The exact texts are in appendix §4.5.",
+    "replace": "The exact texts are in appendix §3.",
+    "count": 1
+  },
+  {
+    "file": "docs/INDEX.md",
+    "find": "Still to check against the tree:\n\n1. `FEASIBILITY.md`, `BASE.md`, `PC-TEST.md`, `PREFLIGHT.md`,\n   `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `RECOVERY.md`, `REFERENCE-IMAGE.md`,\n   `DIAGNOSTIC-PREMIER-BOOT.md`: not yet checked in this pass.\n",
+    "replace": "Second lot, checked against the tree on 2026-12-15: `FEASIBILITY.md`, `BASE.md`,\n`PC-TEST.md`, `PREFLIGHT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `RECOVERY.md`,\n`REFERENCE-IMAGE.md`, `DIAGNOSTIC-PREMIER-BOOT.md`. Corrected there: the\n\"demonstration that boots\" sentence (`FEASIBILITY.md`), the restore zip size\n(`BASE.md`), the default SHA256 and the sample block (`PC-TEST.md`), the check\ncount, table `C15` and the `C02` reference (`PREFLIGHT.md`), the\n`updater-script` and internal code lists\n(`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`), the cross-reference to\n`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` (`RECOVERY.md`), the `CAMERA.md` section\nnumber (`REFERENCE-IMAGE.md`), the appendix section numbers\n(`DIAGNOSTIC-PREMIER-BOOT.md`).\n\nContradiction reported, left in place: `REFERENCE-IMAGE.md` §3 measures that the\n`y2s` system has no `/system/app/AlphaCamera`, while `CAMERA.md` §0.4 says the\nfolder may still exist in a vivo system; `CAMERA.md` belongs to another task.\n\nStill to check against the tree: nothing on the pages of this index. Claims that\nneed a phone or an external archive stay as written, with their measurement\ndate.\n",
+    "count": 1
+  }
+]
