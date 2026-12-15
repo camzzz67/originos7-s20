@@ -1,4 +1,4 @@
-name: Apply erofs read-back fix 2
+name: Fix erofs read-back
 on:
   workflow_dispatch:
 permissions:
@@ -9,12 +9,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6b361710e13e8614a464dcd8a209ade02f1e9e43
+          ref: main
           fetch-depth: 0
       - name: Patch and push
         run: |
           set -e
-          git checkout -B repro-run2
+          git checkout -B fix-erofs-readback
           cat > /tmp/fix.py <<'PY'
           old = "\n".join([
             '    rm -rf "$D"/* 2>/dev/null',
@@ -54,4 +54,4 @@ jobs:
           bash -n ci/build9.sh
           bash -n ci/build12.sh
           git -c user.name=ci -c user.email=ci@example.com commit -am "ci: read the mapping back with the extraction fsck.erofs 1.9 accepts"
-          git push origin HEAD:repro-run2
+          git push origin fix-erofs-readback
