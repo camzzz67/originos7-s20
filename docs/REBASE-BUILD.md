@@ -185,7 +185,7 @@ Subtotal: **140699232 bytes**.
 ### Font removal (251 files)
 
 | Path | Bytes |
-|---|---:|
+|---|---|
 | `fonts/DroidSansFallbackBBK.ttf` | 42234356 |
 | `fonts/DroidSansFallbackMonster.ttf` | 42234356 |
 | `fonts/vivoSansSCVF.ttf` | 42234356 |
@@ -209,7 +209,7 @@ Subtotal: **140699232 bytes**.
 | `fonts/NotoSansGrantha-Regular.ttf` | 399684 |
 | `fonts/vivoSansKHM-VF.ttf` | 372736 |
 | `fonts/NotoSansSinhala-VF.ttf` | 361388 |
-| `fonts/NotoSansKhmer-VF.ttf` | 359788 |
+| `fonts/NotoSansKhmer-Regular.ttf` | 359788 |
 | `fonts/NotoSansSinhalaUI-VF.ttf` | 358268 |
 | `fonts/NotoSerifSinhala-VF.ttf` | 348080 |
 | `fonts/NotoSerifTelugu-VF.ttf` | 335164 |
@@ -282,7 +282,6 @@ Subtotal: **140699232 bytes**.
 | `fonts/NotoSansNewa-Regular.otf` | 66132 |
 | `fonts/AWChinatownGrotesque-Regular.ttf` | 65732 |
 | `fonts/AWChinatownGrotesque-Medium.ttf` | 65172 |
-| `fonts/NotoSansCherokee-Regular.ttf` | 65132 |
 | `fonts/AWChinatownGrotesque-Bold.ttf` | 64816 |
 | `fonts/NotoSansVai-Regular.ttf` | 64292 |
 | `fonts/NotoSansGurmukhiUI-VF.ttf` | 64008 |
@@ -451,7 +450,7 @@ material:
 | `etc/selinux/mapping/30.0.cil` | 126 395 | `50dcffe218ab56ed6a4701a10d00d242bba373b35b263af68b7a2668f0cce2c2` | ColorOS 16.0.5 `system` |
 | `etc/selinux/mapping/30.0.compat.cil` | 3 064 | copied from ColorOS | ColorOS 16.0.5 `system` |
 | `etc/selinux/mapping/29.0.cil` | 113 147 | copied from ColorOS | ColorOS 16.0.5 `system` |
-| `etc/selinux/mapping/29.0.compat.cil` | 2 470 | copied from ColorOS | ColorOS 16.05 `system` |
+| `etc/selinux/mapping/29.0.compat.cil` | 2 470 | copied from ColorOS | ColorOS 16.0.5 `system` |
 | `etc/vintf/compatibility_matrix.5.xml` | 35 786 | `487b4643b772420a17728faa180b4da00bc775e39770ca79284e5d95b967fad6` | ColorOS 16.0.5 `system` |
 | `etc/vintf/compatibility_matrix.6.xml` | 130 158 | `4b98697119f18f1d5c1dbdda28e5914a28f2415880066769e74b54c6d6c101ce` | ColorOS 16.0.5 `system` |
 | `apex/com.android.vndk.v30.apex` | 114 761 728 | `af0c5575e50d067e46bf40a732dc27abbed87c57728d761d08e0c8e9bc6eb97b` | ColorOS 16.0.5 `system`; matches the repository's VNDK 30 fingerprint |
