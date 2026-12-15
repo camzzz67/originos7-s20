@@ -380,8 +380,15 @@ fi
 say
 say "== 5. check every uploaded file (size and server digest)"
 API_JSON=""
+# releases/tags/<tag> answers 404 while the release is still a draft: read the
+# draft by its numeric id, and keep the tag endpoint as the fallback.
+RID=$(gh release view "$TAG" --repo "$SLUG" --json databaseId --jq .databaseId 2>/dev/null || true)
 for try in 1 2 3 4 5; do
-  API_JSON=$(gh api "repos/$SLUG/releases/tags/$TAG" 2>/dev/null) && [ -n "$API_JSON" ] && break
+  if [ -n "$RID" ]; then
+    API_JSON=$(gh api "repos/$SLUG/releases/$RID" 2>/dev/null) && [ -n "$API_JSON" ] && break
+  else
+    API_JSON=$(gh api "repos/$SLUG/releases/tags/$TAG" 2>/dev/null) && [ -n "$API_JSON" ] && break
+  fi
   say "   API try $try failed, retrying in 15 s"
   sleep 15
 done
@@ -476,6 +483,7 @@ bash "$ROOT/tools/release/update-docs.sh" --size "$SIZE" --sha256 "$SHA" --url "
   for a in "${ASSETS[@]:-}"; do [ -n "$a" ] && echo "asset: $(basename "$a") $(stat -c%s "$a" 2>/dev/null || stat -f%z "$a")"; done
 } > "$ROOT/reports/release.txt" 2>/dev/null || true
 
+say "url: $PAGE"
 say
 say "PUBLISHED: $PAGE"
 say "This link is the one to give. It stays valid: this tag is never replaced."
