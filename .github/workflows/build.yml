@@ -153,6 +153,18 @@ jobs:
           # them. See hw/ui/props and hw/look.
           bash ci/look.sh || exit 1
           bash ci/fit.sh || exit 1
+          # The fingerprint service of the factory vendor links a HIDL library
+          # that the vivo system does not ship. Put it in the tree before the
+          # last system image, so the image and the zip carry it. The script
+          # checks the size and the sha256 first, and writes nothing when they
+          # differ. The preflight below reads the same tree.
+          FP_SYS="${WORK:-$PWD/work}/vivo/root/system"
+          [ -d "$FP_SYS/system/priv-app" ] && FP_SYS="$FP_SYS/system"
+          { echo ""; echo "## 13b. Fingerprint library"; echo ""; } >> reports/last-run.md
+          if ! sudo -E bash hw/fingerprint/install-lib.sh --tree "$(dirname "$FP_SYS")" --apply >> reports/last-run.md 2>&1; then
+            echo "ECHEC: fingerprint library not installed, no system image"
+            exit 1
+          fi
           bash ci/build9.sh || exit 1
           LT=work/vivo/root/system/system; [ -d "$LT" ] || LT=work/vivo/root/system
           bash ci/layout-check.sh out/system.img "$LT" || exit 1
