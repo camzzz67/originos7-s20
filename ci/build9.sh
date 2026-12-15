@@ -70,7 +70,7 @@ fi
 # 4.19 has no feature_incompat field: clearing LZ4_0PADDING (0x1) is the
 # legacy layout the kernel reads, and the data is zero-padded the same way.
 # mkfs.erofs 1.9.1 sets the bit unconditionally; the guard refuses it.
-python3 - "$O/system.img" <<'PY'
+sudo python3 - "$O/system.img" <<'PY'
 import struct, sys
 p = sys.argv[1]
 with open(p, 'r+b') as f:
