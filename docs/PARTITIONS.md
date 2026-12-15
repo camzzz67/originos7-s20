@@ -54,11 +54,13 @@ What is not proven: I found no byte by byte comparison of two PIT (BOG against
 EUX, or revision 22 against 23). The absence of a difference therefore rests on
 three matching facts, not on a PIT diff.
 
-Consequence: a `boot.img` of 67 108 864 bytes does not fit because the build made
-it at 64 MiB (it is the `boot.img` of the ArtisanROM pack, copied as it is), not
-because the build was made for another firmware. The recipe is what must be
-fixed: produce a `boot` of 61 865 984 bytes at most. `kernel/build-kernel.sh`
-and `ci/build12.sh` already refuse beyond that.
+Consequence: the recipe is what once had to change, not the firmware. The
+ArtisanROM pack carried a `boot.img` of 67 108 864 bytes (64 MiB), which cannot
+be written to a partition of 61 865 984 bytes. The build now ships its own
+kernel: `kernel/boot-pinned.txt` pins 44 994 560 bytes, sha256
+`3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652`, which is
+16 871 424 bytes under the partition. `kernel/build-kernel.sh` and
+`ci/build12.sh` refuse anything larger than the partition.
 
 ## 4. The 4 MiB of `super`
 
