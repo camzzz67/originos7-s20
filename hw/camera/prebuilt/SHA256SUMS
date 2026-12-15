@@ -1,0 +1,18 @@
+# Camera HIDL libraries the vendor image must carry.
+#
+# Format: <sha256>  <bytes>  <soname>
+#
+# The first seven are read from the vivo system tree the build already
+# extracts (work/vivo/root/system/lib64). They are not duplicated in this
+# repository: the build copies them from that tree and checks these pins.
+#
+# The last three are not built here. Build them with build-provider.sh, put
+# them in vendor/lib64/, then add their three lines below. The build refuses
+# to pack a vendor image while a line is missing.
+029110cc4fa95a63ebcb1b5d71a8a113502dd9e99dfa148fbbf772dada026ee0  35440  android.hardware.camera.common@1.0.so
+ced71658f0efa0c6df6baed4753b92b434ef81f5d5bc6b2f1b86b2e617f841f3  301416  android.hardware.camera.device@1.0.so
+7b8e531d4fad24566fd87ee4183e3af0f5d0e6d6e50332975b14b873037b7090  235704  android.hardware.camera.device@3.2.so
+7bf429267b216ff7504deda02b22f83593f3dfa3afeae59ffaefadece054df8c  119064  android.hardware.camera.device@3.3.so
+947992b1c860cc3c67c23bed74d87542566b5ba33ef2d5c5ac79e83888729883  169112  android.hardware.camera.device@3.4.so
+e36614ae014a60d9b85f3ee1aa113321fc077ed45cd69efcaf640f35bb95dc1a  268680  android.hardware.camera.device@3.5.so
+aed0d34b83544e114787c55dad4294ea2b953620d7aec7edf5d95a7e8512fa48  268624  android.hardware.camera.device@3.6.so
