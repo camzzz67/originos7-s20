@@ -15,6 +15,9 @@
 # Environment:
 #   ORIGINOS_PREFLIGHT_MANIFEST  alternative manifest (tests only); default is
 #                                assets/hidl-libs.manifest.tsv (48 rows).
+#   ORIGINOS_PREFLIGHT_CLOSURE_REPORT  alternative HIDL closure report path;
+#                                default is reports/hidl-closure.md.  The HIDL
+#                                closure audit runs when that report is present.
 #
 # Output: one line per control, PASS / FAIL / SKIP with a reason, then
 #   RESULT: N PASS, N FAIL, N SKIP
@@ -23,8 +26,10 @@
 #
 # Dependencies: POSIX sh, python3.  file, sha256sum and lpdump are optional
 # helpers (lpdump is used when it is installed; the liblp parser in python3 is
-# the fallback and gives the same numbers).  Nothing is written to a device;
-# the zip is never modified.  Temporary files are removed on exit.
+# the fallback and gives the same numbers).  The HIDL closure audit runs only
+# when reports/hidl-closure.md is present; it needs tools/audit/hidl-closure.sh,
+# readelf, and extracted system/ and vendor/ trees.  Nothing is written to a
+# device; the zip is never modified.  Temporary files are removed on exit.
 set -u
 
 usage() {
@@ -582,6 +587,135 @@ def collect_available_libs(roots):
     return libs
 
 
+def manifest_installed_path(sys_root, row):
+    if sys_root is None:
+        return None
+    rel = row["dest"].lstrip("/")
+    if rel.startswith("system/"):
+        rel = rel[len("system/"):]
+    return tree_path(sys_root, "system", rel)
+
+
+def vendor_content_root(vend_root):
+    if vend_root is None:
+        return None
+    if os.path.isdir(os.path.join(vend_root, "bin")):
+        return vend_root
+    nested = os.path.join(vend_root, "vendor")
+    if os.path.isdir(os.path.join(nested, "bin")):
+        return nested
+    return None
+
+
+def hidl_closure_audit(rows, manifest, sys_root, vend_root, se_root):
+    """Run tools/audit/hidl-closure.sh when the closure report is present.
+
+    Returns (status, detail).  status is None when the report is absent or
+    the inputs are a reduced fixture that cannot run the 48-row audit.
+    """
+    report = os.environ.get(
+        "ORIGINOS_PREFLIGHT_CLOSURE_REPORT",
+        os.path.join(REPO, "reports", "hidl-closure.md"))
+    if not os.path.isfile(report):
+        return None, ""
+    if len(rows) != 48:
+        return None, ""
+    if sys_root is None or vend_root is None:
+        return None, ""
+    script = os.path.join(REPO, "tools", "audit", "hidl-closure.sh")
+    if not os.path.isfile(script):
+        return "FAIL", "HIDL closure report present but %s is missing" % script
+    if not shutil.which("readelf"):
+        return "FAIL", "HIDL closure report present but readelf is not installed"
+    vroot = vendor_content_root(vend_root)
+    if vroot is None:
+        return "FAIL", "vendor tree has no bin/ directory for the HIDL closure"
+    sys64 = tree_path(sys_root, "system", "lib64")
+    sys32 = tree_path(sys_root, "system", "lib")
+    if not sys64 or not os.path.isdir(sys64):
+        return "FAIL", "system/lib64 is absent for the HIDL closure"
+    if not sys32 or not os.path.isdir(sys32):
+        return "FAIL", "system/lib is absent for the HIDL closure"
+
+    tmp = tempfile.mkdtemp(prefix="originos-closure-")
+    try:
+        libs = os.path.join(tmp, "libs")
+        dirs = {
+            "lib64": os.path.join(libs, "lib64"),
+            "lib": os.path.join(libs, "lib"),
+            "sys64": os.path.join(tmp, "syslib64"),
+            "sys32": os.path.join(tmp, "syslib"),
+            "se64": os.path.join(tmp, "sysext64"),
+            "se32": os.path.join(tmp, "sysext32"),
+        }
+        for d in dirs.values():
+            os.makedirs(d, exist_ok=True)
+
+        def link_dir(src, dst, exclude=frozenset()):
+            if not src or not os.path.isdir(src):
+                return
+            for base, _, files in os.walk(src):
+                for fn in files:
+                    if fn in exclude:
+                        continue
+                    s = os.path.join(base, fn)
+                    t = os.path.join(dst, fn)
+                    if os.path.lexists(t):
+                        continue
+                    try:
+                        os.symlink(os.path.abspath(s), t)
+                    except OSError:
+                        pass
+
+        manifest_names = {row["name"] for row in rows}
+        link_dir(sys64, dirs["sys64"], manifest_names)
+        link_dir(sys32, dirs["sys32"], manifest_names)
+        se64 = tree_path(se_root, "system_ext", "lib64") if se_root else None
+        se32 = tree_path(se_root, "system_ext", "lib") if se_root else None
+        link_dir(se64, dirs["se64"])
+        link_dir(se32, dirs["se32"])
+        for row in rows:
+            p = manifest_installed_path(sys_root, row)
+            abi = "lib64" if row["abi"] == "arm64" else "lib"
+            dest = os.path.join(dirs[abi], row["name"])
+            if p and os.path.isfile(p):
+                try:
+                    os.symlink(os.path.abspath(p), dest)
+                except OSError:
+                    pass
+
+        cmd = ["sh", script, "--libs", libs, "--vendor-tree", vroot,
+               "--system-lib64", dirs["sys64"], "--system-lib", dirs["sys32"],
+               "--manifest", manifest]
+        if se64 and os.path.isdir(se64):
+            cmd += ["--system-ext-lib64", dirs["se64"]]
+        if se32 and os.path.isdir(se32):
+            cmd += ["--system-ext-lib", dirs["se32"]]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        out = (proc.stdout or "") + (proc.stderr or "")
+        summary = ""
+        result_line = ""
+        unresolved = None
+        for line in out.splitlines():
+            if line.startswith("AFTER "):
+                summary = line.strip()
+                m = re.search(r"(\d+) unresolved", line)
+                if m:
+                    unresolved = int(m.group(1))
+            elif line.startswith("RESULT "):
+                result_line = line.strip()
+        if proc.returncode != 0 or unresolved not in (0,) or "RESULT PASS" not in out:
+            detail_lines = [l for l in out.splitlines()
+                            if l.startswith(("FAIL", "AFTER", "RESULT"))]
+            reason = "; ".join(detail_lines[-4:]) or ("exit %d" % proc.returncode)
+            return "FAIL", "HIDL closure: " + reason
+        return "PASS", "HIDL closure: %s; %s" % (summary, result_line)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "FAIL", "HIDL closure could not run: %s" % exc
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def check_libraries():
     manifest = os.environ.get("ORIGINOS_PREFLIGHT_MANIFEST",
                               os.path.join(REPO, "assets", "hidl-libs.manifest.tsv"))
@@ -677,13 +811,62 @@ def check_libraries():
         if unresolved:
             problems.append("unresolved NEEDED: " + "; ".join(unresolved[:5]))
 
+    closure_detail = ""
+    report = os.environ.get(
+        "ORIGINOS_PREFLIGHT_CLOSURE_REPORT",
+        os.path.join(REPO, "reports", "hidl-closure.md"))
+    if os.path.isfile(report):
+        status, msg = hidl_closure_audit(rows, manifest, sys_root, vend_root, se_root)
+        if status == "FAIL":
+            problems.append(msg)
+        elif status == "PASS":
+            closure_detail = "; " + msg
+        else:
+            if vend_root is not None and sys_root is not None:
+                all_exes = []
+                for path, rel in walk_files(vend_root):
+                    if not os.path.isfile(path):
+                        continue
+                    reln = rel.replace(os.sep, "/")
+                    if not (reln.startswith("bin/") or reln.startswith("vendor/bin/")):
+                        continue
+                    try:
+                        with open(path, "rb") as fh:
+                            if fh.read(4) == b"\x7fELF":
+                                all_exes.append(path)
+                    except OSError:
+                        continue
+                all_libs = collect_available_libs({"system": sys_root,
+                                                   "system_ext": se_root})
+                for path, _ in walk_files(vend_root):
+                    all_libs.add(os.path.basename(path))
+                sample_names = {os.path.basename(e) for e in sample}
+                unresolved_all = []
+                for exe in sorted(all_exes):
+                    if os.path.basename(exe) in sample_names:
+                        continue
+                    try:
+                        needed = read_elf_needed(exe)
+                    except (OSError, ValueError) as exc:
+                        problems.append("%s: %s" % (os.path.basename(exe), exc))
+                        continue
+                    miss = [n for n in needed if n not in all_libs]
+                    if miss:
+                        unresolved_all.append("%s needs %s" %
+                                              (os.path.basename(exe), ", ".join(miss)))
+                if unresolved_all:
+                    problems.append("unresolved NEEDED: " + "; ".join(unresolved_all[:5]))
+                elif all_exes and unresolved_total == 0:
+                    closure_detail = ("; direct NEEDED names present for all %d "
+                                      "vendor executable(s)") % len(all_exes)
+
     if problems:
         return "FAIL", "; ".join(problems)
     if skips:
         return "SKIP", "manifest rows checked partially; " + "; ".join(skips)
-    return "PASS", ("%d/%d manifest rows match size and sha256; "
-                    "NEEDED closure on %d vendor executable(s): %d unresolved") % (
-        len(rows), len(rows), len(sample), unresolved_total)
+    return "PASS", (("%d/%d manifest rows match size and sha256; "
+                     "NEEDED closure on %d vendor executable(s): %d unresolved") % (
+        len(rows), len(rows), len(sample), unresolved_total)) + closure_detail
 
 
 # ------------------------------------------------------------------- SELinux
