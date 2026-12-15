@@ -23,7 +23,7 @@ flasher, dans quel ordre, et comment revenir en arrière.
 
 - une image `boot` dont l'en-tête `ANDROID!`, la taille de page, le noyau ou le
   ramdisk ne sont pas ceux de l'arbre (`hw/magisk` fait ce contrôle) ;
-- une image dont l'empreinte SHA256 n'est pas celle de `hw/magisk/boot.sha256` ;
+- une image dont l'empreinte SHA256 n'est pas celle du boot du ROM, `kernel/boot-pinned.txt` (ou `hw/magisk/boot.sha256` hors dépôt) ;
 - `--root kernelsu` ou `--root resukisu` : ces deux roots vivent dans le noyau,
   pas dans l'image `boot`. Le script le dit et renvoie vers
   `kernel/build-kernel.sh` (sortie 3) ;

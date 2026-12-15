@@ -70,8 +70,18 @@ case "$MODE" in
     [ -n "$OUT" ] || fail "--out is required"
     [ -f "$ROOTKIT/magisk/magisk-image.sh" ] || fail "missing hw/magisk/magisk-image.sh"
     mkdir -p "$OUT" || fail "cannot create $OUT"
+    # The ROM packs our own kernel boot after the ramdisk edit; its bytes are
+    # pinned in kernel/boot-pinned.txt. That pin is the expected hash here.
+    # hw/magisk/boot.sha256 (the ArtisanROM stock boot) is the fallback when no
+    # repository pin is there.
+    XPIN=()
+    BPIN="$(cd "$ROOTKIT/.." && pwd)/kernel/boot-pinned.txt"
+    if [ -s "$BPIN" ]; then
+      PSHA=$(awk '!/^[[:space:]]*#/ && NF >= 2 { print $2; exit }' "$BPIN")
+      [ -n "$PSHA" ] && XPIN=(--expect-sha256 "$PSHA") && say "boot pin: $BPIN (sha256 ${PSHA:0:12}…)"
+    fi
     bash "$ROOTKIT/magisk/magisk-image.sh" --apply --boot "$BOOT" --out "$OUT" \
-      || fail "magisk-image.sh refused $BOOT"
+      "${XPIN[@]}" || fail "magisk-image.sh refused $BOOT"
     IMG=$(ls -1t "$OUT"/boot-magisk-*.img 2>/dev/null | head -1)
     [ -s "${IMG:-}" ] || fail "magisk-image.sh wrote no image"
     say "image: $IMG ($(stat -c%s "$IMG") bytes, sha256 $(sha256 "$IMG"))"
