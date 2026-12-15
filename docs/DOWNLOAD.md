@@ -15,16 +15,18 @@ Dans *Settings* > *Pages* > *Source*, choisir **GitHub Actions** active le site
 
 ## 0b. Les chiffres du dernier zip compilé
 
-Ces trois lignes sont réécrites par `tools/release/update-docs.sh` à chaque
+Ces quatre lignes sont réécrites par `tools/release/update-docs.sh` à chaque
 compilation : elles disent le zip que le build vient de produire, pas une
 promesse.
 
-- Link : <https://gofile.io/d/Al1asg9Z>
-- Taille totale : 7 459 472 349 octets (6.95 GiB)
-- SHA256 : `08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc`
+- Link : <https://gofile.io/d/L7BmcX4S>
+- Taille totale : 7 459 471 036 octets (6.95 GiB)
+- SHA256 : `68f08e2df380d9497f41a894a533e65007edb96a5277f3c16a9e56ae2021eee5`
+- MD5 : `a5e5a0dfaa785c3603971845c696a817`
 
 Ce que ce zip contient, ce qui a été contrôlé et ce qui ne l'a pas été :
-[RELEASE-V4.md](RELEASE-V4.md).
+[RELEASE-V5.md](RELEASE-V5.md). Le zip de la release v4 ne s'installe pas :
+[DEFECT-V4-INSTALLER.md](DEFECT-V4-INSTALLER.md).
 
 ## 0c. L'archive Odin de `boot`
 
