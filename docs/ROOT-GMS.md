@@ -2,9 +2,13 @@
 
 ## Root: Magisk only
 
-The chosen path is **Magisk**, patched onto the `boot.img` of ArtisanROM.
+The chosen path is **Magisk**, patched onto the `boot.img` the zip carries. That
+image is built from `kernel/` by `ci/kernel-boot.sh`, which takes the artifact of
+the last successful kernel run and refuses any size or sha256 that does not
+match `kernel/boot-pinned.txt`; the ArtisanROM pack is only the fallback when no
+kernel artifact is found.
 
-1. Extract `boot.img` from `OriginOS7-S20.zip` (it is the ArtisanROM one).
+1. Extract `boot.img` from `OriginOS7-S20.zip` (the image the zip carries).
 2. Copy `boot.img` to the phone.
 3. In Magisk: `Install` > `Select and Patch a File`, pick `boot.img`.
 4. Get `magisk_patched-*.img` back.
@@ -71,8 +75,8 @@ contains no GApps, so the build has to add them.
   blocks the start of the app, not the one of the system.
 - Never re-sign a Google APK: the signature breaks the updates and Play
   Integrity.
-- The `super` margin is about 340 MiB (8 660 of 9 000 MiB). Measure before you
-  add.
+- Measure the free room in `super` before you add anything: `ci/build12.sh`
+  refuses a zip whose five images do not fit in the partition with its margin.
 - Test in this order: boot without GApps, then GApps, then Play Store. One
   problem per step.
 
