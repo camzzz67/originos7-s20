@@ -1,0 +1,133 @@
+name: camera-doc-patch
+on:
+  push:
+    paths:
+      - '.github/workflows/camera-apply.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply the camera section 6.5 and the vendor hook
+        run: |
+          set -e
+          git config user.name "ci"
+          git config user.email "ci@example.com"
+          git apply <<'PATCH_EOF'
+          --- a/docs/CAMERA.md
+          +++ b/docs/CAMERA.md
+          @@ -622,15 +622,14 @@
+           
+           | Files in `/vendor/lib64/` | Source | Licence |
+           |---|---|---|
+          -| `android.hardware.camera.common@1.0.so`, `device@1.0.so`, `device@3.2.so`, `device@3.3.so`, `device@3.4.so`, `device@3.5.so`, `device@3.6.so` | build of AOSP `hardware/interfaces/camera` (branch `android11-release`, the branch of the vendor's SDK 30) | Apache-2.0 |
+          -| `android.hardware.camera.provider@2.4.so`, `provider@2.5.so`, `provider@2.6.so` | build of AOSP `hardware/interfaces/camera/provider/2.4`, `2.5`, `2.6` (same branch); interface library only, no `-impl`, no default service | Apache-2.0 |
+          +| `android.hardware.camera.common@1.0.so`, `device@1.0.so`, `device@3.2.so`, `device@3.3.so`, `device@3.4.so`, `device@3.5.so`, `device@3.6.so` | the seven files of the `x1s` OTA `/system/lib64` (bytes and sha256 in §6.1), pinned in `hw/camera/prebuilt/SHA256SUMS`; AOSP `hardware/interfaces/camera` code built by vivo | Apache-2.0 |
+          +| `android.hardware.camera.provider@2.4.so`, `provider@2.5.so`, `provider@2.6.so` | build of AOSP `hardware/interfaces/camera/provider/2.4`, `2.5`, `2.6` (branch `android11-release`, the branch of the vendor's SDK 30); interface library only, no `-impl`, no default service | Apache-2.0 |
+           
+          -Fallback for the first seven, if no build tree is opened: the seven files read
+          -in `x1s` OTA `/system/lib64` (bytes and sha256 in §6.1), Apache-2.0 code built
+          -by vivo, already proven on symbols (§6.2). They are not copied into this
+          -repository and this page does not make them part of the kit; they are the same
+          -seven files a build of the branch produces. The three provider libraries have no
+          -fallback: none of the images held contains them.
+          +The seven are not copied into this repository: the build already extracts the
+          +vivo system to `work/vivo/root/system`, and `hw/camera/install-vendor.sh` reads
+          +them there, checks the pins, and copies them into the vendor tree. The three
+          +provider libraries have no such source: no image held contains the 64-bit
+          +copies, so they are built from AOSP with `hw/camera/prebuilt/build-provider.sh`.
+           
+           Per file: owner `root:root`, mode `0644`. SELinux: the existing
+           `vendor_file_contexts` covers `/vendor/lib64`, so the label stays `vendor_file`;
+          @@ -673,8 +672,68 @@
+           one of these, the AIDL bridge of section 4 stays the fallback and is not
+           a small job.
+           
+          -**This is a plan. None of it was tried.** No image was rebuilt, nothing was
+          -flashed, no library was added to any image or to this repository.
+          +**State: the files and the gate are in place; the three provider libraries are
+          +not built.** No image was rebuilt, nothing was flashed. The next section says
+          +what the build does now and what was measured without a phone.
+          +
+          +### 6.5 What the build does now
+          +
+          +Files added:
+          +
+          +| Path | Role |
+          +|---|---|
+          +| `hw/camera/prebuilt/REQUIRED` | the ten sonames |
+          +| `hw/camera/prebuilt/SHA256SUMS` | the pins: `<sha256>  <bytes>  <soname>`; the seven lines are present, the three provider lines are to be added after the build |
+          +| `hw/camera/prebuilt/PROVENANCE.md` | source, size, hash, interface and licence of each file |
+          +| `hw/camera/prebuilt/build-provider.sh` | the AOSP recipe for the three provider libraries |
+          +| `hw/camera/prebuilt/vendor/lib64/` | where the three provider libraries go |
+          +| `hw/camera/install-vendor.sh` | the build hook: checks the ten, copies them into `vendor/lib64`, runs the closure check, repacks `vendor.img` |
+          +| `tools/verify/check-camera-closure.sh` | `readelf -d` on the camera service and the ten libraries; fails on a missing `NEEDED` soname |
+          +
+          +The check is wired into `tools/verify/all.sh` through its case
+          +`tools/verify/cases/tools_verify_check-camera-closure.sh`: the harness skips a
+          +script under `tools/verify/` that has no case, and this case builds fake
+          +ELF64/AArch64 trees and drives the real check through PASS, MISSING and FAIL.
+          +`install-vendor.sh --check` is discovered too; it exits 2 while the three
+          +provider libraries are absent.
+          +
+          +The hook is wired in `.github/workflows/build.yml` after `ci/build15.sh` and
+          +before `ci/build16.sh` and `ci/build12.sh`, with `|| exit 1`. It refuses the zip
+          +when one of the ten is missing, when its size or SHA-256 differs from
+          +`SHA256SUMS`, when it is not ELF64/AArch64, when its `SONAME` is not its name,
+          +when a name already exists in `vendor/lib64` or `vendor/lib64/hw`, when the
+          +closure check fails, or when the new image is bigger than the vendor partition
+          +(1 072 431 104 bytes).
+          +
+          +**Measured without a phone:**
+          +
+          +- `install-vendor.sh --check` on the `x1s` OTA: seven of ten `OK` (size, SHA-256,
+          +  ELF64/AArch64, `SONAME`), three `MISSING pin`, exit 2. The hook refuses, as
+          +  asked, while the three provider libraries are absent.
+          +- `check-camera-closure.sh --check`: three missing, exit 2.
+          +- Tree mode on the factory vendor tree with the seven copied in: 8 files,
+          +  104 `NEEDED`, 103 resolved, 4 missing (the service's `provider@2.4` and the
+          +  three files), exit 1. The seven close all their own dependencies.
+          +- With three stand-in ELF64 files in place of the provider libraries (a test
+          +  fixture, not the real libraries): 11 files, 104 `NEEDED`, 104 resolved,
+          +  0 missing; the repacked image is 1 051 992 064 bytes, 20 439 040 bytes below
+          +  the partition limit. This proves the hook mechanics, not the provider code.
+          +- Symbol closure (§6.2): 202 device and common symbols, 201 covered by the
+          +  seven and 1 by `vendor/lib64/camera.device@1.0-impl.so`; 53 provider symbols,
+          +  0 covered by the seven, all 53 to come from the three provider libraries.
+          +- Interface versions: the seven export `@1.0`, `@3.2`, `@3.3`, `@3.4`, `@3.5`
+          +  and `@3.6`; the device manifest asks `@2.6::ICameraProvider`, which the three
+          +  provider libraries export.
+          +- Collisions: none of the ten names exists in the factory vendor `lib64` or
+          +  `lib64/hw`.
+          +
+          +**What remains:** build the three provider libraries on a PC with an AOSP 11
+          +tree (`bash hw/camera/prebuilt/build-provider.sh --aosp /path/to/aosp`), add the
+          +three lines it prints to `SHA256SUMS`, run the hook, then flash and check
+          +`service list | grep -i camera`, `dumpsys media.camera`, `logcat` and
+          +`/dev/video*`. The SELinux domain of the service, the vendor `libexynoscamera3.so`
+          +on the vivo kernel, and the vivo `cameraserver` hooks are still unmeasured.
+          +This page does not say that the camera works.
+           
+           # Annex: GCam LMC8.4 on the S20 (x1s)
+           
+          --- a/.github/workflows/build.yml
+          +++ b/.github/workflows/build.yml
+          @@ -159,6 +159,10 @@
+                     # build15 (factory vendor and odm) and build16 (boot/dtbo) write
+                     # files build12 reads: both before the pack.
+                     bash ci/build15.sh || exit 1
+          +          # The camera service is 64-bit and links ten HIDL libraries. Put them
+          +          # in vendor/lib64 and refuse the zip when one is missing or does not
+          +          # match hw/camera/prebuilt/SHA256SUMS. Gated: a refusal stops the run.
+          +          bash hw/camera/install-vendor.sh || exit 1
+                     bash ci/build16.sh || exit 1
+                     # Same boot.img that ci/build12.sh packs: KERNEL_BOOT when the kernel
+                     # built here (EROFS on) is used, work/art/boot.img otherwise. The
+          PATCH_EOF
+          git add docs/CAMERA.md .github/workflows/build.yml
+          git commit -m "docs(camera): section 6.5, prebuilt manifest and vendor hook"
+          git push
