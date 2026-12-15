@@ -11,4 +11,4 @@
 # The bytes below were measured on the built image, not written by hand:
 #   bash hw/boot/05-ramdisk-fstab.sh --boot <kernel boot> --out <file> --repin
 # bytes sha256 origin
-44994560 344a6f8fe63928343d98ad1eebb241726128f42a34185483dc3d9ea1d8fc58d3 build/boot.img (source pin 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 + hw/boot/05-ramdisk-fstab.sh)
+44994560 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8 build/boot.img (source pin 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 + hw/boot/05-ramdisk-fstab.sh, run 49627416386, 2026-12-15)
