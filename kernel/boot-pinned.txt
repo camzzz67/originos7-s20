@@ -13,10 +13,10 @@
 # The edit is deterministic (gzip mtime 0, fixed cpio order, one reference
 # fstab): same source boot, same bytes, same sha256.
 #   source 44994560 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
-#   built  44994560 a396506398a2a2f9f28901d70e3c216f6954fdfa2d92976f274e895916735c2a
-# Measured on the build of run 49464060665 (2026-12-15). A new kernel boot or a
+#   built  44994560 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff
+# Measured on the build of run 49477575504 (2026-12-15). A new kernel boot or a
 # new ramdisk edit changes this pin; update it on purpose, never by hand:
 #   bash hw/boot/05-ramdisk-fstab.sh --boot <source boot> --out <file> --repin
 #
 # bytes sha256 origin
-44994560 a396506398a2a2f9f28901d70e3c216f6954fdfa2d92976f274e895916735c2a build/boot.img (source pin 3521f615... + hw/boot/05-ramdisk-fstab.sh, run 49464060665, 2026-12-15)
+44994560 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff build/boot.img (source pin 3521f615... + hw/boot/05-ramdisk-fstab.sh, run 49477575504, 2026-12-15)
