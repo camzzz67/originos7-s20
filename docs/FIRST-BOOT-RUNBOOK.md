@@ -388,16 +388,20 @@ A `VERDICT: partial` is not a failure: a phone that boots normally has no
 sh tools/device/fingerprint-check.sh
 ```
 
-Exit code `0` when the fingerprint HAL answers, `2` when no phone answers in
-Android (recovery is not enough: the check needs a booted system), `3` when the
-report holds no fingerprint HAL, `4` when the probe or the pull failed, `1` for a
-bad option.
+Exit code `0` when the sensor is registered and the framework answers for it,
+`1` when the library is absent from `/system/lib64` or it is not the pinned file,
+`2` when the library is in place and the vendor service is not registered, `3`
+when the service is registered and the framework reports no sensor, `4` when the
+check could not run: bad option, no adb, no device, not Android, a probe or pull
+failure, or a missing pin. The one code table is in
+[`FINGERPRINT-FEASIBILITY.md`](FINGERPRINT-FEASIBILITY.md), section 11.
 
 It pushes `hw/fingerprint/probe.sh`, runs it on the phone, pulls
 `/sdcard/fp-report/report.txt` into `runs/fingerprint-<date>/`, and prints a
-verdict. It writes on the phone only in `/sdcard/fp-report`. A fingerprint that
-does not answer is a known limit of the port, not a reason to flash again:
-[`FINGERPRINT.md`](FINGERPRINT.md).
+verdict from the five blocks of the report: library, properties, `dumpsys`,
+`lshal` and `logcat`. It writes on the phone only in `/sdcard/fp-report`. A
+fingerprint that does not answer is a known limit of the port, not a reason to
+flash again: [`FINGERPRINT.md`](FINGERPRINT.md).
 
 ### 4.4 What to capture before powering off
 
@@ -490,8 +494,9 @@ worked; none of them is promised by this page.
    `super` at 9 437 184 000 bytes.
 7. The SIM is seen, the Wi-Fi list fills, a sound plays on a key press.
 8. The phone stays up for 10 minutes without a reboot of its own.
-9. `sh tools/device/fingerprint-check.sh` exits `0`, or `3` with a report that
-   names the missing HAL: the second is a known limit, not a boot failure.
+9. `sh tools/device/fingerprint-check.sh` exits `0`, or `1`, `2` or `3` with a
+   report that names the failing layer: those codes are a known limit of the
+   port, not a boot failure.
 
 Then fill the table of [`TESTING.md`](TESTING.md), which is the list of the
 features to try one by one.

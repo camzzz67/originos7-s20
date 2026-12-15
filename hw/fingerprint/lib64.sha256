@@ -1,0 +1,15 @@
+# sha256 of the two files hw/fingerprint/fetch.sh handles.
+#
+# 1. the source image: LineageOS 18.1 GSI (Android 11, arm64, A-only), built by
+#    AndyYan on 2024-01-21, from SourceForge.
+#    It is the smallest public image found that still ships the HIDL 2.1
+#    fingerprint interface library.
+#
+# 2. the library, as it is inside that image at
+#    /system/lib64/android.hardware.biometrics.fingerprint@2.1.so
+#
+# Both values were measured here, on 2026-12-13, on the downloaded files.
+# The script refuses a file whose size or sha256 does not match.
+
+ee126763ee3a03518d829c9ae08204a535342c062936b3124bd0e93e623ff941  584139940  lineage-18.1-20240121-UNOFFICIAL-arm64_bvS.img.xz
+f5be5187cf0bc821f2742cdde42d53975d2894f1c438c47745c85ba4ce3c4225     190984  android.hardware.biometrics.fingerprint@2.1.so

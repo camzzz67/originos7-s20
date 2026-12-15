@@ -53,6 +53,7 @@ Notes:
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December. |
 | [`CAMERA.md`](CAMERA.md) | camera: what the vendor serves, what the system asks, GCam | **English**, **reference**. Follows `BOOT-DIAG.md` §19.2: HIDL provider 2.6, no AIDL provider, and section 6 gives the two ways forward. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference**. |
+| [`FINGERPRINT-FEASIBILITY.md`](FINGERPRINT-FEASIBILITY.md) | fingerprint: measured inventory of both images, the one missing library, the verdict | **English**, **reference**: what the images really contain, read on 14 December. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. Corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
 | [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. |
 | [`DISPLAY.md`](DISPLAY.md) | 120 Hz, brightness, colours, AOD | **English**, **reference**. |
