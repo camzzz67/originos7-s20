@@ -1,0 +1,95 @@
+name: one patch three
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply and push
+        run: |
+          cat > /tmp/p.b64 <<'EOF'
+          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
+          ggdpfsEZw6dRKaEgSa79Fxty9g4lNgAA
+          EOF
+          base64 -d /tmp/p.b64 | gunzip > /tmp/p.patch
+          git apply --check /tmp/p.patch
+          git apply /tmp/p.patch
+          python3 -m py_compile tools/verify/boot-fstab.py tools/verify/boot-pin.py tools/verify/fixtures/make-gate-zip.py
+          bash -n tools/verify/check-zip.sh
+          sh -n tools/verify/cases/tools_verify_check-zip.sh
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add tools/verify/check-zip.sh tools/verify/boot-pin.py tools/verify/cases/tools_verify_check-zip.sh tools/verify/fixtures/make-gate-zip.py
+          git commit -m "verify: check a patched boot.img against its pinned base, and test the real ramdisk layout"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push && break
+            sleep 10
+          done
