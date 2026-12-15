@@ -1,0 +1,48 @@
+name: s31 apply
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: parts
+        run: |
+          cat .rebuild/pn1.b64 .rebuild/pn2.b64 .rebuild/pn3.b64 | tr -d '\n' | base64 -d | gunzip > /tmp/new.tar
+          tar -xf /tmp/new.tar -C .
+          tr -d '\n' < .rebuild/pm1.b64 | base64 -d | gunzip > /tmp/mod.patch
+          test "$(sha256sum tools/pc-test/fixtures/adb | cut -d' ' -f1)" = 3735d55e14a51ec999c982309269a5921022c3d692961108f2d9fcd77865fb09
+          test "$(sha256sum tools/pc-test/selftest-dry-run.sh | cut -d' ' -f1)" = f030675b19fc1eaceeb8988588b955e270d1757b907ea31fd464ab336d9d8dd5
+          test "$(sha256sum tools/pc-test/fixtures/README.md | cut -d' ' -f1)" = 7e946a069e282ba0c969afed4b40d2a5f95cbb4e4e2160f92185a47740e0139c
+          test "$(sha256sum /tmp/mod.patch | cut -d' ' -f1)" = 0f6e88d5421251569d52b7da7d6b9c9a844d9d1415f782c989e5fdee25de3661
+          git apply --index /tmp/mod.patch
+          chmod 755 tools/pc-test/fixtures/adb tools/pc-test/selftest-dry-run.sh
+          test "$(sha256sum docs/FIRST-BOOT-RUNBOOK.md | cut -d' ' -f1)" = fe6b1d4d3ea2d6448aa4ba73241e3e5e5955c58718b4c003d79347b2d2512db7
+          test "$(sha256sum tools/pc-test/flash-pc.sh | cut -d' ' -f1)" = 6f949edc279e70201395a7a0ab479957e40d317c7e96cc81f92b2c1f34078007
+          test "$(sha256sum tools/pc-test/README.md | cut -d' ' -f1)" = 494c96b5b2d2a3394ad73348b9b9f72c92c977c47eada74ab004b9479208a7e7
+          git status --porcelain
+      - name: controls
+        run: |
+          sh -n tools/pc-test/fixtures/adb
+          sh -n tools/pc-test/flash-pc.sh
+          sh -n tools/pc-test/selftest-dry-run.sh
+          sh tools/pc-test/selftest-dry-run.sh | tail -3
+          bash tools/docs/check-sizes.sh | tail -2
+          bash tools/docs/selftest.sh | tail -2
+          bash tools/verify/all.sh --strict | tail -8
+          git status --porcelain
+      - name: commit and push
+        run: |
+          git rm -q -rf .rebuild
+          git rm -q .github/workflows/s30-apply.yml .github/workflows/s31-apply.yml
+          git -c user.name=originos -c user.email=ci@localhost add -A
+          git -c user.name=originos -c user.email=ci@localhost commit -q -m "test: replay the first four steps of the runbook with a fake adb" -m "tools/pc-test/fixtures/adb answers as an S20 in TWRP, and refuses every command it does not simulate. tools/pc-test/selftest-dry-run.sh replays adb devices, read-images.sh, check-zip.sh and flash-pc.sh --check-only in a temporary directory, shows the stop point blocking a zip the gate refuses, and checks the messages of the states where no usable phone answers. flash-pc.sh now names unauthorized, offline and sideload instead of saying no device. docs/FIRST-BOOT-RUNBOOK.md gets step 4b and the corrected exit codes."
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git rebase -q origin/main || exit 1
+            if git push -q origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
