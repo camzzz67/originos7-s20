@@ -17,11 +17,10 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`INSTALL.md`](INSTALL.md) | flash method, rollback, partitions written | **English**, **reference** for the English reader. It gives the real order: `super` whole, then `boot`, then `dtbo`. Its `Size` and `SHA256` lines are those of the last build, read by `tools/release/verify-zip.sh` before publishing. |
-| [`FIRST-BOOT-RUNBOOK.md`](FIRST-BOOT-RUNBOOK.md) | the execution guide of the first flash, from a computer: prerequisites, the stop point, the three writes with the result of each, the decision tree | **English**, **reference** for the first flash. Every command exists in the repository or is an `adb`/TWRP command; each step gives its exit code. |
+| [`INSTALL.md`](INSTALL.md) | flash method, rollback, partitions written | **English**, **reference** for the English reader. It sends the reader to `DOWNLOAD.md` §0b for the numbers of the zip, and to `FLASH-INFO.txt` inside the zip for the partition sizes of that build. It gives the real order: `super` whole, then `boot`, then `dtbo`. |
 | [`INSTALL-FR.md`](INSTALL-FR.md) | guide for the phone alone, without a PC | **French**, **reference**. Its chapter 0 dates from 13 December 2026: check it again at publication time. |
 | [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
-| [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the `E3004`, `E5001`, `E5002`, `E1100`, `E1001` codes and the internal codes 30 to 41 (`E1030`–`E1041`). |
+| [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the error codes of the installer and its internal codes. |
 | [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **English**, **reference**. Its zip is 69 622 bytes, sha256 `7ea78178…`. |
 | [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **English**, **reference**. |
 | [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **English**, **reference**. It gives the three-step order and when to skip a step. |
@@ -36,11 +35,11 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. It now carries section 12, the SELinux policy of the first boot. |
+| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. Section 19 is the camera measurement: AIDL `ICameraProvider/internal/0` at version 1. |
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report it shows keeps the French labels the script prints |
-| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/boot-diag/`. Kept for the measurement history. The kernel and EROFS measurements, the limits and the script hashes are in its appendix. |
+| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/boot-diag/`. Kept for the measurement history. |
 | [`DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`](DIAGNOSTIC-PREMIER-BOOT-KERNEL.md) | appendix: kernel, EROFS LZ4, pstore, what stays unchecked, scripts by hash | **English**, appendix of `DIAGNOSTIC-PREMIER-BOOT.md`. The three scripts themselves are in `tools/boot-diag/`, pinned by sha256. |
-| [`TESTING.md`](TESTING.md) | the results of the first boot | **English**. It is now a pointer to `FIRST-BOOT-RUNBOOK.md`, and keeps the table of results to fill. |
+| [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. Its menu names stay in French, as the interface shows them. |
 | [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
 | [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **English**, **reference**. Its summary block stays in French, as `tools/verify/all.sh` prints it. |
 
@@ -52,7 +51,7 @@ Notes:
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. The CI measurements there are current. |
 | [`FEATURES.md`](FEATURES.md) | the same table, feature by feature, with what is missing for each | **English**. Older list, kept: `ETAT-DES-FONCTIONS.md` stays the reference. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December, replaced by `ETAT-DES-FONCTIONS.md`. Read it for the history of the estimates. |
-| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, AIDL provider of the vendor, GCam | **English**, **reference**. Its §92 is contradicted by `REFERENCE-IMAGE.md` §3: no camera app in the reference system. Sections 0.3, 2 and 4 follow the measurement of `BOOT-DIAG.md` §19.2: the vendor serves AIDL `ICameraProvider/internal/0` at version 1 and ships no HIDL camera provider. |
+| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, AIDL provider of the vendor, GCam | **English**, **reference**. Sections 0.3, 2 and 4 follow the measurement of `BOOT-DIAG.md` §19.2: the vendor serves AIDL `ICameraProvider/internal/0` at version 1 and ships no HIDL camera provider. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference** on the subject. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. It corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
 | [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. The HIDL path is in AOSP `main`, and the vivo system still carries the four composer clients. |
@@ -75,7 +74,7 @@ Notes:
 | [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **English**, **reference**, complement of `VENDOR.md`. |
 | [`VENDOR-INIT.md`](VENDOR-INIT.md) | what the Android 17 `init` does with Android 11 vendor scripts | **English**, **reference**. None of the 23 commands used is unknown to `init` 17, and a refused `setprop` does not fail. |
 | [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **English**, **reference**. It lists the nine entries and what stays unproven. |
-| [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the LineageOS 24.0 vendor and Android 17 | **English**, **reference**. Measured on the real pair since 2026-12-13: LineageOS 24.0 `vendor` and vivo `PD2609` system. The tool verdicts (`retirer`, `servir`, `remplacer`) stay in French, as the script prints them. |
+| [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the vendor of the build and Android 17 | **English**, **reference**. Measured on the real pair. The tool verdicts (`retirer`, `servir`, `remplacer`) stay in French, as the script prints them. |
 | [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **English**, **reference**. Its verdict: the `target-level` is a symptom, not the cause. |
 | [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **English**, **reference**. It settles the SELinux mapping (`30.0.cil`) and what the recipe does not fix: the VNDK. |
 | [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **English**, **reference**. The boot is `enforcing`; the `vendor` precompiled policy is refused by hash and `init` compiles. |
@@ -130,8 +129,7 @@ At the root:
 `DIAGNOSTIC-PREMIER-BOOT.md`, the last page of the queue, with its appendix
 `DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`.
 
-No page of the documentation waits for a translation any more. Outside the
-queue, these pages keep their language on purpose:
+Outside the queue, these pages keep their language on purpose:
 
 - `KERNEL.md` and `BOOT-DIAG.md`: **French**, held by another task.
 - `INSTALL-FR.md` and `INSTALL-ES.md`: the French and Spanish install guides;
@@ -140,10 +138,55 @@ queue, these pages keep their language on purpose:
   its text is not edited by hand.
 
 What stays in French inside the English pages is what must: the labels and the
-outputs of the tools, quoted as the scripts print them, and the comments of the
-shell scripts listed in `tools/boot-diag/`.
+outputs of the tools, quoted as the scripts print them.
 
-The pages handled by another task (`IMAGES.md`, `KERNEL.md`, `STATE.md`,
-`RELEASE-V2.md`, `RELEASE-V3.md`, `BOOT-DIAG.md`, `BOOT-CERTAINTY.md`,
-`SOURCES.md`, `DOWNLOAD.md`, `READ-IMAGES.md`, `FIRST-BOOT-CHECK.md`) are left
-untouched until that work lands.
+## 8. Documentation state
+
+Last pass: **2026-12-15**, on a fresh clone of `main`. Every page of `docs/` and
+the root pages `README.md`, `TESTING.md`, `RECOVERY.md`, `RELEASE.md` and
+`THIRD-PARTY.md` were read, and their verifiable claims were checked against the
+tree: paths and script names against `git ls-files`, sizes and sha256 against
+the files and `reports/last-run.md`, codes against the scripts that print them,
+versions against the configuration files of `hw/`.
+
+Corrected in that pass:
+
+- `INSTALL.md`: §0 sent the reader to a release that does not carry the zip. It
+  now points at `DOWNLOAD.md` §0b, gives the size and hash of the restore zip,
+  states that the size of `boot` is the one of the build (44 994 560 bytes for
+  the pinned kernel of 2026-12-14) and not the 64 MiB of the old base image,
+  and carries the `Build numbers` line that `tools/release/update-docs.sh`
+  reads before it rewrites `DOWNLOAD.md`.
+- `TESTING.md`: same `Chiffres du build` line, also read by that tool, and an
+  explicit statement that no first-boot result is recorded.
+
+Still to correct, found in that snapshot:
+
+- `SOURCES.md`, `PARTITIONS.md`, `AUDIT.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`,
+  `ROOT-GMS.md`, `STATE.md`, `README.md`, `RELEASE.md`: these still describe the
+  67 108 864-byte **ArtisanROM** boot image as the image of the ROM. The build
+  pins 44 994 560 bytes, sha256 `3521f615…3652`, in `kernel/boot-pinned.txt`.
+- `STATE.md` still names an account that must disappear from the pages; the
+  account remains only in the generated `DOWNLOAD.md`, which is not edited by
+  hand.
+- `HANDOFF.md`, `BRANCHES.md`, `BUILD.md`, `FEASIBILITY.md`, `BASE.md`,
+  `PC-TEST.md`: stale release, zip content, branch or commit lists, and one
+  "demonstration that boots" phrasing, while no boot is recorded.
+- `PREFLIGHT.md` lacks the C15 check of `tools/preflight/checks.tsv`;
+  `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` undercounts the error codes of
+  `assets/updater-script` and `assets/install-logical.sh`; `RECOVERY.md` gives
+  one cause where exit code 3 has several.
+- `REFERENCE-IMAGE.md` cites `CAMERA.md` §92, a section that does not exist (the
+  AlphaCamera paragraph is §0.4); `DIAGNOSTIC-PREMIER-BOOT.md` cites appendix
+  sections that were renumbered.
+
+Open question, not decided here: `BOOT-DIAG.md` §19.2 measures the camera
+provider of the **LineageOS** vendor (`6c2103a1…`), and `ci/build15.sh` ships the
+**ArtisanROM** vendor (`1c08aef3…`), where `VENDOR-LEVEL.md` reads HIDL 2.6.
+Both are measurements of two different images. Until one measurement of the
+vendor the zip carries exists, the camera verdict is "possible, not proven".
+
+Not verifiable from the repository, and left as written with their measurement
+date: the sizes and hashes of files that are not in the tree (vivo OTA,
+`payload.bin`, the `y2s` archive, the two jar files, the SELinux mappings), the
+GoFile uploads and their md5, and every claim that needs a phone.
