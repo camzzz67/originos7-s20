@@ -27,6 +27,11 @@
 #                     is refused: give a new name.
 #   --mirror URL      direct link to the whole ROM zip. Required when the zip
 #                     is 2 GiB or more: no part, no join step.
+#   --gofile          no --mirror and the zip is 2 GiB or more: upload the one
+#                     zip file to gofile (upload.gofile.io) and use the page of
+#                     the upload as the download link. The size and the md5 of
+#                     the upload response are compared with the local zip
+#                     before anything is published.
 #   --asset FILE      upload this file too (module, boot images, managers).
 #                     Repeatable. Each one must be under 2 GiB.
 #   --notes FILE      notes file, default releases/RELEASE_NOTES.md.
@@ -56,6 +61,9 @@ TITLE=""
 WORK=""
 PRERELEASE=1
 MIRROR=""
+GOFILE=0
+URL_ROM=""
+MD5ROM=""
 DEEP=0
 DRY=0
 ASIZE=""
@@ -85,6 +93,7 @@ while [ $# -gt 0 ]; do
     --work-dir)      WORK=${2:-}; shift 2 ;;
     --no-prerelease) PRERELEASE=0; shift ;;
     --mirror)        MIRROR=${2:-}; shift 2 ;;
+    --gofile)        GOFILE=1; shift ;;
     --announced-size)   ASIZE=${2:-}; shift 2 ;;
     --announced-sha256) ASHA=${2:-};  shift 2 ;;
     --deep)          DEEP=1; shift ;;
@@ -99,7 +108,12 @@ done
 case "$TAG" in
   *[!A-Za-z0-9._-]*|''|.*|*..*) die "--tag may hold only letters, digits, dot, dash and underscore" ;;
 esac
-case "$TAG" in rom-*) ;; *) say "note: a ROM tag usually starts with rom-, for example rom-v1" ;; esac
+case "$TAG" in
+  rom-*) ;; *) say "note: a ROM tag usually starts with rom-, for example rom-v1" ;;
+esac
+# The version releases v2, v3 ... are full releases; rom-* tags keep the
+# default of a pre-release.
+case "$TAG" in v[0-9]*) PRERELEASE=0 ;; esac
 
 [ -f "$ZIP" ] || die "no such file: $ZIP"
 
@@ -164,8 +178,9 @@ if ! bash "$ROOT/tools/release/verify-zip.sh" "$ZIP" --env-out "$VERIFY_ENV" "${
 fi
 SIZE=$(stat -c%s "$ZIP" 2>/dev/null || stat -f%z "$ZIP")
 SHA=$(sha256sum "$ZIP" | cut -d' ' -f1)
+MD5=$(md5sum "$ZIP" | cut -d' ' -f1)
 [ ${#SHA} = 64 ] || fail "cannot hash $ZIP"
-say "   $NAME: $SIZE bytes, sha256 $SHA"
+say "   $NAME: $SIZE bytes, sha256 $SHA, md5 $MD5"
 
 [ -n "$WORK" ] || WORK="$ROOT/out/release-$TAG"
 mkdir -p "$WORK" || die "cannot create $WORK"
@@ -180,8 +195,18 @@ rm -f "$WORK"/"$NAME".part* "$WORK/sha256.txt" "$WORK/sizes.txt" 2>/dev/null || 
 PARTS=()
 UPLOAD_ROM=0
 if [ "$SIZE" -ge "$TWO_GIB" ]; then
-  [ -n "$MIRROR" ] || fail "the zip is $SIZE bytes, over GitHub's 2 GiB per asset, so it is not uploaded here. Give --mirror URL, the direct link to the whole file. Nothing is split, nothing is published."
-  say "   the zip is $SIZE bytes: it stays one file on the mirror, no part is made"
+  if [ -z "$MIRROR" ] && [ "$GOFILE" != 1 ]; then
+    if [ "$DRY" = 1 ]; then
+      say "   no --mirror: at publish time the one file goes to gofile (--gofile)"
+    else
+      GOFILE=1
+    fi
+  fi
+  if [ -n "$MIRROR" ]; then
+    say "   the zip is $SIZE bytes: it stays one file on the mirror, no part is made"
+  else
+    say "   the zip is $SIZE bytes: it stays one file, uploaded to gofile as one file, no part is made"
+  fi
 else
   cp -f "$ZIP" "$WORK/$NAME"
   PARTS=("$NAME")
@@ -190,6 +215,34 @@ else
 fi
 
 # ------------------------------------------------- 4. hashes and size files
+# The zip is over 2 GiB and there is no mirror: gofile hosts the one file. The
+# upload response gives the page link, the size and the md5 of the copy it
+# received; both are compared with the local zip before anything continues.
+if [ "$UPLOAD_ROM" = 0 ] && [ -z "$MIRROR" ] && [ "$GOFILE" = 1 ] && [ "$DRY" = 0 ]; then
+  say
+  say "== 2b. upload the ROM to gofile (one file, no part)"
+  command -v md5sum >/dev/null 2>&1 || die "md5sum is required for --gofile"
+  GOUP=""
+  for i in 1 2 3; do
+    GOUP=$(curl -sS --retry 2 --max-time 3000 -F "file=@$ZIP" https://upload.gofile.io/uploadfile 2>/dev/null) && [ -n "$GOUP" ] && break
+    sleep 20
+  done
+  URL_ROM=$(printf '%s' "$GOUP" | python3 -c 'import json,sys
+try: print(json.load(sys.stdin)["data"]["downloadPage"])
+except Exception: pass' 2>/dev/null)
+  GM5=$(printf '%s' "$GOUP" | python3 -c 'import json,sys
+try: print(json.load(sys.stdin)["data"]["md5"])
+except Exception: pass' 2>/dev/null)
+  GSZ=$(printf '%s' "$GOUP" | python3 -c 'import json,sys
+try: print(json.load(sys.stdin)["data"]["size"])
+except Exception: pass' 2>/dev/null)
+  [ -n "$URL_ROM" ] || fail "gofile gave no download page for the upload. Nothing is published."
+  [ "$GM5" = "$MD5" ] || fail "gofile reports md5 $GM5 for the upload, the local zip is $MD5. Nothing is published."
+  [ "$GSZ" = "$SIZE" ] || fail "gofile reports $GSZ bytes for the upload, the local zip is $SIZE. Nothing is published."
+  HTTP=$(curl -sS -o /dev/null -w '%{http_code}' -L --max-time 60 "$URL_ROM" 2>/dev/null)
+  [ "$HTTP" = 200 ] || fail "the gofile page $URL_ROM gives HTTP ${HTTP:-000}. Nothing is published."
+  say "   gofile: $URL_ROM ($GSZ bytes, md5 $GM5, same as the local zip, page HTTP 200)"
+fi
 say
 say "== 3. hashes"
 {
@@ -229,6 +282,8 @@ if [ -n "$MIRROR" ]; then
   L2=$(tail -c 1048576 "$ZIP" | sha256sum | cut -d' ' -f1)
   [ "$M2" = "$L2" ] || fail "the mirror's last MiB is not the last MiB of this zip. Nothing is published."
   say "   ok: $SIZE bytes, first and last MiB equal"
+elif [ -n "$URL_ROM" ]; then
+  say "   ROM link: $URL_ROM (gofile page of the upload; size and md5 checked)"
 fi
 
 # ------------------------------------------------------------- 5. the notes
@@ -238,9 +293,9 @@ NOTES_OUT="$WORK/notes.md"
 {
   echo "**Origin OS 7 for S20 — $TAG**"
   echo
-  echo "- File: \`$NAME\`, $SIZE bytes, sha256 \`$SHA\`"
+  echo "- File: \`$NAME\`, $SIZE bytes, sha256 \`$SHA\`, md5 \`$MD5\`"
   if [ "$UPLOAD_ROM" = 0 ]; then
-    echo "- Download: one file, no part to join: $MIRROR"
+    echo "- Download: one file, no part to join: ${URL_ROM:-${MIRROR:-(uploaded to gofile at publish time)}}"
   else
     echo "- Download: one file, no part to join: https://github.com/$SLUG/releases/download/$TAG/$NAME"
   fi
@@ -276,7 +331,7 @@ if [ "$DRY" = 1 ]; then
   say "== dry run: stops here. Nothing was created, uploaded or published."
   say "   tag:  $TAG"
   say "   files: $(printf '%s ' "${PARTS[@]}" "${ASSETS[@]:-}")sha256.txt sizes.txt"
-  [ "$UPLOAD_ROM" = 1 ] || say "   ROM: not uploaded here (over 2 GiB), link $MIRROR"
+  [ "$UPLOAD_ROM" = 1 ] || say "   ROM: not uploaded here (over 2 GiB), link ${URL_ROM:-${MIRROR:-gofile at publish time}}"
   say "   link after a real run: https://github.com/$SLUG/releases/tag/$TAG"
   exit 0
 fi
@@ -405,7 +460,7 @@ say
 say "== 8. write the link into docs/"
 # The download link the owner uses is the ROM file: the mirror when the zip is
 # served from one, else the release asset. The release page is the second link.
-DL=${MIRROR:-https://github.com/$SLUG/releases/download/$TAG/$NAME}
+DL=${URL_ROM:-${MIRROR:-https://github.com/$SLUG/releases/download/$TAG/$NAME}}
 bash "$ROOT/tools/release/update-docs.sh" --size "$SIZE" --sha256 "$SHA" --url "$DL" \
   || say "the docs were not updated: run update-docs.sh by hand with the values above"
 
@@ -414,8 +469,10 @@ bash "$ROOT/tools/release/update-docs.sh" --size "$SIZE" --sha256 "$SHA" --url "
   echo "url: $PAGE"
   echo "size: $SIZE bytes"
   echo "sha256: $SHA"
+  echo "md5: $MD5"
   echo "rom-uploaded: $UPLOAD_ROM"
   echo "mirror: ${MIRROR:-none}"
+  echo "rom-url: ${URL_ROM:-none}"
   for a in "${ASSETS[@]:-}"; do [ -n "$a" ] && echo "asset: $(basename "$a") $(stat -c%s "$a" 2>/dev/null || stat -f%z "$a")"; done
 } > "$ROOT/reports/release.txt" 2>/dev/null || true
 
