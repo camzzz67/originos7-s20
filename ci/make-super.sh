@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage 12a: build ONE super.img from the five images of out/.
+# Stage 12a: build ONE super.img from the six images of out/.
 #
 # The old installer wrote each image into a logical partition of the table the
 # phone already had (hw/partitions/device-layout.tsv). Two images have grown
@@ -22,11 +22,11 @@
 # Environment: SUPER_DEVICE (the 64 MiB bench of ci/super-selftest.sh sets it),
 #              OUT, WORK, REPORT, LPM (lpmake binary name).
 #
-# Exit: 0 image written, table read back, five partitions at the expected sizes
+# Exit: 0 image written, table read back, six partitions at the expected sizes
 #       3  no lpmake on PATH (install it, or run the bench of ci/super-selftest.sh)
 #       4  an image is missing or empty, or system_ext cannot be rebuilt
 #       5  lpmake failed
-#       6  the table does not list the five partitions at the expected sizes
+#       6  the table does not list the six partitions at the expected sizes
 #       7  the partitions plus the margin do not fit the super partition
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -39,7 +39,7 @@ LIMIT=$(( DEVICE - MARGIN ))
 ROUND=$(( 1024 * 1024 ))
 LPM="${LPM:-lpmake}"
 LPD="${LPD:-lpdumps}"
-PARTS="system system_ext product vendor odm"
+PARTS="system system_ext product vendor odm vendor_dlkm"
 
 say() { echo "$*"; }
 note() { [ "$R" = "-" ] || echo "$*" >> "$R"; }
@@ -77,6 +77,31 @@ if [ ! -f "$O/system_ext.img" ]; then
   fi
 fi
 
+# vendor_dlkm.img: the sixth logical partition. The gate of the zip
+# (tools/verify/check-zip.sh, check-super.sh) requires it, and the ramdisk
+# fstab mounts /vendor_dlkm. The vivo tree has /system/vendor_dlkm as an empty
+# mount point and the 4.19 kernel of the S20 loads no module from it, so when
+# the tree has no file the image is an EROFS with one empty etc/ directory.
+if [ ! -f "$O/vendor_dlkm.img" ]; then
+  T="$W/vivo/root/system/vendor_dlkm"; [ -d "$T/vendor_dlkm" ] && T="$T/vendor_dlkm"
+  if [ ! -d "$T" ] || [ -z "$(ls -A "$T" 2>/dev/null)" ]; then
+    T="$W/vendor_dlkm_tree"; rm -rf "$T"; mkdir -p "$T/etc" || die 4 "cannot create $T"
+    note "- vendor_dlkm: no file in the vivo tree, empty tree $T"
+  fi
+  FC=""
+  for c in "$T/etc/selinux/vendor_dlkm_file_contexts" "$W/vivo/root/system/vendor_dlkm/etc/selinux/vendor_dlkm_file_contexts"; do
+    [ -s "$c" ] && { FC="$c"; break; }
+  done
+  if [ -n "$FC" ]; then
+    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/vendor_dlkm --file-contexts="$FC" \
+      "$O/vendor_dlkm.img" "$T" 2>>"$R" || die 4 "vendor_dlkm.img build failed"
+  else
+    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/vendor_dlkm \
+      "$O/vendor_dlkm.img" "$T" 2>>"$R" || die 4 "vendor_dlkm.img build failed"
+  fi
+  note "- vendor_dlkm rebuilt from tree $T, mount point /vendor_dlkm"
+fi
+
 note ""
 note "## 16b. One super image, sizes taken from the images"
 note ""
@@ -104,14 +129,14 @@ for p in $PARTS; do
   note "- $p: image $sz bytes, partition $part bytes (rounded up to 1 MiB)"
 done
 
-note "- sum of the five partitions: $SUM bytes"
+note "- sum of the six partitions: $SUM bytes"
 if [ "$SUM" -gt "$LIMIT" ]; then
-  die 7 "the five partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
+  die 7 "the six partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
 fi
 note "- image limit: $LIMIT bytes (device $DEVICE less margin $MARGIN), $(( LIMIT - SUM )) bytes stay free"
 
 rm -f "$O/super.img"
-say "lpmake: device $DEVICE, 5 partitions, $SUM bytes of data"
+say "lpmake: device $DEVICE, 6 partitions, $SUM bytes of data"
 # shellcheck disable=SC2086
 "$LPM" --device "super:$DEVICE" --metadata-size 65536 --super-name super \
   --metadata-slots 2 --group "main:$(( DEVICE - 2 * ROUND ))" \
@@ -146,7 +171,7 @@ if command -v "$LPD" >/dev/null 2>&1; then
   say "table read with $LPD"
 fi
 python3 "$HERE/tools/super/lp-read.py" "$O/super.img" $EXPECT > "$W/super/sizes.txt" 2>&1 \
-  || { cat "$W/super/sizes.txt" >&2; die 6 "the table does not list the five partitions at the expected sizes"; }
+  || { cat "$W/super/sizes.txt" >&2; die 6 "the table does not list the six partitions at the expected sizes"; }
 say "table checked with tools/super/lp-read.py"
 cat "$W/super/sizes.txt" >> "$W/super/table.txt"
 for p in $PARTS; do
