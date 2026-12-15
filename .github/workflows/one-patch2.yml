@@ -1,0 +1,30 @@
+name: one patch two
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply and push
+        run: |
+          curl -fsSL "https://raw.githubusercontent.com/camzzz67/originos7-s20/88bebd2518495732903edc4101560363064d5565/.github/workflows/one-patch.yml?x=$(date +%s)" -o /tmp/orig.yml
+          sed -n "/cat > \/tmp\/p.b64 <<'EOF'/,/^EOF$/p" /tmp/orig.yml | sed '1d;$d' > /tmp/p.b64
+          wc -l /tmp/p.b64
+          base64 -d /tmp/p.b64 | gunzip > /tmp/p.patch
+          git apply --check /tmp/p.patch
+          git apply /tmp/p.patch
+          python3 -m py_compile tools/verify/boot-fstab.py tools/verify/boot-pin.py tools/verify/fixtures/make-gate-zip.py
+          bash -n tools/verify/check-zip.sh
+          sh -n tools/verify/cases/tools_verify_check-zip.sh
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add .github/workflows/build.yml tools/verify/check-zip.sh tools/verify/boot-pin.py tools/verify/cases/tools_verify_check-zip.sh tools/verify/fixtures/make-gate-zip.py
+          git commit -m "verify: check a patched boot.img against its pinned base, and test the real ramdisk layout"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push && break
+            sleep 10
+          done
