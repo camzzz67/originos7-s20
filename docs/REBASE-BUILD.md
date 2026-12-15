@@ -185,7 +185,7 @@ Subtotal: **140699232 bytes**.
 ### Font removal (251 files)
 
 | Path | Bytes |
-|---|---|
+|---|---:|
 | `fonts/DroidSansFallbackBBK.ttf` | 42234356 |
 | `fonts/DroidSansFallbackMonster.ttf` | 42234356 |
 | `fonts/vivoSansSCVF.ttf` | 42234356 |
@@ -209,7 +209,7 @@ Subtotal: **140699232 bytes**.
 | `fonts/NotoSansGrantha-Regular.ttf` | 399684 |
 | `fonts/vivoSansKHM-VF.ttf` | 372736 |
 | `fonts/NotoSansSinhala-VF.ttf` | 361388 |
-| `fonts/NotoSansKhmer-Regular.ttf` | 359788 |
+| `fonts/NotoSansKhmer-VF.ttf` | 359788 |
 | `fonts/NotoSansSinhalaUI-VF.ttf` | 358268 |
 | `fonts/NotoSerifSinhala-VF.ttf` | 348080 |
 | `fonts/NotoSerifTelugu-VF.ttf` | 335164 |
@@ -282,6 +282,7 @@ Subtotal: **140699232 bytes**.
 | `fonts/NotoSansNewa-Regular.otf` | 66132 |
 | `fonts/AWChinatownGrotesque-Regular.ttf` | 65732 |
 | `fonts/AWChinatownGrotesque-Medium.ttf` | 65172 |
+| `fonts/NotoSansCherokee-Regular.ttf` | 65132 |
 | `fonts/AWChinatownGrotesque-Bold.ttf` | 64816 |
 | `fonts/NotoSansVai-Regular.ttf` | 64292 |
 | `fonts/NotoSansGurmukhiUI-VF.ttf` | 64008 |
