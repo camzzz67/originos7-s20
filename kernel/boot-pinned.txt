@@ -1,22 +1,14 @@
-# The boot.img the ROM build packs: the build boot, pinned by bytes and sha256.
-# tools/verify/check-zip.sh (control 5) checks the boot.img of the zip against
-# this line, and hw/boot/05-ramdisk-fstab.sh refuses to write an image that is
-# not this line.
-#
-# It is the kernel boot of kernel/boot-source-pinned.txt AFTER the ramdisk edit
-# of hw/boot/05-ramdisk-fstab.sh: the fstab of the logical partitions in the
-# ramdisk (system ext4 then erofs, system_ext and product in nofail, vendor,
-# odm, vendor_dlkm) and ro.sf.lcd_density=600 in prop.default. Kernel, second,
-# dtb and every other ramdisk entry are byte for byte the source boot; the
-# proof of that diff is the control 5b of tools/verify/check-boot-edit.py.
+# The boot.img the ROM build packs: the kernel boot of
+# kernel/boot-source-pinned.txt AFTER hw/boot/05-ramdisk-fstab.sh (the fstab of
+# the logical partitions and ro.sf.lcd_density=600 in prop.default).
 #
 # The edit is deterministic (gzip mtime 0, fixed cpio order, one reference
-# fstab): same source boot, same bytes, same sha256.
-#   source 44994560 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
-#   built  44994560 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff
-# Measured on the build of run 49477575504 (2026-12-15). A new kernel boot or a
-# new ramdisk edit changes this pin; update it on purpose, never by hand:
-#   bash hw/boot/05-ramdisk-fstab.sh --boot <source boot> --out <file> --repin
+# fstab), so same source boot -> same bytes -> same sha256. ci/kernel-boot.sh
+# checks the source against kernel/boot-source-pinned.txt, 05-ramdisk-fstab.sh
+# refuses a result that is not this line, and tools/verify/check-zip.sh checks
+# the boot.img of the zip against this line.
 #
+# The bytes below were measured on the built image, not written by hand:
+#   bash hw/boot/05-ramdisk-fstab.sh --boot <kernel boot> --out <file> --repin
 # bytes sha256 origin
-44994560 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff build/boot.img (source pin 3521f615... + hw/boot/05-ramdisk-fstab.sh, run 49477575504, 2026-12-15)
+44994560 344a6f8fe63928343d98ad1eebb241726128f42a34185483dc3d9ea1d8fc58d3 build/boot.img (source pin 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 + hw/boot/05-ramdisk-fstab.sh)
