@@ -69,7 +69,7 @@ battery capacity are **measured** at boot; no property replaces them.
 **Probable**: the vivo Settings app also reads `ro.product.marketname` for the
 model line, as [`docs/BRANDING.md`](BRANDING.md) says. It is the only key that
 gives the marketing name without breaking `ro.product.model=S20`, which the
-installer and `docs/STATUS.md` use.
+installer and `docs/ETAT-DES-FONCTIONS.md` use.
 
 ### 2.2 The processor
 
@@ -438,5 +438,5 @@ one broke what.
    the blur and do it again. It is the only valid answer to "does the blur hold
    on an Exynos 990".
 4. `bash hw/ui/firstboot.sh` for the device name, then read "About" again.
-5. Write the results in [`docs/STATUS.md`](STATUS.md) and
-   [`docs/FEATURES.md`](FEATURES.md). This document does not replace them.
+5. Write the results in [`docs/ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) and
+   [ETAT-DES-FONCTIONS.md](ETAT-DES-FONCTIONS.md). This document does not replace them.

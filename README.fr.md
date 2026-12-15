@@ -1,49 +1,27 @@
-# Origin OS 7 pour Samsung Galaxy S20
+# OriginOS 7 pour le Samsung Galaxy S20 (x1s)
 
 [English](README.md) | **Français** | [简体中文](README.zh-CN.md)
 
-> **Page archivée.** Ce texte est l'ancienne traduction française. Les liens,
-> les tailles et les empreintes qu'il donne ne sont plus tenus à jour. Il
-> annonce aussi une licence MIT : la licence du dépôt est GPL-3.0 ou version
-> ultérieure, voir [`LICENSE`](LICENSE). La référence est
-> [`README.md`](README.md).
+Port non officiel d'OriginOS 7 (Android 17, base vivo X500 `PD2609`) sur le
+Samsung Galaxy S20, Exynos 990, appareil `x1s`.
 
-[![Build](https://github.com/camzzz67/originos7-s20/actions/workflows/build.yml/badge.svg)](https://github.com/camzzz67/originos7-s20/actions/workflows/build.yml)
-[![Statut](https://img.shields.io/badge/statut-pr%C3%A9--release-orange)](#statut)
-[![Android](https://img.shields.io/badge/Android-17-3ddc84)](https://www.android.com)
-[![Licence](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
+Auteur : Matt (camzzz). TikTok :
+[@flobrg59](https://www.tiktok.com/@flobrg59).
 
-Port non officiel d'OriginOS 7 (vivo, Android 17) sur le Samsung Galaxy S20
-(Exynos 990). Fait par **camzzz** — TikTok : [@flobrg59](https://www.tiktok.com/@flobrg59).
+La page de référence est [`README.md`](README.md). Aucun démarrage sur
+téléphone n'est enregistré dans ce dépôt. Les mesures, les contrôles et les
+points inconnus sont dans [`docs/STATE.md`](docs/STATE.md) et
+[`docs/ETAT-DES-FONCTIONS.md`](docs/ETAT-DES-FONCTIONS.md).
 
-> **Première pré-release : [v0.1.0-pre](https://github.com/camzzz67/originos7-s20/releases/tag/v0.1.0-pre).**
-> Lis la section [Statut](#statut) avant de flasher quoi que ce soit.
-
-## Téléchargement
-
-**Un seul fichier. On le flashe dans TWRP, on redémarre.**
-
-Cette page archivée ne donne plus de lien, de taille ni d'empreinte. Les
-chiffres du dernier build sont écrits par le build dans
-[docs/DOWNLOAD.md](docs/DOWNLOAD.md) ; la page de référence est
-[`README.md`](README.md).
-
-## Principe
-
-Le S20 est un téléphone Exynos 990 sorti sous One UI 2. OriginOS 7 ne sort que
-sur des téléphones vivo, et aucun vivo n'utilise ce processeur. Le projet prend
-donc le système vivo et l'installe sur la couche matérielle Samsung :
+## Contenu de l'image
 
 | Couche | Source |
 |---|---|
-| `system`, `product`, `system_ext` | vivo OriginOS 7, Android 17 |
-| `vendor`, `odm` | images d'usine Samsung du `x1s` |
-| `boot` | noyau compilé par ce dépôt (`kernel/`) |
+| `system`, `product`, `system_ext` | vivo OriginOS 7, Android 17, X500, build `17.0.14.9.W10.V000L1` |
+| `vendor`, `odm` | images d'usine Samsung du `x1s`, Android 11, `G981BXXSNHYB1`, pack ArtisanROM Aether 4.0.2 |
+| `boot` | noyau compilé par ce dépôt (`kernel/`), épinglé dans `kernel/boot-pinned.txt` |
 | `dtbo` | ArtisanROM Aether 4.0.2 |
-| Recovery | TWRP pour `x1s` |
-
-C'est la méthode du port ColorOS 16 pour ce téléphone : on garde le matériel
-Samsung, on remplace le système Android.
+| Recovery | TWRP pour `x1s`, installé séparément |
 
 ## Appareils
 
@@ -55,56 +33,54 @@ Samsung, on remplace le système Android.
 | SM-G988B (S20 Ultra) | `z3s` | Non supporté |
 | SM-G780F (S20 FE) | `r8s` | Non supporté |
 
-## Statut
+## Prérequis et installation
 
-Cette page archivée ne recopie plus de mesures : elles changeaient à chaque
-build. Le détail mesuré, réécrit par le build, est dans
-[docs/STATUS.md](docs/STATUS.md).
+Le bootloader doit être déverrouillé, avec le `vbmeta` du pack ArtisanROM. TWRP
+doit déjà être installé sur le `x1s`. Il faut aussi le firmware Android 13
+d'usine du modèle exact sur un PC pour Odin, une carte microSD ou une clé USB
+(le formatage efface le stockage interne), et une batterie au-dessus de 50 %.
 
-## Fonctions
+Les trois guides donnent les mêmes étapes et les mêmes noms de fichiers :
+[`docs/INSTALL-FR.md`](docs/INSTALL-FR.md) en français,
+[`docs/INSTALL.md`](docs/INSTALL.md) en anglais, et
+[`docs/INSTALL-ES.md`](docs/INSTALL-ES.md) en espagnol.
 
-Le build refuse le zip quand un contrôle échoue : les images se montent et
-portent leurs labels SELinux, chaque image système est lue par le noyau du même
-zip, les cinq partitions tiennent dans `super`, et `images.sha256` donne la
-taille et l'empreinte de chaque fichier. Voir [docs/STATUS.md](docs/STATUS.md).
+Le zip écrit `super` en entier, table comprise, puis `boot`, puis `dtbo`. Il ne
+réécrit pas `vbmeta`, `metadata`, `recovery` ni le bootloader. Le script sauve
+`boot` et `dtbo` avant la première écriture. Les liens, tailles et empreintes du
+build courant sont dans [`docs/DOWNLOAD.md`](docs/DOWNLOAD.md).
 
-Couche par couche, ce que le build prépare : affichage HIDL
-([docs/AFFICHAGE-HIDL.md](docs/AFFICHAGE-HIDL.md)), caméra
-([docs/CAMERA.md](docs/CAMERA.md)), empreinte ([docs/FINGERPRINT.md](docs/FINGERPRINT.md)),
-radio ([docs/NETWORK.md](docs/NETWORK.md)).
+En cas d'échec : [`docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md)
+et [`RECOVERY.md`](RECOVERY.md).
 
-## Installation
+## Documentation
 
-La pré-release est un zip TWRP unique. On le flashe, on formate les données, on
-redémarre. Le script sauve `boot` et `dtbo` dans `/sdcard/OriginOS7-backup/`
-avant d'écrire. Trois guides, mêmes étapes : [docs/INSTALL.md](docs/INSTALL.md)
-en anglais, [docs/INSTALL-FR.md](docs/INSTALL-FR.md) en français,
-[docs/INSTALL-ES.md](docs/INSTALL-ES.md) en espagnol.
-
-## Compilation
-
-Tout tourne sur GitHub Actions, sans PC :
-
-1. Onglet **Actions**.
-2. Choisis **Build Origin OS 7 for S20**.
-3. Clique **Run workflow**.
-4. Télécharge l'artefact à la fin du run.
-
-Compilation locale : [docs/BUILD.md](docs/BUILD.md).
+Toutes les pages sont classées dans [`docs/INDEX.md`](docs/INDEX.md). Sujets
+principaux : [`docs/CAMERA.md`](docs/CAMERA.md),
+[`docs/FINGERPRINT.md`](docs/FINGERPRINT.md),
+[`docs/NETWORK.md`](docs/NETWORK.md),
+[`docs/BUILD.md`](docs/BUILD.md).
 
 ## Crédits
 
-- **Android Artisan / ArtisanROM Aether** — vendor, kernel et pack TWRP Exynos 990.
-- **LineageOS** — device tree `x1s`, utilisé comme référence de taille.
-- **UN1CA / ExtremeROM** — méthode de flash des partitions dynamiques.
-- **vivo** — système OriginOS 7, non distribué ici.
+- **vivo** : système OriginOS 7, non distribué ici.
+- **Samsung** : `vendor` et `odm` d'usine du `x1s`.
+- **Android Artisan / ArtisanROM Aether** : pack `x1s`, `dtbo` et TWRP.
+- **ArtisanKRNL** : noyau Linux 4.19 non-GKI.
+- **redminote11tech** : port de référence `y2s`.
+- **LineageOS**, **UN1CA**, **ExtremeROM** : tailles de référence et méthode de flash des partitions dynamiques.
 
-## Avertissement
-
-Projet non officiel. Sans lien avec vivo ou Samsung. Le flash annule la garantie
-et déclenche Knox. Un mauvais flash peut bloquer le téléphone. Tu flasches à tes
-risques. Aucun fichier propriétaire vivo ou Samsung n'est stocké dans ce dépôt.
+Liste complète avec sources : [`CREDITS.md`](CREDITS.md).
 
 ## Licence
 
-MIT pour les scripts et la documentation de ce dépôt. Voir [LICENSE](LICENSE).
+Les scripts et la documentation écrits pour ce projet sont sous GPL-3.0 ou
+version ultérieure. Voir [`LICENSE`](LICENSE). Les fichiers propriétaires vivo,
+Samsung ou Google ne sont pas redistribués et ne relèvent pas de cette licence.
+Voir [`THIRD-PARTY.md`](THIRD-PARTY.md).
+
+## Avertissement
+
+Projet non officiel, sans lien avec vivo, Samsung ou ArtisanROM. Le flash
+annule la garantie et déclenche Knox. Un mauvais flash peut rendre le téléphone
+inutilisable. Vous flashez à vos risques. Voir [`DISCLAIMER.md`](DISCLAIMER.md).

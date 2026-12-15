@@ -479,5 +479,5 @@ None of those points needs the kernel to be touched.
    `FLASH_INFO_AVAILABLE`. If yes, test the tile. If no, the camera is the
    problem, not the torch.
 5. Fill the table of [`core-checklist.md`](../hw/core/probe/core-checklist.md)
-   with the real results, then update `docs/STATUS.md`. No line goes to
+   with the real results, then update `docs/ETAT-DES-FONCTIONS.md`. No line goes to
    "Working" without a check on SM-G980F or SM-G981B.

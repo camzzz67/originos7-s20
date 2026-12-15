@@ -1,8 +1,6 @@
 # Rebase audit: ColorOS 16.0.5 base and vivo OriginOS 7 payload
 
-This is step 1 of [`REBASE-COLOROS.md`](REBASE-COLOROS.md): the measured audit of
-both inputs, their comparison, and the target `super` table. No image was built,
-no zip was fabricated, no phone was used, and nothing was flashed.
+This page audits both inputs of [REBASE-COLOROS.md](REBASE-COLOROS.md), compares them and defines the target `super` table. No image was built, no zip was created, no phone was used and nothing was flashed.
 
 ## 0. Inputs, method, and disk
 
@@ -20,10 +18,7 @@ SHA-256 values in the vivo manifest. EROFS images were read with `dump.erofs`
 1.8.10 (Ubuntu `erofs-utils` package plus its `libdeflate0` runtime, extracted
 locally because the host has no system package for it).
 
-Disk check: `df -BG .` reported **16 GiB free at the start**, below the 25 GiB
-requested. No file of this chat could be removed safely to recover space, and
-files of other chats were not touched. Large staging images and downloads were
-deleted after the measurements; `df -BG .` reports **16 GiB free at the end**.
+Disk state: `df -BG .` reported **16 GiB free at the start**, below the 25 GiB requested, and **16 GiB free at the end**. Staging images and downloads were deleted after measurement.
 
 ## 1. ColorOS 16.0.5 zip
 
@@ -98,7 +93,7 @@ The installer table expected by the base is:
 | `odm` | `group_basic` | 8 192 | 2 |
 | **total** | | **7 200 743 424** | |
 
-`group_basic` maximum is 9 432 989 696 B (8 996 MiB), leaving
+`group_basic` maximum is 8 996 MiB (see [PARTITIONS.md](PARTITIONS.md)), leaving
 2 232 246 272 B in the group. The device `super` is 9 437 184 000 B
 (9 000 MiB), leaving 2 236 440 576 B unused outside the group. Partition sizes
 are 4 KiB aligned. `unsparse_super_empty.img` starts with LP metadata magic
@@ -278,7 +273,7 @@ only `fstab.postinstall`. Its `/system/etc/selinux/mapping` contains
 ## 4. Target `super` table
 
 Design rules: device `super` = 9 437 184 000 B (9 000 MiB); group `group_basic`
-maximum = 9 432 989 696 B (8 996 MiB), leaving the 4 MiB Samsung gap; no slots
+maximum = 8 996 MiB (see [PARTITIONS.md](PARTITIONS.md)), leaving the 4 MiB Samsung gap; no slots
 (non-A/B `x1s`, no `_a`/`_b` suffix); all partition capacities and extents are
 aligned to 1 MiB (1 048 576 B), which is also 4 KiB friendly; liblp metadata
 starts in the first 1 MiB area. `lpmake --device super` must be given
@@ -299,9 +294,9 @@ take space from the 64 MiB group margin or from the `system` budget. The table
 fits under 9 437 184 000 B with the stated margin and with every currently
 available raw image at or under its capacity.
 
-## 5. Proved by measurement and still to decide
+## 5. Measured results and open decisions
 
-Proved by measurement in this audit:
+Measured in this audit:
 
 - ColorOS zip size/hash, entry list, installer logic, logical partition table,
   group and super usage, and the boot/dtbo/vendor/odm identities.
@@ -312,22 +307,13 @@ Proved by measurement in this audit:
 - vivo raw `system` exceeds `super` by itself; the arithmetic of the target
   table and its 64 MiB group / 68 MiB super margin.
 
-Still to decide or execute:
+Open decisions and required bounds:
 
-1. Choose and run the vivo debloat set that brings `system` to at most
-   7 374 635 008 B, then rebuild `system`, `product`, and `system_ext` as EROFS
-   with the correct mount points, labels, and context files.
-2. Decide which ColorOS compatibility files (at least `mapping/30.0.cil`, and
-   the required VNDK/APEX/VINTF content for API 30) are carried into the vivo
-   image tree, and how VINTF is adapted to Samsung vendor HALs.
-3. Decide whether `*_dlkm`, `cust`, and `vgc` are omitted or mapped; update the
-   ColorOS boot ramdisk fstab to add `system_ext` and remove references that
-   do not exist on `x1s`; reconcile vendor fstab and AVB flags.
-4. Decide whether the ColorOS `boot` kernel is kept or replaced by the pinned
-   kernel, and whether ColorOS `vendor`/`odm` stay unmodified or are repacked.
-5. Build the new `dynamic_partitions_op_list` and installer from these five
-   partitions, update the model guard/progress, and produce the first rebuilt
-   images in the next implementation step.
+1. Debloat set: `system` must be at most 7 374 635 008 B. `system`, `product` and `system_ext` must be rebuilt as EROFS with matching mount points, labels and context files.
+2. ColorOS compatibility files: at least `mapping/30.0.cil` and the VNDK/APEX/VINTF content required for API 30. The VINTF adaptation to Samsung vendor HALs is not defined here.
+3. Partition handling: whether `*_dlkm`, `cust` and `vgc` are omitted or mapped. The ColorOS boot ramdisk fstab needs `system_ext` added and references absent on `x1s` removed; vendor fstab and AVB flags must agree.
+4. Boot chain: whether the ColorOS `boot` kernel is kept or replaced by the pinned kernel, and whether ColorOS `vendor`/`odm` stay unmodified or are repacked.
+5. Installer: the `dynamic_partitions_op_list` and installer must match the five partitions, including the model guard and progress logic. These are constraints, not results.
 
 ## 6. Notes
 

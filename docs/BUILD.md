@@ -79,4 +79,4 @@ bash ci/build4.sh
 ## Limits
 
 - GitHub runners have about 75 GB free after cleanup.
-- The vivo system must fit under the S20 budget. See [STATUS.md](STATUS.md).
+- The vivo system must fit under the S20 budget. See [ETAT-DES-FONCTIONS.md](ETAT-DES-FONCTIONS.md).

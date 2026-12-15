@@ -6,8 +6,8 @@ a successful first boot, on SM-G980F / SM-G981B (`x1s`).
 Everything written here is prepared and measured from the files. The scripts were
 run on a synthetic boot image and on the real MindTheGapps zip.
 
-Read [ROOT-GMS.md](ROOT-GMS.md) first (Magisk-only decision) and
-[STATUS.md](STATUS.md) (`super` budget).
+Read [ROOT.md](ROOT.md) first (Magisk-only decision) and
+[ETAT-DES-FONCTIONS.md](ETAT-DES-FONCTIONS.md) (`super` budget).
 
 ## 1. The decision, in one page
 

@@ -3,7 +3,7 @@
 Goal: one camera app that works every day for main, ultrawide, telephoto and
 zoom, on the Samsung vendor of this port. GCam is the only route with published
 success on Exynos 990. Nothing here is tested on our ROM: follow the steps, then
-fill the result in `docs/STATUS.md` only after a real test.
+fill the result in `docs/ETAT-DES-FONCTIONS.md` only after a real test.
 
 ## 1. Which mod
 
@@ -83,7 +83,7 @@ allowlist and can still be updated by the user.
 
 ## 6. What to record after the test
 
-In `docs/STATUS.md`, one line per item, with the build date and a logcat
+In `docs/ETAT-DES-FONCTIONS.md`, one line per item, with the build date and a logcat
 excerpt: main photo, ultrawide, telephoto, 3x zoom, 10x zoom, front photo, video
 1080p, video 4K, torch. A line becomes **Working** only after a test on
 SM-G980F or SM-G981B.

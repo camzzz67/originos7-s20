@@ -2,7 +2,7 @@
 
 Phone: SM-G980F or SM-G981B, ROM flashed.
 Fill the Result column by hand after each step, and write **Working** in
-`docs/STATUS.md` only when the rows pass.
+`docs/ETAT-DES-FONCTIONS.md` only when the rows pass.
 
 Preconditions: USB debugging on, `adb devices` shows the phone, screen unlocked.
 Where a command output is long, keep the lines that mention camera.
@@ -56,4 +56,4 @@ Where a command output is long, keep the lines that mention camera.
 3. the filled `sensors.tsv`;
 4. the camera dump taken with a camera app open.
 
-Without these four items, no camera line in `docs/STATUS.md` can change.
+Without these four items, no camera line in `docs/ETAT-DES-FONCTIONS.md` can change.

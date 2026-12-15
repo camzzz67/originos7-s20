@@ -1,187 +1,125 @@
 # Documentation index
 
-The pages of `docs/` are grouped by theme, `INDEX.md` included. No page has been
-removed: outdated pages and duplicates stay in place, marked in the "Note"
-column. A broken link would be an index defect, not a reason to drop a page.
-
-Notes:
-
-- **reference**: up to date, and authoritative on its subject.
-- **duplicate**: covers another page. The page named there stays the reference.
-- **outdated**: contradicts a file of the repository. Read it for history.
-- **English**: text in English.
-- **French**: text still in French (section 7).
-- **release**: numbers and links managed by the release work.
+Start with [STATE.md](STATE.md) for measured state and limits. The installation guides are available in English, French and Spanish.
 
 ## 1. Installation, flash and rollback
 
-| Page | Subject | Note |
-|---|---|---|
-| [`INSTALL.md`](INSTALL.md) | flash method, rollback, partitions written | **English**, **reference**. Numbers of the zip in `DOWNLOAD.md` §0b, partition sizes in `FLASH-INFO.txt` inside the zip. Real order: `super` whole, then `boot`, then `dtbo`. |
-| [`INSTALL-FR.md`](INSTALL-FR.md) | guide for the phone alone, without a PC | **French**, **reference**. Its chapter 0 dates from 13 December 2026. |
-| [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
-| [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the error codes of the installer and its internal codes. |
-| [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **English**, **reference**. Its zip is 69 622 bytes, sha256 `7ea78178…`. |
-| [`PARTITIONS.md`](PARTITIONS.md) | sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **English**, **reference**. Partition 61 865 984 bytes; build ships a `boot` of 44 994 560 bytes (`kernel/boot-pinned.txt`). |
-| [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **English**, **reference**. Three-step order and when to skip a step. |
-| [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **English**, **reference**. Codes `E1000` to `E1020`, `restore.sh` codes 20 to 29. |
-| [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **English**, **partial duplicate** of `FLASH-MODE.md`. |
-| [`PREFLIGHT.md`](PREFLIGHT.md) | list of checks before a flash | **English**, **reference**. Verdict lines stay in French, as the script prints them. |
-| [`DOWNLOAD.md`](DOWNLOAD.md) | links, sizes and hashes of the release | **release**: rewritten by `tools/release/update-docs.sh`. Do not edit by hand. |
-| [`PC-TEST.md`](PC-TEST.md) | test and flash from a PC over USB | **English**, **reference**. Tool outputs stay in French, as the scripts print them. |
-| [`AUDIT.md`](AUDIT.md) | installer audit: what the zip writes | **English**, **reference**. Verdict PASS on the script, REFUS on the published zip: risks R1 and R2 open. |
+| Page | Subject |
+|---|---|
+| [INSTALL.md](INSTALL.md) | Installation in English: flash route, rollback, written partitions |
+| [INSTALL-FR.md](INSTALL-FR.md) | Installation guide in French, phone only |
+| [INSTALL-ES.md](INSTALL-ES.md) | Installation guide in Spanish |
+| [QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | Recovery when the phone does not boot; TWRP and Odin; installer error codes |
+| [RESTORE-PARTITIONS.md](RESTORE-PARTITIONS.md) | Restore zip for the original `super` table |
+| [PARTITIONS.md](PARTITIONS.md) | Sizes of `boot` and `super` on `x1s`, sources, CSC, revision, 4 MiB gap |
+| [BASE.md](BASE.md) | Restore the ArtisanROM base from TWRP |
+| [FLASH-MODE.md](FLASH-MODE.md) | Write partitions one by one without rewriting `super`; procedure, rollback, refusals and limits |
+| [PREFLIGHT.md](PREFLIGHT.md) | Checks before a flash |
+| [DOWNLOAD.md](DOWNLOAD.md) | Release links, sizes and hashes; rewritten by `tools/release/update-docs.sh` |
+| [PC-TEST.md](PC-TEST.md) | Test and flash from a PC over USB |
+| [AUDIT.md](AUDIT.md) | Installer audit: what the zip writes and does not write |
+| [DEFECT-V4-INSTALLER.md](DEFECT-V4-INSTALLER.md) | The v4 installer defect and its fix |
 
-## 2. Diagnosis
+## 2. Diagnosis and testing
 
-| Page | Subject | Note |
-|---|---|---|
-| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **English**, **reference**. §19 to §21 hold the camera measurement. |
-| [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report keeps the French labels the script prints. |
-| [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`; the scripts live in `tools/boot-diag/`. |
-| [`DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`](DIAGNOSTIC-PREMIER-BOOT-KERNEL.md) | appendix: kernel, EROFS LZ4, pstore, limits, scripts by hash | **English**, appendix of the page above. |
-| [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. Menu names stay in French. |
-| [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
-| [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **English**, **reference**. Summary block stays in French. |
+| Page | Subject |
+|---|---|
+| [TESTING.md](TESTING.md) | First-boot checks and result table; links to the runbook |
+| [FIRST-BOOT-RUNBOOK.md](FIRST-BOOT-RUNBOOK.md) | Step-by-step first-boot procedure and collection |
+| [FIRST-BOOT-CHECK.md](FIRST-BOOT-CHECK.md) | First-boot check list |
+| [BOOT-DIAG.md](BOOT-DIAG.md) | Collect evidence of a failed boot and obtain a verdict |
+| [DIAG.md](DIAG.md) | Diagnosis from a PC with `adb` |
+| [DIAGNOSTIC-PREMIER-BOOT.md](DIAGNOSTIC-PREMIER-BOOT.md) | First-boot diagnosis on the `PD2609` base; kernel, EROFS and script appendix |
+| [BOOT-CERTAINTY.md](BOOT-CERTAINTY.md) | Measured boot requirements and remaining gates |
+| [BOOT-LOG-KIT.md](BOOT-LOG-KIT.md) | Boot-log kit for the S20 in TWRP |
+| [SEPOLICY-PROBE.md](SEPOLICY-PROBE.md) | SELinux measurement at first boot |
+| [VERIFY.md](VERIFY.md) | Repository verification command and its guards |
 
 ## 3. Features and port state
 
-| Page | Subject | Note |
-|---|---|---|
-| [`ETAT-DES-FONCTIONS.md`](ETAT-DES-FONCTIONS.md) | state of each feature, with the evidence | **English**, **reference**. |
-| [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. |
-| [`FEATURES.md`](FEATURES.md) | the same table, feature by feature | **English**. Older list; `ETAT-DES-FONCTIONS.md` stays the reference. |
-| [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December. |
-| [`CAMERA.md`](CAMERA.md) | camera: what the vendor serves, what the system asks, GCam | **English**, **reference**. HIDL provider 2.6, no AIDL provider; section 6 gives the way forward and the ten libraries it needs. |
-| [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference**. |
-| [`FINGERPRINT-FEASIBILITY.md`](FINGERPRINT-FEASIBILITY.md) | fingerprint: measured inventory of both images, the one missing library, the verdict | **English**, **reference**: what the images really contain, read on 14 December. |
-| [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. Corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
-| [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. |
-| [`DISPLAY.md`](DISPLAY.md) | 120 Hz, brightness, colours, AOD | **English**, **reference**. |
-| [`UI.md`](UI.md) | interface: "About", blur, animations | **English**, **reference**. |
-| [`CORE.md`](CORE.md) | sound, sensors, torch, vibration, USB | **English**, **reference**. |
-| [`NETWORK.md`](NETWORK.md) | network, mobile data, French APNs | **English**, **reference**. |
-| [`LOOK.md`](LOOK.md) | plan B: the OriginOS look on an AOSP base | **English**, **reference**. |
-| [`POLISH.md`](POLISH.md) | four defects fixed before the first boot | **English**, **reference**. The brightness curve stays provisional. |
-| [`GAPPS-MAGISK.md`](GAPPS-MAGISK.md) | Play Store before the first boot, Magisk after | **English**, **reference**. |
-| [`ROOT-GMS.md`](ROOT-GMS.md) | root and GApps decision | **English**, **partial duplicate** of `GAPPS-MAGISK.md`. |
-| [`ROOT-MAGISK.md`](ROOT-MAGISK.md) | Magisk guide for the owner | **English**, **reference**. The patch was measured on the real `boot.img`. |
+| Page | Subject |
+|---|---|
+| [STATE.md](STATE.md) | Measured state, fixed sizes, controls, missing inputs, unknowns |
+| [ETAT-DES-FONCTIONS.md](ETAT-DES-FONCTIONS.md) | Build content, missing parts, installer behaviour, size budget and build checks |
+| [FEASIBILITY.md](FEASIBILITY.md) | Feasibility assessment of 2026-12-12 and its sources |
+| [CAMERA.md](CAMERA.md) | Camera: vivo and Samsung providers, ten required libraries, GCam |
+| [FINGERPRINT.md](FINGERPRINT.md) | Fingerprint: Samsung HAL, vivo framework, options |
+| [FINGERPRINT-FEASIBILITY.md](FINGERPRINT-FEASIBILITY.md) | Fingerprint inventory of both images and measured verdict |
+| [TELEPHONIE.md](TELEPHONIE.md) | Telephony: HIDL or AIDL under Android 17 |
+| [AFFICHAGE-HIDL.md](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 |
+| [DISPLAY.md](DISPLAY.md) | 120 Hz, brightness, colours, Always On Display and wake |
+| [UI.md](UI.md) | Interface: About screen, blur, animations |
+| [CORE.md](CORE.md) | Sound, sensors, torch, vibration, USB |
+| [NETWORK.md](NETWORK.md) | Network, mobile data, French APNs |
+| [LOOK.md](LOOK.md) | OriginOS look on an AOSP base |
+| [POLISH.md](POLISH.md) | Four defects fixed before the first boot |
+| [GAPPS-MAGISK.md](GAPPS-MAGISK.md) | Play Store injection and Magisk procedure |
+| [ROOT.md](ROOT.md) | Four root methods: Magisk, APatch, KernelSU-Next, ReSukiSU |
+| [ROOT-MAGISK.md](ROOT-MAGISK.md) | Magisk root instructions |
 
-## 4. Technical
+## 4. Technical reference
 
-| Page | Subject | Note |
-|---|---|---|
-| [`VNDK-APEX.md`](VNDK-APEX.md) | the `com.android.vndk.v30` apex | **English**, **reference**. |
-| [`VENDOR.md`](VENDOR.md) | the vendor: what blocks, the sources, the choice | **English**, **reference**. |
-| [`VENDOR-LEVEL.md`](VENDOR-LEVEL.md) | raw vendor values, line by line | **English**, **reference**, complement of `VENDOR.md`. |
-| [`VENDOR-INIT.md`](VENDOR-INIT.md) | `init` 17 with Android 11 vendor scripts | **English**, **reference**. |
-| [`VENDOR-BOOT-SERVICES.md`](VENDOR-BOOT-SERVICES.md) | services of the first boot | **English**, **reference**. |
-| [`VENDOR-GAPS.md`](VENDOR-GAPS.md) | gaps between the vendor of the build and Android 17 | **English**, **reference**. Verdicts (`retirer`, `servir`, `remplacer`) stay in French. |
-| [`REFERENCE-VENDOR-VINTF.md`](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor | **English**, **reference**. |
-| [`STOCK-VENDOR-X1S.md`](STOCK-VENDOR-X1S.md) | factory vendor recipe for `x1s` + vivo system | **English**, **reference**. |
-| [`SEPOLICY.md`](SEPOLICY.md) | SELinux policy, permissive first boot, collection | **English**, **reference**. |
-| [`SEPOLICY-VENDOR.md`](SEPOLICY-VENDOR.md) | hash of the precompiled vendor policy | **English**, **partial duplicate** of `SEPOLICY.md`. |
-| [`HAL-HIDL-ET-AIDL.md`](HAL-HIDL-ET-AIDL.md) | the other vendor HALs against Android 17 | **English**. **Outdated** for `IRadio`: `TELEPHONIE.md` §6 corrects it. |
-| [`SYSTEM-EXT.md`](SYSTEM-EXT.md) | can `system_ext` be dropped to fit in `super`? | **English**, **reference**. |
-| [`PRODUCT.md`](PRODUCT.md) | can `product` be dropped into `system`? | **English**, **reference**. |
-| [`DEBLOAT.md`](DEBLOAT.md) | bloat removal rules | **English**, **reference**. |
-| [`FRAMEWORK-PATCH.md`](FRAMEWORK-PATCH.md) | the two jar patches, line by line | **English**, **reference**. |
-| [`BOOT-PATCHES.md`](BOOT-PATCHES.md) | boot patches, exact list | **English**, **reference**. Verdicts (`DOUTEUX`) stay in French. |
-| [`ROOT.md`](ROOT.md) | the four root methods: Magisk, APatch, KernelSU-Next, ReSukiSU | **English**, **reference**. |
-| [`VIVO-IMAGE.md`](VIVO-IMAGE.md) | download the vivo image and rebuild a partition | **English**, **reference**. |
-| [`VIVO-BOOT-MIN.md`](VIVO-BOOT-MIN.md) | the vital minimum of the first boot | **English**, **reference**. |
-| [`VIVO-SERVICES.md`](VIVO-SERVICES.md) | the 22 vivo services that cannot start on the S20 | **English**, **reference**. |
-| [`REFERENCE-IMAGE.md`](REFERENCE-IMAGE.md) | what the `y2s` system image holds, measured | **English**, **reference**. |
-| [`SOURCES.md`](SOURCES.md) | vivo firmware, TWRP, prerequisites, tools, budget | **English**, **reference**. The build ships a `boot` of 44 994 560 bytes. |
-| [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
-| [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **English**, **reference**. |
-| [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **English**, **reference**. |
-| [`BRANDING.md`](BRANDING.md) | branding properties that can be changed | **English**, **reference**. |
+| Page | Subject |
+|---|---|
+| [VNDK-APEX.md](VNDK-APEX.md) | `com.android.vndk.v30` apex |
+| [VENDOR.md](VENDOR.md) | Vendor blockers, sources and choice |
+| [VENDOR-LEVEL.md](VENDOR-LEVEL.md) | Raw vendor values |
+| [VENDOR-INIT.md](VENDOR-INIT.md) | `init` 17 with Android 11 vendor scripts |
+| [VENDOR-BOOT-SERVICES.md](VENDOR-BOOT-SERVICES.md) | First-boot services |
+| [VENDOR-GAPS.md](VENDOR-GAPS.md) | Gaps between the vendor and Android 17 |
+| [REFERENCE-VENDOR-VINTF.md](REFERENCE-VENDOR-VINTF.md) | VINTF and SELinux of the `y2s` reference vendor |
+| [STOCK-VENDOR-X1S.md](STOCK-VENDOR-X1S.md) | Factory vendor recipe for `x1s` with a vivo system |
+| [SEPOLICY.md](SEPOLICY.md) | SELinux policy, permissive first boot, collection |
+| [SEPOLICY-VENDOR.md](SEPOLICY-VENDOR.md) | Precompiled vendor policy hash and source |
+| [HAL-HIDL-ET-AIDL.md](HAL-HIDL-ET-AIDL.md) | Other vendor HALs against Android 17; see `TELEPHONIE.md` for `IRadio` |
+| [SYSTEM-EXT.md](SYSTEM-EXT.md) | Whether `system_ext` can be removed to fit `super` |
+| [PRODUCT.md](PRODUCT.md) | Whether `product` can be merged into `system` |
+| [DEBLOAT.md](DEBLOAT.md) | Bloat removal rules |
+| [FRAMEWORK-PATCH.md](FRAMEWORK-PATCH.md) | Two jar patches, line by line |
+| [BOOT-PATCHES.md](BOOT-PATCHES.md) | Boot patches, exact list |
+| [VIVO-IMAGE.md](VIVO-IMAGE.md) | Download the vivo image and rebuild a partition |
+| [VIVO-BOOT-MIN.md](VIVO-BOOT-MIN.md) | Minimum requirements for the first boot |
+| [VIVO-SERVICES.md](VIVO-SERVICES.md) | The 22 vivo services that cannot start on the S20 |
+| [REFERENCE-IMAGE.md](REFERENCE-IMAGE.md) | Measured content of the `y2s` system image |
+| [SOURCES.md](SOURCES.md) | vivo firmware, TWRP, prerequisites, tools, budget |
+| [IMAGES.md](IMAGES.md) | Origin, size, SHA256 and markers of every image; partition table |
+| [READ-IMAGES.md](READ-IMAGES.md) | Read the ROM images on a PC |
+| [BUILD.md](BUILD.md) | Local build and CI |
+| [BUILD-REPRODUCIBILITY.md](BUILD-REPRODUCIBILITY.md) | Build reproducibility |
+| [KERNEL.md](KERNEL.md) | Kernel build, overclock and rollback |
+| [REFERENCE-PORT-S20PLUS.md](REFERENCE-PORT-S20PLUS.md) | The `y2s` reference port by redminote11tech |
+| [BRANDING.md](BRANDING.md) | Branding properties |
+| [REBASE-AUDIT.md](REBASE-AUDIT.md) | Rebase audit: ColorOS 16.0.5 base and vivo OriginOS 7 payload |
+| [REBASE-BUILD.md](REBASE-BUILD.md) | Rebase build: OriginOS 7 on the ColorOS 16.0.5 `x1s` base, inputs, images, zip and audit |
+| [REBASE-COLOROS.md](REBASE-COLOROS.md) | Rebuild on the ColorOS 16.0.5 base |
 
-## 5. History
+## 5. History and handoff
 
-| Page | Subject | Note |
-|---|---|---|
-| [`HANDOFF.md`](HANDOFF.md) | taking the project over, state and commands | **English**, **reference** to resume the work. |
-| [`PROMPTS.md`](PROMPTS.md) | log of the requests | **English**, historical **reference**. |
-| [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **English**, historical **reference**. The live list comes from `git ls-remote --heads origin`. |
-| [`BUILD-LOG.md`](BUILD-LOG.md) | build log | **English**, historical **reference**. |
+| Page | Subject |
+|---|---|
+| [HANDOFF.md](HANDOFF.md) | Operational handoff: build order, sources, SELinux label procedure, test commands |
+| [BRANCHES.md](BRANCHES.md) | Branch inventory, merges and conflicts |
+| [BUILD-LOG.md](BUILD-LOG.md) | Dated build findings and fixes |
+| [RELEASE-V2.md](RELEASE-V2.md) | Release v2: corrected installer |
+| [RELEASE-V3.md](RELEASE-V3.md) | Release v3: kernel that fits |
+| [RELEASE-V4.md](RELEASE-V4.md) | Release v4: zip published from the green run |
+| [RELEASE-V5.md](RELEASE-V5.md) | Release v5: zip with the repository installer |
 
-## 6. Outside this index
+## 6. Root pages and other trees
 
-The files of `tools/`, `hw/` and `ci/` are not public documentation: their user
-guide is in the pages above, and in the README of each `hw/` tool. One
-exception: [`../tools/install-test/README.md`](../tools/install-test/README.md)
-describes the test bench of the logical installer, its 49 checks and what it
-does not prove.
-
-At the root:
-
-| Page | Subject | Note |
-|---|---|---|
-| [`../THIRD-PARTY.md`](../THIRD-PARTY.md) | third-party components: version, licence, provenance, hash | **English**, checked by `tools/docs/check-third-party.sh` |
-| [`../RECOVERY.md`](../RECOVERY.md) | restore the phone without a PC, TWRP commands, error codes | **English** and **Spanish**. |
-| [`../RELEASE.md`](../RELEASE.md) | the published zip: links, sizes, hashes, provenance, checks | **English**, **reference** for the release |
-
-## 7. Pages still in French
-
-**The queue is empty.** Lot 16 translated nine pages; lot 17 translated
-`DIAGNOSTIC-PREMIER-BOOT.md` with its appendix `DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`.
-
-Outside the queue, these pages keep their language on purpose:
-
-- `KERNEL.md` and `BOOT-DIAG.md` used to stay in French; both are now in English.
-- `INSTALL-FR.md` and `INSTALL-ES.md`: the French and Spanish install guides.
-- `DOWNLOAD.md`: rewritten at each release by `tools/release/update-docs.sh`.
-
-What stays in French inside the English pages is what must: the labels and the
-outputs of the tools, quoted as the scripts print them.
-
-## 8. Documentation state
-
-Truth pass of **2026-12-15**, on a fresh clone of `main`. Every page of `docs/`
-and the root pages `README.md`, `TESTING.md`, `RECOVERY.md`, `RELEASE.md`,
-`THIRD-PARTY.md` were read, and their verifiable claims checked against the
-tree: paths and script names against `git ls-files`, sizes and sha256 against
-the files and `reports/last-run.md`, codes against the scripts that print them,
-versions against the configuration files of `hw/`.
-
-Reference for the boot image: `kernel/boot-pinned.txt`, 44 994 560 bytes, sha256
-`3521f615…3652`, 16 871 424 bytes under the 61 865 984-byte partition. The
-67 108 864-byte image is the ArtisanROM pack image, kept as an archive piece.
-
-Corrected: `INSTALL.md`, `TESTING.md`, `ROOT-GMS.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`, `STATE.md`, `SOURCES.md`, `PARTITIONS.md`, `AUDIT.md`, `README.md`, `RELEASE.md`, `BRANCHES.md`, `HANDOFF.md` (dead commits, four-part zip wording), `BUILD.md` (ci list).
-
-Second lot, checked against the tree on 2026-12-15: `FEASIBILITY.md`, `BASE.md`,
-`PC-TEST.md`, `PREFLIGHT.md`, `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `RECOVERY.md`,
-`REFERENCE-IMAGE.md`, `DIAGNOSTIC-PREMIER-BOOT.md`. Corrected there: the
-"demonstration that boots" sentence (`FEASIBILITY.md`), the restore zip size
-(`BASE.md`), the default SHA256 and the sample block (`PC-TEST.md`), the check
-count, table `C15` and the `C02` reference (`PREFLIGHT.md`), the
-`updater-script` and internal code lists
-(`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`), the cross-reference to
-`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` (`RECOVERY.md`), the `CAMERA.md` section
-number (`REFERENCE-IMAGE.md`), the appendix section numbers
-(`DIAGNOSTIC-PREMIER-BOOT.md`).
-
-Contradiction reported, left in place: `REFERENCE-IMAGE.md` §3 measures that the
-`y2s` system has no `/system/app/AlphaCamera`, while `CAMERA.md` §0.4 says the
-folder may still exist in a vivo system; `CAMERA.md` belongs to another task.
-
-Still to check against the tree: nothing on the pages of this index. Claims that
-need a phone or an external archive stay as written, with their measurement
-date.
-
-The corrections above were applied through a temporary `docs-apply` workflow
-reading recorded patch files; it was removed on 2026-12-15 once every record had
-been applied (`5c9e10d`). The pages themselves are now the only source.
-
-The dated 404 statements about the old account in `STATE.md` and `SOURCES.md`
-are true and stay.
-
-The camera measurements of `BOOT-DIAG.md` §19 to §21 are summarised and extended
-in `CAMERA.md`, which stays the reference for that subject.
-
-Not verifiable from the repository, left as written with their measurement
-date: sizes and hashes of files absent from the tree (vivo OTA, `payload.bin`,
-the `y2s` archive, the two jar files, the SELinux mappings), the GoFile uploads
-and their md5, and every claim that needs a phone.
+| Page | Subject |
+|---|---|
+| [README.md](../README.md) | Project entry point; [FR](../README.fr.md) and [ZH-CN](../README.zh-CN.md) summaries |
+| [CHANGELOG.md](../CHANGELOG.md) | Project changelog |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution and reporting rules |
+| [CREDITS.md](../CREDITS.md) | Credits and provenance |
+| [DISCLAIMER.md](../DISCLAIMER.md) | Disclaimer |
+| [LICENSE](../LICENSE) | GPL-3.0 or later for project scripts and documentation |
+| [RECOVERY.md](../RECOVERY.md) | Phone-only recovery guide in English and Spanish |
+| [RELEASE.md](../RELEASE.md) | Published zip: links, sizes, hashes, provenance, checks |
+| [releases/README.md](../releases/README.md) | Release index |
+| [releases/RELEASE_NOTES.md](../releases/RELEASE_NOTES.md) | Current release notes |
+| [TESTING.md](../TESTING.md) | Test on a real phone |
+| [THIRD-PARTY.md](../THIRD-PARTY.md) | Third-party components: version, licence, provenance, hash |
+| [reports/last-run.md](../reports/last-run.md) | Latest build report |
+| [tools/README.md](../tools/README.md) | Tool inventory; per-tool README files in `tools/` and `hw/` describe their scripts |

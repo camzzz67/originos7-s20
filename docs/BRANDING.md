@@ -55,5 +55,5 @@ the app or the framework has to be modified. Do not invent a key at random.
 3. Check the complete boot, not only the logo.
 4. If the phone no longer boots: restore `boot` and `dtbo`, or flash the stock
    firmware.
-5. Write the result into `docs/STATUS.md` and, if the fix is tested, into
+5. Write the result into `docs/ETAT-DES-FONCTIONS.md` and, if the fix is tested, into
    `docs/FEASIBILITY.md` section "What has changed since".

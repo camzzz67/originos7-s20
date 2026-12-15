@@ -110,4 +110,4 @@ patch; it does **not** prove that a real S20 boots.
   after the first successful boot.
 - The Magisk app is still needed to manage root; keep the APK on the microSD.
 - Magisk alone. KernelSU is not possible on this 4.19 non-GKI kernel (see
-  [docs/ROOT-GMS.md](../../docs/ROOT-GMS.md)).
+  [docs/ROOT.md](../../docs/ROOT.md)).

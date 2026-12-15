@@ -8,35 +8,35 @@
 
 | File | Size | Link |
 |---|---|---|
-| ROM, one zip | see `sha256.txt` of the release | the direct link in the release page |
-| `sha256.txt`, `sizes.txt` | the hash and the size of every file | the release |
+| ROM, one zip | see `sha256.txt` of the release | the direct link on the release page |
+| `sha256.txt`, `sizes.txt` | hash and size of every file | the release |
 | Look module `OriginOS7-look-<version>.zip` | see `sha256.txt` | the release |
 | Root packs: `boot-magisk-*.img`, `boot-apatch.img`, the four manager APKs | see `sha256.txt` | the release |
 | ArtisanROM Odin pack | see the release page | [pixeldrain](https://pixeldrain.com/u/J9kMZ5zY) |
 
-The SHA256 of every file is in the `sha256.txt` that `publish-release.sh`
-writes in the release, and in `docs/ZIP.txt` for the build that made the
-zip. This table carries no number: it went stale on the next build.
+The `sha256.txt` written by `publish-release.sh` and `docs/ZIP.txt` hold the
+SHA256 of every file. This table carries no size because it changes on each
+build.
 
-GitHub limits one release asset to 2 GiB. **Nothing is split.** A zip under
-2 GiB is a release asset; a bigger one is served by the direct link
-`--mirror` gives, and `publish-release.sh` stops when it has neither. The
-release page carries that one link, its size and its hash.
+GitHub limits one release asset to 2 GiB. Files are not split. A zip under 2 GiB
+is a release asset; a larger zip is served by the direct link from `--mirror`,
+and `publish-release.sh` stops when it has neither. The release page carries
+that link, its size and its hash.
 
-Root methods and their files: [docs/ROOT.md](../docs/ROOT.md).
+Root methods and files: [docs/ROOT.md](../docs/ROOT.md).
 
-The build workflow replaces the `v0.1.0-pre` release at each run that produces
-a new zip, and updates `reports/download.txt`.
+The build workflow replaces the `v0.1.0-pre` release on each run that produces a
+new zip and updates `reports/download.txt`.
 
 ## Files
 
 | File | Content |
 |---|---|
 | [RELEASE_NOTES.md](RELEASE_NOTES.md) | notes published with v0.1.0-pre |
-| [CHANGELOG.md](CHANGELOG.md) | history of the project |
+| [../CHANGELOG.md](../CHANGELOG.md) | project history |
 
-The build job reads `releases/RELEASE_NOTES.md` when it publishes the release.
-Keep the path.
+The build job reads `releases/RELEASE_NOTES.md` when it publishes a release.
+Keep that path.
 
 Source inputs and sizes: [docs/SOURCES.md](../docs/SOURCES.md).
 Install steps: [docs/INSTALL.md](../docs/INSTALL.md).

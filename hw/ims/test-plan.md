@@ -155,7 +155,7 @@ Redémarrer trois fois, puis refaire les étapes 3, 4 et 6.
 | l'IMEI disparaît | `/efs` non monté, ou RIL non lié : ce n'est pas un effacement |
 | la data tombe en veille | politique d'économie d'énergie vivo sur le RIL |
 
-Noter chaque redémarrage dans `docs/FEATURES.md` et `docs/STATUS.md`, avec le
+Noter chaque redémarrage dans `docs/ETAT-DES-FONCTIONS.md` et `docs/ETAT-DES-FONCTIONS.md`, avec le
 journal.
 
 ---

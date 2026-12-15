@@ -485,7 +485,7 @@ lead does not work alone.
 - **Lead C almost certainly works, but it is not an AOD**: it is a night light.
   To keep for a demo.
 - **Lead B is impossible**, lead D is not enough.
-- To write in `docs/FEATURES.md` only after a test: the current state "hard" is
+- To write in `docs/ETAT-DES-FONCTIONS.md` only after a test: the current state "hard" is
   correct.
 
 ---
@@ -684,5 +684,5 @@ change together: nobody would know any more which one broke the screen.
 6. Only after that, the AOD: check `config_dozeComponent`, then
    `doze_always_on=1`, then lock the screen. If the screen turns off completely,
    lead A is dead and the night light is what is left.
-7. Update `docs/FEATURES.md` and `docs/STATUS.md` with the real results. This
+7. Update `docs/ETAT-DES-FONCTIONS.md` and `docs/ETAT-DES-FONCTIONS.md` with the real results. This
    document does not replace them.

@@ -50,5 +50,5 @@ Commit messages: `docs:`, `ci:`, `fix:`, `feat:`, short, imperative.
 ## Links
 
 - Sources and sizes: [docs/SOURCES.md](docs/SOURCES.md)
-- Status: [docs/STATUS.md](docs/STATUS.md)
+- Status: [docs/ETAT-DES-FONCTIONS.md](docs/ETAT-DES-FONCTIONS.md)
 - Credits and licences: [CREDITS.md](CREDITS.md)

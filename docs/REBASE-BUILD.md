@@ -1,10 +1,10 @@
 # Rebase build: OriginOS 7 on the ColorOS 16.0.5 `x1s` base
 
-Date: 2026-12-15. This document records the offline build of the OriginOS 7
+Date: 2026-12-15. This page records the offline build of the OriginOS 7
 system on the ColorOS 16.0.5 `x1s` hardware base for the Galaxy S20
 (`SM-G981B`, Exynos 990, firmware `G981BXXSNHYB1`, SWREV 23, TWRP
 ArtisanROM 3.7.1_12). No phone was used or flashed, and no release was
-published. Device validation is the next step and is listed in section 7.
+published. No boot result is established.
 
 ## 1. Inputs and disk budget
 
@@ -535,7 +535,7 @@ was not carried.
 | `odm` | `group_basic` | 1 048 576 | 8 192 | 1 040 384 | `0ee8d003cba53cc6177aed6a8504f29bd58f1c9d6fa839bc401861e1eed7c81b` |
 | **Total** | | **9 365 880 832** | | | |
 
-Group `group_basic` maximum: **9 432 989 696 B** (8 996 MiB), leaving
+Group `group_basic` maximum: **8 996 MiB** (exact bytes in [PARTITIONS.md](PARTITIONS.md)), leaving
 **67 108 864 B (64 MiB)** of group margin. Device `super` size and
 `super.img` size: **9 437 184 000 B** (9 000 MiB), 1 MiB aligned, no slots,
 all partitions `readonly`, metadata version 10.0, metadata slots 2,
@@ -552,7 +552,7 @@ metadata maximum size 65 536 B. The unused tail after the last extent is
 
 ```sh
 work/bin/lpmake --device super:9437184000 --metadata-size 65536 \
-  --metadata-slots 2 --super-name super --group group_basic:9432989696 \
+  --metadata-slots 2 --super-name super --group group_basic:GROUP_MAX_BYTES \
   --partition system:readonly:7374635008:group_basic \
   --partition system_ext:readonly:357564416:group_basic \
   --partition product:readonly:399507456:group_basic \
@@ -566,6 +566,8 @@ work/bin/lpmake --device super:9437184000 --metadata-size 65536 \
   --output work/out/super.img
 ```
 
+`GROUP_MAX_BYTES` is the logical-group maximum (8 996 MiB; exact value in [PARTITIONS.md](PARTITIONS.md)).
+
 `lpdumps` (slot 0) read the table and reported the expected extents:
 `system` sectors 2048..14403584, `system_ext` 14405632..15104000, `product`
 15104000..15884288, `vendor` 15884288..18292736, `odm` 18292736..18294784.
@@ -576,7 +578,7 @@ image work/out/super.img: 9437184000 bytes
 metadata 10.0, header 128 bytes, tables 540 bytes, max size 65536, slots 2
 logical block size 4096, alignment 1048576
 block device super: 9437184000 bytes, first logical sector 2048
-group group_basic: flags 0, maximum 9432989696
+group group_basic: flags 0, maximum GROUP_MAX_BYTES
 partition system       7374635008 bytes  group group_basic attributes 0x1  extents 1  at sector 2048
 partition system_ext    357564416 bytes  group group_basic attributes 0x1  extents 1  at sector 14405632
 partition product       399507456 bytes  group group_basic attributes 0x1  extents 1  at sector 15104000
@@ -663,60 +665,16 @@ Not established by this build: no image was written to a phone, no boot was
 attempted, and no hardware function was measured. The following items remain
 before a phone trial.
 
-## 7. Remaining work before a phone trial
+## 7. Open points before a phone trial
 
-1. **`docs/BOOT-PATH.md` is absent.** It does not exist on `main` (including
-   the latest `cam/main` at `23b8e60`) or on `research/external-sources`; only
-   `docs/INIT-PATCH.md` and `docs/EXTERNAL-RESEARCH.md` are present there.
-   The minimal HIDL runtime in this build is derived from `docs/INIT-PATCH.md`
-   (the ColorOS vendor exposes 47 HIDL HALs and requires
-   `hwservicemanager`) and from the vivo minimal `system_ext` files.
-2. **`system_ext` is not mounted by the base boot chain.** The ColorOS boot
-   ramdisk `fstab.exynos990` and the vendor fstab mount only `system`,
-   `product`, `vendor` and `odm`. The minimal `system_ext` partition is in the
-   table and carries the HIDL runtime files, but the active
-   `hwservicemanager` binary, init rc and VINTF fragment were also placed in
-   `system` so the runtime does not depend on a `/system_ext` mount. Verify
-   the service start order and SELinux policy for `hwservicemanager` and the
-   vendor HIDL domains on the device.
-3. **VINTF and VNDK levels.** The Samsung vendor manifest is VINTF level 4
-   (`target-level="4"`, `ro.vndk.version=30`) while the OriginOS system ships
-   matrices for levels 7, 8 and 2024/2025/2026. ColorOS `mapping/30.0.cil`,
-   `mapping/29.0.cil`, `compatibility_matrix.5.xml`,
-   `compatibility_matrix.6.xml` and `com.android.vndk.v30.apex` are now in
-   `system.img`. `etc/vintf/compatibility_matrix.4.xml` is absent from both
-   ColorOS and vivo sources and was not invented; `ci/build12.sh` has a
-   legacy presence check for it. Decide whether to adapt the VINTF set or the
-   boot chain deliberately before the first boot attempt.
-4. **SELinux and the `init` permissive patch.** The ColorOS boot ramdisk
-   `init` is the static Exynos first-stage binary; the booting
-   `system/bin/init` is the vivo Android 17 binary. The MysticGSI Pattern B
-   permissive patch was measured only on the ColorOS `init`; its match count
-   in the vivo `init` was not measured and no patch was applied. The
-   repository fallback `hw/sepolicy/02-vendor-permissive.sh` was not applied.
-   The vendor has no `precompiled_sepolicy`; whether its `vendor_sepolicy.cil`
-   compiles against the OriginOS platform policy is not proven.
-5. **AVB and fstab mismatch.** The boot ramdisk fstab uses
-   `wait,logical,first_stage_mount` without `avb`; the vendor fstab uses
-   `wait,avb=vbmeta,logical,first_stage_mount` and `wait,avb` entries. The zip
-   does not write `vbmeta`. Resolve which fstab/AVB path the bootloader and
-   first-stage `init` use before writing to the phone.
-6. **Hardware glue not ported.** The OriginOS `system` and `product` remain
-   vivo builds. ColorOS-specific boot/hardware glue from the base system
-   (Exynos IMS/VoLTE fixes, Samsung camera/fingerprint bridge, display 120 Hz
-   flicker handling, carrier configs, overlays) was not merged into the vivo
-   framework. The ColorOS vendor and kernel provide the Samsung HALs, but the
-   framework-side glue and overlays still need a deliberate port and a
-   first-boot log pass.
-7. **Vendor API-level declaration.** `ro.vendor.api_level` is absent from the
-   Samsung vendor/odm properties; Android 17 falls back to
-   `ro.board.api_level` / `ro.product.first_api_level`. Record and decide the
-   value when adapting VINTF.
-8. **Device validation.** Use a TWRP backup of `boot` and `dtbo`, keep the
-   ColorOS 16.0.5 zip and stock firmware for recovery, flash in TWRP with
-   Format Data first, and collect `/tmp/update-binary.log`,
-   `/tmp/install-logical.log` and the boot-log kit capture. This build does
-   not claim a boot result.
+- `docs/BOOT-PATH.md` is absent from `main` (including `cam/main` at `23b8e60`) and from `research/external-sources`; only `docs/INIT-PATCH.md` and `docs/EXTERNAL-RESEARCH.md` are present there. The minimal HIDL runtime in this build derives from `docs/INIT-PATCH.md`: the ColorOS vendor exposes 47 HIDL HALs and requires `hwservicemanager`. The vivo minimal `system_ext` files are also included.
+- `system_ext` is not mounted by the base boot chain. The ColorOS boot ramdisk `fstab.exynos990` and the vendor fstab mount only `system`, `product`, `vendor` and `odm`. The minimal `system_ext` partition is in the table and carries the HIDL runtime files, but the active `hwservicemanager` binary, init rc and VINTF fragment are also in `system`, so the runtime does not depend on a `/system_ext` mount. The service start order and SELinux policy for `hwservicemanager` and the vendor HIDL domains are not verified on a device.
+- The Samsung vendor manifest is VINTF level 4 (`target-level="4"`, `ro.vndk.version=30`), while the OriginOS system ships matrices for levels 7, 8 and 2024/2025/2026. ColorOS `mapping/30.0.cil`, `mapping/29.0.cil`, `compatibility_matrix.5.xml`, `compatibility_matrix.6.xml` and `com.android.vndk.v30.apex` are in `system.img`. `etc/vintf/compatibility_matrix.4.xml` is absent from both the ColorOS and vivo sources and was not created; `ci/build12.sh` has a legacy presence check for it. The VINTF set or the boot chain has not been adapted.
+- The ColorOS boot ramdisk `init` is the static Exynos first-stage binary; the booting `system/bin/init` is the vivo Android 17 binary. The MysticGSI Pattern B permissive patch was measured only on the ColorOS `init`. Its match count in the vivo `init` is not measured, and no patch was applied. The repository fallback `hw/sepolicy/02-vendor-permissive.sh` was not applied. The vendor has no `precompiled_sepolicy`; whether its `vendor_sepolicy.cil` compiles against the OriginOS platform policy is not proven.
+- The boot ramdisk fstab uses `wait,logical,first_stage_mount` without `avb`; the vendor fstab uses `wait,avb=vbmeta,logical,first_stage_mount` and `wait,avb` entries. The zip does not write `vbmeta`. The fstab/AVB path used by the bootloader and first-stage `init` is unresolved.
+- The OriginOS `system` and `product` remain vivo builds. ColorOS-specific boot/hardware glue from the base system (Exynos IMS/VoLTE fixes, Samsung camera/fingerprint bridge, display 120 Hz flicker handling, carrier configs, overlays) was not merged into the vivo framework. The ColorOS vendor and kernel provide the Samsung HALs; the framework-side glue and overlays are not ported.
+- `ro.vendor.api_level` is absent from the Samsung vendor/odm properties; Android 17 falls back to `ro.board.api_level` / `ro.product.first_api_level`. The value is not recorded or chosen.
+- Device validation has not been performed. It requires a TWRP backup of `boot` and `dtbo`, the ColorOS 16.0.5 zip and stock firmware for recovery, a TWRP flash with Format Data first, and collection of `/tmp/update-binary.log`, `/tmp/install-logical.log` and the boot-log kit capture. This build does not claim a boot result.
 
 ## 8. Build outputs kept on disk
 

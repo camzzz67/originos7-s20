@@ -112,5 +112,5 @@ and the vivo brightness curves do not fit the Samsung panel.
 ## 7. Send the result
 
 Open one issue per failed area with the probe report, the model, the build date
-and the last 50 lines of `logcat`. Then update `docs/STATUS.md`: a line changes
+and the last 50 lines of `logcat`. Then update `docs/ETAT-DES-FONCTIONS.md`: a line changes
 only with a real result.
