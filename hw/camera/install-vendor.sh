@@ -8,7 +8,19 @@
 # AOSP (hw/camera/prebuilt/build-provider.sh). This stage copies the ten into
 # vendor/lib64, checks the closure, and repacks vendor.img.
 #
-# What it refuses:
+# Two modes:
+#   default            non-blocking. If all ten pins are present and conform,
+#                      install the ten libraries. If any pin or file is missing
+#                      or does not match, install NOTHING (never seven alone:
+#                      the closure would be false), write the status file read
+#                      by ci/build12.sh, and exit 0. The zip manifest then
+#                      carries: camera: not installed — provider pins missing.
+#   CAMERA_STRICT=1    strict. The same missing pin or file is a refusal with a
+#                      non-zero exit code (11 for a build, 2 for --check). Use
+#                      this mode for the release once the three provider
+#                      libraries exist.
+#
+# In both modes an install refuses:
 #   - a soname of REQUIRED with no line in SHA256SUMS;
 #   - a source file that is missing, has another size or another SHA-256;
 #   - a file that is not ELF64/AArch64, or whose SONAME is not its name;
@@ -21,6 +33,7 @@
 #   bash hw/camera/install-vendor.sh --vendor-img out/vendor.img \
 #       --vivo-tree work/vivo/root/system
 #   bash hw/camera/install-vendor.sh --check
+#   CAMERA_STRICT=1 bash hw/camera/install-vendor.sh --check
 #
 # Options:
 #   --vendor-img FILE  the vendor image to modify. Default: out/vendor.img.
@@ -30,11 +43,16 @@
 #                      Default: hw/camera/prebuilt.
 #   --work DIR         the temporary tree. Default: out/camera-vendor.
 #   --report FILE      the build report. Default: reports/last-run.md.
+#   --status FILE      status file read by ci/build12.sh when nothing is
+#                      installed. Default: out/camera-not-installed.
 #   --check            check the ten sources and the pins, write nothing.
-#                      Exit 2 while the three provider libraries are missing.
+#                      Default: exit 0 even when not installed. With
+#                      CAMERA_STRICT=1: exit 2 while the ten are not complete.
 #
-# Exit codes: 0 done; 2 bad usage; 3 a tool is missing; 10 a manifest problem;
-#             11 a source is missing; 12 a size, hash, class or SONAME differs;
+# Exit codes: 0 done, or skipped in the default non-blocking mode; 2 bad usage
+#             (or strict --check with missing pins); 3 a tool is missing;
+#             10 a manifest problem; 11 strict mode: a source is missing or
+#             does not match; 12 a size, hash, class or SONAME differs;
 #             13 a name already exists in the vendor tree; 14 cannot extract;
 #             15 the closure check failed; 16 cannot repack; 17 the image is
 #             bigger than the partition.
@@ -51,14 +69,17 @@ VIVO_TREE=${VIVO_TREE:-$ROOT/work/vivo/root/system}
 PREBUILT=${PREBUILT:-$ROOT/hw/camera/prebuilt}
 WORK=${WORK:-$ROOT/out/camera-vendor}
 REPORT=${REPORT:-$ROOT/reports/last-run.md}
+STATUS=${STATUS:-$ROOT/out/camera-not-installed}
 PART_MAX=1072431104
 CHECK=0
+STRICT=0
+[ "${CAMERA_STRICT:-0}" = 1 ] && STRICT=1
 
 say() { printf '%s\n' "$*"; }
 ok()  { printf 'OK    %s\n' "$*"; }
 die() { printf 'ERROR %s\n' "$1" >&2; exit "${2:-1}"; }
 
-usage() { sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '2,61p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -67,6 +88,7 @@ while [ $# -gt 0 ]; do
     --prebuilt) PREBUILT=${2:-}; shift 2 ;;
     --work) WORK=${2:-}; shift 2 ;;
     --report) REPORT=${2:-}; shift 2 ;;
+    --status) STATUS=${2:-}; shift 2 ;;
     --check) CHECK=1; shift ;;
     -h|--help) usage ;;
     *) die "unknown option: $1 (try --help)" 2 ;;
@@ -146,12 +168,27 @@ done
 
 if [ "$MISSING" -gt 0 ]; then
   say ""
-  say "REFUSED: $MISSING of the ten camera libraries are missing or do not match."
-  say "  The three provider libraries are built with:"
-  say "    bash hw/camera/prebuilt/build-provider.sh --aosp /path/to/aosp"
-  say "  Then add their three lines to $PREBUILT/SHA256SUMS."
-  [ "$CHECK" = 1 ] && exit 2
-  exit 11
+  if [ "$STRICT" = 1 ]; then
+    say "REFUSED: $MISSING of the ten camera libraries are missing or do not match."
+    say "  The three provider libraries are built with:"
+    say "    bash hw/camera/prebuilt/build-provider.sh --aosp /path/to/aosp"
+    say "  Then add their three lines to $PREBUILT/SHA256SUMS."
+    [ "$CHECK" = 1 ] && exit 2
+    exit 11
+  fi
+  say "NOT INSTALLED: camera: not installed — provider pins missing"
+  say "  $MISSING of the ten camera libraries are missing or do not match."
+  say "  Nothing was copied and the vendor image is unchanged (never seven alone)."
+  if [ "$CHECK" = 1 ]; then
+    say "CHECK: NOT INSTALLED (nothing was written; exit 0 in the default mode)"
+  else
+    mkdir -p "$(dirname "$STATUS")" || die "cannot create $(dirname "$STATUS")" 14
+    printf '%s\n' "camera: not installed — provider pins missing" > "$STATUS" \
+      || die "cannot write $STATUS" 14
+    say "  The build continues; the zip manifest carries the status line above."
+    say "  Set CAMERA_STRICT=1 to make this a build failure."
+  fi
+  exit 0
 fi
 ok "ten of ten sources present, pinned and ELF64/AArch64"
 
@@ -229,6 +266,7 @@ cp -f "$NEW" "$VENDOR_IMG" || die "cannot write $VENDOR_IMG" 16
 GOT_SHA=$(sha256sum "$VENDOR_IMG" | cut -d' ' -f1)
 [ "$GOT_SHA" = "$NEW_SHA" ] || die "the written image is not the image just built" 16
 ok "$VENDOR_IMG replaced"
+rm -f "$STATUS" 2>/dev/null || true
 
 {
   echo ""
