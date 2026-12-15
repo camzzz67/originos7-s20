@@ -35,7 +35,7 @@ Notes:
 
 | Page | Subject | Note |
 |---|---|---|
-| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **French**, **reference**. Held by another task. §19 is the camera measurement. |
+| [`BOOT-DIAG.md`](BOOT-DIAG.md) | collect the evidence of a failed boot, verdict | **English**, **reference**. §19 to §21 hold the camera measurement. |
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report keeps the French labels the script prints. |
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`; the scripts live in `tools/boot-diag/`. |
 | [`DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`](DIAGNOSTIC-PREMIER-BOOT-KERNEL.md) | appendix: kernel, EROFS LZ4, pstore, limits, scripts by hash | **English**, appendix of the page above. |
@@ -51,7 +51,7 @@ Notes:
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. |
 | [`FEATURES.md`](FEATURES.md) | the same table, feature by feature | **English**. Older list; `ETAT-DES-FONCTIONS.md` stays the reference. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December. |
-| [`CAMERA.md`](CAMERA.md) | camera: what the vendor serves, what the system asks, GCam | **English**, **reference**. Follows `BOOT-DIAG.md` §19.2: HIDL provider 2.6, no AIDL provider, and section 6 gives the two ways forward. |
+| [`CAMERA.md`](CAMERA.md) | camera: what the vendor serves, what the system asks, GCam | **English**, **reference**. HIDL provider 2.6, no AIDL provider; section 6 gives the way forward and the ten libraries it needs. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference**. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. Corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
 | [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. |
@@ -92,7 +92,7 @@ Notes:
 | [`REFERENCE-IMAGE.md`](REFERENCE-IMAGE.md) | what the `y2s` system image holds, measured | **English**, **reference**. |
 | [`SOURCES.md`](SOURCES.md) | vivo firmware, TWRP, prerequisites, tools, budget | **English**, **reference**. The build ships a `boot` of 44 994 560 bytes. |
 | [`BUILD.md`](BUILD.md) | build and CI | **English**, **reference**. |
-| [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **French**, **reference**. Held by another task. |
+| [`KERNEL.md`](KERNEL.md) | ArtisanKRNL kernel: build, overclock, rollback | **English**, **reference**. |
 | [`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md) | the `y2s` port by redminote11tech, measured | **English**, **reference**. |
 | [`BRANDING.md`](BRANDING.md) | branding properties that can be changed | **English**, **reference**. |
 
@@ -102,7 +102,7 @@ Notes:
 |---|---|---|
 | [`HANDOFF.md`](HANDOFF.md) | taking the project over, state and commands | **English**, **reference** to resume the work. |
 | [`PROMPTS.md`](PROMPTS.md) | log of the requests | **English**, historical **reference**. |
-| [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **English**, historical **reference**. |
+| [`BRANCHES.md`](BRANCHES.md) | branches: what they brought, what is merged | **English**, historical **reference**. The live list comes from `git ls-remote --heads origin`. |
 | [`BUILD-LOG.md`](BUILD-LOG.md) | build log | **English**, historical **reference**. |
 
 ## 6. Outside this index
@@ -128,7 +128,7 @@ At the root:
 
 Outside the queue, these pages keep their language on purpose:
 
-- `KERNEL.md` and `BOOT-DIAG.md`: **French**, held by another task.
+- `KERNEL.md` and `BOOT-DIAG.md` used to stay in French; both are now in English.
 - `INSTALL-FR.md` and `INSTALL-ES.md`: the French and Spanish install guides.
 - `DOWNLOAD.md`: rewritten at each release by `tools/release/update-docs.sh`.
 
@@ -149,23 +149,22 @@ Reference for the boot image: `kernel/boot-pinned.txt`, 44 994 560 bytes, sha256
 67 108 864-byte image is the ArtisanROM pack image, kept as an archive piece.
 
 Corrected: `INSTALL.md`, `TESTING.md`, `ROOT-GMS.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`, `STATE.md`, `SOURCES.md`, `PARTITIONS.md`, `AUDIT.md`, `README.md`, `RELEASE.md`, `BRANCHES.md`, `HANDOFF.md` (dead commits, four-part zip wording), `BUILD.md` (ci list).
-`SOURCES.md`.
 
-Still to correct:
+Still to check against the tree:
 
 1. `FEASIBILITY.md`, `BASE.md`, `PC-TEST.md`, `PREFLIGHT.md`,
    `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `RECOVERY.md`, `REFERENCE-IMAGE.md`,
-   `DIAGNOSTIC-PREMIER-BOOT.md`: not yet checked against the tree in this pass.
-3. `BRANCHES.md`, `BUILD.md`, `FEASIBILITY.md`, `BASE.md`, `PC-TEST.md`,
-   `PREFLIGHT.md` (C15), `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` (code lists),
-   `RECOVERY.md` (exit code 3), `REFERENCE-IMAGE.md` (§92, the paragraph is
-   §0.4), `DIAGNOSTIC-PREMIER-BOOT.md` (appendix references).
+   `DIAGNOSTIC-PREMIER-BOOT.md`: not yet checked in this pass.
+
+The corrections above were applied through a temporary `docs-apply` workflow
+reading recorded patch files; it was removed on 2026-12-15 once every record had
+been applied (`5c9e10d`). The pages themselves are now the only source.
 
 The dated 404 statements about the old account in `STATE.md` and `SOURCES.md`
 are true and stay.
 
-The camera question of `BOOT-DIAG.md` §19 against `CAMERA.md` is taken over by
-the chat "kernel and overclock"; this pass does not touch it.
+The camera measurements of `BOOT-DIAG.md` §19 to §21 are summarised and extended
+in `CAMERA.md`, which stays the reference for that subject.
 
 Not verifiable from the repository, left as written with their measurement
 date: sizes and hashes of files absent from the tree (vivo OTA, `payload.bin`,
