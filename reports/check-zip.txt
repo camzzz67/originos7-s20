@@ -21,6 +21,12 @@
   [ OK ]  boot.img is the pinned one: 44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff
 
 6. FLASH-INFO.txt of the zip
-  [FAIL]  FLASH-INFO.txt announces no super size: the installer cannot check the write
+  [ OK ]  FLASH-INFO.txt announces super 9382658048 bytes, as super.img is
+  [note]  no vendor.img in this zip: vendor is inside super.img, nothing to compare
 
-REFUSED: FLASH-INFO.txt announces no super size: the installer cannot check the write
+7. The super table
+  [note]  super.img is 9382658048 bytes: only the first 4 MiB were read, the metadata lives there
+  [ OK ]  super.img holds the six logical partitions: system system_ext product vendor odm vendor_dlkm 
+  [ OK ]  the metadata lists 6, logical partition(s), all inside the group
+
+ZIP: OK - OriginOS7-S20.zip passes every check of this gate

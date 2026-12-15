@@ -1,0 +1,20 @@
+5b. The ramdisk edit of the boot.img
+  [ OK ]  source boot is the pinned kernel boot: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
+  [ OK ]  boot.img of the zip is the build pin: 44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff
+  [ OK ]  kernel, second, recovery_dtbo, dtb: byte for byte the source boot
+  [ OK ]  ramdisk entries: 13, same order; 11 byte for byte identical
+  [ OK ]  the edit changed only: fstab.exynos990, prop.default
+  fstab diff (fstab.exynos990):
+    + product	/product	erofs	ro	nofail,logical,first_stage_mount
+    + system_ext	/system_ext	erofs	ro	nofail,logical,first_stage_mount
+    + vendor_dlkm	/vendor_dlkm	erofs	ro	wait,logical,first_stage_mount
+    - system	/system	f2fs	ro	wait,logical,first_stage_mount
+    - product	/product	erofs	ro	wait,logical,first_stage_mount
+    - product	/product	ext4	ro	wait,logical,first_stage_mount
+    - product	/product	f2fs	ro	wait,logical,first_stage_mount
+    - vendor	/vendor	ext4	ro	wait,logical,first_stage_mount
+    - vendor	/vendor	f2fs	ro	wait,logical,first_stage_mount
+    - odm	/odm	ext4	ro	wait,logical,first_stage_mount
+    - odm	/odm	f2fs	ro	wait,logical,first_stage_mount
+  [ OK ]  same input, same edit, same boot: rebuilt sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff
+BOOT EDIT: OK - the ramdisk edit changes the fstab and prop.default only
