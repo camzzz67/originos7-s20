@@ -1,0 +1,25 @@
+name: one-shot publish release fix
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.repository == 'camzzz67/originos7-s20'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: patch publish-release.sh and commit
+        run: |
+          set -e
+          python3 ci/oneshot-publish-release-fix.py
+          bash -n tools/release/publish-release.sh
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add tools/release/publish-release.sh
+          git rm -q .github/workflows/one-shot-publish-draft.yml ci/oneshot-publish-release-fix.py
+          git commit -m "publish-release: read a draft by its numeric id (releases/tags returns 404 for a draft) and print the release url line for the workflow"
+          git push origin HEAD:main
