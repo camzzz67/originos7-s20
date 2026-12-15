@@ -88,7 +88,7 @@ sb() { # sb <dir>
 t_size() {
   local S="$ROOT/t1" rc
   sb "$S"
-  for p in system system_ext product vendor odm; do
+  for p in system system_ext product vendor odm vendor_dlkm; do
     dd if=/dev/zero of="$S/out/$p.img" bs=1k count=4 status=none
   done
   # The stage needs what every earlier stage writes: a boot image and a dtbo.
@@ -144,7 +144,7 @@ t_fstab() {
   rc=$(run_fstab ok "$S/ok.log")
   [ "$rc" = 0 ] && ok=1
   note "control (reference fstab): rc=$rc"
-  for kind in erofs-first system-erofs product-wait; do
+  for kind in no-system-erofs system-ext4 product-wait; do
     rc=$(run_fstab "$kind" "$S/$kind.log")
     if [ "$rc" = 1 ] && grep -q '^BAD \|BAD ' "$S/$kind.log"; then
       bad=$((bad+1))
