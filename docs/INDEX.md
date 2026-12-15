@@ -151,12 +151,11 @@ Reference for the boot image: `kernel/boot-pinned.txt`, 44 994 560 bytes, sha256
 Corrected: `INSTALL.md`, `TESTING.md`, `ROOT-GMS.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`, `STATE.md`, `SOURCES.md`, `PARTITIONS.md`, `AUDIT.md`, `README.md`, `RELEASE.md`, `BRANCHES.md`, `HANDOFF.md` (dead commits, four-part zip wording), `BUILD.md` (ci list).
 `SOURCES.md`.
 
-Still to correct, in order of gravity:
+Still to correct:
 
-1. `AUDIT.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`, `STATE.md`, `README.md`,
-   `RELEASE.md`: the 67 108 864-byte image is still presented as the image of
-   the ROM there.
-2. `HANDOFF.md`: commits that do not exist, a zip in four parts, stale entries.
+1. `FEASIBILITY.md`, `BASE.md`, `PC-TEST.md`, `PREFLIGHT.md`,
+   `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`, `RECOVERY.md`, `REFERENCE-IMAGE.md`,
+   `DIAGNOSTIC-PREMIER-BOOT.md`: not yet checked against the tree in this pass.
 3. `BRANCHES.md`, `BUILD.md`, `FEASIBILITY.md`, `BASE.md`, `PC-TEST.md`,
    `PREFLIGHT.md` (C15), `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` (code lists),
    `RECOVERY.md` (exit code 3), `REFERENCE-IMAGE.md` (§92, the paragraph is
