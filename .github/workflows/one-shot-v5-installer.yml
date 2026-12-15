@@ -1,0 +1,42 @@
+name: one-shot v5 installer fix
+on:
+  workflow_dispatch:
+    inputs:
+      patch_b64:
+        description: "gzip+base64 unified diff of the v5 installer fix"
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.repository == 'camzzz67/originos7-s20'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: apply the v5 installer fix and commit
+        env:
+          P: ${{ inputs.patch_b64 }}
+        run: |
+          set -e
+          printf '%s' "$P" | base64 -d | gunzip > /tmp/v5fix.diff
+          git apply --binary /tmp/v5fix.diff
+          bash -n ci/build12.sh ci/rehearse/negative.sh tools/verify/check-zip.sh tools/release/verify-zip.sh tools/verify/fixtures/make-rom-zip.sh
+          sh -n assets/update-binary
+          python3 -m py_compile tools/verify/fixtures/make-gate-zip.py
+          T=$(mktemp -d)
+          VERIFY_ROOT=$PWD VERIFY_TMP=$T/cz ORIGINOS_FIXTURE=1 sh tools/verify/cases/tools_verify_check-zip.sh > $T/cz.log 2>&1 || { tail -40 $T/cz.log; exit 1; }
+          grep -q 'RESULT: PASS' $T/cz.log
+          VERIFY_ROOT=$PWD VERIFY_TMP=$T/pr ORIGINOS_FIXTURE=1 sh tools/verify/cases/tools_release_publish-release.sh > $T/pr.log 2>&1 || { tail -40 $T/pr.log; exit 1; }
+          grep -q 'RESULT: PASS' $T/pr.log
+          bash ci/wiring-check.sh
+          bash tools/docs/check-route.sh
+          sh tools/docs/check-sizes.sh
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add ci/build12.sh ci/rehearse/negative.sh docs/RELEASE-V4.md docs/DEFECT-V4-INSTALLER.md tools/release/verify-zip.sh tools/verify/cases/tools_verify_check-zip.sh tools/verify/check-zip.sh tools/verify/fixtures/make-gate-zip.py tools/verify/fixtures/make-rom-zip.sh
+          git rm -q .github/workflows/one-shot-v5-installer.yml
+          git commit -m "build12 and check-zip: ship assets/update-binary, refuse a foreign installer or updater-script super extraction; docs: the v4 installer defect and its fix"
+          git push origin HEAD:main
