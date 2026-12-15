@@ -22,7 +22,7 @@ Notes:
 | [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
 | [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the error codes of the installer and its internal codes. |
 | [`RESTORE-PARTITIONS.md`](RESTORE-PARTITIONS.md) | restore zip for the original `super` table | **English**, **reference**. Its zip is 69 622 bytes, sha256 `7ea78178…`. |
-| [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **English**, **reference**. |
+| [`PARTITIONS.md`](PARTITIONS.md) | real sizes of `boot` and `super` on the `x1s`, sources, CSC, revision, the 4 MiB gap | **English**, **reference**. The partition holds 61 865 984 bytes; the build ships a `boot` of 44 994 560 bytes, pinned in `kernel/boot-pinned.txt`. |
 | [`BASE.md`](BASE.md) | put the ArtisanROM base back from TWRP | **English**, **reference**. It gives the three-step order and when to skip a step. |
 | [`FLASH-MODE.md`](FLASH-MODE.md) | write each partition to its device, without rewriting `super` | **English**, **reference**. Its error codes `E1000` to `E1020` and the `restore.sh` codes 20 to 29 are the ones the tools print. |
 | [`FLASH-MODE-PROCEDURE.md`](FLASH-MODE-PROCEDURE.md) | TWRP procedure, rollback and limits of `hw/flash/` | **English**, **partial duplicate** of `FLASH-MODE.md`: it is its user guide. |
@@ -142,43 +142,47 @@ outputs of the tools, quoted as the scripts print them.
 
 ## 8. Documentation state
 
-Last pass: **2026-12-15**, on a fresh clone of `main`. Every page of `docs/` and
-the root pages `README.md`, `TESTING.md`, `RECOVERY.md`, `RELEASE.md` and
+Truth pass of **2026-12-15**, on a fresh clone of `main`. Every page of `docs/`
+and the root pages `README.md`, `TESTING.md`, `RECOVERY.md`, `RELEASE.md` and
 `THIRD-PARTY.md` were read, and their verifiable claims were checked against the
 tree: paths and script names against `git ls-files`, sizes and sha256 against
 the files and `reports/last-run.md`, codes against the scripts that print them,
 versions against the configuration files of `hw/`.
 
-Corrected in that pass:
+The reference for the boot image is `kernel/boot-pinned.txt`: 44 994 560 bytes,
+sha256 `3521f615…3652`, 16 871 424 bytes under the 61 865 984-byte partition.
+The 67 108 864-byte image is the one of the ArtisanROM pack; the build no longer
+ships it.
 
-- `INSTALL.md`: §0 sent the reader to a release that does not carry the zip. It
-  now points at `DOWNLOAD.md` §0b, gives the size and hash of the restore zip,
-  states that the size of `boot` is the one of the build (44 994 560 bytes for
-  the pinned kernel of 2026-12-14) and not the 64 MiB of the old base image,
-  and carries the `Build numbers` line that `tools/release/update-docs.sh`
-  reads before it rewrites `DOWNLOAD.md`.
-- `TESTING.md`: same `Chiffres du build` line, also read by that tool, and an
+Corrected so far:
+
+- `INSTALL.md`: §0 pointed at releases that carry no zip. It now points at
+  `DOWNLOAD.md` §0b, gives the size and hash of the restore zip, states that the
+  size of `boot` is the one of the build, and carries the `Build numbers` line
+  read by `tools/release/update-docs.sh`.
+- `TESTING.md`: the `Chiffres du build` line read by the same tool, and an
   explicit statement that no first-boot result is recorded.
+- `ROOT-GMS.md`: the patched image is the `boot.img` of the zip, built from
+  `kernel/`; ArtisanROM is the fallback only. The unproven `super` margin
+  figures are gone.
+- `PARTITIONS.md`: the 67 108 864-byte image is named as the ArtisanROM pack
+  image, the pinned 44 994 560-byte build replaces it, and the argument on the
+  partition is unchanged.
 
-Still to correct, found in that snapshot:
+Still to correct, in this order:
 
-- `SOURCES.md`, `PARTITIONS.md`, `AUDIT.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`,
-  `ROOT-GMS.md`, `STATE.md`, `README.md`, `RELEASE.md`: these still describe the
-  67 108 864-byte **ArtisanROM** boot image as the image of the ROM. The build
-  pins 44 994 560 bytes, sha256 `3521f615…3652`, in `kernel/boot-pinned.txt`.
-- `STATE.md` still names an account that must disappear from the pages; the
-  account remains only in the generated `DOWNLOAD.md`, which is not edited by
-  hand.
-- `HANDOFF.md`, `BRANCHES.md`, `BUILD.md`, `FEASIBILITY.md`, `BASE.md`,
-  `PC-TEST.md`: stale release, zip content, branch or commit lists, and one
-  "demonstration that boots" phrasing, while no boot is recorded.
-- `PREFLIGHT.md` lacks the C15 check of `tools/preflight/checks.tsv`;
-  `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` undercounts the error codes of
-  `assets/updater-script` and `assets/install-logical.sh`; `RECOVERY.md` gives
-  one cause where exit code 3 has several.
-- `REFERENCE-IMAGE.md` cites `CAMERA.md` §92, a section that does not exist (the
-  AlphaCamera paragraph is §0.4); `DIAGNOSTIC-PREMIER-BOOT.md` cites appendix
-  sections that were renumbered.
+1. `SOURCES.md`, `AUDIT.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`, `STATE.md`,
+   `README.md`, `RELEASE.md`: the 67 108 864-byte image is still presented as
+   the image of the ROM there.
+2. `HANDOFF.md`: a list of commits that do not exist, a zip in four parts, and
+   stale zip entries.
+3. `BRANCHES.md`, `BUILD.md`, `FEASIBILITY.md`, `BASE.md`, `PC-TEST.md`,
+   `PREFLIGHT.md` (C15), `QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` (code lists),
+   `RECOVERY.md` (exit code 3), `REFERENCE-IMAGE.md` (§92, the paragraph is
+   §0.4), `DIAGNOSTIC-PREMIER-BOOT.md` (appendix references).
+
+The dated 404 statements about the old account in `STATE.md` and `SOURCES.md`
+are true and stay.
 
 Open question, not decided here: `BOOT-DIAG.md` §19.2 measures the camera
 provider of the **LineageOS** vendor (`6c2103a1…`), and `ci/build15.sh` ships the
