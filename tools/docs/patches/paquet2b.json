@@ -1,0 +1,8 @@
+[
+  {
+    "file": "docs/BRANCHES.md",
+    "find": "Eleven remote branches, `main` included.",
+    "replace": "The remote branches are those `git ls-remote --heads origin` prints today; `main` is the one this page describes.",
+    "count": 1
+  }
+]
