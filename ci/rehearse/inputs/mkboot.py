@@ -11,10 +11,10 @@ Usage:
   mkboot.py --out boot.img [--fstab FILE] [--prop FILE] [--fstab-kind KIND]
 
 --fstab-kind writes a deliberately broken fstab:
-  erofs-first    /system is EROFS on its first row (no ext4 row at all)
-  system-erofs   /system has an ext4 row, but after the EROFS one
-  product-wait   /product has no nofail
-  (default)      the rows of hw/ref/fstab.exynos990.s20plus
+  no-system-erofs  /system has no erofs row (ext4 only)
+  system-ext4      /system has an extra ext4 row beside the erofs one
+  product-wait     /product has no nofail
+  (default)        the rows of hw/ref/fstab.exynos990.s20plus
 """
 
 import argparse
@@ -33,7 +33,6 @@ PAGE = 2048
 HEADER_V2 = 1124
 
 REF_ROWS = """\
-system\t/system\text4\tro\twait,logical,first_stage_mount
 system\t/system\terofs\tro\twait,logical,first_stage_mount
 product\t/product\terofs\tro\tnofail,logical,first_stage_mount
 system_ext\t/system_ext\terofs\tro\twait,logical,first_stage_mount
@@ -43,14 +42,14 @@ odm\t/odm\terofs\tro\twait,logical,first_stage_mount
 
 KINDS = {
     "ok": REF_ROWS,
-    "erofs-first": """\
-system\t/system\terofs\tro\twait,logical,first_stage_mount
+    "no-system-erofs": """\
+system\t/system\text4\tro\twait,logical,first_stage_mount
 product\t/product\terofs\tro\tnofail,logical,first_stage_mount
 system_ext\t/system_ext\terofs\tro\twait,logical,first_stage_mount
 vendor\t/vendor\terofs\tro\twait,logical,first_stage_mount
 odm\t/odm\terofs\tro\twait,logical,first_stage_mount
 """,
-    "system-erofs": """\
+    "system-ext4": """\
 system\t/system\terofs\tro\twait,logical,first_stage_mount
 system\t/system\text4\tro\twait,logical,first_stage_mount
 product\t/product\terofs\tro\tnofail,logical,first_stage_mount
@@ -59,7 +58,6 @@ vendor\t/vendor\terofs\tro\twait,logical,first_stage_mount
 odm\t/odm\terofs\tro\twait,logical,first_stage_mount
 """,
     "product-wait": """\
-system\t/system\text4\tro\twait,logical,first_stage_mount
 system\t/system\terofs\tro\twait,logical,first_stage_mount
 product\t/product\terofs\tro\twait,logical,first_stage_mount
 system_ext\t/system_ext\terofs\tro\twait,logical,first_stage_mount
