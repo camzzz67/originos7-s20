@@ -24,7 +24,7 @@
 #
 # Exit: 0 image written, table read back, five partitions at the expected sizes
 #       3  no lpmake on PATH (install it, or run the bench of ci/super-selftest.sh)
-#       4  an image is missing or empty
+#       4  an image is missing or empty, or system_ext cannot be rebuilt
 #       5  lpmake failed
 #       6  the table does not list the five partitions at the expected sizes
 #       7  the partitions plus the margin do not fit the super partition
@@ -50,44 +50,30 @@ command -v "$LPM" >/dev/null 2>&1 \
 [ -d "$O" ] || die 4 "no out/ folder: nothing to pack"
 mkdir -p "$W/super" || die 4 "cannot create $W/super"
 
-# system_ext.img, written here when no earlier stage wrote it: the table needs
-# all five images, and this stage is the one that reads them. The vivo OTA
-# payload has it; without the OTA it is rebuilt from the tree.
+# system_ext.img: always rebuilt from the OTA tree, never copied from the stock
+# image. The stock image of the OTA is 5.4-format EROFS (feature_incompat 0x1,
+# 701 inodes in data layout 3) and the 4.19 kernel of the boot image cannot
+# mount it: the EROFS guard of ci/images-fit.sh refused it on run 49445983454
+# (docs/IMAGES.md section 10). The tree is extracted by ci/build2.sh.
 if [ ! -f "$O/system_ext.img" ]; then
-  OTA=""
-  for z in $(find "$W" -maxdepth 3 -name '*.zip' 2>/dev/null); do
-    unzip -l "$z" 2>/dev/null | grep -q 'payload.bin' && OTA="$z"
-  done
-  if [ -n "${OTA:-}" ]; then
-    mkdir -p "$W/dump2"
-    payload-dumper-go -p system_ext -o "$W/dump2" "$OTA" >/dev/null 2>>"$R"
-  fi
-  SE=$(find "$W" -maxdepth 4 -name 'system_ext*.img' 2>/dev/null | head -1)
-  T=""
-  for cand in "$W/vivo/root/system/system_ext" "$W/vivo/root/system_ext"; do
-    [ -d "$cand" ] && T="$cand" && break
-  done
+  T="$W/vivo/root/system_ext"; [ -d "$T/system_ext" ] && T="$T/system_ext"
+  [ -d "$T/app" ] || [ -d "$T/priv-app" ] || [ -d "$T/etc" ] \
+    || die 4 "system_ext tree absent ($T): the stock OTA image is 5.4-format EROFS and cannot be packed"
   FC=""
-  for cand in "$W/vivo/root/system/system/etc/selinux/plat_file_contexts" "$W/vivo/root/system/etc/selinux/plat_file_contexts"; do
-    [ -f "$cand" ] && FC="--file-contexts=$cand" && break
+  for c in "$T/etc/selinux/system_ext_file_contexts" "$W/vivo/root/system_ext/etc/selinux/system_ext_file_contexts"; do
+    [ -s "$c" ] && { FC="$c"; break; }
   done
-  # The stock system_ext.img is an EROFS written for a 5.4 kernel: layout 3 and
-  # feature_incompat 0x1. The 4.19 staging driver cannot read it. Rebuild it
-  # from the extracted tree with the pinned mkfs (layout 1) when the tree is
-  # there; keep the stock copy only as a fallback.
-  if [ -n "$T" ] && command -v mkfs.erofs >/dev/null 2>&1 \
-     && mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext $FC "$O/system_ext.img" "$T" 2>>"$R"; then
-    note "- system_ext rebuilt from $T (layout 1, 4.19)"
+  # -E legacy-compress: data layout 1, the only compressed layout of a 4.19
+  # kernel that still ships drivers/staging/erofs. See ci/build9.sh.
+  if [ -n "$FC" ]; then
+    note "- system_ext contexts: $FC ($(grep -c . "$FC") lines), mount point /system_ext"
+    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext --file-contexts="$FC" \
+      "$O/system_ext.img" "$T" 2>>"$R" || die 4 "system_ext.img rebuild failed"
+    note "- system_ext rebuilt from tree $T ($(sudo du -sm "$T" | cut -f1) MiB), with labels"
   else
-    rm -f "$O/system_ext.img"
-    [ -n "${SE:-}" ] && cp "$SE" "$O/system_ext.img" && note "- system_ext from $SE (stock, layout 3)"
-  fi
-  if [ ! -f "$O/system_ext.img" ]; then
-    T="$W/vivo/root/system_ext"; [ -d "$T/system_ext" ] && T="$T/system_ext"
-    # -E legacy-compress: data layout 1, the only compressed layout of a 4.19
-    # kernel that still ships drivers/staging/erofs. See ci/build9.sh.
-    [ -d "$T/app" ] && mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext "$O/system_ext.img" "$T" 2>>"$R" \
-      && note "- system_ext rebuilt from tree"
+    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/system_ext \
+      "$O/system_ext.img" "$T" 2>>"$R" || die 4 "system_ext.img rebuild failed"
+    note "- system_ext rebuilt from tree $T ($(sudo du -sm "$T" | cut -f1) MiB), no file_contexts found"
   fi
 fi
 
