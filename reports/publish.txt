@@ -1,0 +1,73 @@
+note: a ROM tag usually starts with rom-, for example rom-v1
+guard-no-delete.sh: OK - no workflow or script deletes a release
+== 1. verify the zip
+
+VERIFY OF out/OriginOS7-S20.zip
+
+1. Metadata that must be in the zip
+  [ OK ]  images.sha256 present (305 bytes)
+  [ OK ]  FLASH-INFO.txt present (1567 bytes)
+  [ OK ]  check-super.sh present (1356 bytes)
+  [ OK ]  super.img present (9382658048 bytes)
+  [ OK ]  META-INF/com/google/android/updater-script present (3931 bytes)
+  [ OK ]  META-INF/com/google/android/update-binary present (9140 bytes)
+
+2. images.sha256 against the files in the zip
+  [ OK ]  sha256 of super.img matches images.sha256
+  [ OK ]  sha256 of boot.img matches images.sha256
+  [ OK ]  sha256 of dtbo.img matches images.sha256
+  [WARN]  images.sha256 lists installed — provider pins missing, the zip holds no such file (audit-zip.sh warns too)
+
+3. FLASH-INFO.txt against the files in the zip
+  [ OK ]  FLASH-INFO.txt: super is 9382658048 bytes, as in the zip
+
+4. Numbers recorded by the build (docs/ZIP.txt)
+  [ OK ]  docs/ZIP.txt records 7459472349 bytes
+  [ OK ]  docs/ZIP.txt records sha256 08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc
+  zip 7459472349 bytes, sha256 08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc
+
+5. The zip against the announcement
+  [ OK ]  size: 7459472349 bytes, as announced by docs/ZIP.txt
+  [ OK ]  sha256: 08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc, as announced by docs/ZIP.txt
+
+VERIFY: PASS - the zip, its metadata and the announcement agree
+   OriginOS7-S20.zip: 7459472349 bytes, sha256 08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc, md5 d57533ccc507f7793d268d3b59255720
+   work dir: /home/runner/work/originos7-s20/originos7-s20/out/release-v4 (hashes and notes only; the ROM stays where it is)
+
+== 2. the ROM: one file, no split
+   the zip is 7459472349 bytes: it stays one file, uploaded to gofile as one file, no part is made
+
+== 2b. upload the ROM to gofile (one file, no part)
+   gofile: https://gofile.io/d/Al1asg9Z (7459472349 bytes, md5 d57533ccc507f7793d268d3b59255720, same as the local zip, page HTTP 200)
+
+== 3. hashes
+# SHA256 of the ROM zip, then of every asset of this release.
+# Format of sha256sum. Check one file: sha256sum -c sha256.txt --ignore-missing
+08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc  OriginOS7-S20.zip
+6bd7d705b85e629329bbc0f72f793ca2eaa9f54253b3110b5fe0fe2bf588b4b4  boot-magisk-v31.1.img
+a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff  boot-stock.img
+ebe74d0c404d438bae4a3195708463ec70e9e4e54450b51a991cc9e735e57be5  APatch_11307_6ccd02f_HEAD-release-signed.apk
+774a5511f7034a4930e881114e202319cbdc34c5aaaa5c7c6b6d2902364e4c58  KernelSU_Next_v3.4.2_33355-release.apk
+89cefac0a318afa39fb3880c45c87b036c05bc1ebf02a7a715b7f8d7c26ac6e7  Magisk-v31.1.apk
+25657bc449439687608fffa04b4b586de90fc405e3dc6217bd997fc71ba0a0a1  ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk
+   sizes.txt written
+   ROM link: https://gofile.io/d/Al1asg9Z (gofile page of the upload; size and md5 checked)
+
+== 4. create the draft v4 and upload
+
+== 5. check every uploaded file (size and server digest)
+   API try 1 failed, retrying in 15 s
+   API try 2 failed, retrying in 15 s
+   API try 3 failed, retrying in 15 s
+   API try 4 failed, retrying in 15 s
+   API try 5 failed, retrying in 15 s
+  [REFUS] boot-magisk-v31.1.img is not in the release
+  [REFUS] boot-stock.img is not in the release
+  [REFUS] APatch_11307_6ccd02f_HEAD-release-signed.apk is not in the release
+  [REFUS] KernelSU_Next_v3.4.2_33355-release.apk is not in the release
+  [REFUS] Magisk-v31.1.apk is not in the release
+  [REFUS] ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk is not in the release
+DRAFT: REFUS - 6 blocking problem(s)
+
+The draft failed the check. It is NOT published. Nothing was deleted.
+Fix the cause, delete the DRAFT by hand, then run again with the same tag.
