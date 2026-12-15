@@ -13,7 +13,7 @@ ok: getfattr
 
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0 12.27G   0 46.38M   0      0 23.10M      0   09:03   00:02   09:01 23.10M  2 12.27G   2 287.6M   0      0 95.67M      0   02:11   00:03   02:08 95.69M  4 12.27G   4 528.3M   0      0 131.8M      0   01:35   00:04   01:31 131.9M  5 12.27G   5 747.0M   0      0 149.2M      0   01:24   00:05   01:19 149.2M  7 12.27G   7 981.8M   0      0 163.5M      0   01:16   00:06   01:10 196.4M  9 12.27G   9  1.19G   0      0 174.6M      0   01:11   00:07   01:04 235.5M 11 12.27G  11  1.41G   0      0 181.2M      0   01:09   00:08   01:01 232.7M 13 12.27G  13  1.64G   0      0 186.5M      0   01:07   00:09   00:58 230.3M 15 12.27G  15  1.86G   0      0 190.5M      0   01:05   00:10   00:55 231.9M 16 12.27G  16  2.05G   0      0 191.5M      0   01:05   00:11   00:54 225.1M 18 12.27G  18  2.28G   0      0 194.6M      0   01:04   00:12   00:52 222.6M 20 12.27G  20  2.51G   0      0 198.4M      0   01:03   00:13   00:50 225.9M 22 12.27G  22  2.73G   0      0 199.8M      0   01:02   00:14   00:48 223.7M 24 12.27G  24  2.96G   0      0 202.3M      0   01:02   00:15   00:47 225.9M 26 12.27G  26  3.19G   0      0 204.2M      0   01:01   00:16   00:45 232.2M 27 12.27G  27  3.42G   0      0 206.5M      0   01:00   00:17   00:43 234.9M 29 12.27G  29  3.65G   0      0 207.9M      0   01:00   00:18   00:42 232.7M 31 12.27G  31  3.87G   0      0 208.7M      0   01:00   00:19   00:41 233.6M 33 12.27G  33  4.08G   0      0 209.1M      0   01:00   00:20   00:40 229.3M 35 12.27G  35  4.31G   0      0 210.0M      0   00:59   00:21   00:38 228.8M 36 12.27G  36  4.53G   0      0 210.8M      0   00:59   00:22   00:37 225.5M 38 12.27G  38  4.78G   0      0 212.5M      0   00:59   00:23   00:36 229.2M 40 12.27G  40  5.01G   0      0 213.6M      0   00:58   00:24   00:34 232.3M 42 12.27G  42  5.21G   0      0 213.2M      0   00:58   00:25   00:33 229.6M 44 12.27G  44  5.45G   0      0 214.5M      0   00:58   00:26   00:32 233.3M 46 12.27G  46  5.70G   0      0 215.9M      0   00:58   00:27   00:31 238.3M 48 12.27G  48  5.91G   0      0 215.9M      0   00:58   00:28   00:30 231.6M 49 12.27G  49  6.08G   0      0 214.7M      0   00:58   00:29   00:29 219.8M 51 12.27G  51  6.26G   0      0 213.7M      0   00:58   00:30   00:28 216.3M 52 12.27G  52  6.44G   0      0 212.7M      0   00:59   00:31   00:28 202.9M 53 12.27G  53  6.62G   0      0 211.8M      0   00:59   00:32   00:27 189.4M 55 12.27G  55  6.80G   0      0 211.0M      0   00:59   00:33   00:26 183.5M 57 12.27G  57  7.00G   0      0 210.8M      0   00:59   00:34   00:25 188.3M 58 12.27G  58  7.17G   0      0 209.6M      0   00:59   00:35   00:24 185.3M 60 12.27G  60  7.36G   0      0 209.4M      0   01:00   00:36   00:24 188.9M 61 12.27G  61  7.56G   0      0 209.3M      0   01:00   00:37   00:23 193.1M 63 12.27G  63  7.75G   0      0 208.6M      0   01:00   00:38   00:22 192.8M 64 12.27G  64  7.93G   0      0 208.1M      0   01:00   00:39   00:21 189.6M 66 12.27G  66  8.12G   0      0 207.7M      0   01:00   00:40   00:20 194.0M 67 12.27G  67  8.29G   0      0 207.0M      0   01:00   00:41   00:19 189.6M 69 12.27G  69  8.47G   0      0 206.5M      0   01:00   00:42   00:18 186.2M 70 12.27G  70  8.65G   0      0 206.0M      0   01:01   00:43   00:18 186.0M 72 12.27G  72  8.84G   0      0 205.7M      0   01:01   00:44   00:17 187.1M 73 12.27G  73  9.03G   0      0 205.5M      0   01:01   00:45   00:16 188.0M 75 12.27G  75  9.22G   0      0 205.1M      0   01:01   00:46   00:15 189.4M 76 12.27G  76  9.40G   0      0 204.8M      0   01:01   00:47   00:14 190.5M 78 12.27G  78  9.59G   0      0 204.5M      0   01:01   00:48   00:13 191.5M 79 12.27G  79  9.77G   0      0 204.1M      0   01:01   00:49   00:12 189.3M 81 12.27G  81  9.96G   0      0 203.9M      0   01:01   00:50   00:11 189.0M 82 12.27G  82 10.15G   0      0 203.7M      0   01:01   00:51   00:10 190.8M 84 12.27G  84 10.34G   0      0 203.5M      0   01:01   00:52   00:09 191.4M 85 12.27G  85 10.52G   0      0 203.3M      0   01:01   00:53   00:08 191.7M 87 12.27G  87 10.72G   0      0 203.2M      0   01:01   00:54   00:07 194.7M 88 12.27G  88 10.91G   0      0 203.0M      0   01:01   00:55   00:06 194.4M 90 12.27G  90 11.10G   0      0 202.9M      0   01:01   00:56   00:05 195.3M 92 12.27G  92 11.29G   0      0 202.8M      0   01:01   00:57   00:04 195.6M 93 12.27G  93 11.48G   0      0 202.7M      0   01:01   00:58   00:03 196.4M 95 12.27G  95 11.67G   0      0 202.5M      0   01:02   00:59   00:03 195.4M 96 12.27G  96 11.86G   0      0 202.3M      0   01:02   01:00   00:02 194.7M 98 12.27G  98 12.04G   0      0 202.1M      0   01:02   01:01   00:01 192.8M 99 12.27G  99 12.23G   0      0 201.9M      0   01:02   01:02         191.5M100 12.27G 100 12.27G   0      0 201.9M      0   01:02   01:02         191.5M100 12.27G 100 12.27G   0      0 201.9M      0   01:02   01:02         191.5M100 12.27G 100 12.27G   0      0 201.9M      0   01:02   01:02         191.5M
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0 12.27G   0 32.46M   0      0 16.17M      0   12:57   00:02   12:55 16.17M  1 12.27G   1 218.3M   0      0 72.63M      0   02:53   00:03   02:50 72.63M  3 12.27G   3 408.5M   0      0 102.0M      0   02:03   00:04   01:59 102.0M  4 12.27G   4 595.0M   0      0 118.9M      0   01:45   00:05   01:40 118.9M  6 12.27G   6 772.3M   0      0 128.6M      0   01:37   00:06   01:31 154.5M  7 12.27G   7 927.4M   0      0 132.0M      0   01:35   00:07   01:28 178.3M  8 12.27G   8  1.07G   0      0 136.8M      0   01:31   00:08   01:23 175.3M 10 12.27G  10  1.25G   0      0 143.0M      0   01:27   00:09   01:18 175.7M 11 12.27G  11  1.45G   0      0 148.3M      0   01:24   00:10   01:14 177.6M 13 12.27G  13  1.63G   0      0 152.0M      0   01:22   00:11   01:11 180.1M 14 12.27G  14  1.80G   0      0 153.4M      0   01:21   00:12   01:09 183.2M 15 12.27G  15  1.89G   0      0 148.3M      0   01:24   00:13   01:11 166.5M 16 12.27G  16  2.08G   0      0 151.7M      0   01:22   00:14   01:08 167.5M 18 12.27G  18  2.27G   0      0 154.5M      0   01:21   00:15   01:06 166.9M 20 12.27G  20  2.46G   0      0 157.1M      0   01:19   00:16   01:03 168.2M 21 12.27G  21  2.65G   0      0 159.3M      0   01:18   00:17   01:01 173.5M 23 12.27G  23  2.84G   0      0 161.0M      0   01:18   00:18   01:00 194.1M 24 12.27G  24  3.04G   0      0 163.1M      0   01:17   00:19   00:58 195.0M 26 12.27G  26  3.23G   0      0 165.0M      0   01:16   00:20   00:56 196.5M 27 12.27G  27  3.43G   0      0 166.7M      0   01:15   00:21   00:54 197.4M 29 12.27G  29  3.61G   0      0 167.3M      0   01:15   00:22   00:53 194.8M 30 12.27G  30  3.77G   0      0 167.4M      0   01:15   00:23   00:52 190.4M 32 12.27G  32  3.96G   0      0 168.7M      0   01:14   00:24   00:50 190.2M 33 12.27G  33  4.11G   0      0 168.0M      0   01:14   00:25   00:49 180.1M 35 12.27G  35  4.30G   0      0 169.1M      0   01:14   00:26   00:48 179.0M 36 12.27G  36  4.51G   0      0 170.6M      0   01:13   00:27   00:46 185.0M 38 12.27G  38  4.68G   0      0 170.8M      0   01:13   00:28   00:45 186.7M 39 12.27G  39  4.88G   0      0 171.9M      0   01:13   00:29   00:44 187.1M 41 12.27G  41  5.07G   0      0 172.8M      0   01:12   00:30   00:42 196.7M 42 12.27G  42  5.27G   0      0 173.6M      0   01:12   00:31   00:41 197.4M 44 12.27G  44  5.43G   0      0 173.6M      0   01:12   00:32   00:40 189.8M 45 12.27G  45  5.62G   0      0 174.0M      0   01:12   00:33   00:39 191.9M 46 12.27G  46  5.76G   0      0 173.3M      0   01:12   00:34   00:38 181.5M 48 12.27G  48  5.97G   0      0 174.3M      0   01:12   00:35   00:37 183.5M 50 12.27G  50  6.17G   0      0 175.3M      0   01:11   00:36   00:35 185.4M 51 12.27G  51  6.37G   0      0 176.1M      0   01:11   00:37   00:34 192.2M 53 12.27G  53  6.57G   0      0 176.6M      0   01:11   00:38   00:33 194.2M 55 12.27G  55  6.76G   0      0 177.3M      0   01:10   00:39   00:31 204.6M 56 12.27G  56  6.92G   0      0 177.0M      0   01:10   00:40   00:30 196.1M 57 12.27G  57  7.11G   0      0 177.3M      0   01:10   00:41   00:29 191.8M 59 12.27G  59  7.29G   0      0 177.5M      0   01:10   00:42   00:28 187.4M 60 12.27G  60  7.45G   0      0 177.3M      0   01:10   00:43   00:27 182.2M 62 12.27G  62  7.64G   0      0 177.5M      0   01:10   00:44   00:26 179.2M 63 12.27G  63  7.78G   0      0 176.8M      0   01:11   00:45   00:26 174.6M 64 12.27G  64  7.95G   0      0 176.9M      0   01:11   00:46   00:25 173.5M 66 12.27G  66  8.14G   0      0 177.2M      0   01:10   00:47   00:23 174.9M 67 12.27G  67  8.33G   0      0 177.4M      0   01:10   00:48   00:22 178.5M 69 12.27G  69  8.51G   0      0 177.7M      0   01:10   00:49   00:21 179.4M 70 12.27G  70  8.67G   0      0 177.4M      0   01:10   00:50   00:20 183.3M 72 12.27G  72  8.86G   0      0 177.6M      0   01:10   00:51   00:19 184.9M 73 12.27G  73  8.98G   0      0 176.7M      0   01:11   00:52   00:19 171.9M 74 12.27G  74  9.13G   0      0 176.3M      0   01:11   00:53   00:18 165.3M 75 12.27G  75  9.31G   0      0 176.4M      0   01:11   00:54   00:17 163.6M 77 12.27G  77  9.48G   0      0 176.2M      0   01:11   00:55   00:16 164.5M 78 12.27G  78  9.67G   0      0 176.6M      0   01:11   00:56   00:15 165.7M 80 12.27G  80  9.86G   0      0 177.0M      0   01:11   00:57   00:14 180.2M 81 12.27G  81 10.05G   0      0 177.2M      0   01:10   00:58   00:12 187.3M 83 12.27G  83 10.22G   0      0 177.2M      0   01:10   00:59   00:11 186.2M 84 12.27G  84 10.40G   0      0 177.2M      0   01:10   01:00   00:10 188.2M 86 12.27G  86 10.57G   0      0 177.0M      0   01:10   01:01   00:09 182.1M 87 12.27G  87 10.74G   0      0 177.0M      0   01:10   01:02   00:08 177.6M 89 12.27G  89 10.93G   0      0 177.3M      0   01:10   01:03   00:07 178.5M 90 12.27G  90 11.07G   0      0 176.8M      0   01:11   01:04   00:07 171.9M 91 12.27G  91 11.26G   0      0 177.1M      0   01:10   01:05   00:05 175.9M 93 12.27G  93 11.46G   0      0 177.4M      0   01:10   01:06   00:04 182.4M 94 12.27G  94 11.64G   0      0 177.7M      0   01:10   01:07   00:03 185.7M 96 12.27G  96 11.83G   0      0 177.8M      0   01:10   01:08   00:02 183.8M 97 12.27G  97 12.01G   0      0 178.0M      0   01:10   01:09   00:01 192.4M 99 12.27G  99 12.20G   0      0 178.3M      0   01:10   01:10         192.8M100 12.27G 100 12.27G   0      0 178.4M      0   01:10   01:10         192.8M100 12.27G 100 12.27G   0      0 178.4M      0   01:10   01:10         192.8M100 12.27G 100 12.27G   0      0 178.4M      0   01:10   01:10         192.8M
 - OTA : 12570 Mo
 
 ## 3. Partitions vivo
@@ -76,7 +76,7 @@ xattr selinux :
 
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  2  6.22G   2 130.7M   0      0 130.8M      0   00:48           00:48 130.7M 10  6.22G  10 640.5M   0      0 320.5M      0   00:19   00:01   00:18 320.4M 18  6.22G  18  1.12G   0      0 383.3M      0   00:16   00:02   00:14 383.2M 26  6.22G  26  1.62G   0      0 415.6M      0   00:15   00:03   00:12 415.5M 34  6.22G  34  2.13G   0      0 437.7M      0   00:14   00:04   00:10 437.7M 42  6.22G  42  2.64G   0      0 451.7M      0   00:14   00:05   00:09 515.9M 50  6.22G  50  3.14G   0      0 460.4M      0   00:13   00:06   00:07 516.3M 57  6.22G  57  3.59G   0      0 460.9M      0   00:13   00:07   00:06 507.5M 65  6.22G  65  4.07G   0      0 464.3M      0   00:13   00:08   00:05 503.2M 74  6.22G  74  4.60G   0      0 472.4M      0   00:13   00:09   00:04 506.9M 82  6.22G  82  5.11G   0      0 476.9M      0   00:13   00:10   00:03 507.1M 88  6.22G  88  5.52G   0      0 472.0M      0   00:13   00:11   00:02 488.4M 94  6.22G  94  5.88G   0      0 464.0M      0   00:13   00:12   00:01 468.8M100  6.22G 100  6.22G   0      0 456.9M      0   00:13   00:13         468.8M100  6.22G 100  6.22G   0      0 456.9M      0   00:13   00:13         468.8M100  6.22G 100  6.22G   0      0 456.9M      0   00:13   00:13         468.8M
+  0      0   0      0   0      0      0      0                              0  0  6.22G   0 768.0k   0      0 768.4k      0 2:21:37         2:21:37 768.0k  2  6.22G   2 186.9M   0      0 93.54M      0   01:08   00:01   01:07 93.53M  7  6.22G   7 454.7M   0      0 151.7M      0   00:42   00:02   00:40 151.6M 11  6.22G  11 722.2M   0      0 180.6M      0   00:35   00:03   00:32 180.6M 15  6.22G  15 990.4M   0      0 198.2M      0   00:32   00:04   00:28 198.2M 19  6.22G  19  1.22G   0      0 209.8M      0   00:30   00:05   00:25 251.7M 23  6.22G  23  1.48G   0      0 218.1M      0   00:29   00:06   00:23 267.9M 28  6.22G  28  1.75G   0      0 224.4M      0   00:28   00:07   00:21 267.9M 32  6.22G  32  2.01G   0      0 229.0M      0   00:27   00:08   00:19 267.7M 36  6.22G  36  2.27G   0      0 233.1M      0   00:27   00:09   00:18 268.0M 40  6.22G  40  2.53G   0      0 236.3M      0   00:26   00:10   00:16 268.1M 44  6.22G  44  2.79G   0      0 238.9M      0   00:26   00:11   00:15 267.9M 49  6.22G  49  3.05G   0      0 241.1M      0   00:26   00:12   00:14 267.8M 53  6.22G  53  3.32G   0      0 243.0M      0   00:26   00:13   00:13 268.3M 57  6.22G  57  3.58G   0      0 244.7M      0   00:26   00:14   00:12 267.9M 61  6.22G  61  3.84G   0      0 246.2M      0   00:25   00:15   00:10 267.8M 65  6.22G  65  4.10G   0      0 247.4M      0   00:25   00:16   00:09 268.0M 70  6.22G  70  4.36G   0      0 248.6M      0   00:25   00:17   00:08 268.0M 74  6.22G  74  4.62G   0      0 249.6M      0   00:25   00:18   00:07 268.1M 78  6.22G  78  4.89G   0      0 250.6M      0   00:25   00:19   00:06 268.1M 81  6.22G  81  5.10G   0      0 249.1M      0   00:25   00:20   00:05 258.6M 84  6.22G  84  5.29G   0      0 246.5M      0   00:25   00:21   00:04 243.4M 89  6.22G  89  5.55G   0      0 247.4M      0   00:25   00:22   00:03 243.4M 93  6.22G  93  5.81G   0      0 248.2M      0   00:25   00:23   00:02 242.9M 97  6.22G  97  6.07G   0      0 249.0M      0   00:25   00:24   00:01 242.6M100  6.22G 100  6.22G   0      0 249.5M      0   00:25   00:25         242.6M100  6.22G 100  6.22G   0      0 249.5M      0   00:25   00:25         242.6M100  6.22G 100  6.22G   0      0 249.5M      0   00:25   00:25         242.6M
 - vendor : 1019 Mo, magic 5aafc287
 - odm : 0 Mo, magic 35393461
 - boot.img : 64 Mo
@@ -134,12 +134,12 @@ ECHEC: system trop gros pour le super du S20
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0 27 519.0M  27 141.3M   0      0 124.4M      0   00:04   00:01   00:03 141.3M 73 519.0M  73 382.1M   0      0 178.9M      0   00:02   00:02         191.1M100 519.0M 100 519.0M   0      0 172.4M      0   00:03   00:03         191.1M100 519.0M 100 519.0M   0      0 172.3M      0   00:03   00:03         191.1M100 519.0M 100 519.0M   0      0 172.3M      0   00:03   00:03         191.1M
+  0      0   0      0   0      0      0      0                              0 26 519.0M  26 140.0M   0      0 123.9M      0   00:04   00:01   00:03 139.3M 67 519.0M  67 350.1M   0      0 164.4M      0   00:03   00:02   00:01 174.6M100 519.0M 100 519.0M   0      0 166.4M      0   00:03   00:03         174.6M100 519.0M 100 519.0M   0      0 166.4M      0   00:03   00:03         174.6M100 519.0M 100 519.0M   0      0 166.4M      0   00:03   00:03         174.6M
 ok: GApps 519 Mo, sha256 ok
 
 ## 9. Bilan
 
-- date : 2026-12-15T20:03:49+00:00
+- date : 2026-12-15T20:53:54+00:00
 - echecs : 1
 
 ## 0b. erofs-utils, the tool that writes system.img
@@ -257,7 +257,7 @@ ok: GApps 519 Mo, sha256 ok
   - kept by dependency: 0
   - still active and not allowed: 0
 - stage exit code: 0
-- date: 2026-12-15T20:11:34+00:00
+- date: 2026-12-15T21:01:37+00:00
 
 ## 11. Apps and stronger debloat
 
@@ -343,7 +343,7 @@ ok: GApps 519 Mo, sha256 ok
 - patched product/etc/build.prop
 - wrote system/etc/camzzz-rom.txt
 - build line: Origin OS 7 for S20 by camzzz | TikTok: flobrg59
-- date: 2026-12-15T20:16:47+00:00
+- date: 2026-12-15T21:06:51+00:00
 
 ## 12. Product trim
 
@@ -369,15 +369,15 @@ ok: GApps 519 Mo, sha256 ok
 /tmp/product_file_contexts.mp:  line 545 has unsupported escaped character d (0x64) for literal matching, continuing using regex
 - product.img: 561 MiB
 - system_ext.img: 340 MiB (from OTA, unchanged), vendor: 1019 MiB
-- date: 2026-12-15T20:17:38+00:00
+- date: 2026-12-15T21:07:38+00:00
 
 ## 21b. SELinux mapping for the factory vendor
 
 - tree packed by build9: vivo/root/system/system
 - mapping path: vivo/root/system/system/etc/selinux/mapping
-ok: /tmp/tmp.K8VqJhZVPC/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
+ok: /tmp/tmp.rZGp5L1Dbw/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
 - source: 30.0.cil 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd, 30.0.compat.cil b4801a3a99cfa52c22f557eb4ee5814d49eb1a1e0a568933ca9e6910f0960b77
-ok: /tmp/tmp.vC52mx8Qab/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
+ok: /tmp/tmp.gBrgrydbzY/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
 30.0.cil: installed
 30.0.compat.cil: installed
 TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/etc/selinux/mapping, mapping 30.0 set
@@ -403,7 +403,7 @@ TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/syst
 - check ro.sf.lcd_density: 600
 - check ro.product.first_api_level: 29
 - matrix: vivo/root/system/system/etc/vintf/compatibility_matrix.4.xml (1561 bytes, type=framework, level=4)
-- date: 2026-12-15T20:17:39+00:00
+- date: 2026-12-15T21:07:40+00:00
 
 ## 13a. Look profile
 
@@ -423,7 +423,7 @@ TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/syst
   apply: 0 key(s) written, 0 failed. State in /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/.originos7-look-state
   undo with: bash hw/look/apply-look.sh --revert --tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system
 - settings: the three animation scales and the two rate bounds are written in the tree
-- date: 2026-12-15T20:17:39+00:00
+- date: 2026-12-15T21:07:40+00:00
 
 ## 13b. Fit: cut what the image does not need
 
@@ -443,7 +443,7 @@ TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/syst
 10770 -> 10064
 10190 MiB, cut 4, absent 0, 582 MiB out
 - the image loses at least 80% of that, measured on the 2026-12-13 image
-- date: 2026-12-15T20:17:39+00:00
+- date: 2026-12-15T21:07:41+00:00
 
 ## 13b. Fingerprint library
 
@@ -483,7 +483,7 @@ done
 - system tree after install: 10195 MiB; the image limit and its 40 MiB margin are checked by ci/build12.sh
 - intents: IMAGE_CAPTURE, STILL_IMAGE_CAMERA, VIDEO_CAPTURE answered by this package and by the accepted co-handler(s) com.samsung.android.ruler: Android shows a chooser (scan-intents.py)
 - vivo camera: not removed, not replaced by this stage
-- date: 2026-12-15T20:17:43+00:00
+- date: 2026-12-15T21:07:44+00:00
 
 ## 14. Final trim and labels in image
 
@@ -522,7 +522,7 @@ sort: write failed: 'standard output': Broken pipe
 - in system.img: apex/com.android.vndk.v30.apex
 - system.img: 6567 MiB, product: 561 MiB
 - total used: 8487 MiB / 9000 MiB
-- date: 2026-12-15T20:21:59+00:00
+- date: 2026-12-15T21:12:01+00:00
 
 ## 21. Factory vendor and odm (base-v1.0.0)
 
@@ -530,7 +530,7 @@ sort: write failed: 'standard output': Broken pipe
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0  7 895.1M   7 70.01M   0      0 67.39M      0   00:13   00:01   00:12 68.44M 13 895.1M  13 125.1M   0      0 61.36M      0   00:14   00:02   00:12 61.84M 19 895.1M  19 178.6M   0      0 58.81M      0   00:15   00:03   00:12 59.12M 25 895.1M  25 230.7M   0      0 57.17M      0   00:15   00:04   00:11 57.39M 31 895.1M  31 278.0M   0      0 55.20M      0   00:16   00:05   00:11 55.37M 38 895.1M  38 342.5M   0      0 56.75M      0   00:15   00:06   00:09 54.53M 45 895.1M  45 410.4M   0      0 58.34M      0   00:15   00:07   00:08 57.10M 53 895.1M  53 480.0M   0      0 59.11M      0   00:15   00:08   00:07 59.30M 59 895.1M  59 528.8M   0      0 57.99M      0   00:15   00:09   00:06 58.66M 63 895.1M  63 570.4M   0      0 56.35M      0   00:15   00:10   00:05 57.49M 69 895.1M  69 620.0M   0      0 55.51M      0   00:16   00:11   00:05 54.04M 79 895.1M  79 710.0M   0      0 58.23M      0   00:15   00:12   00:03 58.07M 86 895.1M  86 771.5M   0      0 58.48M      0   00:15   00:13   00:02 57.48M 95 895.1M  95 853.5M   0      0 60.04M      0   00:14   00:14         63.70M100 895.1M 100 895.1M   0      0 60.58M      0   00:14   00:14         63.70M100 895.1M 100 895.1M   0      0 60.58M      0   00:14   00:14         63.70M100 895.1M 100 895.1M   0      0 60.58M      0   00:14   00:14         63.70M
+  0      0   0      0   0      0      0      0                              0 15 895.1M  15 134.8M   0      0 132.3M      0   00:06   00:01   00:05 134.8M 31 895.1M  31 281.0M   0      0 139.2M      0   00:06   00:02   00:04 140.5M 47 895.1M  47 428.0M   0      0 141.8M      0   00:06   00:03   00:03 142.7M 62 895.1M  62 557.8M   0      0 138.2M      0   00:06   00:04   00:02 138.8M 77 895.1M  77 697.2M   0      0 138.4M      0   00:06   00:05   00:01 139.0M 95 895.1M  95 858.4M   0      0 142.2M      0   00:06   00:06         144.3M100 895.1M 100 895.1M   0      0 143.6M      0   00:06   00:06         144.3M100 895.1M 100 895.1M   0      0 143.6M      0   00:06   00:06         144.3M100 895.1M 100 895.1M   0      0 143.6M      0   00:06   00:06         144.3M
 - base zip: 938658370 bytes, sha256 6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22
 - vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
 - vendor.img: factory image, unchanged
@@ -538,7 +538,7 @@ sort: write failed: 'standard output': Broken pipe
 - odm.img: factory image, unchanged
 - vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
 - odm.img: 540672 bytes, sha256 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad
-- date: 2026-12-15T20:22:26+00:00
+- date: 2026-12-15T21:12:19+00:00
 
 ## 22. Boot, dtbo, SELinux mapping, flat tree
 
@@ -576,16 +576,15 @@ BOOTIMG=/home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
 - kernel, second and dtb: unchanged
 - entries: 12 before, 13 after, 11 byte for byte identical
 - changed by the edit: fstab.exynos990
-- written: /tmp/tmp.neGGHwnzuI/boot.new (44994560 bytes, sha256 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8)
+- written: /tmp/tmp.t0sJRobsf2/boot.new (44994560 bytes, sha256 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8)
 - build boot pin: 44994560 bytes, sha256 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8 (/home/runner/work/originos7-s20/originos7-s20/kernel/boot-pinned.txt)
 - pin OK: the ramdisk edit gives exactly the pinned build boot
 - written: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes, sha256 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8)
 - original kept: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img.orig
 - source boot: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652; source pin: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
-- system_ext contexts: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/etc/selinux/system_ext_file_contexts (330 lines), mount point /system_ext
-- system_ext contexts: + plat_file_contexts remapped to /system_ext + system_file catch-all (1095 lines total)
-/tmp/system_ext_contexts.BuMeVG:  line 874 has unsupported escaped character d (0x64) for literal matching, continuing using regex
-/tmp/system_ext_contexts.BuMeVG:  line 875 has unsupported escaped character d (0x64) for literal matching, continuing using regex
+- system_ext contexts: system_file catch-all + plat_file_contexts remapped to /system_ext + /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/etc/selinux/system_ext_file_contexts (330 lines), mount point /system_ext (1095 lines total)
+/tmp/system_ext_contexts.NcEUlu:  line 545 has unsupported escaped character d (0x64) for literal matching, continuing using regex
+/tmp/system_ext_contexts.NcEUlu:  line 546 has unsupported escaped character d (0x64) for literal matching, continuing using regex
 - system_ext rebuilt from tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext (679 MiB), with labels
 - vendor_dlkm rebuilt from tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/vendor_dlkm, mount point /vendor_dlkm
 
@@ -599,12 +598,12 @@ BOOTIMG=/home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
 - vendor_dlkm: image 4096 bytes, partition 1048576 bytes (rounded up to 1 MiB)
 - sum of the six partitions: 8903458816 bytes
 - image limit: 9382658048 bytes (device 9437184000 less margin 54525952), 479199232 bytes stay free
-12-15 20:23:18.809 20689 20689 I lpmake  : builder.cpp:1093 [liblp] Partition system will resize from 0 bytes to 6887047168 bytes
-12-15 20:23:18.809 20689 20689 I lpmake  : builder.cpp:1093 [liblp] Partition system_ext will resize from 0 bytes to 352321536 bytes
-12-15 20:23:18.809 20689 20689 I lpmake  : builder.cpp:1093 [liblp] Partition product will resize from 0 bytes to 589299712 bytes
-12-15 20:23:18.809 20689 20689 I lpmake  : builder.cpp:1093 [liblp] Partition vendor will resize from 0 bytes to 1072693248 bytes
-12-15 20:23:18.809 20689 20689 I lpmake  : builder.cpp:1093 [liblp] Partition odm will resize from 0 bytes to 1048576 bytes
-12-15 20:23:18.809 20689 20689 I lpmake  : builder.cpp:1093 [liblp] Partition vendor_dlkm will resize from 0 bytes to 1048576 bytes
+12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition system will resize from 0 bytes to 6887047168 bytes
+12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition system_ext will resize from 0 bytes to 352321536 bytes
+12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition product will resize from 0 bytes to 589299712 bytes
+12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition vendor will resize from 0 bytes to 1072693248 bytes
+12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition odm will resize from 0 bytes to 1048576 bytes
+12-15 21:13:12.414 20141 20141 I lpmake  : builder.cpp:1093 [liblp] Partition vendor_dlkm will resize from 0 bytes to 1048576 bytes
 Invalid sparse file format at header magic
 Invalid sparse file format at header magic
 Invalid sparse file format at header magic
@@ -704,16 +703,16 @@ Invalid sparse file format at header magic
   partition vendor_dlkm      1048576 bytes  group main       attributes 0x1  extents 1  at sector 17389568
   TABLE OK: 6 partition(s) at the expected sizes
 
-- super.img: 9382658048 bytes, sha256 934a26f4b63c88226b33020184dc917405e16b4c26d47e45ed670592e8c6ee4c, device 9437184000, margin 54525952 bytes
+- super.img: 9382658048 bytes, sha256 a37f0b84468e50e4d37cd5e1adf82e15e56b8339c07e2a2eb728f101849cf105, device 9437184000, margin 54525952 bytes
 
 ## 17. Flashable zip
 
 - boot.img of the pack: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes, 16871424 bytes free in the boot partition)
 - image check before packaging:
-- system.img: 6886363136 bytes, sha256 98cace75e167649dcd89af853b5a14113a69227d9fc359f07a5b4fa48b5336f0
-- system_ext.img: 351432704 bytes, sha256 9d0c19c93f21383e53b84607ebd810faa81c0433164943e8334f8f53c85ac7cb
-- product.img: 588525568 bytes, sha256 47acb1ef8e4563713b8780a262f473bac60e762c6d3039953da785f8f3b3d8f3
-- vendor_dlkm.img: 4096 bytes, sha256 1caa54af081d63b7b5633e03d5c15d9ec025b8bf7ef0e593f21e90fa96981ae7
+- system.img: 6886363136 bytes, sha256 cc1bfed312d66f66366c6debea8559c42bb1f490c8417218910513f05a3fcd7b
+- system_ext.img: 351432704 bytes, sha256 54237183bb0724ad99c03cfef378175b474c35975a80a0cde15fe9fa45473783
+- product.img: 588525568 bytes, sha256 11c3a431913560a3f30da5a79523c963ac684fcfdce0c04d9691378d6118e745
+- vendor_dlkm.img: 4096 bytes, sha256 4f491bbb21fdc1407771718588ba4b3c4959c87863ccc1c3dabe2047b659b435
 - vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
 - odm.img: 540672 bytes, sha256 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad
 - boot.img: 44994560 bytes, sha256 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8
@@ -740,10 +739,10 @@ Invalid sparse file format at header magic
 - in system.img: etc/selinux/mapping/30.0.cil
 - in system.img: etc/vintf/compatibility_matrix.4.xml
 - in system.img: apex/com.android.vndk.v30.apex
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/system.img config=/tmp/tmp.eQ9SpVg4Vd
+EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/system.img config=/tmp/tmp.uqSWoCWIVt
 EROFS 4.19 compatibility check
   image          : /home/runner/work/originos7-s20/originos7-s20/out/system.img (6886363136 bytes, 1681241 blocks)
-  config         : /tmp/tmp.eQ9SpVg4Vd
+  config         : /tmp/tmp.uqSWoCWIVt
   kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
   superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x7 feature_incompat 0x0
   inodes walked  : 19426  (layouts {2: 12967, 1: 6289, 0: 170}, inode versions {1: 19426})
@@ -751,10 +750,10 @@ EROFS 4.19 compatibility check
 RESULT: OK - the 4.19 staging driver can read this image
 EROFS-GUARD: OK
 - erofs guard: system.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/system_ext.img config=/tmp/tmp.hgfj8boKqb
+EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/system_ext.img config=/tmp/tmp.rL0j7qhdk5
 EROFS 4.19 compatibility check
   image          : /home/runner/work/originos7-s20/originos7-s20/out/system_ext.img (351432704 bytes, 85799 blocks)
-  config         : /tmp/tmp.hgfj8boKqb
+  config         : /tmp/tmp.rL0j7qhdk5
   kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
   superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x7 feature_incompat 0x0
   inodes walked  : 948  (layouts {2: 239, 0: 8, 1: 701}, inode versions {1: 948})
@@ -762,10 +761,10 @@ EROFS 4.19 compatibility check
 RESULT: OK - the 4.19 staging driver can read this image
 EROFS-GUARD: OK
 - erofs guard: system_ext.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/product.img config=/tmp/tmp.rlIeLPIcPB
+EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/product.img config=/tmp/tmp.dsM31BGl1v
 EROFS 4.19 compatibility check
   image          : /home/runner/work/originos7-s20/originos7-s20/out/product.img (588525568 bytes, 143683 blocks)
-  config         : /tmp/tmp.rlIeLPIcPB
+  config         : /tmp/tmp.dsM31BGl1v
   kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
   superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x7 feature_incompat 0x0
   inodes walked  : 194  (layouts {2: 111, 1: 67, 0: 16}, inode versions {1: 194})
@@ -773,10 +772,10 @@ EROFS 4.19 compatibility check
 RESULT: OK - the 4.19 staging driver can read this image
 EROFS-GUARD: OK
 - erofs guard: product.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/vendor_dlkm.img config=/tmp/tmp.mZ34e3Znlv
+EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/vendor_dlkm.img config=/tmp/tmp.1DpRKmFITK
 EROFS 4.19 compatibility check
   image          : /home/runner/work/originos7-s20/originos7-s20/out/vendor_dlkm.img (4096 bytes, 1 blocks)
-  config         : /tmp/tmp.mZ34e3Znlv
+  config         : /tmp/tmp.1DpRKmFITK
   kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
   superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x3 feature_incompat 0x0
   inodes walked  : 2  (layouts {2: 2}, inode versions {1: 2})
@@ -785,7 +784,7 @@ RESULT: OK - the 4.19 staging driver can read this image
 EROFS-GUARD: OK
 - erofs guard: vendor_dlkm.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
 - update-binary: 6134 bytes, first line #!/sbin/sh, calls install-logical.sh
-- packed super.img: 9382658048 bytes, sha256 934a26f4b63c88226b33020184dc917405e16b4c26d47e45ed670592e8c6ee4c
+- packed super.img: 9382658048 bytes, sha256 a37f0b84468e50e4d37cd5e1adf82e15e56b8339c07e2a2eb728f101849cf105
 - packed boot.img: 44994560 bytes, sha256 a99c9a8606cd369b4c9452bfc8fa3cc2e8e1650a0e8c18d98c4507cff7c635a8
 - packed dtbo.img: 8388608 bytes, sha256 fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699
 - camera: not installed — provider pins missing
@@ -808,22 +807,22 @@ EROFS-GUARD: OK
 Archive:  /home/runner/work/originos7-s20/originos7-s20/out/OriginOS7-S20.zip
   Length      Date    Time    Name
 ---------  ---------- -----   ----
-     1567  2026-12-15 20:25   FLASH-INFO.txt
-9382658048  2026-12-15 20:26   super.img
-     1356  2026-12-15 20:25   check-super.sh
- 44994560  2026-12-15 20:26   boot.img
-        0  2026-12-15 20:25   META-INF/
-        0  2026-12-15 20:25   META-INF/com/
-        0  2026-12-15 20:25   META-INF/com/google/
-        0  2026-12-15 20:25   META-INF/com/google/android/
-     3931  2026-12-15 20:25   META-INF/com/google/android/updater-script
-     6134  2026-12-15 20:25   META-INF/com/google/android/update-binary
-      305  2026-12-15 20:25   images.sha256
-  8388608  2026-12-15 20:26   dtbo.img
-     8587  2026-12-15 20:25   install-logical.sh
+     1567  2026-12-15 21:15   FLASH-INFO.txt
+9382658048  2026-12-15 21:15   super.img
+     1356  2026-12-15 21:15   check-super.sh
+ 44994560  2026-12-15 21:16   boot.img
+        0  2026-12-15 21:15   META-INF/
+        0  2026-12-15 21:15   META-INF/com/
+        0  2026-12-15 21:15   META-INF/com/google/
+        0  2026-12-15 21:15   META-INF/com/google/android/
+     3931  2026-12-15 21:15   META-INF/com/google/android/updater-script
+     6134  2026-12-15 21:15   META-INF/com/google/android/update-binary
+      305  2026-12-15 21:15   images.sha256
+  8388608  2026-12-15 21:16   dtbo.img
+     8587  2026-12-15 21:15   install-logical.sh
 ---------                     -------
 9436063096                     13 files
-- date: 2026-12-15T20:34:30+00:00
+- date: 2026-12-15T21:24:18+00:00
 
 ## 24. Can this zip be installed
 
@@ -858,7 +857,7 @@ download  : https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100 10.18M 100 10.18M   0      0 46.36M      0                              0100 10.18M 100 10.18M   0      0 46.33M      0                              0100 10.18M 100 10.18M   0      0 46.29M      0                              0
+  0      0   0      0   0      0      0      0                              0100 10.18M 100 10.18M   0      0 113.4M      0                              0100 10.18M 100 10.18M   0      0 113.1M      0                              0100 10.18M 100 10.18M   0      0 112.9M      0                              0
 Magisk    : v31.1 (APK SHA256 match)
 
 patching  : this takes a few seconds
@@ -938,7 +937,7 @@ PAGESIZE        [2048]
 NAME            [SRPSI19A018KU]
 CMDLINE         [androidboot.hardware=exynos990 loop.max_part=7]
 CHECKSUM        [6a0aa82fc98438eed0b18aacaedd38fb26faf064000000000000000000000000]
-image     : /tmp/tmp.d8ZRRJqiCq/tools/new-boot.img
+image     : /tmp/tmp.1tkie70YBy/tools/new-boot.img
 size      : 45051904 bytes
 sha256    : 74332e33a2a648a996088e8256cbc33992ed3b726289137930561a63c20802b8
 header    : boot v2, page 2048
@@ -966,44 +965,44 @@ managers.sh: magisk: download https://github.com/topjohnwu/Magisk/releases/downl
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100 10.18M 100 10.18M   0      0 67.29M      0                              0100 10.18M 100 10.18M   0      0 67.26M      0                              0100 10.18M 100 10.18M   0      0 67.22M      0                              0
+  0      0   0      0   0      0      0      0                              0100 10.18M 100 10.18M   0      0 93.64M      0                              0100 10.18M 100 10.18M   0      0 93.56M      0                              0100 10.18M 100 10.18M   0      0 93.50M      0                              0
 managers.sh: magisk: Magisk-v31.1.apk, 10679283 bytes, sha256 89cefac0a318…, package com.topjohnwu.magisk
 managers.sh: ksunext: download https://github.com/KernelSU-Next/KernelSU-Next/releases/download/v3.4.2/KernelSU_Next_v3.4.2_33355-release.apk
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100 15.90M 100 15.90M   0      0 39.35M      0                              0100 15.90M 100 15.90M   0      0 39.34M      0                              0100 15.90M 100 15.90M   0      0 39.33M      0                              0
+  0      0   0      0   0      0      0      0                              0100 15.90M 100 15.90M   0      0 67.93M      0                              0100 15.90M 100 15.90M   0      0 67.90M      0                              0100 15.90M 100 15.90M   0      0 67.88M      0                              0
 managers.sh: ksunext: KernelSU_Next_v3.4.2_33355-release.apk, 16682167 bytes, sha256 774a5511f703…, package com.rifsxd.ksunext
 managers.sh: resukisu: download https://github.com/Baka-SU/BakaSU/releases/download/v4.2.0-rc3/ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100  8.94M 100  8.94M   0      0 30.48M      0                              0100  8.94M 100  8.94M   0      0 30.47M      0                              0100  8.94M 100  8.94M   0      0 30.46M      0                              0
+  0      0   0      0   0      0      0      0                              0100  8.94M 100  8.94M   0      0 47.87M      0                              0100  8.94M 100  8.94M   0      0 47.85M      0                              0100  8.94M 100  8.94M   0      0 47.83M      0                              0
 managers.sh: resukisu: ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk, 9379362 bytes, sha256 25657bc44943…, package com.resukisu.resukisu
 managers.sh: apatch: download https://github.com/bmax121/APatch/releases/download/11307/APatch_11307_6ccd02f_HEAD-release-signed.apk
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0100  7.07M 100  7.07M   0      0 26.26M      0                              0100  7.07M 100  7.07M   0      0 26.25M      0                              0100  7.07M 100  7.07M   0      0 26.24M      0                              0
+  0      0   0      0   0      0      0      0                              0100  7.07M 100  7.07M   0      0 41.17M      0                              0100  7.07M 100  7.07M   0      0 41.15M      0                              0100  7.07M 100  7.07M   0      0 41.13M      0                              0
 managers.sh: apatch: APatch_11307_6ccd02f_HEAD-release-signed.apk, 7415690 bytes, sha256 ebe74d0c404d…, package me.bmax.apatch
 MANAGERS PASS (4 verified)
 - managers: 4 APK verified in out/root/managers
-- date: 2026-12-15T20:35:47+00:00
+- date: 2026-12-15T21:25:33+00:00
 
 ## 23. Z08 diagnosis
 
 - system: start 1048576, file 6886363136, declared 6886363136
-  file       98cace75e167649dcd89af853b5a14113a69227d9fc359f07a5b4fa48b5336f0
-  image@file 98cace75e167649dcd89af853b5a14113a69227d9fc359f07a5b4fa48b5336f0 MATCH
-  image@decl 98cace75e167649dcd89af853b5a14113a69227d9fc359f07a5b4fa48b5336f0 MATCH
+  file       cc1bfed312d66f66366c6debea8559c42bb1f490c8417218910513f05a3fcd7b
+  image@file cc1bfed312d66f66366c6debea8559c42bb1f490c8417218910513f05a3fcd7b MATCH
+  image@decl cc1bfed312d66f66366c6debea8559c42bb1f490c8417218910513f05a3fcd7b MATCH
 - system_ext: start 6888095744, file 351432704, declared 351432704
-  file       9d0c19c93f21383e53b84607ebd810faa81c0433164943e8334f8f53c85ac7cb
-  image@file 9d0c19c93f21383e53b84607ebd810faa81c0433164943e8334f8f53c85ac7cb MATCH
-  image@decl 9d0c19c93f21383e53b84607ebd810faa81c0433164943e8334f8f53c85ac7cb MATCH
+  file       54237183bb0724ad99c03cfef378175b474c35975a80a0cde15fe9fa45473783
+  image@file 54237183bb0724ad99c03cfef378175b474c35975a80a0cde15fe9fa45473783 MATCH
+  image@decl 54237183bb0724ad99c03cfef378175b474c35975a80a0cde15fe9fa45473783 MATCH
 - product: start 7240417280, file 588525568, declared 588525568
-  file       47acb1ef8e4563713b8780a262f473bac60e762c6d3039953da785f8f3b3d8f3
-  image@file 47acb1ef8e4563713b8780a262f473bac60e762c6d3039953da785f8f3b3d8f3 MATCH
-  image@decl 47acb1ef8e4563713b8780a262f473bac60e762c6d3039953da785f8f3b3d8f3 MATCH
+  file       11c3a431913560a3f30da5a79523c963ac684fcfdce0c04d9691378d6118e745
+  image@file 11c3a431913560a3f30da5a79523c963ac684fcfdce0c04d9691378d6118e745 MATCH
+  image@decl 11c3a431913560a3f30da5a79523c963ac684fcfdce0c04d9691378d6118e745 MATCH
 - vendor: start 7829716992, file 1072431104, declared 1072431104
   file       1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
   image@file 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2 MATCH
@@ -1012,7 +1011,7 @@ MANAGERS PASS (4 verified)
   file       3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad
   image@file 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad MATCH
   image@decl 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad MATCH
-- date: 2026-12-15T20:36:25+00:00
+- date: 2026-12-15T21:26:12+00:00
 
 ## 18. Labels and single file
 
@@ -1031,7 +1030,7 @@ MANAGERS PASS (4 verified)
   apex/com.android.bt.apex u:object_r:system_file:s0
 - system: probes 6, typed 6, unlabeled 0, distinct types 4
 - system_ext etc/build.prop: [u:object_r:system_file:s0]
-- system_ext etc/selinux/system_ext_file_contexts: [u:object_r:system_file:s0]
+- system_ext etc/selinux/system_ext_file_contexts: [u:object_r:file_contexts_file:s0]
 - system_ext scan: 120 files, 120 labeled u:object_r:, 0 without label
   apex/com.android.compos.apex u:object_r:system_file:s0
   apex/com.android.hardware.biometrics.fingerprint.virtual.apex u:object_r:system_file:s0
@@ -1039,7 +1038,7 @@ MANAGERS PASS (4 verified)
   apex/com.android.vndk.v33.apex u:object_r:system_file:s0
   apex/com.android.vndk.v34.apex u:object_r:system_file:s0
   app/ATMWifiMeta/ATMWifiMeta.apk u:object_r:system_file:s0
-- system_ext: probes 2, typed 2, unlabeled 0, distinct types 2
+- system_ext: probes 2, typed 2, unlabeled 0, distinct types 27
 - product etc/build.prop: [u:object_r:system_file:s0]
 - product etc/selinux/product_file_contexts: [u:object_r:file_contexts_file:s0]
 - product priv-app/Phonesky/Phonesky.apk: [u:object_r:system_file:s0]
@@ -1079,13 +1078,123 @@ MANAGERS PASS (4 verified)
 - product vs stock: 95 common files, 95 same label, 0 different
 - system_ext stock top: apex app bin etc framework 
 - system_ext built top: apex app bin etc framework 
-  DIFF: bin/aee_aed stock=u:object_r:crash_dump_exec:s0 built=u:object_r:system_file:s0
-  DIFF: bin/aee_aed64 stock=u:object_r:crash_dump_exec:s0 built=u:object_r:system_file:s0
-  DIFF: bin/aee_aed64_v2 stock=u:object_r:crash_dump_exec:s0 built=u:object_r:system_file:s0
-  DIFF: bin/aee_core_forwarder stock=u:object_r:aee_core_forwarder_exec:s0 built=u:object_r:system_file:s0
-  DIFF: bin/aee_core_forwarder_v2 stock=u:object_r:aee_core_forwarder_exec:s0 built=u:object_r:system_file:s0
-- system_ext vs stock: 120 common files, 86 same label, 34 different
-- zip: 7459467936 bytes, sha256 ad595e81f0721f632c501b3bf8deff96e62d7569580473068f21f7f2c82c5653
+- system_ext vs stock: 120 common files, 120 same label, 0 different
+- zip: 7459449263 bytes, sha256 29b35da71e676fd955b982f4ff434b6d8b61a051c511a669204cd98721497b9c
 - publish disabled (NO_PUBLISH=1): zip built, not uploaded
 - results: system=PASS system_ext=PASS product=PASS vendor=PASS odm=PASS
-- date: 2026-12-15T20:36:53+00:00
+- date: 2026-12-15T21:26:41+00:00
+
+## 24. Images check
+
+  IMAGES - 2026-12-15T21:26:41+00:00
+  
+  == 1. EROFS: superblock, readability, and the four bytes at 9296
+     system: magic ok, block size 4096, feature_incompat 0x00000000, fsck.erofs exit 0, bytes at 9296: 1600105f
+        not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+     system_ext: magic ok, block size 4096, feature_incompat 0x00000000, fsck.erofs exit 0, bytes at 9296: 6f2e6861
+        not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+     product: magic ok, block size 4096, feature_incompat 0x00000000, fsck.erofs exit 0, bytes at 9296: c5480026
+        not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+     vendor: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: 00000000
+        compression code in {0,1}: the measurement holds here
+     odm: magic ok, block size 4096, feature_incompat 0x00000001, fsck.erofs exit 0, bytes at 9296: c00c0061
+        not 0 or 1: the measurement does not hold on this image (ordinary data at that offset)
+  
+  == 2. odm precompiled policy against the system policy
+     odm    precompiled: ce604792a5d11583da397cdeed1a82a7ca4871b12b626997ca4d7032b0e74078
+     system platform: 0756670a58b2a62b3484b82538f32dc3a96d94e51018d69b029daafa5dddc29f
+     VERDICT: different, init compiles the policy itself
+  
+  == 3. boot.img as produced (fstab and prop.default inside the ramdisk)
+     system rows [('erofs', 'wait,logical,first_stage_mount')] | product rows [('erofs', 'nofail,logical,first_stage_mount')] | density 600
+  
+  VERDICT: PASS
+
+## 23. Measure (no cut)
+
+== 1. Packed images in out/ (bytes, Mio)
+== 2. Budget of the super group (from ci/build12.sh)
+   group  9432989696 bytes (8996 Mio), margin 50331648 bytes
+   limit  9382658048 bytes (8948 Mio)
+   system 7313661952  system_ext 357175296  product 587452416  vendor 1072431104  odm 540672
+   sum    9331261440 bytes (8898 Mio), free 51396608 bytes
+   fits, 49 Mio of the margin stay free
+== 3. Trees (du -sm, Mio)
+== 4. The 25 largest directories of each partition (Mio)
+== 5. The 25 largest apk folders of the system (Mio)
+== 6. What ci/debloat.txt removes, entry by entry
+== 7. Duplicates inside the system
+== 7b. system/custom: the biggest folder, its 10 largest subdirectories (Mio)
+== 8. The reference, for scale
+== 1. Packed images in out/ (bytes, Mio)
+== 2. Budget of the super group (from ci/build12.sh)
+   group  9432989696 bytes (8996 Mio), margin 50331648 bytes
+   limit  9382658048 bytes (8948 Mio)
+   system 7313661952  system_ext 357175296  product 587452416  vendor 1072431104  odm 540672
+   sum    9331261440 bytes (8898 Mio), free 51396608 bytes
+   fits, 49 Mio of the margin stay free
+== 3. Trees (du -sm, Mio)
+== 4. The 25 largest directories of each partition (Mio)
+== 5. The 25 largest apk folders of the system (Mio)
+== 6. What ci/debloat.txt removes, entry by entry
+== 7. Duplicates inside the system
+== 7b. system/custom: the biggest folder, its 10 largest subdirectories (Mio)
+== 8. The reference, for scale
+== 1. Packed images in out/ (bytes, Mio)
+== 2. Budget of the super group (from ci/build12.sh)
+   group  9437184000 bytes (9000 Mio), margin 54525952 bytes
+   limit  9382658048 bytes (8948 Mio)
+   system 6886363136  system_ext 351412224  product 588525568  vendor 1072431104  odm 540672
+   sum    8899272704 bytes (8487 Mio), free 483385344 bytes
+   fits, 460 Mio of the margin stay free
+== 3. Trees (du -sm, Mio)
+== 4. The 25 largest directories of each partition (Mio)
+== 5. The 25 largest apk folders of the system (Mio)
+== 6. What ci/debloat.txt removes, entry by entry
+== 7. Duplicates inside the system
+== 7b. system/custom: the biggest folder, its 10 largest subdirectories (Mio)
+== 8. The reference, for scale
+== 1. Packed images in out/ (bytes, Mio)
+== 2. Budget of the super group (from ci/build12.sh)
+   group  9437184000 bytes (9000 Mio), margin 54525952 bytes
+   limit  9382658048 bytes (8948 Mio)
+   system 6886363136  system_ext 351412224  product 588525568  vendor 1072431104  odm 540672
+   sum    8899272704 bytes (8487 Mio), free 483385344 bytes
+   fits, 460 Mio of the margin stay free
+== 3. Trees (du -sm, Mio)
+== 4. The 25 largest directories of each partition (Mio)
+== 5. The 25 largest apk folders of the system (Mio)
+== 6. What ci/debloat.txt removes, entry by entry
+== 7. Duplicates inside the system
+== 7b. system/custom: the biggest folder, its 10 largest subdirectories (Mio)
+== 8. The reference, for scale
+== 1. Packed images in out/ (bytes, Mio)
+== 2. Budget of the super group (from ci/build12.sh)
+   group  9437184000 bytes (9000 Mio), margin 54525952 bytes
+   limit  9382658048 bytes (8948 Mio)
+   system 6886363136  system_ext 351412224  product 588525568  vendor 1072431104  odm 540672
+   sum    8899272704 bytes (8487 Mio), free 483385344 bytes
+   fits, 460 Mio of the margin stay free
+== 3. Trees (du -sm, Mio)
+== 4. The 25 largest directories of each partition (Mio)
+== 5. The 25 largest apk folders of the system (Mio)
+== 6. What ci/debloat.txt removes, entry by entry
+== 7. Duplicates inside the system
+== 7b. system/custom: the biggest folder, its 10 largest subdirectories (Mio)
+== 8. The reference, for scale
+== 1. Packed images in out/ (bytes, Mio)
+== 2. Budget of the super group (from ci/build12.sh)
+   group  9437184000 bytes (9000 Mio), margin 54525952 bytes
+   limit  9382658048 bytes (8948 Mio)
+   system 6886363136  system_ext 351432704  product 588525568  vendor 1072431104  odm 540672
+   sum    8899293184 bytes (8487 Mio), free 483364864 bytes
+   fits, 460 Mio of the margin stay free
+== 3. Trees (du -sm, Mio)
+== 4. The 25 largest directories of each partition (Mio)
+== 5. The 25 largest apk folders of the system (Mio)
+== 6. What ci/debloat.txt removes, entry by entry
+== 7. Duplicates inside the system
+== 7b. system/custom: the biggest folder, its 10 largest subdirectories (Mio)
+== 8. The reference, for scale
+update-docs.sh: docs/ZIP.txt and DOWNLOAD.md now say 7459449263 bytes, 29b35da71e676fd955b982f4ff434b6d8b61a051c511a669204cd98721497b9c
+update-docs.sh: link <https://github.com/camzzz67/originos7-s20/releases/download/v6/OriginOS7-S20.zip>

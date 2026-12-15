@@ -1,7 +1,7 @@
 
-CHECK OF https://github.com/camzzz67/originos7-s20/releases/tag/v5
-   camzzz67/originos7-s20, tag v5
-   release: Origin OS 7 for S20 v5, 8 file(s), draft=False, prerelease=False
+CHECK OF https://github.com/camzzz67/originos7-s20/releases/tag/v6
+   camzzz67/originos7-s20, tag v6
+   release: Origin OS 7 for S20 v6, 8 file(s), draft=False, prerelease=False
   [ OK ]  sha256.txt present
   [ OK ]  sizes.txt present
 

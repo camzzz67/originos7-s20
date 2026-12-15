@@ -1,7 +1,7 @@
 
 AUDIT OF out/OriginOS7-S20.zip
 device S20: super 9437184000, boot 61865984, dtbo 8388608, min free 54525952
-zip: 7459471036 bytes
+zip: 7459449263 bytes
 kind: edify zip
 
 1. Contents
@@ -53,7 +53,7 @@ kind: edify zip
   [ OK ]  FLASH-INFO.txt agrees with the zip for dtbo (8388608 bytes)
 
 7. Deep scan of super.img (reads the whole image)
-  [ OK ]  deep: read 9382658048 bytes, sha256 46e9bc48011ad6f6e839ea15409b5f021613409ed4ff7b9255010771244592dc
+  [ OK ]  deep: read 9382658048 bytes, sha256 a37f0b84468e50e4d37cd5e1adf82e15e56b8339c07e2a2eb728f101849cf105
   [ OK ]  deep: last non-zero byte at 8903460182, 456 MiB of zero tail
 
 WRITE PLAN (read from updater-script; every write starts at offset 0)
