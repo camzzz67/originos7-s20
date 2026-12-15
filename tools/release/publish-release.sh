@@ -262,7 +262,7 @@ NOTES_OUT="$WORK/notes.md"
   echo "- the EROFS compression byte this kernel reads;"
   echo "- the SELinux policy init compiles at the first boot;"
   echo "- the Play Store, with its 39-permission allowlist."
-  echo "- the radio: the factory vendor carries no rild."
+  echo "- the radio: whether the vendor's rild starts and registers on this system."
   echo
   echo "This release is never replaced and never deleted. A new build gets a new tag."
   if [ -f "$NOTES" ]; then

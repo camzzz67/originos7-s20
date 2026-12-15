@@ -249,12 +249,19 @@ Three facts matter as much as the files:
    `-V1-ndk` suffix sits in `lib64`, no VINTF entry declares `format="aidl"` for
    the camera, and the string `ICameraProvider/internal` is absent from `bin/hw`
    and `lib64`.
-2. **The HIDL camera interface libraries are not in the vendor partition.** The
-   provider binary needs `android.hardware.camera.provider@2.4.so`,
-   `camera.device@3.x.so` and `camera.common@1.0.so`; none of them is in
-   `lib64`. They can only come from the system side, and `/system/lib64` was
-   measured with the device clients and `camera.common@1.0.so`, without a
-   provider library.
+2. **The camera HIDL interface libraries are in no partition of the zip, and the
+   system side holds only part of them.** The binary needs eight of them:
+   `android.hardware.camera.common@1.0.so`, `android.hardware.camera.device@1.0.so`,
+   `@3.2`, `@3.3`, `@3.4`, `@3.5`, `@3.6`, and
+   `android.hardware.camera.provider@2.4.so`. None exists in `lib64`,
+   `lib64/hw`, `lib64/vndk`, `lib/vndk`, `odm` or the five APEX of the vendor
+   (each APEX payload is an ext4 filesystem holding `apex_manifest.pb` and
+   `lost+found` only). Of the eight, the table above finds `camera.device@3.2` to
+   `3.7` and `camera.common@1.0` in `/system/lib64`, and no provider library;
+   `camera.device@1.0.so` is not in that table either. The one library the
+   provider cannot do without, `android.hardware.camera.provider@2.4.so`, is in
+   neither image, and `lib64/vendor.samsung.hardware.camera.device@5.0-impl.so`
+   needs `@2.5` and `@2.6` on top. Section 6 draws the consequence.
 3. **The vendor matrix says nothing about the camera**, so the only requirement
    in play is the system one of section 1: AIDL, versions 1 to 3.
 
@@ -356,6 +363,47 @@ Leads to test, with no guarantee:
   it does not go into a repacked image.
 
 ---
+
+## 6. What stops the camera today, and the two ways forward
+
+Short version, measured on `vendor.img` of the zip on 2026-12-15 (sections 2 and
+[`BOOT-DIAG.md`](BOOT-DIAG.md) §19.2):
+
+- **The state.** The vendor serves a HIDL camera provider,
+  `android.hardware.camera.provider@2.6::ICameraProvider/legacy/0`, plus the
+  Samsung extension `vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0`.
+  It serves no AIDL provider. The vivo system asks for AIDL `ICameraProvider`
+  versions 1 to 3 (section 1).
+- **What is missing, and it comes first.** The provider binary
+  `bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64` (21 328 B) is a
+  complete ELF file, and it needs eight HIDL interface libraries that are in
+  neither the vendor nor `/system/lib64`. The loader stops on the first one it
+  cannot find, so the process would exit before it registers anything, AIDL or
+  HIDL. Nothing in the zip says otherwise: the vendor ships no `etc/ld.config`,
+  so the namespace rules that would let a vendor process read
+  `/system/lib64/camera.device@3.6.so` are the system's own, and they are not in
+  this repository.
+- **Way one: make the HIDL 2.6 provider start against the system.** Put the
+  eight libraries in `/vendor/lib64` (they are build outputs of the same
+  Android 11 tree, so they exist in a stock `x1s` vendor of the same build
+  fingerprint), check that the vivo `hwservicemanager` accepts the registration,
+  and let `cameraserver` bind `@2.6::ICameraProvider/legacy/0` — its client code
+  is present in the binary (section 1). Open question left: the vivo matrix asks
+  AIDL, and whether the framework tolerates a HIDL-only vendor on that topic is
+  not measured.
+- **Way two: write an AIDL bridge.** A vendor daemon that implements AIDL
+  `ICameraProvider` 1 to 3 on top of the Samsung 5.0 device HAL
+  (`lib64/vendor.samsung.hardware.camera.device@5.0.so`, present), with the
+  buffer and metadata translation that goes with it. That is new code for
+  hardware with no public documentation, weeks to months, and it still needs the
+  Samsung HAL to work.
+- **Which one is realistic.** Way one, by a wide margin: it is a matter of
+  copying eight files to the right directory, of namespace rules and of one
+  `checkvintf` verdict, not of writing a camera stack. Way two is the fallback
+  for the case where way one dies on the matrix, and it is not a small job.
+
+**Both are plans. Neither was tried.** No image was rebuilt, nothing was flashed,
+no library was added anywhere.
 
 # Annex: GCam LMC8.4 on the S20 (x1s)
 

@@ -1275,14 +1275,30 @@ the boot is the **client code** in the framework, and that code accepts HIDL.
 | `android.hardware.radio` 1.5, `IRadio/slot1` and `/slot2` | `vendor/etc/vintf/manifest/vendor.samsung.hardware.radio_manifest_2_30.xml` | `docs/VENDOR-LEVEL.md` section 3 |
 | `android.hardware.radio` 1.2, `ISap/slot1`, `/slot2`; `radio.config` 1.1 | same fragment | same |
 | radio binary | `vendor/bin/hw/rild` **present** in the LineageOS `x1s` vendor (253 452 288 bytes, sha256 `6c2103a1…`) | `docs/VENDOR-GAPS.md` section 5 |
-| radio binary in **this build's** vendor | `no rild in the vendor image` | `reports/preflight.txt`, line C12 |
+| radio binary in **this build's** vendor | `vendor/bin/hw/rild` **present**, 16 192 B, sha256 `f8dfa08b12027e736afe00c3b4814933961662f586cda079c4517962e9772b9a`, `NEEDED` `libril_sem.so` | `vendor.img` of `OriginOS7-base-x1s.zip`, 1 072 431 104 B, sha256 `1c08aef3…`, extracted 2026-12-15 |
 
-The last two rows disagree, and they are about two different images: C13 of the
-same report says the vendor in the zip is the factory one (1 072 431 104 bytes,
-sha256 `1c08aef3…`), while the `rild` sighting is on the LineageOS vendor. So
-in the build as it stands, the radio is declared and not implemented. That is
-measurable in one place: the file list of the vendor image, `vendor/bin/hw/`,
-which holds no `rild`.
+An earlier version of this table said that the factory vendor holds no `rild`,
+quoting line C12 of `reports/preflight.txt`. **That was wrong.** The file is in
+the image the zip carries, at `bin/hw/`, with the size and the hash above; the
+preflight line is a stale reading of a tree that did not hold this image, and it
+stays in `reports/` as what it is: a report, not a measurement. What the same
+image shows around the radio:
+
+| Piece | Present in the factory vendor |
+|---|---|
+| `bin/hw/rild` | 16 192 B, sha256 `f8dfa08b…772b9a`, `NEEDED` `libril_sem.so` |
+| `lib64/libsec-ril.so` | 4 823 904 B, sha256 `0a5961a4…b9f802`; `vendor.sec.rild.libpath=/vendor/lib64/libsec-ril.so` |
+| `bin/cbd` | 156 944 B |
+| `bin/secril_config_svc` | 16 296 B |
+| `etc/init/init.vendor.rilchip.rc` | `service ril-daemon /vendor/bin/hw/rild`, `class main`, `user radio`, `capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW SYS_ADMIN CHOWN SYS_TIME`, socket `sap_uim_socket1`, three `onrestart` lines |
+| `etc/selinux/vendor_file_contexts` | `/vendor/bin/hw/rild` → `rild_exec`; sockets `rild_socket`, `rild_debug_socket` |
+| `etc/selinux/vendor_hwservice_contexts` | `vendor.samsung.hardware.radio::ISehRadio` and three neighbours → `hal_telephony_hwservice` |
+
+So the daemon, its library, its two helper daemons, its init unit and its
+SELinux labels are all in the image. That makes the radio **declared and
+staged**; it does not make it work. No phone has started this ROM (17.6 says what
+stays open), the framework side is the vivo one, and no file here shows a single
+call or a single byte of mobile data.
 
 ### 17.3 Does a missing AIDL `health` keep `system_server` from starting?
 
@@ -1389,17 +1405,19 @@ services are only tried when the HAL version is at least 2.0 (lines 708-710),
 so the HIDL 1.5 of this vendor is the path the framework takes.
 
 Consequence with the current build: the vendor declares `IRadio/slot1` and
-`/slot2` and holds no `rild`, so no service registers, the RIL stays on the
-null proxy, and there is **no call and no mobile data**. The boot is not
-blocked, and the SIM, the network scan and the settings page follow the same
-proxy: they report "radio unavailable".
+`/slot2`, and `bin/hw/rild` is in the image with its library, its `cbd` and
+`secril_config_svc` helpers and its init unit (17.2). The HIDL 1.5 path of
+`RIL.java:736` is therefore the one the framework would take, and the radio is
+**not** short of the daemon it needs.
 
-Correction: the radio needs no system change and no proxy code. It needs a
-vendor that runs `rild` with its libraries (`libsec-ril.so`, `cbd`,
-`secril_config_svc`), which the LineageOS `x1s` vendor has and the factory one
-in this build does not. `docs/NETWORK.md` sections 3 and 4 give the two routes;
-the HIDL route needs no framework work because `RIL.java:736` already asks for
-1.5.
+What stays unproved is everything after that: that `rild` starts under the vivo
+policy and on this kernel, that `libsec-ril.so` finds its system libraries and
+the modem firmware, that the service registers with the vivo
+`hwservicemanager`, and that the vivo telephony stack drives a Samsung RIL at
+all. Until a phone runs, "no call and no mobile data" is a possibility, not a
+measurement, and no page may present it as one. Either way the radio needs no
+proxy code and no system change: `docs/NETWORK.md` sections 3 and 4 give the
+routes, and `RIL.java:736` already asks for 1.5.
 
 ### 17.6 What this section proves, and what it does not
 
@@ -1410,10 +1428,10 @@ radio HAL logs one line and costs calls and data, not the boot.
 
 Not proved here: that the vivo framework carries
 `android.hardware.health-V2.0-java`; that the factory vendor's health unit
-starts on this kernel; that the vendor `bin/hw` really lacks `rild` (the
-preflight report says so, the LineageOS listing says otherwise for a different
-image). Three commands of 17.4 and 17.5's first row settle all three on the
-phone.
+starts on this kernel; and, for the radio, that the `rild` present in the image
+(16 192 B, 17.2) starts, registers and reaches the modem. The first two are
+settled by the three commands of 17.4; the radio is settled by the first row of
+17.5 once a phone runs.
 
 
 ## 18. When the start fails: capture the cause, then put the boot back
@@ -1665,14 +1683,56 @@ Two absences matter as much as the files:
    `-V1-ndk` suffix exists in `lib64`, the string `ICameraProvider/internal`
    appears in none of `bin/hw` and `lib64`, and the VINTF files declare no AIDL
    camera HAL. The only camera provider of the image is the HIDL one above.
-2. **The camera HIDL interface libraries are not in the vendor partition.**
-   `lib64` holds no `android.hardware.camera.provider@2.4.so`, no
-   `camera.device@3.x.so` and no `camera.common@1.0.so`, although the provider
-   binary needs all of them. Those libraries must come from the system side, and
-   the vendor matrix asks the system for VNDK 30 (above). Whether the vivo
-   system holds `android.hardware.camera.provider@2.4.so` is not measured here:
-   `docs/CAMERA.md` section 2 saw the device clients and `camera.common@1.0.so`
-   in `/system/lib64`, and no provider library.
+2. **The camera HIDL interface libraries are in no partition of the zip.** The
+   provider binary needs eight of them, and the image carries none. The count
+   below comes from the `.dynamic` section of every ELF file of `bin`, `bin/hw`,
+   `lib64`, `lib64/hw`, `lib` and `lib/hw`, set against the file names present in
+   those six directories:
+
+   | Library | Files that need it | Anywhere in the zip? |
+   |---|---:|---|
+   | `android.hardware.camera.provider@2.4.so` | 8 | no |
+   | `android.hardware.camera.provider@2.5.so` | 3 | no |
+   | `android.hardware.camera.provider@2.6.so` | 3 | no |
+   | `android.hardware.camera.device@3.6.so` | 5 | no |
+   | `android.hardware.camera.device@3.5.so` | 6 | no |
+   | `android.hardware.camera.device@3.4.so` | 7 | no |
+   | `android.hardware.camera.device@3.3.so` | 7 | no |
+   | `android.hardware.camera.device@3.2.so` | 9 | no |
+   | `android.hardware.camera.device@1.0.so` | 4 | no |
+   | `android.hardware.camera.common@1.0.so` | 5 | no |
+
+   Searched one by one, with no match: `lib64`, `lib64/hw`, `lib`, `lib/hw`,
+   the two `vndk` directories (`lib64/vndk` and `lib/vndk`, both empty),
+   the `odm` image (540 672 B), and the five APEX the vendor carries. Those five
+   payloads are ext4 filesystems whose only entries are `apex_manifest.pb`
+   (41 B) and `lost+found`: `com.samsung.android.camera.unihal` holds no
+   library, no binary and no `etc` directory at all.
+
+   This is not a camera hole. The same scan finds **175** `NEEDED` names absent
+   from every library directory of the image, including
+   `android.hardware.audio@6.0.so`, `android.hardware.gnss@2.1.so` and
+   `android.hardware.gatekeeper@1.0.so`, so the vendor expects the system side to
+   provide its HIDL interface libraries, and that is what its matrix asks with
+   `<vendor-ndk>` 30.
+
+   Where they are, then: `/system/lib64` of the vivo system holds
+   `camera.device@3.2` to `3.7` and `camera.common@1.0` (sizes in
+   `docs/CAMERA.md` section 2, measured 2026-12-14), and **no**
+   `android.hardware.camera.provider@2.x.so`: the client of the provider is
+   linked into `cameraserver` there, not into a library a vendor process can
+   link. `camera.device@1.0.so` is not in that table either.
+
+   The zip has no system partition to search: `OriginOS7-base-x1s.zip`
+   (938 658 370 B) holds `boot.img`, `dtbo.img`, `odm.img`, `vendor.img`,
+   `FLASH-INIT`, `images.sha256` and `update-binary`. The vivo `system` comes
+   from the OTA (`docs/REFERENCE-IMAGE.md`), and the `/system/lib64` list above
+   is the one `docs/CAMERA.md` section 2 recorded from it.
+
+   Whether the provider could read those system files even if they were there is
+   not readable from the zip: the vendor ships **no** `etc/ld.config` at all, so
+   the namespace rules are the vivo system's own `ld.config.*.txt`, and those are
+   not in this repository.
 
 The sensor layer next to the provider is the same family as elsewhere: the HAL
 module `lib64/hw/camera.exynos990.so` needs `libexynoscamera3.so`,
@@ -1771,6 +1831,16 @@ Two facts soften that reading, and both come from files:
 2. The vendor's own matrix asks the system for nothing on this topic (19.2), so
    the only direction in question is the system's.
 
+**And a third fact hardens the verdict, measured on 2026-12-15: the provider
+cannot load on this pair of images at all.** Its `NEEDED` list names
+`android.hardware.camera.provider@2.4.so`, which is in no partition of the zip
+and in none of the `/system/lib64` listings either, and the loader stops on the
+first name it cannot resolve. The process would exit before it registers
+anything, HIDL or AIDL. Of the eight interface libraries it needs, the system
+holds six (`camera.device@3.2` to `3.6` and `camera.common@1.0`); the list has
+no `camera.device@1.0.so`, and it does not hold the provider one, which is the
+one nothing replaces.
+
 What the framework does with a vendor manifest that misses a required matrix
 entry is not measured on this port, and it is not the same question as whether
 the client can bind the provider. The test of section 19.5 answers the second
@@ -1780,7 +1850,7 @@ one first.
 |---|---|---|
 | Yes, with the system camera app | no | the only system camera app is `VivoCamera` (540 MiB in the tree, about 370 MiB in the image against 336 MiB of headroom), and it needs the vivo HAL services, their vendor tags and vivo calibration files. Months of work, unknown result. |
 | Yes, with a Camera2 app only | **possible, not proven** | 0 byte: a Camera2 app is already shipped. One flash, one command. |
-| Yes, after a fix | possible | vendor sepolicy rules for `cameraserver` to `hal_camera_default`, the missing HIDL interface libraries on the system side, or a build of the provider with AIDL. Hours per try, one flash per try. |
+| Yes, after a fix | possible, and the first step is a matter of files | the eight camera interface libraries of 19.2 into `/vendor/lib64`, then a namespace rule that lets the provider read them, then the vendor sepolicy rule for `cameraserver` to `hal_camera_default`; a build of the provider with AIDL is the other route. Hours, one flash per try. |
 | No | possible | no camera at all on the port. This is the function the owner uses most; a ROM without it is a test ROM, not a daily one. |
 
 What is proven, and what is not:
@@ -1789,15 +1859,18 @@ What is proven, and what is not:
   `ICameraProvider`, `<name>/<id>`); the HIDL 2.6 provider, its instance
   `legacy/0` and its Samsung 4.0 extension in the shipped vendor; the sensor
   layer next to it (`camera.exynos990.so`, `libexynoscamera3.so`); the absence
-  of an AIDL camera provider from the shipped vendor; the absence of the HIDL
-  camera interface libraries from `vendor/lib64`.
+  of an AIDL camera provider from the shipped vendor; the absence of all the
+  camera HIDL interface libraries of 19.2 from every partition of the zip, and of
+  `android.hardware.camera.provider@2.4.so` from the measured `/system/lib64` as
+  well, which stops the provider before it can register.
 - **Not proven:** whether the vivo `cameraserver` enumerates and accepts a HIDL
   2.6 provider when its own vivo provider is missing, because that binary is
-  patched; whether the vivo system ships
-  `android.hardware.camera.provider@2.4.so`, without which the provider binary
-  cannot load; what the framework does with a vendor manifest that misses the
-  camera entry of its matrix; and whether the kernel hands `/dev/video*` to the
-  provider under the vivo policy.
+  patched; whether the vivo loader would resolve the eight libraries from
+  `/system/lib64` if they were copied there, because the namespace rules are the
+  system's `ld.config.*.txt` and those files are not in this repository; what the
+  framework does with a vendor manifest that misses the camera entry of its
+  matrix; and whether the kernel hands `/dev/video*` to the provider under the
+  vivo policy.
 
 No promise is made here. The next section says which app to test with, and
 section 19.5 says which command answers the question.
@@ -1884,10 +1957,12 @@ an `unknown`, and no page may say the camera works.
 - The provider declared is HIDL 2.6. Whether the vivo `cameraserver` binds it,
   and whether the framework accepts a vendor manifest without the AIDL entry of
   its matrix, are not measurable here.
-- The HIDL camera interface libraries that the provider binary needs are absent
-  from the vendor partition. Their presence on the system side was measured for
-  the device clients and `camera.common@1.0.so` only, in `docs/CAMERA.md`
-  section 2.
+- The camera HIDL interface libraries of 19.2 are absent from every partition
+  of the zip, and the five APEX of the vendor carry no library at all. On the
+  system side, `docs/CAMERA.md` section 2 measured the device clients and
+  `camera.common@1.0.so` but no provider library. That `/system/lib64`
+  measurement is dated 2026-12-14 and was not repeated here: the vivo `system`
+  image is not in this repository and the zip has no system partition.
 - Section 20 below was measured on the other image, the one of 19.2.1: its
   policy file is 423 637 bytes there, and its fragment and its AIDL version
   answer describe an AIDL provider. It is kept for the record and it does not

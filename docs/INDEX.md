@@ -51,7 +51,7 @@ Notes:
 | [`STATUS.md`](STATUS.md) | short state table and partition budget | **English**, **partial duplicate** of `ETAT-DES-FONCTIONS.md`. |
 | [`FEATURES.md`](FEATURES.md) | the same table, feature by feature | **English**. Older list; `ETAT-DES-FONCTIONS.md` stays the reference. |
 | [`FEASIBILITY.md`](FEASIBILITY.md) | feasibility, realistic / hard / unrealistic | **English**, **outdated**: forecasts of 12 December. |
-| [`CAMERA.md`](CAMERA.md) | camera: vivo path lost, AIDL provider of the vendor, GCam | **English**, **reference**. Follows `BOOT-DIAG.md` §19.2. |
+| [`CAMERA.md`](CAMERA.md) | camera: what the vendor serves, what the system asks, GCam | **English**, **reference**. Follows `BOOT-DIAG.md` §19.2: HIDL provider 2.6, no AIDL provider, and section 6 gives the two ways forward. |
 | [`FINGERPRINT.md`](FINGERPRINT.md) | fingerprint: Samsung HAL, vivo framework, plans A/B/C | **English**, **reference**. |
 | [`TELEPHONIE.md`](TELEPHONIE.md) | telephony: HIDL or AIDL under Android 17 | **English**, **reference**. Corrects `HAL-HIDL-ET-AIDL.md` sections 5 and 7. |
 | [`AFFICHAGE-HIDL.md`](AFFICHAGE-HIDL.md) | HIDL 2.3 composer accepted by Android 17 | **English**, **reference**. |
