@@ -1,16 +1,45 @@
 #!/usr/bin/env python3
-"""Apply a recorded set of exact replacements to the documentation.
+"""Apply a recorded set of corrections to the documentation.
 
 Usage: python3 tools/docs/apply-patches.py tools/docs/patches/<name>.json
 
-The file holds a list of objects: {file, find, replace, count}. Every `find`
-must occur exactly `count` times (default 1). If one does not, the script
+The file holds a list of objects, in one of two forms:
+
+  {file, find, replace, count}   exact match, `count` occurrences expected
+  {file, regex, replace, count}  line by line `re.subn`, `count` lines changed
+
+`count` defaults to 1. If one entry does not match its count, the script
 prints the file, the expected count and the real count, and writes nothing.
 """
 
 import json
 import pathlib
+import re
 import sys
+
+
+def apply_exact(text, item):
+    find = item["find"]
+    want = int(item.get("count", 1))
+    got = text.count(find)
+    if got != want:
+        return None, f"find found {got} time(s), expected {want}: {find[:70]!r}"
+    return text.replace(find, item["replace"]), None
+
+
+def apply_regex(text, item):
+    pattern = re.compile(item["regex"])
+    want = int(item.get("count", 1))
+    changed = 0
+    out = []
+    for line in text.splitlines(keepends=True):
+        new, hits = pattern.subn(item["replace"], line)
+        if hits:
+            changed += 1
+        out.append(new)
+    if changed != want:
+        return None, f"regex changed {changed} line(s), expected {want}: {item['regex'][:70]!r}"
+    return "".join(out), None
 
 
 def main(argv):
@@ -25,26 +54,24 @@ def main(argv):
     planned = []
     errors = []
     for index, item in enumerate(items, 1):
-        for key in ("file", "find", "replace"):
-            if key not in item:
-                errors.append(f"item {index}: missing key {key!r}")
-        if errors:
+        if "file" not in item or "replace" not in item:
+            errors.append(f"item {index}: needs 'file' and 'replace'")
             continue
         path = pathlib.Path(item["file"])
         if not path.is_file():
             errors.append(f"item {index}: {path} is not a file")
             continue
         text = path.read_text(encoding="utf-8")
-        find = item["find"]
-        want = int(item.get("count", 1))
-        got = text.count(find)
-        if got != want:
-            errors.append(
-                f"item {index}: {path}: find found {got} time(s), expected {want}: "
-                f"{find[:70]!r}"
-            )
+        if "regex" in item:
+            new, error = apply_regex(text, item)
+        elif "find" in item:
+            new, error = apply_exact(text, item)
+        else:
+            new, error = None, "needs 'find' or 'regex'"
+        if error:
+            errors.append(f"item {index}: {path}: {error}")
             continue
-        planned.append((path, text.replace(find, item["replace"])))
+        planned.append((path, new))
 
     if errors:
         print("nothing written:", file=sys.stderr)
@@ -54,7 +81,7 @@ def main(argv):
 
     for path, new in planned:
         path.write_text(new, encoding="utf-8")
-    print(f"applied {len(planned)} replacement(s) from {patch}")
+    print(f"applied {len(planned)} entr(y/ies) from {patch}")
 
 
 if __name__ == "__main__":
