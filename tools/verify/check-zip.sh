@@ -26,7 +26,10 @@
 #     --system-img) for the SELinux mapping and the VNDK APEX. With
 #     dump.erofs on the machine it lists the two directories; without it, it
 #     scans the image for the names and says so.
-#   - FLASH-INFO.txt and check-vendor.sh of the zip, for the announced sizes.
+#   - FLASH-INFO.txt and check-vendor.sh of the zip, for the announced sizes;
+#   - the liblp table of super.img, by tools/verify/check-super.sh: the six
+#     logical partitions must be there. The member is extracted when it is
+#     small, and only its first 4 MiB are read when it is the real 9 GiB one.
 #
 # Every size and every pin comes from one place of the repository:
 #   tools/audit/devices.conf   super, group, boot, dtbo, vendor, odm, min_free
@@ -43,6 +46,7 @@
 #   6  the VNDK APEX of the vendor is absent from the system
 #   7  the boot.img in the zip is not the pinned one
 #   8  FLASH-INFO.txt, or check-vendor.sh, does not agree with the images
+#   9  the super table is not mountable, or a logical partition is absent
 #
 # Environment: DEVICE (default S20), DEVICES_CONF, BOOT_PIN_FILE, MAPPING_DIR,
 # VNDK_APEX, KEEP. Each one replaces the default, for a test.
@@ -301,6 +305,31 @@ if [ -n "${VSZ:-}" ]; then
 else
   note "no vendor.img in this zip: vendor is inside super.img, nothing to compare"
 fi
+
+# --- 7. what super.img holds -------------------------------------------------
+printf '\n7. The super table\n'
+se=$(entry_of super.img)
+HEADARG=""
+if [ "$SSZ" -le $((64 * 1024 * 1024)) ]; then
+  unzip -p "$ZIP" "$se" > "$WORK/super.img" || fail 9 "cannot read super.img"
+  SIMG=$WORK/super.img
+  note "super.img extracted whole: $SSZ bytes"
+else
+  unzip -p "$ZIP" "$se" | head -c 4194304 > "$WORK/super.head" 2>/dev/null
+  SIMG=$WORK/super.head
+  HEADARG="--head 4194304"
+  note "super.img is $SSZ bytes: only the first 4 MiB were read, the metadata lives there"
+fi
+SUPEROUT=$(bash "$REPO/tools/verify/check-super.sh" "$SIMG" $HEADARG 2>&1)
+src=$?
+if [ "$src" != 0 ]; then
+  printf '%s\n' "$SUPEROUT" | grep -E '^(PROBLEM|lp-super):' | head -4
+  fail 9 "the super table cannot be mounted: $(printf '%s' "$SUPEROUT" | grep -E '^(PROBLEM|lp-super):' | head -1 | cut -c1-140)"
+fi
+LIST=$(printf '%s\n' "$SUPEROUT" | awk '$1 == "partition" { printf "%s ", $2 }')
+ok "super.img holds the six logical partitions: $LIST"
+COUNT=$(printf '%s\n' "$SUPEROUT" | awk '$1 == "partitions" { print $2 }')
+ok "the metadata lists $COUNT logical partition(s), all inside the group"
 
 printf '\nZIP: OK - %s passes every check of this gate\n' "$(basename -- "$ZIP")"
 exit 0

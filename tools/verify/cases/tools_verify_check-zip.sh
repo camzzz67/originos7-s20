@@ -38,6 +38,7 @@ fx_has "it found the fstab rows" "$T/good/good.log" "the fstab mounts system ven
 fx_has "it found the VNDK APEX" "$T/good/good.log" "/apex/com.android.vndk.v30.apex"
 fx_has "it checked the pin" "$T/good/good.log" "boot.img is the pinned one"
 fx_has "it checked FLASH-INFO.txt" "$T/good/good.log" "FLASH-INFO.txt announces super"
+fx_has "it read the super table" "$T/good/good.log" "super.img holds the six logical partitions: system vendor product system_ext odm vendor_dlkm"
 fx_lacks "it reports no failure" "$T/good/good.log" "[FAIL]"
 
 # 2. the defect of v3: no SELinux 30.0 mapping
@@ -63,5 +64,11 @@ build nodtbo --no-dtbo
 gate "$T/nodtbo" nodtbo "$ZIP" "$PIN"
 fx_rc "a zip without dtbo.img" 2 "$FX_RC"
 fx_has "it names dtbo" "$T/nodtbo/nodtbo.log" "dtbo.img is not in the zip"
+
+# 6. super.img without system_ext: the install would boot without it
+build nosuperx --no-system-ext-super
+gate "$T/nosuperx" nosuperx "$ZIP" "$PIN"
+fx_rc "a zip whose super has no system_ext" 9 "$FX_RC"
+fx_has "it names the missing partition" "$T/nosuperx/nosuperx.log" "system_ext is not in the table"
 
 fx_end

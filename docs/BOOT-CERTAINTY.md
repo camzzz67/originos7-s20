@@ -351,6 +351,7 @@ What it reads, and how:
 | the VNDK APEX is in the system | same system image | same as the mapping |
 | `boot.img` is ours | `boot.img` | bytes and sha256 against the pin |
 | `FLASH-INFO.txt` tells the truth | `FLASH-INFO.txt`, `check-vendor.sh` | announced size against the real size |
+| the super table is mountable | `super.img` | `tools/verify/check-super.sh`, section 11 |
 
 Every value comes from one place of the repository, none is written in the
 script:
@@ -363,7 +364,8 @@ script:
 Exit codes: 0 good, 1 bad usage or a missing input, 2 a partition is missing,
 3 a size is over its limit, 4 the SELinux mapping is absent, 5 the fstab is
 incomplete, 6 the VNDK APEX is absent, 7 `boot.img` is not the pinned one,
-8 `FLASH-INFO.txt` or `check-vendor.sh` disagrees with the images.
+8 `FLASH-INFO.txt` or `check-vendor.sh` disagrees with the images, 9 the
+super table cannot be mounted or a logical partition is absent.
 
 ### 10.1 What the gate does not prove
 
@@ -380,3 +382,69 @@ incomplete, 6 the VNDK APEX is absent, 7 `boot.img` is not the pinned one,
 - The fstab is the one in the boot ramdisk, which is what `fs_mgr` reads
   (`vendor` and `system` use the same file through first stage mount). No phone
   was used, and the gate says nothing about a boot.
+## 11. The super table, read without a phone
+
+`super.img` is the one write of the ROM install, and until now nothing here read
+it. `tools/verify/check-super.sh SUPER.IMG` does: it opens the image, reads the
+liblp metadata and prints what a mount would find. It never writes the image,
+never flashes, and never expands a sparse one.
+
+```
+bash tools/verify/check-super.sh ROM/super.img [--expect a,b,c] [--head BYTES]
+```
+
+What it reads, all of it from the metadata area:
+
+| Line | Meaning |
+|---|---|
+| `device` | the size of the image, or of the prefix given by `--head` |
+| `metadata version` | the liblp version, the header size, the tables size, and whether the primary or the backup copy was used |
+| `metadata max size`, slots, logical block | the geometry, read from both copies, which must agree |
+| `partitions`, `extents`, `groups`, `block devices` | the four tables of the slot |
+| `block device super` | the device size and the first logical sector |
+| `group main` | the group maximum, and the bytes the partitions use in it |
+| `partition` | name, size in bytes, group, first sector, attributes: `readonly`, `slot-suffixed`, `updated`, `disabled` |
+
+Then the verdict. It reports a `PROBLEM` line for every defect that would stop a
+mount: a partition the caller expects but the table does not hold, a group whose
+partitions are bigger than its maximum, an extent that runs past the device, two
+partitions on the same sectors, a metadata copy that fails its checksum. It
+falls back to the backup copy of the slot before it gives up.
+
+Exit codes: 0 consistent, 1 bad usage, 2 the header or the metadata cannot be
+read, 3 an expected partition is absent, 4 a size or a range does not fit,
+5 the sparse format is not one this reader supports.
+
+`tools/verify/check-zip.sh` calls it on the `super.img` of a finished zip (check
+7, exit code 9): the six logical partitions of this device must be there, and a
+zip whose super has no `system_ext` is refused.
+
+### 11.1 What was proved, and with what
+
+- The structures are the ones of `system/core/fs_mgr/liblp`, metadata major
+  version 10: geometry at 4096 and 8192, slots at 12288, the four tables, and
+  the sha256 checksums of the geometry, the header and the tables.
+- A real `lpmake` (AOSP 15 build, `Rprop/aosp15_partition_tools`) wrote an 8 MiB
+  image with the six partitions; the reader printed the six sizes and sectors
+  the tool wrote, and its own `lp-read.py` agrees with it.
+- A real sparse image from `lpmake -S` was read through its chunk map: the two
+  partitions it holds were listed, and the four absent ones were reported. No
+  sparse file was expanded on disk.
+- The test images of `tools/verify/fixtures/make-super.py` are written by hand,
+  not by `lpmake`, because a CI runner has no liblp tools. To show that this is
+  still the real format, the hand-written image was given to the real
+  `lpunpack` of AOSP 15: it extracted all six partitions at 262 144 bytes each.
+- The damaged images are refused: no `system_ext` (3), `vendor` on the first
+  sector of `system` (4), header checksum broken in both copies (2), sparse
+  version 2 (5).
+
+### 11.2 What the tool does not prove
+
+- No real 9 GiB `super.img` was read here: the release image is not in this
+  repository. On a large zip the gate reads only the first 4 MiB of the member,
+  which is where the metadata lives; the device-size comparison is then skipped
+  and the tool says so.
+- A consistent table is not a boot. The reader says what `fs_mgr` would find,
+  not that the images inside mount, and no phone was used.
+- The checksum of a partition image is not checked here; the gate does that
+  separately for `boot.img`, and `images.sha256` covers the rest.

@@ -122,6 +122,7 @@ def main():
     bad_boot = '--bad-boot' in args
     bad_info = '--bad-flash-info' in args
     no_dtbo = '--no-dtbo' in args
+    no_super_ext = '--no-system-ext-super' in args
 
     pkg = os.path.join(out, 'gate', 'pkg')
     shutil.rmtree(os.path.join(out, 'gate'), ignore_errors=True)
@@ -137,7 +138,14 @@ def main():
         boot += b'\0' * 4096          # the pin no longer matches this image
     write(os.path.join(pkg, 'boot.img'), boot)
 
-    write(os.path.join(pkg, 'super.img'), b'\0' * 65536)
+    # A real liblp table, hand-written by make-super.py: the gate reads it the
+    # same way it reads the 9 GiB one, through tools/verify/check-super.sh.
+    here = os.path.dirname(os.path.abspath(__file__))
+    super_args = [sys.executable, os.path.join(here, 'make-super.py'),
+                  os.path.join(pkg, 'super.img')]
+    if no_super_ext:
+        super_args.append('--no-system-ext')
+    subprocess.run(super_args, check=True, capture_output=True)
     if not no_dtbo:
         write(os.path.join(pkg, 'dtbo.img'), b'\0' * 4096)
     write(os.path.join(pkg, 'vendor.img'), b'F' * 8192)
