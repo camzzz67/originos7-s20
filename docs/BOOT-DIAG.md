@@ -1523,12 +1523,22 @@ run on the phone answers all four, and its `resume.txt` says which one failed.
 4. `--dtbo` only when the display or the touch died with the boot, because
    `dtbo` holds their device tree.
 
-## 19. Camera: what the system asks for, what the vendor serves, and which app to ship
+## 19. Camera: what the system asks for, what the shipped vendor serves, and which app to ship
 
-Measured on 2026-12-14, from two files only: the vivo system `PD2609`
-(Android 17) and `vendor.img` of LineageOS 24.0 `x1s` (build 20261211,
-253 452 288 bytes, sha256 `6c2103a1…95246a`). Nothing was flashed and no image
-was changed. No runtime value is written as a result.
+Measured on 2026-12-15, on three images: the vivo system `PD2609` (Android 17),
+and `vendor.img` and `odm.img` of the base package `base-v1.0.0`
+(`OriginOS7-base-x1s.zip`, 938 658 370 bytes). These are the two images that
+`ci/build15.sh` copies into the ROM zip byte for byte. `vendor.img` is
+1 072 431 104 bytes, sha256
+`1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2`; `odm.img` is
+540 672 bytes, sha256
+`3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad`. Lines 31 to
+34 of `ci/build15.sh` carry the same four numbers. Nothing was flashed and no
+image was changed. No run-time value is written as a result.
+
+An earlier version of this section measured a different vendor image, the
+LineageOS 24.0 `x1s` one, which the zip does not ship. Its numbers are kept in
+section 19.2.1, apart, and no sentence of this section mixes the two images.
 
 ### 19.1 What the system asks for
 
@@ -1580,32 +1590,145 @@ declared in `/system/etc/vintf/manifest.xml` (2 718 bytes) of the vivo system.
 The vivo path is out of reach: its service lives in the vivo vendor partition,
 which this port does not have.
 
-### 19.2 What the vendor serves
+### 19.2 What the shipped vendor serves
 
-The `vendor` of this port is the LineageOS 24.0 `x1s` tree, not the Samsung
-One UI vendor. Measured on the image, extracted with `fsck.erofs` 1.7.1:
+The vendor and the odm in the zip are Samsung's factory images, Android 11.
+Read in the image, `build.prop` (5 696 B) gives
+`ro.vendor.build.fingerprint=samsung/x1sxxx/x1s:11/RP1A.200720.012/G981BXXSNHYB1:user/release-keys`
+and `ro.vendor.build.version.sdk=30`; `odm/etc/build.prop` carries the same
+fingerprint and the build date `Thu Feb 27 09:56:40 KST 2025`. The vendor tree
+holds 64 entries in `bin/hw`, 5 APEX packages, and 37 XML files under
+`etc/vintf`, 35 of them fragments in `etc/vintf/manifest/`, among them a main
+manifest of 17 795 bytes (sha256
+`73e17976374463e007219e36d98c1e8466abdf8f746aecf39f977bff61a425bb`) that
+declares 48 `<hal>` elements, and a device compatibility matrix of 3 423 bytes
+(sha256 `7c32e35722958fb94e7962121b9572fbcad8ec35db1f296a5f2b099e67098d59`).
+
+The camera files, measured on this image:
+
+| Path | Bytes | sha256 |
+|---|---:|---|
+| `bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64` | 21 328 | `c040309023f81b1d86781644d846f2488f4e0549d6462ee791b7945c682d210b` |
+| `etc/init/vendor.samsung.hardware.camera.provider@4.0-service_64.rc` | 1 679 | `90512b8da147496de1ecba1548fe2ae3265ca3b0751a06b3854b4771fd1a6462` |
+| `etc/vintf/manifest/deviceManifest.xml` | 345 | `25e3002a0830b7506321f4771d5c0c95b6a999965a5a92591b35197ef31ca9c8` |
+| `lib64/vendor.samsung.hardware.camera.provider@4.0.so` | 109 688 | `f96e991ab6ba5d316521f73285e7cc21050227120c011d085d71c77b6ee3b622` |
+| `lib64/vendor.samsung.hardware.camera.provider@4.0-legacy.so` | 233 616 | not hashed |
+| `lib64/hw/camera.exynos990.so` | 42 976 | `5d5d6808f72b15de9c23007e28d73f1d42ffc285c47419c6cf80f11df04cb5a1` |
+| `lib64/libexynoscamera3.so` | 3 122 944 | `048f6c7c640223fe43e16afa78fa47ea5e74772f93794a80eaef2b0d3a175c53` |
+
+What the image **declares** for the camera, quoted as it stands:
+
+- `etc/vintf/manifest.xml`, lines 79 to 88: a HIDL HAL named
+  `android.hardware.camera.provider`, transport `hwbinder`, version **2.6**,
+  interface `ICameraProvider`, instance `legacy/0`, fqname
+  `@2.6::ICameraProvider/legacy/0`.
+- `etc/vintf/manifest/deviceManifest.xml`, the whole file: a HIDL HAL named
+  `vendor.samsung.hardware.camera.provider`, version **4.0**, interface
+  `ISehCameraProvider`, instance `legacy/0`.
+- `etc/vintf/compatibility_matrix.xml`: **no camera entry**. The matrix asks the
+  system for nothing on this topic; what it does require is `<vendor-ndk>`
+  version 30 and `<system-sdk>` version 29, and it lists thirteen optional HALs,
+  none of them a camera.
+
+The init script tells what the one camera binary really registers:
+
+```ini
+service sec-camera-provider-4-0 /vendor/bin/hw/vendor.samsung.hardware.camera.provider@4.0-service_64
+    interface vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider legacy/0
+    interface android.hardware.camera.provider@2.6::ICameraProvider legacy/0
+    interface android.hardware.camera.provider@2.5::ICameraProvider legacy/0
+    interface android.hardware.camera.provider@2.4::ICameraProvider legacy/0
+    class hal
+    user cameraserver
+    group audio camera input drmrpc system media_rw sdcard_rw media vendor_secdir
+    ioprio rt 4
+    capabilities SYS_NICE
+    task_profiles HighPerformance CameraServiceCapacity
+```
+
+The same script creates `/data/vendor/postprocess/`, `eraw/` and `native/` (mode
+0770, owner `camera`, group `vendor_secdir`) and writes six
+`vendor.camera.ppp.*` properties. The `NEEDED` list of the binary, read in its
+`.dynamic` section, is 25 libraries: `android.hardware.camera.common@1.0.so`,
+`camera.device@1.0.so` and `@3.2`, `@3.3`, `@3.4`, `@3.5`, `@3.6`,
+`vendor.samsung.hardware.camera.device@5.0.so`,
+`android.hardware.camera.provider@2.4.so`,
+`vendor.samsung.hardware.camera.provider@4.0.so` and `@4.0-legacy.so`,
+`graphics.mapper@2.0`, `@3.0`, `@4.0`, `android.hidl.allocator@1.0.so`,
+`android.hidl.memory@1.0.so`, `libbinder.so`, `libcamera_metadata.so`,
+`libhardware.so`, `libhidlbase.so`, `liblog.so`, `libutils.so`, `libc++.so`,
+`libc.so`, `libm.so`, `libdl.so`.
+
+Two absences matter as much as the files:
+
+1. **There is no AIDL camera provider in this vendor.** No camera library with a
+   `-V1-ndk` suffix exists in `lib64`, the string `ICameraProvider/internal`
+   appears in none of `bin/hw` and `lib64`, and the VINTF files declare no AIDL
+   camera HAL. The only camera provider of the image is the HIDL one above.
+2. **The camera HIDL interface libraries are not in the vendor partition.**
+   `lib64` holds no `android.hardware.camera.provider@2.4.so`, no
+   `camera.device@3.x.so` and no `camera.common@1.0.so`, although the provider
+   binary needs all of them. Those libraries must come from the system side, and
+   the vendor matrix asks the system for VNDK 30 (above). Whether the vivo
+   system holds `android.hardware.camera.provider@2.4.so` is not measured here:
+   `docs/CAMERA.md` section 2 saw the device clients and `camera.common@1.0.so`
+   in `/system/lib64`, and no provider library.
+
+The sensor layer next to the provider is the same family as elsewhere: the HAL
+module `lib64/hw/camera.exynos990.so` needs `libexynoscamera3.so`,
+`libion_exynos.so`, `libhwjpeg.so` and the graphics allocator 2.0 client, and
+`libexynoscamera3.so` sits at the same size as in the other Samsung vendor
+measured in 19.2.1, with a different hash.
+
+What the same image declares for the other two HALs that this port needs most:
+
+| Topic | Declared, read in `etc/vintf/manifest.xml` | Service binary |
+|---|---|---|
+| fingerprint | `android.hardware.biometrics.fingerprint` HIDL **2.1**, `IBiometricsFingerprint/default`; `vendor.samsung.hardware.biometrics.fingerprint` HIDL **3.0**, `ISehBiometricsFingerprint/default` | `bin/hw/vendor.samsung.hardware.biometrics.fingerprint@3.0-service`, 27 192 B, sha256 `da741abe250218c2e127a2d76f1d596a86f5fc5b9bc149b1169458c1e74cdb70` |
+| radio | fragment `etc/vintf/manifest/vendor.samsung.hardware.radio_manifest_2_30.xml`, with `override="true"`: `radio` 1.5 `IRadio/slot1` and `/slot2`, 1.2 `ISap/slot1` and `/slot2`, `radio.config` 1.1 `IRadioConfig/default`, `radio.deprecated` | `bin/hw/rild`, 16 192 B, sha256 `f8dfa08b12027e736afe00c3b4814933961662f586cda079c4517962e9772b9a`, which needs `libril_sem.so` |
+| audio | `android.hardware.audio` 6.0 `IDevicesFactory/default`, `audio.effect` 6.0 `IEffectsFactory/default`, `vendor.samsung.hardware.audio` 1.0 `ISehDevicesFactory/default` | `bin/hw/android.hardware.audio.service`, 10 840 B |
+
+The fingerprint service is named `vendor.fps_hal` in its init script, runs
+`class late_start` with `user system` and `group system input`, and the script
+gives no `interface` line. Its `NEEDED` list holds both
+`android.hardware.biometrics.fingerprint@2.1.so` and
+`vendor.samsung.hardware.biometrics.fingerprint@3.0.so`, which is how the one
+binary can answer the 2.1 declaration and the 3.0 one. `vendor_file_contexts`
+(115 305 B) labels both it and the camera provider
+`hal_fingerprint_default_exec` and `hal_camera_default_exec` respectively.
+
+SELinux, read in `etc/selinux/vendor_sepolicy.cil` (1 470 342 B, policy version
+30.0): `hal_camera_default` is a known domain, it appears 221 times in the file,
+`cameraserver_30_0` is in `halclientdomain`, and `hal_camera_default` is in the
+same attribute, so the base client and server relationship that AOSP derives
+from `hal_client_domain(cameraserver, hal_camera)` is present in this policy.
+What is not readable there is the vivo platform policy, which lives in
+`system.img` and is not in this repository.
+
+### 19.2.1 Note: the LineageOS image measured before this correction
+
+This subsection is about one image and one image only: the LineageOS 24.0 `x1s`
+vendor, build 20261211, 253 452 288 bytes, sha256
+`6c2103a13647cba3166ba19744908745ea0db5bb876f116261b48d653195246a`. The zip
+does not ship it. It is kept because several pages of this repository cite it.
 
 | Path | Bytes | sha256 |
 |---|---:|---|
 | `bin/hw/android.hardware.camera.provider-service.samsung` | 170 168 | `80d08f03bc1d18996fc0ab0ff8d8105be0207175624c0f02efe95f977261634a` |
 | `etc/init/android.hardware.camera.provider-service.samsung.rc` | 347 | not hashed: init script |
-| `etc/vintf/manifest/android.hardware.camera.provider-service.samsung.xml` | see note | declares the HAL |
+| `etc/vintf/manifest/android.hardware.camera.provider-service.samsung.xml` | 311 | `893494c6ce8266be07671eb7303e696ad736c87f52e33d8a2724dc5131d6ee3c` |
 | `lib64/android.hardware.camera.provider-V1-ndk.so` | 65 136 | `d6794535216ad7f48797c4565206711ae3c4bb7fa3364470b896ad333407f787` |
-| `lib64/android.hardware.camera.device-V1-ndk.so` | 164 584 | not hashed |
-| `lib64/android.hardware.camera.common-V1-ndk.so` | 18 952 | not hashed |
-| `lib64/android.hardware.camera.metadata-V1-ndk.so` | 10 672 | not hashed |
 | `lib64/camera.device-impl.samsung.so` | 227 232 | `784313e7ff89243439cf5703054cb1f3197fc787691177d291fd8da219fb9c29` |
 | `lib64/libexynoscamera3.so` | 3 122 944 | `7108166d289a4695a3a7bdcc4139dba0754689a24dadc3e2985b1b1efed4d23e` |
 | `lib64/hw/camera.exynos990.so` | 42 976 | `5d5d6808f72b15de9c23007e28d73f1d42ffc285c47419c6cf80f11df04cb5a1` |
 
-The plugins that sit next to `libexynoscamera3.so` are present too:
-`libexynoscamera_plugin.so` (15 880 B), `_plugin_utils` (11 480 B),
-`_bayergdc_plugin` (28 592 B), `_vpl_plugin` (53 560 B), `_fakefusion`
-(14 000 B), `_fakefusion_plugin` (16 016 B), `_fakemultiframe` (19 648 B), and
-`libGrallocMapperCamera.so` (64 072 B).
-
-The fragment is 311 bytes, sha256
-`893494c6ce8266be07671eb7303e696ad736c87f52e33d8a2724dc5131d6ee3c`:
+On that image the whole camera declaration is a 311-byte fragment, with no
+HIDL camera provider at all, and the init script starts
+`vendor.camera.provider` with `interface aidl
+android.hardware.camera.provider.ICameraProvider/internal/0`.
+`etc/vintf/manifest.xml` (2 624 B) of that image holds no camera entry, and its
+`etc/vintf/compatibility_matrix.xml` (2 343 B) asks nothing about the camera.
+Its `etc/selinux/vendor_sepolicy.cil` is 423 637 bytes.
 
 ```xml
 <manifest version="9.0" type="device">
@@ -1616,30 +1739,7 @@ The fragment is 311 bytes, sha256
 </manifest>
 ```
 
-The init script starts it as `vendor.camera.provider`, `class hal`, `user
-cameraserver`, `group audio camera input drmrpc usb`, `capabilities SYS_NICE`,
-with `interface aidl
-android.hardware.camera.provider.ICameraProvider/internal/0`.
-
-Two absences matter as much as the files:
-
-1. **There is no HIDL camera provider.** No
-   `bin/hw/android.hardware.camera.provider@2.4-service` and no `@2.5` at all;
-   the single camera binary is the AIDL one named above. The vendor tree does
-   not ship `vendor.samsung.hardware.camera.provider@4.0` either.
-2. **The camera entry is in the fragment only.** `etc/vintf/manifest.xml`
-   (2 624 B) holds 0 camera entries, and `etc/vintf/compatibility_matrix.xml`
-   (2 343 B) asks nothing about the camera. So the vendor asks the system for
-   nothing on this topic; only the system asks the vendor.
-
-Against section 19.1, the pair matches on paper: the system wants AIDL
-`ICameraProvider` version 1 to 3 at an instance shaped `<name>/<id>`; the vendor
-serves AIDL `ICameraProvider` version 1 at `internal/0`. The instance matches
-the regex and version 1 is inside 1 to 3. This is the opposite of what
-`docs/CAMERA.md` said before this measurement ("the vendor declares HIDL 2.6"):
-the HIDL 2.6 entry is not in this vendor at all.
-
-To reproduce, from a checkout:
+To reproduce that measurement, from a checkout:
 
 ```sh
 curl -L -o lineage.zip \
@@ -1655,32 +1755,49 @@ ls -l root/bin/hw root/etc/init root/etc/vintf/manifest | grep -i camera
 
 ### 19.3 Can the camera work?
 
-**Verdict: unknown, and it is the honest word.** The standard path is the only
-one with a chance, and on paper it is now a good chance: the one interface the
-system's own matrix requires is the one the vendor serves. Four things stand
-between that paper match and a working camera, and none of them can be measured
-without the phone.
+**Verdict: unknown, and the paper match that this section used to report is
+gone.** Read against section 19.1, the shipped vendor of section 19.2 does not
+satisfy the system's camera requirement: the matrix asks for an AIDL
+`ICameraProvider` at version 1 to 3, and the image serves a HIDL
+`@2.6::ICameraProvider/legacy/0`. A HIDL provider is not an AIDL provider, and
+the level-202604 matrix has no HIDL camera entry to fall back on.
+
+Two facts soften that reading, and both come from files:
+
+1. The vivo `cameraserver` still carries the HIDL provider client code: the
+   strings `android.hardware.camera.provider@2.4` to `@2.7` (19.1) and the HIDL
+   device clients 3.3 to 3.7. Against the shipped vendor it would be looking for
+   exactly the interface that vendor declares.
+2. The vendor's own matrix asks the system for nothing on this topic (19.2), so
+   the only direction in question is the system's.
+
+What the framework does with a vendor manifest that misses a required matrix
+entry is not measured on this port, and it is not the same question as whether
+the client can bind the provider. The test of section 19.5 answers the second
+one first.
 
 | Case | Verdict | Cost |
 |---|---|---|
-| Oui avec l'appli du système | no | the only system camera app is `VivoCamera` (540 MiB in the tree, about 370 MiB in the image against 336 MiB of headroom), and it needs the vivo HAL services, their vendor tags and vivo calibration files. Months of work, unknown result. |
-| Oui seulement avec une appli Camera2 | **possible, not proven** | 0 byte: a Camera2 app is already shipped. One flash, one command. |
-| Oui après correction | possible | vendor sepolicy rules for `cameraserver` to `hal_camera_default`, or a provider with a higher AIDL version. Hours per try, one flash per try. |
-| Non | possible | no camera at all on the port. This is the function the owner uses most; a ROM without it is a test ROM, not a daily one. |
+| Yes, with the system camera app | no | the only system camera app is `VivoCamera` (540 MiB in the tree, about 370 MiB in the image against 336 MiB of headroom), and it needs the vivo HAL services, their vendor tags and vivo calibration files. Months of work, unknown result. |
+| Yes, with a Camera2 app only | **possible, not proven** | 0 byte: a Camera2 app is already shipped. One flash, one command. |
+| Yes, after a fix | possible | vendor sepolicy rules for `cameraserver` to `hal_camera_default`, the missing HIDL interface libraries on the system side, or a build of the provider with AIDL. Hours per try, one flash per try. |
+| No | possible | no camera at all on the port. This is the function the owner uses most; a ROM without it is a test ROM, not a daily one. |
 
 What is proven, and what is not:
 
-- **Proven:** the matrix entry of the system (AIDL, 1 to 3, `ICameraProvider`,
-  `<name>/<id>`); the AIDL provider, its instance `internal/0` and its version
-  1 in the vendor; the sensor layer next to it (`camera.exynos990.so`,
-  `libexynoscamera3.so` and its seven plugins); the HIDL camera provider is
-  absent from this vendor.
-- **Not proven:** whether the vivo `cameraserver` enumerates AIDL providers
-  when its own provider is missing, because that binary is patched; whether a
-  client built with the AIDL device client V4 accepts a server that implements
-  V1; whether the vivo SELinux policy lets `cameraserver` join
-  `hal_camera_default` (the policy is vivo's, the domain is the vendor's); and
-  whether the kernel hands `/dev/video*` to the provider under this policy.
+- **Proven, from files:** the matrix entry of the system (AIDL, 1 to 3,
+  `ICameraProvider`, `<name>/<id>`); the HIDL 2.6 provider, its instance
+  `legacy/0` and its Samsung 4.0 extension in the shipped vendor; the sensor
+  layer next to it (`camera.exynos990.so`, `libexynoscamera3.so`); the absence
+  of an AIDL camera provider from the shipped vendor; the absence of the HIDL
+  camera interface libraries from `vendor/lib64`.
+- **Not proven:** whether the vivo `cameraserver` enumerates and accepts a HIDL
+  2.6 provider when its own vivo provider is missing, because that binary is
+  patched; whether the vivo system ships
+  `android.hardware.camera.provider@2.4.so`, without which the provider binary
+  cannot load; what the framework does with a vendor manifest that misses the
+  camera entry of its matrix; and whether the kernel hands `/dev/video*` to the
+  provider under the vivo policy.
 
 No promise is made here. The next section says which app to test with, and
 section 19.5 says which command answers the question.
@@ -1704,7 +1821,8 @@ Why it fits this port:
 
 1. It uses the public Camera2 API only. It needs no vendor tag section, no
    `vendor.samsung.*` extension, no Samsung package name, and no vivo service.
-   Everything it asks for is in the matrix match of section 19.2.
+   The provider format of section 19.2 changes the vendor side, not the app
+   side: any provider that registers with `cameraserver` is enough for it.
 2. It is pinned: `opencamera.conf` holds the size, the sha256, the signer, the
    version, the permission list and the three intents. `apkcheck.py` refuses a
    different APK at build time, so a silent change is impossible.
@@ -1727,11 +1845,12 @@ The other two options, and why they lose:
 
 ### 19.5 The test that decides
 
-Five commands, on the phone, no root needed for the first four:
+Six commands, on the phone, no root needed for the first five:
 
 ```sh
 adb shell 'ls -l /vendor/bin/hw /vendor/etc/init | grep -i camera'
 adb shell 'service list | grep -i camera'
+adb shell getprop | grep -iE "vndk|camera"
 adb shell dumpsys media.camera | head -40
 adb shell 'logcat -d -b all | grep -iE "camera|hal_camera|avc" | tail -100'
 bash hw/camera/probe/cam-probe.sh          # writes probe-report/ on the host
@@ -1741,10 +1860,11 @@ How to read the answers:
 
 | What you see | What it means |
 |---|---|
-| `service list` shows `vendor.camera.provider` | the AIDL provider registered: the vendor side of section 19.2 works |
-| no such service, and `logcat` shows `Error while registering camera provider service` | the provider binary ran and failed: read the error number that follows |
-| `dumpsys media.camera` lists `Camera ID: 0` with sizes and focal lengths | `cameraserver` found the provider: the camera can work, continue with Open Camera |
-| `dumpsys media.camera` says `No camera devices found` | `cameraserver` did not enumerate the AIDL provider: the patched vivo side is the cause, and no app can fix it |
+| `ls` shows `vendor.samsung.hardware.camera.provider@4.0-service_64` | the vendor side of section 19.2 is where it should be |
+| `service list` shows `android.hardware.camera.provider@2.6::ICameraProvider/legacy/0` and `vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0` | the provider registered both interfaces of its init script |
+| no such service, and `logcat` names a missing library | the HIDL interface libraries of 19.2 are not on the system side: read the file name in the error |
+| `dumpsys media.camera` lists `Camera ID: 0` with sizes and focal lengths | `cameraserver` found the provider, AIDL or HIDL: the camera can work, continue with Open Camera |
+| `dumpsys media.camera` says `No camera devices found` | `cameraserver` did not enumerate the HIDL 2.6 provider: the patched vivo side is the cause, and no app can fix it |
 | `avc: denied` with `hal_camera_default` | SELinux: the fix is a vendor policy rule, not an app |
 
 Then open Open Camera and take one photo of each back lens, one with the front
@@ -1757,11 +1877,21 @@ an `unknown`, and no page may say the camera works.
 - Nothing was observed at run time. Every value is read in a file.
 - The vivo matrix files were measured present, and the level-202604 content is
   AOSP's; the camera `<hal>` was read in the AOSP source, not in the vivo copy.
-- The vendor image was downloaded again for this measurement and its sha256
-  matched the pinned value, so the numbers above describe the exact image the
-  zip ships.
-- The AIDL device interface version served is V1. Whether the V4 client of the
-  vivo system accepts it is not measurable here.
+- The vendor and the odm were downloaded inside `OriginOS7-base-x1s.zip` for
+  this measurement; their sha256 and their sizes match lines 31 to 34 of
+  `ci/build15.sh`, so the numbers above describe the exact images the zip
+  carries.
+- The provider declared is HIDL 2.6. Whether the vivo `cameraserver` binds it,
+  and whether the framework accepts a vendor manifest without the AIDL entry of
+  its matrix, are not measurable here.
+- The HIDL camera interface libraries that the provider binary needs are absent
+  from the vendor partition. Their presence on the system side was measured for
+  the device clients and `camera.common@1.0.so` only, in `docs/CAMERA.md`
+  section 2.
+- Section 20 below was measured on the other image, the one of 19.2.1: its
+  policy file is 423 637 bytes there, and its fragment and its AIDL version
+  answer describe an AIDL provider. It is kept for the record and it does not
+  describe the shipped vendor.
 
 
 ## 20. The two camera fixes, prepared and not applied
@@ -1770,6 +1900,16 @@ Section 19 left four unknowns. Two of them can be prepared from files, and this
 section does exactly that: one CIL fragment for the SELinux path, one answer on
 the AIDL version question. **Nothing here is active.** No script reads the
 fragment, no image was rebuilt, nothing was flashed.
+
+**Status after the correction of 2026-12-15.** Every file measured below belongs
+to the LineageOS vendor of section 19.2.1, whose `vendor_sepolicy.cil` is
+423 637 bytes and whose camera provider is AIDL. The vendor the zip ships has a
+`vendor_sepolicy.cil` of 1 470 342 bytes and a HIDL 2.6 camera provider
+(section 19.2). `hw/camera/sepolicy/camera-aidl.cil` therefore targets a
+provider that is not in the shipped image, and section 20.3 answers a question
+about AIDL device versions that the shipped vendor does not raise. Both are kept
+for the record; neither is to be applied as it stands. Section 19.6 says the
+same thing from the other side.
 
 ### 20.1 SELinux: what is measured, what is missing
 
