@@ -1,0 +1,26 @@
+name: one-shot preflight reader
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: github.repository == 'camzzz67/originos7-s20'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: patch preflight.py and commit
+        run: |
+          set -e
+          python3 ci/oneshot-preflight-reader.py
+          python3 -m py_compile tools/preflight/preflight.py
+          bash tools/preflight/selftest.sh > /tmp/selftest.log 2>&1 || { tail -25 /tmp/selftest.log; exit 1; }
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add tools/preflight/preflight.py
+          git rm -q .github/workflows/one-shot-preflight-reader.yml ci/oneshot-preflight-reader.py
+          git commit -m "preflight C14/C15: read the packed image with loop mount, erofsfuse and whole extraction; fsck.erofs 1.8.1 has no --path; show reader notes"
+          git push origin HEAD:main
