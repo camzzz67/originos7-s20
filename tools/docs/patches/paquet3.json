@@ -1,0 +1,8 @@
+[
+  {
+    "file": "docs/BUILD.md",
+    "regex": "^bash ci/build2\\.sh$",
+    "replace": "bash ci/build2.sh\n# also in ci/: build17.sh (full zip), kernel-boot.sh (pins boot.img from the kernel run), make-super.sh (builds super.img)",
+    "count": 1
+  }
+]
