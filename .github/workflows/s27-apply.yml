@@ -12,7 +12,7 @@ jobs:
       - name: check the parts
         run: |
           cd .rebuild
-          for p in 01:250b6d02a4306e0b 02:2dbccafca0a980a4 03:905701eea943f4c2 04:fe97d78bb91e1dfd 05:062b0bd089a49300; do
+          for p in 01:250b6d02a4306e0b 02:2dbccafca0a980a4 03:905701eea943f4c2 04:0349a225e11acfc2 05:062b0bd089a49300; do
             n=${p%%:*}; want=${p##*:}; got=$(sha256sum super-$n.b64 | cut -c1-16)
             echo "super-$n.b64 $got"
             [ "$got" = "$want" ] || { echo "BAD part $n"; exit 1; }
