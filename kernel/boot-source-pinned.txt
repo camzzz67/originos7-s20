@@ -1,0 +1,18 @@
+# The source boot.img of the ROM build (ci/kernel-boot.sh): the artifact of the
+# last successful kernel.yml run, BEFORE hw/boot/05-ramdisk-fstab.sh.
+#
+# This is the boot.img of our own kernel, built by kernel/build-kernel.sh:
+#   ArtisanKRNL, exynos990 x1s, bpf111 @ 0fc53c9a554ec990732c0cdf9cc9e434a15139dd,
+#   no overclock, no undervolt, CONFIG_EROFS_FS=y CONFIG_EROFS_FS_ZIP=y,
+#   header version 2, page 2048.
+# ci/kernel-boot.sh downloads the artifact of the last successful kernel.yml run
+# and refuses any boot.img whose size or sha256 is not the line below. A new
+# kernel build means a new source pin, in one command:
+#   bash ci/kernel-boot.sh --pin kernel/out/<tag>/boot.img
+#
+# The boot.img the build packs is this file after hw/boot/05-ramdisk-fstab.sh;
+# it is pinned in kernel/boot-pinned.txt, and tools/verify/check-zip.sh checks
+# the boot.img of the zip against that build pin.
+#
+# bytes sha256 origin
+44994560 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 kernel.yml artifact boot.img (bpf111 @ 0fc53c9a5, run 49376770166, 2026-12-14)
