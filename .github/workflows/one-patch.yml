@@ -1,0 +1,51 @@
+name: one-shot patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch build12 image reader
+        run: |
+          python3 - <<'PY'
+          p = 'ci/build12.sh'
+          s = open(p).read()
+          a = s.index('D=$(mktemp -d)')
+          b = s.index('rm -rf "$D"\n', a) + len('rm -rf "$D"\n')
+          new = '''# The reader is dump.erofs: a path that exists prints its Size line. The image
+# is built with --mount-point=/system, so both prefixes are tried. (fsck.erofs
+# 1.9.1 does not extract one path with --path: it fails on a file that is there.)
+has_path() { # has_path <image> <path>
+  dump.erofs --path="$2" "$1" 2>/dev/null | grep -q '^Size:'
+}
+for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.4.xml apex/com.android.vndk.v30.apex; do
+  OK=0
+  for pre in "" "/system"; do
+    if has_path "$O/system.img" "$pre/$f"; then OK=1; break; fi
+  done
+  if [ "$OK" = 1 ]; then
+    echo "- in system.img: $f" >> "$R"
+    continue
+  fi
+  echo "- ECHEC: $f is not in system.img" >> "$R"
+  dump.erofs --path="/$f" "$O/system.img" 2>&1 | head -3 | sed 's/^/  /' >> "$R"
+  echo "ERROR: $f is not in system.img, zip not written"
+  exit 1
+done
+'''
+          s = s[:a] + new + s[b:]
+          open(p, 'w').write(s)
+          PY
+          bash -n ci/build12.sh
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add ci/build12.sh
+          git commit -m "ci: build12 reads the packed images with dump.erofs" || true
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push && break
+            sleep 10
+          done
