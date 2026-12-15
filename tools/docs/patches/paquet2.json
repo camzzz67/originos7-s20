@@ -1,0 +1,7 @@
+[
+  {"file": "docs/HANDOFF.md", "regex": "^.*\\b81065242\\b.*\\n", "replace": "", "count": 1},
+  {"file": "docs/HANDOFF.md", "regex": "^.*\\beeb5cc98\\b.*\\n", "replace": "", "count": 1},
+  {"file": "docs/HANDOFF.md", "regex": "^.*\\b411d2d79\\b.*\\n", "replace": "", "count": 1},
+  {"file": "docs/HANDOFF.md", "regex": "^.*\\b02264b9d\\b.*\\n", "replace": "", "count": 1},
+  {"file": "docs/HANDOFF.md", "regex": "^.*\\bddf9b669\\b.*\\n", "replace": "", "count": 1}
+]
