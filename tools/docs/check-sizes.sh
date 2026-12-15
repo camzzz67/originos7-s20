@@ -8,8 +8,9 @@
 # 9 382 658 048, when a document gives the image size as the partition size, or
 # when check-super.sh carries a written number. reports/ holds dated logs and is
 # not read. 9 432 989 696 is the maximum of the logical group, not a partition:
-# it may appear only in docs/PARTITIONS.md and hw/partitions/device-layout.tsv,
-# and only on a line that names it as the group.
+# it may appear only in docs/PARTITIONS.md, hw/partitions/device-layout.tsv,
+# docs/STATE.md, tools/audit/devices.conf, docs/REBASE-BUILD.md and
+# docs/REBASE-BUILD-RECIPE.md, and only on a line that names it as the group.
 # Usage: sh tools/docs/check-sizes.sh [OriginOS7-S20.zip]
 set -u
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -31,13 +32,13 @@ printf '\n1. The two values\n'
   || bad "partition $P minus image $I is $(( P - I )), margin is $M"
 G="9 ?432 ?989 ?696"
 h=$(git ls-files | grep -v '^reports/' | grep -v '^tools/docs/check-sizes.sh$' \
-    | grep -vE '^(docs/PARTITIONS\.md|hw/partitions/device-layout\.tsv|docs/STATE\.md|tools/audit/devices\.conf)$' \
+    | grep -vE '^(docs/PARTITIONS\.md|hw/partitions/device-layout\.tsv|docs/STATE\.md|tools/audit/devices\.conf|docs/REBASE-BUILD\.md|docs/REBASE-BUILD-RECIPE\.md)$' \
     | xargs grep -n -E "$G|$OLD" 2>/dev/null)
 [ -z "$h" ] && ok "no file outside reports/ gives the group size as a partition" \
   || { printf '%s\n' "$h" | head -5; bad "the old value $OLD is back"; }
 # The group size may be named in these pages, and only on a line that says it
 # is the group. Everywhere else it is the partition, which it is not.
-for f in docs/PARTITIONS.md hw/partitions/device-layout.tsv docs/STATE.md tools/audit/devices.conf; do
+for f in docs/PARTITIONS.md hw/partitions/device-layout.tsv docs/STATE.md tools/audit/devices.conf docs/REBASE-BUILD.md docs/REBASE-BUILD-RECIPE.md; do
   grep -qE "$G" "$f" && ok "$f gives the group size" || bad "$f does not give $OLD"
   g=$(grep -nE "$G" "$f" | grep -viE 'groupe|group|budget|maximum')
   [ -z "$g" ] && ok "$f names it as the group" \

@@ -484,4 +484,3 @@ Ordering matters: place the files and the VNDK 30 APEX before the final
   not a fresh payload extraction; the rebuilt `system.img` was not produced
   or booted. The measured 11,044,792 bytes are file sizes (raw upper bound),
   not a rebuilt image size.
-

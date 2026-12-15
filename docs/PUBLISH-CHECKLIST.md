@@ -47,7 +47,7 @@ Expected:
 
 - exit code `0`;
 - no `[FAIL]` line;
-- the last line is `54 passed, 0 failed` when no zip is passed.
+- the last line is `58 passed, 0 failed` when no zip is passed.
 
 ```sh
 sh tools/docs/check-sizes.sh "$ZIP"
@@ -59,7 +59,7 @@ Expected:
 - no `[FAIL]` line;
 - the lines `[ OK ]  FLASH-INFO: partition 9437184000` and `[ OK ]  FLASH-INFO: image 9382658048`;
 - the line `[ OK ]  check-super.sh in the zip expects 9382658048`;
-- the last line is `59 passed, 0 failed`.
+- the last line is `63 passed, 0 failed`.
 
 ```sh
 bash tools/docs/check-third-party.sh
