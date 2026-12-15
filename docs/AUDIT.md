@@ -8,7 +8,7 @@ with the verdict and the remaining risks.
 Everything is verifiable without a phone. The partition sizes come from the
 repository: `ci/build12.sh` (`BUDGET=9437184000`), `reports/last-run.md` and
 `docs/BOOT-DIAG.md` (boot 61 865 984 bytes, dtbo 8 MiB). No measurement was made
-on a device. The figures of `boot.img` (67 108 864 bytes) describe the zip of
+on a device. The figures of `boot.img` (44 994 560 bytes, sha256 `3521f615…3652`) describe the zip of
 release v2; v3 carries the pinned `boot.img` of 44 994 560 bytes (`docs/STATE.md`,
 `docs/RELEASE-V3.md`).
 
