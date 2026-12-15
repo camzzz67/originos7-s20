@@ -59,6 +59,7 @@ Needs 60 GB free, Linux, and the same tools:
 
 ```bash
 bash ci/build2.sh
+# also in ci/: build17.sh (full zip), kernel-boot.sh (pins boot.img from the kernel run), make-super.sh (builds super.img)
 bash ci/build4.sh
 ```
 
