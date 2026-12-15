@@ -610,7 +610,7 @@ manifest. What decides is not a refusal, it is the three missing libraries.
 **Keep the HIDL 2.6 provider and put the ten libraries in `/vendor/lib64` of the
 vendor image.** Nothing else is to be changed in the system; no framework
 manifest entry is needed (`cameraserver` reads the device manifest); no AIDL
-bridge is to be written while this path is untested.
+bridge is to be written while this path is not measured on a phone.
 
 Why the vendor partition: the service runs in a vendor domain, and the linker
 configuration generated at boot gives the vendor default namespace the search
@@ -633,7 +633,8 @@ copies, so they are built from AOSP with `hw/camera/prebuilt/build-provider.sh`.
 
 Per file: owner `root:root`, mode `0644`. SELinux: the existing
 `vendor_file_contexts` covers `/vendor/lib64`, so the label stays `vendor_file`;
-no policy rule is added. No property, no manifest line, no init service change.
+the composed policy already grants the camera service its rules (§6.6), so no
+policy rule is added. No property, no manifest line, no init service change.
 
 **How to verify without a phone, once the ten files are built:**
 
@@ -662,15 +663,15 @@ and `vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0`;
 `Refusing to register`, no `No match for interface`, no
 `HIDL Camera provider HAL 'legacy/0' is not actually available`.
 
-**What could still fail after that, and is not measured here:** the vendor
-SELinux policy that assigns the service domain must be allowed to `add`
-`hal_camera_hwservice` (the vivo platform allows `hal_camera_server`; the vendor
-policy names `hal_camera_default`; the composed policy of the two was not
-decoded); the vendor
-HAL `libexynoscamera3.so` must run on the vivo kernel; and the vivo
-`cameraserver` hooks around AIDL stay untested. If the on-phone test fails on
-one of these, the AIDL bridge of section 4 stays the fallback and is not
-a small job.
+**What could still fail after that, and is not measured here:** SELinux is now
+read in §6.6: the composed policy already allows the service domain, its
+`hwservice_manager` registration, `/dev/video*`, `vendor_file`, ION/dma-buf and
+the vendor camera properties; the one residual is the runtime label of
+`/dev/ion`. The kernel side of `libexynoscamera3.so` is read from the binary in
+§6.8, but whether the vivo kernel provides those drivers and ioctls remains
+unmeasured without a phone; the vivo `cameraserver` binding and its AIDL
+hooks also remain unmeasured. If the on-phone test fails on one of these, the
+AIDL bridge of section 4 stays the fallback and is not a small job.
 
 **State: the files and the gate are in place; the three provider libraries are
 not built.** No image was rebuilt, nothing was flashed. The next section says
@@ -687,37 +688,60 @@ Files added:
 | `hw/camera/prebuilt/PROVENANCE.md` | source, size, hash, interface and licence of each file |
 | `hw/camera/prebuilt/build-provider.sh` | the AOSP recipe for the three provider libraries |
 | `hw/camera/prebuilt/vendor/lib64/` | where the three provider libraries go |
-| `hw/camera/install-vendor.sh` | the build hook: checks the ten, copies them into `vendor/lib64`, runs the closure check, repacks `vendor.img` |
+| `hw/camera/install-vendor.sh` | the build hook in two modes (default non-blocking, `CAMERA_STRICT=1` strict): checks the ten, copies them into `vendor/lib64` when all ten conform, runs the closure check, repacks `vendor.img` |
 | `tools/verify/check-camera-closure.sh` | `readelf -d` on the camera service and the ten libraries; fails on a missing `NEEDED` soname |
 
 The check is wired into `tools/verify/all.sh` through its case
 `tools/verify/cases/tools_verify_check-camera-closure.sh`: the harness skips a
 script under `tools/verify/` that has no case, and this case builds fake
 ELF64/AArch64 trees and drives the real check through PASS, MISSING and FAIL.
-`install-vendor.sh --check` is discovered too; it exits 2 while the three
-provider libraries are absent.
+`install-vendor.sh --check` is discovered too; in the default mode it exits 0
+while the three provider libraries are absent and says not installed; with
+`CAMERA_STRICT=1` it exits 2.
 
 The hook is wired in `.github/workflows/build.yml` after `ci/build15.sh` and
-before `ci/build16.sh` and `ci/build12.sh`, with `|| exit 1`. It refuses the zip
-when one of the ten is missing, when its size or SHA-256 differs from
-`SHA256SUMS`, when it is not ELF64/AArch64, when its `SONAME` is not its name,
-when a name already exists in `vendor/lib64` or `vendor/lib64/hw`, when the
-closure check fails, or when the new image is bigger than the vendor partition
-(1 072 431 104 bytes).
+before `ci/build16.sh` and `ci/build12.sh`, with `|| exit 1`. It has two modes:
+
+| Mode | Ten pins and files conform | Any pin or file missing, or not conforming |
+|---|---|---|
+| default (non-blocking) | installs the ten, checks closure, repacks `vendor.img`, exit 0 | installs **nothing** (never seven alone), leaves `vendor.img` unchanged, writes `camera: not installed — provider pins missing` to `out/camera-not-installed` for `ci/build12.sh`, exit 0 |
+| `CAMERA_STRICT=1` | installs the ten, checks closure, repacks `vendor.img`, exit 0 | keeps the refusal: `REFUSED: N of the ten camera libraries are missing or do not match.`, exit 11 (build) or 2 (`--check`) |
+
+In both modes, once all ten conform, the install refuses when a name already
+exists in `vendor/lib64` or `vendor/lib64/hw`, when the closure check fails, or
+when the new image is bigger than the vendor partition (1 072 431 104 bytes).
+In the default mode the skip leaves `out/vendor.img` as `ci/build15.sh` copied
+it, so the zip can still be built without the camera libraries. `ci/build12.sh`
+reads `out/camera-not-installed` and writes the same line in `images.sha256`
+(the manifest of the zip), in `FLASH-INFO.txt` and in `reports/last-run.md`.
+The release will use `CAMERA_STRICT=1` once the three provider libraries exist.
 
 **Measured without a phone:**
 
-- `install-vendor.sh --check` on the `x1s` OTA: seven of ten `OK` (size, SHA-256,
-  ELF64/AArch64, `SONAME`), three `MISSING pin`, exit 2. The hook refuses, as
-  asked, while the three provider libraries are absent.
+- `install-vendor.sh --check` on the `x1s` OTA (`work/ota/sy/system`, seven pins):
+  seven of ten `OK` (size, SHA-256, ELF64/AArch64, `SONAME`), three `MISSING pin`.
+  Default mode exits 0 and prints `NOT INSTALLED: camera: not installed — provider
+  pins missing`; `CAMERA_STRICT=1` exits 2 with `REFUSED: 3 of the ten camera
+  libraries are missing or do not match.`
+- Default build mode (no `--check`) on the same tree: exit 0, writes
+  `out/camera-not-installed` containing exactly `camera: not installed — provider
+  pins missing`, and `sha256sum /tmp/vend/img/vendor.img` is unchanged. With
+  `CAMERA_STRICT=1` the same run exits 11.
+- Existing case `tools/verify/cases/tools_verify_check-camera-closure.sh`, extended
+  to drive `install-vendor.sh --check` on fake trees: ten present exits 0 in both
+  modes (`CHECK: PASS`); seven present exits 0 in default mode (`CHECK: NOT
+  INSTALLED`, status line) and exits 2 with `CAMERA_STRICT=1` (`REFUSED: 3 of
+  the ten camera libraries`). The case prints `RESULT: PASS`.
 - `check-camera-closure.sh --check`: three missing, exit 2.
 - Tree mode on the factory vendor tree with the seven copied in: 8 files,
   104 `NEEDED`, 103 resolved, 4 missing (the service's `provider@2.4` and the
   three files), exit 1. The seven close all their own dependencies.
 - With three stand-in ELF64 files in place of the provider libraries (a test
-  fixture, not the real libraries): 11 files, 104 `NEEDED`, 104 resolved,
-  0 missing; the repacked image is 1 051 992 064 bytes, 20 439 040 bytes below
-  the partition limit. This proves the hook mechanics, not the provider code.
+  fixture, not the real libraries) and ten pins in a temporary prebuilt folder:
+  11 files, 137 `NEEDED`, 137 resolved, 0 missing; the repacked image is
+  1 051 979 776 bytes, 20 451 328 bytes below the partition limit, exit 0, and
+  a stale status file is removed. This proves the hook mechanics, not the
+  provider code.
 - Symbol closure (§6.2): 202 device and common symbols, 201 covered by the
   seven and 1 by `vendor/lib64/camera.device@1.0-impl.so`; 53 provider symbols,
   0 covered by the seven, all 53 to come from the three provider libraries.
@@ -729,11 +753,210 @@ closure check fails, or when the new image is bigger than the vendor partition
 
 **What remains:** build the three provider libraries on a PC with an AOSP 11
 tree (`bash hw/camera/prebuilt/build-provider.sh --aosp /path/to/aosp`), add the
-three lines it prints to `SHA256SUMS`, run the hook, then flash and check
-`service list | grep -i camera`, `dumpsys media.camera`, `logcat` and
-`/dev/video*`. The SELinux domain of the service, the vendor `libexynoscamera3.so`
-on the vivo kernel, and the vivo `cameraserver` hooks are still unmeasured.
+three lines it prints to `SHA256SUMS`, run the hook with `CAMERA_STRICT=1`, then
+flash and check `service list | grep -i camera`, `dumpsys media.camera`, `logcat`
+and `/dev/video*`. The SELinux policy and `libexynoscamera3.so` are read in §6.6
+to §6.8; the runtime behavior of the vivo kernel, the `/dev/ion` label and the
+vivo `cameraserver` binding still remain unmeasured without a phone.
 This page does not say that the camera works.
+
+### 6.6 SELinux of the camera service, measured from the two policies
+
+Source: factory vendor tree `/tmp/cleanvendor` (extracted from `vendor.img`,
+sha256 `1c08aef3…c321a2`) and vivo system tree `work/ota/sy/system`. The
+composed policy was read as CIL text; it was not compiled with `secilc` here.
+The older `hw/camera/sepolicy/camera-aidl.cil` targets the LineageOS AIDL
+provider, not the shipped Samsung HIDL 2.6 vendor, and is not used.
+
+- **Domain:** `vendor_file_contexts` lines 97-98 label
+  `/(vendor|system/vendor)/bin/hw/vendor\.samsung\.hardware\.camera\.provider@4\.[0-9]-service(_64)?`
+  as `hal_camera_default_exec`. `vendor_sepolicy.cil` line 3397 transitions
+  `init_30_0 hal_camera_default_exec` to `hal_camera_default`; line 3394 allows
+  the entrypoint. The service therefore runs in `hal_camera_default`.
+- **Platform attribute bridge:** `vendor_sepolicy.cil` lines 836-837 put
+  `hal_camera_default` in `hal_camera` and `hal_camera_server`. The vivo
+  platform rules written for those attributes therefore apply to it.
+- **Binder:** `cameraserver` is in `hal_camera_client` (`plat_sepolicy.cil` line
+  1026); `plat_sepolicy.cil` lines 34292 to 34317 allow binder `call transfer`,
+  `transfer` and fd use both ways between `hal_camera_client` and
+  `hal_camera_server`. `vendor_sepolicy.cil` lines 8409-8410 allow
+  `hal_camera_default` ↔ `hwservicemanager`; lines 4431-4433 allow
+  `servicemanager`; line 4408 allows `vndbinder`; line 4134 allows `cameraserver`
+  to signal the domain. Granted.
+- **HIDL registration:** `vendor_hwservice_contexts` line 4 maps
+  `vendor.samsung.hardware.camera.provider::ISehCameraProvider` and
+  `plat_hwservice_contexts` line 25 maps
+  `android.hardware.camera.provider::ICameraProvider` to `hal_camera_hwservice`.
+  `plat_sepolicy.cil` lines 34337 and 34342 allow
+  `hal_camera_server` to `add`/`find` `hal_camera_hwservice` and to `add`
+  `hidl_base_hwservice`. Granted.
+- **`/dev/video*`:** `plat_file_contexts` line 183 labels `/dev/video[0-9]*` as
+  `video_device`; `vendor_file_contexts` line 530 labels `/dev/v4l-subdev[0-9]*`
+  as `video_device`. `plat_sepolicy.cil` lines 34382 and 34387 allow
+  `hal_camera` `dir` and `chr_file` access to `video_device` (ioctl, read, write,
+  getattr, lock, append, map, open, watch); lines 34377 and 34392 add `device`
+  directory and `camera_device` `chr_file`. Because `hal_camera` contains
+  `hal_camera_default`, this is granted; **no rule is needed**.
+- **`vendor_file`:** `plat_file_contexts` line 386 labels `/(vendor|system/vendor)(/.*)?`
+  as `vendor_file`. `plat_sepolicy.cil` line 85555 defines `base_typeattr_241`
+  as `(and (domain) (not (coredomain)))`; lines 24502, 24507 and 24512 allow
+  that set to read/search `vendor_file_type` directories and read, map and
+  execute `vendor_file`. `hal_camera_default` is a vendor domain and is not
+  `coredomain`, so loading the ten libraries is granted.
+- **Camera properties:** `libexynoscamera3.so` strings contain
+  `persist.vendor.camera.adjustfps`, `persist.vendor.camera.eeprom.reload`,
+  `persist.vendor.sys.camera.preview` and `vendor.hal.camera.multicam.config`.
+  `vendor_property_contexts` lines 176, 179 and 180 map those prefixes to
+  `vendor_camera_prop`; `vendor_sepolicy.cil` lines 8394-8395 and 14535-14537
+  allow `hal_camera_default` to set and read it. It also has read/write
+  `sec_camera_prop` (lines 4406-4407), read `vendor_sec_camera_prop` (line
+  8436), and read `vendor_camera_motor_prop` (line 8390). The string
+  `vendor.system.camera.debug.cameraRunningInfo` matches no vendor property
+  context; its label is not measured. Platform `camera_config_prop`
+  (`camera.*`, `ro.camera.*`) is readable only by `coredomain`
+  (`plat_sepolicy.cil` line 21800), not by this vendor domain; no measured
+  binary string asks for those exact properties.
+- **ION, dma-buf and ``/dev/caminfo``:** `vendor_sepolicy.cil` line 14522 allows
+  `hal_camera_default ion_device_30_0` (`ioctl read open`), line 14506 allows
+  `vendor_bufcon_device` (`ioctl read write open`), and lines 8417-8420 allow
+  `caminfo_device` and `caminfo_sec2lsi_device` (`chr_file` plus ioctl range
+  `0xfb01-0xfb02`). `plat_sepolicy.cil` line 34397 allows
+  `hal_camera dmabuf_system_heap_device` (ioctl, read, getattr, lock, map, open,
+  watch). `/dev/dmabuf_container` is `vendor_bufcon_device`
+  (`vendor_file_contexts` line 1154), `/dev/caminfo` is `caminfo_device` (line
+  964). Granted.
+- **Residual, not measurable without a phone:** `libion_exynos.so` opens
+  `/dev/ion` (`strings`: `open /dev/ion failed`, `/dev/ion`). Neither vivo
+  `plat_file_contexts` nor factory `vendor_file_contexts` has a `/dev/ion`
+  line; `plat_file_contexts` line 54 labels unmatched `/dev` nodes as `device`
+  (`/dev(/.*)? -> device`), and the only `ion_device` line is `/dev/ionfd2phys`
+  (`vendor_file_contexts` line 1038). If the vivo kernel exposes `/dev/ion`, its
+  label is probably `device`, so the existing allow on `ion_device_30_0` would
+  not apply. The clean fix is a runtime file-contexts line
+  `/dev/ion u:object_r:ion_device:s0`, not a broad allow on `device`; the
+  existence and label of `/dev/ion` stay unmeasured without a phone.
+
+`docs/selinux/port-minimal.cil` was created as the current minimal port
+fragment (the requested path did not exist before). **It adds no active allow
+rule:** every permission measured above is already granted by the composed
+policy. The file lists each finding with its source and keeps the conditional
+rules (`device` if `/dev/ion` is unlabelled, `camera_config_prop` only after a
+named denial, extra ION `write/map` only after a named denial) commented out.
+What cannot be measured without a phone: the runtime labels of `/dev/ion`,
+`/dev/dmabuf_container`, `/dev/video*`, `/dev/caminfo`, whether the vivo kernel
+exposes those nodes at all, and the actual `avc: denied` log of a boot.
+
+### 6.7 What the vivo `cameraserver` really asks, and what to declare in `vendor/etc/vintf/manifest.xml`
+
+Measured on `work/ota/sy/system/bin/cameraserver`, 4 498 312 bytes, sha256
+`425dc3bfba8eed5ea89c79c66ae6717ee99e5879ea386797229d4525f986cf4a`:
+
+- **HIDL strings and versions:** `android.hardware.camera.provider@2.4` (4
+  occurrences), `@2.5` (2), `@2.6` (4), `@2.7` (3); descriptors
+  `@2.4::ICameraProvider`, `@2.5::ICameraProvider`, `@2.6::ICameraProvider`,
+  `@2.7::ICameraProvider` and matching `ICameraProviderCallback`s. `NEEDED`
+  includes `android.hardware.camera.device@1.0`, `@3.2`, `@3.3`, `@3.4`,
+  `@3.5`, `@3.6` and `@3.7`, `android.hardware.camera.common@1.0` and
+  `libhidlbase.so`. The binary carries the HIDL path
+  (`tryToInitAndAddHidlProvidersLocked`, `addHidlProviderLocked`, `HIDL Camera
+  provider HAL '%s' is not actually available`).
+- **AIDL strings:** `android.hardware.camera.provider.ICameraProvider`,
+  `ICameraProviderCallback`, and the instance strings `internal/0`, `internal/1`,
+  `vendorVcf/0`, `virtual/0`; it carries the AIDL path
+  (`tryToAddAidlProvidersLocked`, `addAidlProviderLocked`, `AIDL Camera provider
+  HAL '%s' is not actually available`). So the binary knows both paths; it does
+  not hard-require an AIDL provider to exist.
+- **Manifest vivo, around line 181:** that is
+  `work/ota/sy/system/etc/vintf/compatibility_matrix.202604.xml` lines 181-188,
+  a framework compatibility matrix entry `<hal format="aidl"
+  updatable-via-apex="true"><name>android.hardware.camera.provider</name>
+  <version>1-4</version><interface><name>ICameraProvider</name>
+  <regex-instance>[^/]+/[0-9]+</regex-instance></interface></hal>`. It asks an
+  AIDL provider versions 1 to 4; it names no HIDL provider. The vivo framework
+  `manifest.xml` (lines 43-47) declares only the vivo HIDL provider
+  `vendor.vivo.hardware.camera.provider@1.0::IVivoCameraProvider/default`; no
+  AIDL `android.hardware.camera.provider` entry exists in the vivo framework
+  manifest or in its `manifest/` fragments. No `checkvintf` binary and no init
+  call to it were found in the vivo system or system_ext (§6.3), so this matrix
+  is not enforced at boot; it is a compatibility matrix, not a runtime gate.
+- **Our vendor manifest:** factory `vendor/etc/vintf/manifest.xml` lines 79-88
+  already declare HIDL `android.hardware.camera.provider`, transport `hwbinder`,
+  version `2.6`, `ICameraProvider`, instance `legacy/0`. Factory
+  `vendor/etc/vintf/manifest/deviceManifest.xml` declares HIDL
+  `vendor.samsung.hardware.camera.provider@4.0::ISehCameraProvider/legacy/0`.
+  Nothing in the build rewrites these entries.
+
+**Conclusion:** keep the two HIDL declarations already present (2.6
+`ICameraProvider/legacy/0` and Samsung `ISehCameraProvider/legacy/0`). The HIDL
+2.6 entry is sufficient for `cameraserver`'s HIDL path: `hwservicemanager`
+accepts the Samsung chain because 2.6 is at least 2.4 and 2.5 (§6.3), and the
+HIDL lookup reads the device manifest. **Do not add an AIDL manifest entry by
+itself:** no AIDL camera provider service exists in our vendor, and a manifest
+line cannot make one visible; only a real AIDL `ICameraProvider` service would
+need an AIDL declaration (versions 1-4, instance regex as in the matrix). The
+matrix entry is not enforced at boot; if a strict `checkvintf` were ever run it
+would report the missing AIDL HAL, but that tool does not run here. What remains
+unmeasured without a phone: whether the vivo `cameraserver` actually binds the
+HIDL 2.6 provider at boot.
+
+### 6.8 `libexynoscamera3.so`: `NEEDED` resolution and kernel requests
+
+File measured: factory vendor `lib64/libexynoscamera3.so`, ELF64 AArch64,
+3 122 944 bytes, sha256
+`048f6c7c640223fe43e16afa78fa47ea5e74772f93794a80eaef2b0d3a175c53`.
+
+**`NEEDED`: 30 sonames, all on paper in the three trees.**
+
+| Tree measured | Count | Sonames |
+|---|---:|---|
+| factory vendor `/tmp/cleanvendor/lib64` (`vendor.img` 1c08aef3…c321a2) | 16 | `libexynosutils.so`, `libhwjpeg.so`, `libexynosv4l2.so`, `libion_exynos.so`, `libcsc.so`, `libGrallocMapperCamera.so`, `libhwjsqz.so`, `libsecnativefeature.so`, `libuniplugin.so`, `libsensorlistener.so`, `libuniapi.so`, `libSEF.quram.so`, `libsecril-client.so`, `vendor.samsung.hardware.thermal@1.0.so`, `libexynoscamera_vpl_plugin.so`, `libexynoscamera_plugin.so` |
+| vivo system `work/ota/sy/system/lib64` | 11 | `libutils.so`, `libcutils.so`, `liblog.so`, `libui.so`, `libcamera_metadata.so`, `libutilscallstack.so`, `libsync.so`, `android.hardware.graphics.allocator@2.0.so`, `android.hardware.graphics.mapper@2.0.so`, `libhidlbase.so`, `libc++.so` |
+| bionic runtime through `work/ota/sy/system/lib64` symlinks | 3 | `libc.so`, `libm.so`, `libdl.so` -> `/apex/com.android.runtime/lib64/bionic/` |
+
+The vivo OTA vendor directory (`work/ota/sy/vendor`) is empty in this
+extraction, so no `NEEDED` was measured there; `work/ota/se/lib64`
+(system_ext) carries none of the 30. The `y2s` vendor image is the same Samsung
+vendor (§6.1), not a vivo vendor. All 30 names exist in at least one of the
+factory vendor, vivo system or bionic paths; 0 of 30 is unresolved from those
+trees. That is a file-presence result, not proof that the runtime linker
+namespace loads every one of them.
+
+**What the binary asks from the kernel.** Direct undefined symbols in
+`libexynoscamera3.so` (`nm -D --undefined-only`):
+
+- ION: `exynos_ion_open`, `exynos_ion_alloc`, `exynos_ion_close`,
+  `exynos_ion_sync_fd`; generic `ioctl`, `mmap`, `munmap`, `open`/`__open_2`,
+  `close`.
+- V4L2: `exynos_v4l2_open`, `close`, `reqbufs`, `qbuf`, `dqbuf`, `prepare`,
+  `streamon`, `streamoff`, `s_fmt`, `s_ctrl`, `g_ctrl`, `s_ext_ctrl`, `s_crop`,
+  `s_input`, `s_parm`.
+- Sync/fence: `sync_wait@LIBSYNC`, `android::Fence::wait`, `dma_buf_merge`.
+- Device strings: `/dev/video` and `/dev/caminfo`.
+
+The open calls go through its `NEEDED` libraries: `libion_exynos.so` contains
+`/dev/ion`, `/dev/dmabuf_container`, `ion_alloc_legacy`, `ion_alloc_modern`,
+`ion_query_heaps` and the heap names `ion-exynos`, `ion_system_heap`,
+`camera_heap`, `secure_camera_heap`, `vendor_system_heap` and others;
+`libexynosv4l2.so` contains `/dev/video%d`, `/dev/v4l-subdev%d` and the
+`VIDIOC_*` strings (`REQBUFS`, `QBUF`, `DQBUF`, `PREPARE_BUF`, `STREAMON`,
+`STREAMOFF`, `S_FMT`, `S_CTRL`, `G_CTRL`, `S_EXT_CTRLS`, `S_CROP`, `S_INPUT`,
+`S_PARM`, `SUBDEV_*`, `QUERYCAP`, `QUERYBUF`, `TRY_FMT`, `ENUM_FMT`).
+`libhwjpeg.so`, `libhwjsqz.so`, `libcsc.so` and `libGrallocMapperCamera.so`
+add the JPEG/JSQZ/scaler/gralloc paths. SELinux grants `/dev/video*`,
+`/dev/v4l-subdev*`, `/dev/caminfo`, `/dev/dmabuf_container` and
+`dmabuf_system_heap_device` (§6.6); `/dev/ion` is the residual label gap of
+§6.6.
+
+**What cannot be verified from the binary, and no conclusion on the vivo
+kernel:** whether the vivo kernel is built with ION (`CONFIG_ION`/Exynos ION),
+whether `/dev/ion` exists and its runtime label, whether `/dev/dmabuf_container`
+and `/dev/video*`/`/dev/v4l-subdev*` exist with the Exynos IS/CSIS drivers and
+media topology, whether the ioctl/control ABI (`V4L2_CID_IS_*`, `ion_alloc_*
+`, `dmabuf_container_*`) matches this Android 11 vendor library, whether
+`libsync` fence waits and the hardware blocks behind JPEG/JSQZ/CSC/gralloc
+work, and whether the vendor calibration/firmware files exist. The binary
+proves what this library tries to open and call; it proves nothing about the
+vivo kernel. This page does not say that the camera works.
 
 # Annex: GCam LMC8.4 on the S20 (x1s)
 
