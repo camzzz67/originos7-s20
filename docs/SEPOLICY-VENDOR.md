@@ -1,19 +1,14 @@
-# SELinux: the hash of the `vendor` precompiled policy, and the boot
+# SELinux: the `vendor` precompiled policy hash
 
-Question: the precompiled SELinux policy of the LineageOS 24.0 `x1s` `vendor`
-carries a different hash from the one of the vivo `PD2609` system (OriginOS 7,
-Android 17). **Does that difference stop the boot?**
+The precompiled SELinux policy of the LineageOS 24.0 `x1s` `vendor` carries a
+different hash from the policy of the vivo `PD2609` system (OriginOS 7,
+Android 17). **The difference does not stop the boot.** The hash test makes
+`FindPrecompiledSplitPolicy()` fail, `init` logs the difference and compiles the
+`.cil` files on the fly. The only possible stop is a failure of that
+compilation, not the hash difference.
 
-Answer: **no.**
-
-Verdict in one sentence: the hash difference does not stop the boot, because it
-is exactly the test that makes `FindPrecompiledSplitPolicy()` fail — `init` logs
-the difference and compiles the `.cil` files on the fly; the only possible stop
-is a failure of that compilation, not the difference itself.
-
-Everything below comes from the real images, and both fix paths were tried on
-files. The verdict rests on the `init` code and on those files: that is the
-limit of this page.
+All values below come from the real images, and both fix paths were tried on
+files. The verdict rests on the `init` code and on those files.
 
 ## 1. The hash formula, and its proof
 
@@ -143,7 +138,7 @@ secilc -m -M true -G -N -c 33 \
 # sha256 b580855dea6474d8285c68ef6182904df808226253d540a1d20b006ddc77a768 (identical over the 3 runs)
 ```
 
-Why it is rejected despite that success:
+Reasons to reject this path despite that success:
 
 1. The compiler of the machine **cannot read the vivo policy as it is**:
    `plat_sepolicy.cil:13` carries `(policycap functionfs_seclabel)`, which this
@@ -151,21 +146,20 @@ Why it is rejected despite that success:
    compile. A precompiled policy obtained by removing a line of the policy is
    not the policy of the phone.
 2. The value of `-c` that `init` passes is a constant of its own build, not a
-   file of the image: impossible to read it here. A wrong `-c` makes the kernel
-   refuse the policy (`Could not load policy`, line 651), that is, a stop at
-   boot, exactly what we want to avoid.
+   file of the image, and cannot be read here. A wrong `-c` makes the kernel
+   refuse the policy (`Could not load policy`, line 651), which stops the boot.
 3. A host `secilc` (x86, libsepol 3.7) is not the one of the phone
    (`/system/bin/secilc`, 403 848 bytes, mode 0700). Nothing proves that both
-   produce the same policy, and no phone is here to check it.
-4. Even perfect, that precompiled policy would **not be read**: `init` takes the
-   `odm` first. It would also have to be removed from the `odm`, so we fall back
-   on path B for half of the problem.
+   produce the same policy, and no phone is available to check it.
+4. Even a perfect policy would **not be read**: `init` takes the `odm` first.
+   The policy would also have to be removed from the `odm`, so path B is needed
+   for half of the problem.
 
 ### Path B — remove the precompiled policy: **retained**
 
-It is the safe path, because it is already what `init` does today: the hash
-difference forces it to compile. The fix makes that path **deliberate** instead
-of accidental, and removes an Android 11 policy that must never be loaded.
+This is the safe path: `init` already compiles because of the hash difference.
+The fix makes that path **deliberate** and removes an Android 11 policy that must
+never be loaded.
 
 Measured cost: one compilation per boot. On this x86 machine, **0.53 s** and
 **1 139 690 bytes** of output (see the measurement of path A: same command,
@@ -210,21 +204,19 @@ For the build: run `--apply` on the extracted `vendor/` + `odm/` tree before
 packing. No binary enters the repository: the tool only moves files in the work
 tree.
 
-## 5. What remains uncertain
+## 5. Limits
 
-- **The verdict is the one of the `init` code and of the real files.** The first
-  `dmesg` is what will confirm it on a phone: it must show
-  `Compiling SELinux policy`, then the absence of `Unable to open SELinux policy`
-  and of `Could not load policy`.
-- The compilation time on the device is not measured. 0.53 s is the value of
-  this x86 machine, with a `secilc` different from the one of the phone. It is
-  an order of magnitude, not a measurement of the S20.
+- **The verdict comes from the `init` code and the real files.** The first
+  `dmesg` confirms it on a phone: it must show `Compiling SELinux policy`, then
+  neither `Unable to open SELinux policy` nor `Could not load policy`.
+- The compilation time on the device is not measured. The 0.53 s value is from
+  this x86 machine with a different `secilc`. It is an order of magnitude, not a
+  measurement of the S20.
 - The `(policycap functionfs_seclabel)` line of the vivo policy was not compiled
-  here; it is absent from the libsepol of the bench. `init`, on its side, uses a
-  `secilc` of the same version as its policy: that problem does not exist on the
-  phone.
+  here; it is absent from the libsepol of the bench. On the phone, `init` uses a
+  `secilc` of the same version as its policy, so that problem does not exist.
 - The kernel must accept the policy version produced (`-c`), and a service may
-  still be refused at run time. Those are other measurements, with a phone.
+  still be refused at run time. Those points need a phone.
 
 ## 6. The files
 

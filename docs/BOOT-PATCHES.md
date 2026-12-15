@@ -1,16 +1,15 @@
-# Boot patches: the exact list
+# Boot patches
 
 State on 2026-12-12. The scripts were tried on a test tree and on a small DEX
-built for the occasion. This document says what must be changed, why, and what
-breaks without the change. The files of release `v0.1.0-pre` were measured: see
-§4. The tools are in [`hw/boot/`](../hw/boot/README.md).
+built for the occasion. This page lists what changes, why, and what breaks
+without the change. The files of release `v0.1.0-pre` were measured (§4). The
+tools are in [`hw/boot/`](../hw/boot/README.md).
 
-Marking:
+Confidence labels:
 
-- **certain**: read in AOSP, in a published source or in a file of the
-  repository.
-- **probable**: follows from a certain fact, not seen on that device.
-- **to test**: asks for the phone.
+- **certain**: read in AOSP, in a published source or in a repository file.
+- **probable**: follows from a certain fact, not seen on the device.
+- **to test**: requires the phone.
 
 The `system/...` paths are the ones of the extracted tree. On the phone, the same
 file is under `/system/...`.
@@ -255,10 +254,10 @@ python3 hw/fingerprint/verify/read-contract.py \
 | HIDL fingerprint client in `services.jar` | **yes** |
 | vivo HAL names | none |
 
-**Plan: B.** The framework declares a fingerprint sensor already. Do not build
-the overlay. The next step is `hw/fingerprint/vintf/` and
-`hw/fingerprint/sepolicy/`, then `probe.sh`. The `unknown` on "overlayable"
-does not matter: plan B places no overlay.
+**Plan B applies.** The framework already declares a fingerprint sensor. No
+overlay is built. The files `hw/fingerprint/vintf/` and
+`hw/fingerprint/sepolicy/` and `probe.sh` belong to this plan. The `unknown` on
+"overlayable" has no effect because plan B places no overlay.
 
 ### 4.5 Candidate methods in the real `services.jar`
 
@@ -483,11 +482,11 @@ Tools: `java`, `baksmali`, `smali`, from
 
 ---
 
-## 6. Recommended test order
+## 6. Test order
 
-We start with what cannot stop the boot, and finish with what can. Exception: if
-the current port does not reach the interface, step 6 comes first. Without it,
-no other one shows.
+The order starts with changes that cannot stop the boot and ends with changes
+that can. If the current port does not reach the interface, step 6 comes first;
+otherwise the other steps have no visible result.
 
 Before step 1, take the reference:
 
@@ -497,7 +496,7 @@ adb shell dmesg > before-dmesg.txt
 adb logcat -b all -d > before-logcat.txt
 ```
 
-| Step | Patch | Risk | What we must see if it works | Symptom if it breaks |
+| Step | Patch | Risk | Expected result when it works | Symptom if it breaks |
 |---|---|---|---|---|
 | 1 | Remove `Vivo3rdAlgoService` | low | The gallery opens and stays open. No loop on that package in `logcat -b crash` any more. | The gallery still freezes: the service was not the cause. Put the folder back. |
 | 2 | `PrebakedSegment.getEffectId` (`framework.jar`) | low | A short, single vibration. `dumpsys vibrator_manager` shows an effect request `0`. | No vibration, or a vibration that does not stop. Return to the original jar. |
@@ -553,9 +552,9 @@ patch of the matrix, copy of the APK if it is given, with the check
 
 ---
 
-## 8. What cannot be checked here
+## 8. Limits
 
-| Point | Why | How to check it later |
+| Point | Why | Check |
 |---|---|---|
 | The trio suits Android 17 | no Android 17 `x1s` build at hand | real boot, `dmesg`, one file at a time |
 | The `LogicalDisplayMapper` method is the right one | the method is measured (§4.5), but the measure does not say its effect at reboot | a real reboot, `logcat -b crash` |

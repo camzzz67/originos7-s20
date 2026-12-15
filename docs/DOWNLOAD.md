@@ -1,107 +1,83 @@
-# Télécharger OriginOS 7 pour S20
+# Download OriginOS 7 for the S20
 
-## 0. Le lien unique
+## 0. Single link
 
-Le dépôt est <https://github.com/camzzz67/originos7-s20>. Aucune release ne
-porte le zip de ROM, et GitHub Pages n'est pas activé : il n'y a pas encore de
-lien unique à envoyer au propriétaire. Les releases du dépôt portent la base
-(`base-v1.0.0`), la table `super` (`restore-v1.0.0`), le noyau (`kernel-boot`)
-et les rapports de CI (`ci-report`), pas la ROM. L'ancienne adresse
-`florojidfj.github.io` et l'ancien dépôt `florojidfj` répondent 404 (vérifié le
-2026-12-14). Le zip publié est sur gofile, voir le paragraphe 0b.
+Repository: <https://github.com/camzzz67/originos7-s20>. No repository release carries the ROM zip, and GitHub Pages is not enabled: no single link is ready to send to the owner yet. Repository releases carry the base (`base-v1.0.0`), the `super` table (`restore-v1.0.0`), the kernel (`kernel-boot`) and CI reports (`ci-report`), not the ROM. The old address `florojidfj.github.io` and the old `florojidfj` repository return 404 (checked 2026-12-14). The published zip is on gofile; see section 0b.
 
-Dans *Settings* > *Pages* > *Source*, choisir **GitHub Actions** active le site
-`site/` du dépôt, une seule fois.
+In *Settings* > *Pages* > *Source*, choosing **GitHub Actions** activates the repository `site/` once.
 
-## 0b. Les chiffres du dernier zip compilé
+## 0b. Numbers of the last built zip
 
-Ces quatre lignes sont réécrites par `tools/release/update-docs.sh` à chaque
-compilation : elles disent le zip que le build vient de produire, pas une
-promesse.
+`tools/release/update-docs.sh` rewrites these four lines at each build. They describe the zip the build produced, not a promise.
 
 - Link : <https://gofile.io/d/L7BmcX4S>
 - Taille totale : 7 459 471 036 octets (6.95 GiB)
 - SHA256 : `68f08e2df380d9497f41a894a533e65007edb96a5277f3c16a9e56ae2021eee5`
 - MD5 : `a5e5a0dfaa785c3603971845c696a817`
 
-Ce que ce zip contient, ce qui a été contrôlé et ce qui ne l'a pas été :
-[RELEASE-V5.md](RELEASE-V5.md). Le zip de la release v4 ne s'installe pas :
-[DEFECT-V4-INSTALLER.md](DEFECT-V4-INSTALLER.md).
+The contents, checks and unchecked points of this zip are in [RELEASE-V5.md](RELEASE-V5.md). The release v4 zip does not install: see [DEFECT-V4-INSTALLER.md](DEFECT-V4-INSTALLER.md).
 
-## 0c. L'archive Odin de `boot`
+## 0c. Odin archive of `boot`
 
-`kernel/odin-tar.sh` écrit un tar d'un seul membre, `boot.img`, pour la case
-**AP** d'Odin. Il refuse une image plus grande que la partition `boot` et
-contrôle l'en-tête Android avant d'écrire l'archive.
+`kernel/odin-tar.sh` writes a single-member tar, `boot.img`, for the **AP** slot of Odin. It refuses an image larger than the `boot` partition and checks the Android header before writing the archive.
 
-- Fichier : `boot-x1s-fit.tar`
-- Taille : 45 004 800 octets
-- SHA256 du tar : `36cc44c7cec0e161738eb99d241e151848e6b31e24b4b07b0b47fc281c87a191`
-- Membre : `boot.img`, 44 994 560 octets, `3521f615…`
+- File: `boot-x1s-fit.tar`
+- Size: 45 004 800 bytes
+- Tar SHA256: `36cc44c7cec0e161738eb99d241e151848e6b31e24b4b07b0b47fc281c87a191`
+- Member: `boot.img`, 44 994 560 bytes, `3521f615…`
 
-Le pack complet `out/odin-pack.tar` (les trois images dans un seul tar) n'a pas
-été reconstruit : il demande 9 436 041 216 octets et il en restait 3 520 360 448,
-soit 5 915 680 768 octets de moins. C'est un tar simple de `super.img`,
-`boot.img` et `dtbo.img` : les trois fichiers sont dans le zip ci-dessus.
+The complete pack `out/odin-pack.tar` (three images in one tar) was not rebuilt. It needs 9 436 041 216 bytes and 3 520 360 448 bytes remained, short by 5 915 680 768 bytes. It is a plain tar of `super.img`, `boot.img` and `dtbo.img`; all three files are in the zip above.
 
-## 1. Ce qu'il y a à télécharger
+## 1. Files to download
 
-| Fichier | Rôle | Où |
+| File | Role | Where |
 |---|---|---|
-| `OriginOS7-S20.zip` | la ROM, **un seul fichier** | le lien direct de la page de la release |
-| `sha256.txt` | l'empreinte du zip et de chaque fichier de la release | la release |
-| `boot-x1s-fit.tar` | l'image `boot` épinglée, pour la case AP d'Odin | voir 0c |
-| `OriginOS7-look-<version>.zip` | le pack look, module Magisk optionnel | la release |
-| `boot-magisk-*.img` | l'image `boot` rootée par Magisk | la release |
-| `boot-apatch.img` | l'image `boot` rootée par APatch, si le build a la clé | la release |
-| `Magisk-*.apk`, `KernelSU_Next_*.apk`, `ReSukiSU_*.apk`, `APatch_*.apk` | les applis de gestion des quatre roots | la release |
-| pack Odin (ArtisanROM Aether) | `vbmeta` déverrouillée, TWRP | voir `odin/README.md` |
-| `OriginOS7-super-restore.zip` | remet une table `super` vide | la release |
+| `OriginOS7-S20.zip` | The ROM, one file | Direct link on the release page |
+| `sha256.txt` | Hash of the zip and of each release file | Release |
+| `boot-x1s-fit.tar` | Pinned `boot` image for Odin AP | See 0c |
+| `OriginOS7-look-<version>.zip` | Look pack, optional Magisk module | Release |
+| `boot-magisk-*.img` | `boot` image rooted by Magisk | Release |
+| `boot-apatch.img` | `boot` image rooted by APatch, if the build has the key | Release |
+| `Magisk-*.apk`, `KernelSU_Next_*.apk`, `ReSukiSU_*.apk`, `APatch_*.apk` | Manager applications for the four root methods | Release |
+| Odin pack (ArtisanROM Aether) | Unlocked `vbmeta`, TWRP | See `odin/README.md` |
+| `OriginOS7-super-restore.zip` | Restores an empty `super` table | Release |
 
-**Aucun fichier n'est découpé.** Il n'y a ni `.part00`, ni commande `cat`, ni
-étape d'assemblage. Un zip de plus de 2 Gio n'est pas un fichier de release
-GitHub : il est servi par un lien direct, et `publish-release.sh` refuse de le
-découper.
+No file is split. There is no `.part00`, no `cat` command, and no assembly step. A zip larger than 2 GiB is not a GitHub release file; it is served by a direct link, and `publish-release.sh` refuses to split it.
 
-## 2. Vérifier le zip
+## 2. Verify the zip
 
-Le zip fait plus de 2 Gio : une empreinte SHA256 est le seul contrôle complet.
+The zip is larger than 2 GiB; a SHA256 hash is the only complete check.
 
-Sur un PC Linux ou macOS, dans le dossier du fichier :
+On Linux or macOS, in the file's folder:
 
 ```sh
 sha256sum OriginOS7-S20.zip
 ```
 
-Windows PowerShell :
+Windows PowerShell:
 
 ```powershell
 Get-FileHash .\OriginOS7-S20.zip -Algorithm SHA256 | Format-List
 ```
 
-Compare la valeur avec la ligne `OriginOS7-S20.zip` de `sha256.txt`, et avec la
-ligne `- SHA256 :` ci-dessus. Les deux doivent être identiques.
+Compare the result with the `OriginOS7-S20.zip` line in `sha256.txt` and with the `- SHA256 :` line above. Both must match.
 
-Sur le téléphone, TWRP a `sha256sum` dans son terminal :
+In TWRP's terminal:
 
 ```sh
 sha256sum /sdcard/OriginOS7-S20.zip
 ```
 
-## 3. Les autres fichiers
+## 3. Other files
 
-`sha256.txt` suit le format de `sha256sum`. Pour vérifier un fichier :
+`sha256.txt` uses the `sha256sum` format. To verify one file:
 
 ```sh
 sha256sum -c sha256.txt --ignore-missing
 ```
 
-Le pack Odin ne vient pas de ce dépôt : il vient de la release ArtisanROM, et
-son empreinte est lue dans `odin/sha256.txt`. Voir `odin/README.md` et
-`docs/INSTALL.md`.
+The Odin pack does not come from this repository; it comes from the ArtisanROM release. Its hash is in `odin/sha256.txt`. See `odin/README.md` and `docs/INSTALL.md`.
 
-## 4. Le root
+## 4. Root
 
-La ROM n'embarque aucun root. Quatre méthodes sont décrites dans
-[ROOT.md](ROOT.md), avec le fichier exact à flasher et le retour arrière.
-Aucune ne s'installe en même temps qu'une autre.
+The ROM includes no root. Four methods are described in [ROOT.md](ROOT.md), with the exact file to flash and the rollback. Install one at a time.

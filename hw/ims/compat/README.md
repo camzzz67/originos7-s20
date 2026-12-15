@@ -1,65 +1,46 @@
-# Paquet de compatibilité : `sehradiomanager`
+# Compatibility package: `sehradiomanager`
 
-Ce dossier décrit le seul pont connu entre un framework non-Samsung et le RIL
-Samsung. Ce n'est pas un fichier à copier : c'est un service à compiler hors de
-ce dépôt.
+This folder describes the only known bridge between a non-Samsung framework and the Samsung RIL. It is not a file to copy: it is a service to compile outside this repository.
 
-## Le problème qu'il résout
+## Problem it solves
 
-Le vendor Samsung expose deux couches :
+The Samsung vendor exposes two layers:
 
-- `android.hardware.radio@1.4/1.5::IRadio`, la HAL standard ;
-- `vendor.samsung.hardware.radio@2.x::ISehRadio`, `...bridge@2.0::ISehBridge`,
-  `...channel@2.0::ISehChannel` (instances `imsd`, `epdgd`), les extensions.
+- `android.hardware.radio@1.4/1.5::IRadio`, the standard HAL;
+- `vendor.samsung.hardware.radio@2.x::ISehRadio`, `...bridge@2.0::ISehBridge`, `...channel@2.0::ISehChannel` (instances `imsd`, `epdgd`), the extensions.
 
-AOSP n'appelle jamais les extensions. Résultat : la téléphonie de base peut
-marcher, mais les barres de signal détaillées, l'icône LTE+ / 5G, l'état IMS et
-quelques fonctions Samsung manquent. C'est exactement ce que LineageOS a corrigé
-avec `sehradiomanager`, dans `hardware/samsung/ril/sehradiomanager` (dépôt
-`LineageOS/android_hardware_samsung`).
+AOSP never calls the extensions. Basic telephony can work, but detailed signal bars, the LTE+/5G icon, IMS state and some Samsung functions are missing. LineageOS fixed this with `sehradiomanager`, in `hardware/samsung/ril/sehradiomanager` (`LineageOS/android_hardware_samsung`).
 
-## Ce qu'il fait
+## What it does
 
-`sehradiomanager` est un service vendor qui parle `ISehRadio` et expose au
-framework ce que la HAL standard ne donne pas : état de signal par technologie,
-indicateur LTE+/5G, informations SIM étendues. Il existe en deux variantes,
-HIDL et AIDL.
+`sehradiomanager` is a vendor service that speaks `ISehRadio` and exposes to the framework what the standard HAL does not provide: signal state per technology, LTE+/5G indicator, extended SIM information. It exists in HIDL and AIDL variants.
 
-## Pourquoi il ne suffit probablement pas ici
+## Why it probably is not enough here
 
-LineageOS ne se contente pas de ce service. Il patche aussi
-`frameworks/opt/telephony` (base TrebleDroid) pour que la téléphonie consulte
-`sehradiomanager`. Ces patches ne sont pas dans OriginOS, et on ne peut pas
-recompiler le framework vivo dans ce projet.
+LineageOS also patches `frameworks/opt/telephony` (TrebleDroid base) so telephony queries `sehradiomanager`. Those patches are not in OriginOS, and the vivo framework cannot be rebuilt in this project.
 
-Donc :
-
-| Scénario | Résultat attendu |
+| Scenario | Expected result |
 |---|---|
-| HAL standard liée, extensions ignorées | data, SMS et appels CS possibles. Icônes et état IMS dégradés |
-| `sehradiomanager` copié sans patch framework | aucun changement visible : personne ne l'interroge |
-| `sehradiomanager` + patches téléphonie | ce que LineageOS obtient, mais il faut recompiler le framework vivo |
+| Standard HAL bound, extensions ignored | data, SMS and CS calls possible; icons and IMS state degraded |
+| `sehradiomanager` copied without a framework patch | no visible change: nothing queries it |
+| `sehradiomanager` plus telephony patches | what LineageOS gets, but the vivo framework must be rebuilt |
 
-Conclusion honnête : **ne pas commencer par là.** D'abord vérifier que la HAL
-standard se lie (étape A de `docs/NETWORK.md`). Ce paquet ne sert que si la data
-marche déjà et qu'il manque les indicateurs.
+Conclusion: **do not start here.** First verify that the standard HAL binds (step A of `docs/NETWORK.md`). This package matters only when data already works and the indicators are missing.
 
-## Plan de compilation, si le besoin est prouvé
+## Build plan, if needed
 
-1. Prendre un arbre LineageOS 24 pour `x1s` (même base que le vendor cible).
-2. Vérifier le nom exact du module dans
-   `hardware/samsung/ril/sehradiomanager/Android.bp` : il peut être
-   `sehradiomanager`, `sehradiomanager.hidl` ou `sehradiomanager.aidl`.
-3. Compiler : `m <nom du module>`.
-4. Copier dans le vendor extrait :
-   - le binaire dans `/vendor/bin/hw/` ;
-   - son fichier `.rc` dans `/vendor/etc/init/` ;
-   - son fragment de manifeste dans `/vendor/etc/vintf/manifest/`.
-5. Ajouter les règles SELinux correspondantes, après un `avc: denied`.
-6. Tester : `lshal | grep -i sehradio`, puis `dumpsys telephony.registry`.
+1. Use a LineageOS 24 tree for `x1s` (same base as the target vendor).
+2. Check the exact module name in `hardware/samsung/ril/sehradiomanager/Android.bp`: it may be `sehradiomanager`, `sehradiomanager.hidl` or `sehradiomanager.aidl`.
+3. Build: `m <module name>`.
+4. Copy into the extracted vendor:
+   - the binary into `/vendor/bin/hw/`;
+   - its `.rc` file into `/vendor/etc/init/`;
+   - its manifest fragment into `/vendor/etc/vintf/manifest/`.
+5. Add the matching SELinux rules after an `avc: denied`.
+6. Test: `lshal | grep -i sehradio`, then `dumpsys telephony.registry`.
 
-## Ce qui n'est pas fourni
+## Not provided
 
-- Aucun binaire : il dépend de la clé et de la politique du build LineageOS.
-- Aucun patch du framework vivo : il n'est pas recompilable ici.
-- Aucune garantie : le service n'a jamais tourné sur ce port.
+- No binary: it depends on the key and policy of the LineageOS build.
+- No patch for the vivo framework: it cannot be rebuilt here.
+- No guarantee: the service has never run on this port.

@@ -1,48 +1,45 @@
-# Diagnostiquer un démarrage qui échoue
+# Diagnosing a boot that fails
 
-Cet outil sert quand le premier démarrage de la ROM ne va pas au bout : écran
-noir, logo qui boucle, ou système qui redémarre. Il collecte les preuves depuis
-TWRP, sans système démarré, puis donne un verdict en français avec la cause
-probable et la prochaine action.
+These tools apply when the first boot of the ROM stops: black screen, looping
+logo, or a restarting system. They collect evidence from TWRP without a running
+system, then print a French verdict with the probable cause and the next action.
 
-Tout se fait sur le téléphone. Il ne faut pas d'ordinateur.
+All work runs on the phone; no computer is needed. The tools flash, format,
+reboot and upload nothing. They read and copy into `/sdcard/OriginOS7-diag/`.
 
-Il ne flashe rien, ne formate rien, ne redémarre rien et n'envoie rien sur
-Internet. Il lit et il copie dans `/sdcard/OriginOS7-diag/`.
+## 1. The three scripts
 
-## 1. Les trois scripts
-
-| Fichier | Où il tourne | Ce qu'il fait |
+| File | Where it runs | Purpose |
 |---|---|---|
-| `tools/boot-diag/twrp-collect.sh` | Terminal TWRP | Lit `last_kmsg`, `pstore` (ramoops), `recovery.log`, la table des partitions avec leurs tailles, `vbmeta`, la ligne de commande du noyau |
-| `tools/boot-diag/system-collect.sh` | Système démarré (Termux ou `adb shell`) | Lit `logcat`, `dmesg`, `lshal`, `getprop`, `dumpsys` des services du boot, l'état SELinux et les refus, les manifestes VINTF |
-| `tools/boot-diag/analyze-diag.sh` | Les deux | Lit le dossier et écrit `VERDICT-fr.txt` : cause probable, preuves, action |
+| `tools/boot-diag/twrp-collect.sh` | TWRP terminal | Reads `last_kmsg`, `pstore` (ramoops), `recovery.log`, the partition table and sizes, `vbmeta`, and the kernel command line |
+| `tools/boot-diag/system-collect.sh` | Booted system (Termux or `adb shell`) | Reads `logcat`, `dmesg`, `lshal`, `getprop`, `dumpsys` of boot services, SELinux state and refusals, and VINTF manifests |
+| `tools/boot-diag/analyze-diag.sh` | Both | Reads the folder and writes `VERDICT-fr.txt`: probable cause, evidence, action |
 
-Les deux collecteurs écrivent dans le même dossier daté, et lancent l'analyseur
-à la fin. Le verdict s'affiche donc directement dans le terminal TWRP.
+Both collectors write to the same dated folder and run the analyser at the end.
+The verdict appears directly in the TWRP terminal.
 
-Un dossier de collecte pèse quelques mégaoctets : les journaux sont tronqués
-(4 Mio pour le noyau, 2 Mio pour le recovery, 4 Mio pour `logcat`).
+A collection folder holds a few megabytes. Logs are truncated: 4 MiB for the
+kernel, 2 MiB for recovery, 4 MiB for `logcat`.
 
-## 2. Avant de commencer
+## 2. Before starting
 
-1. Batterie au-dessus de 50 %.
-2. Éteindre, puis `Volume Haut` + `Power` pour entrer dans TWRP.
-3. Dans TWRP, activer le Wi-Fi (icône en haut à droite) : la ligne unique
-   télécharge les scripts. Sans Wi-Fi, voir la section 8.
-4. `Advanced` > `Terminal`.
+1. Battery above 50 %.
+2. Power off, then hold `Volume Up` + `Power` to enter TWRP.
+3. In TWRP, enable Wi-Fi (top-right icon) so the one-line command can download
+the scripts. Without Wi-Fi, see section 8.
+4. Open `Advanced` > `Terminal`.
 
-## 3. La ligne unique
+## 3. One-line command
 
-Copier cette ligne entière dans le terminal TWRP, puis valider. Elle télécharge
-le collecteur et l'analyseur, puis lance la collecte.
+Copy this whole line into the TWRP terminal and confirm. It downloads the
+collector and analyser, then starts collection.
 
 ```
 cd /tmp && U=https://github.com/camzzz67/originos7-s20/raw/main/tools/boot-diag && D=$(command -v wget || command -v curl) && case $D in *curl) F=-fsSLo;; *) F=-qO;; esac && $D $F twrp-collect.sh $U/twrp-collect.sh && $D $F analyze-diag.sh $U/analyze-diag.sh && sh twrp-collect.sh
 ```
 
-La collecte prend quelques secondes. À la fin, le terminal affiche le chemin du
-dossier, puis le verdict :
+Collection takes a few seconds. The terminal then prints the folder path and the
+verdict:
 
 ```
 ORIGINOS7 - VERDICT DE DEMARRAGE
@@ -50,166 +47,154 @@ Cause la plus probable : Verification AVB activee ou vbmeta illisible
 Prochaine action      : Reflashe le vbmeta fourni par ArtisanROM ...
 ```
 
-Le même texte est écrit dans
-`/sdcard/OriginOS7-diag/VERDICT-fr.txt`, et chaque collecte crée un sous-dossier
-`/sdcard/OriginOS7-diag/run-<date>/`. Le fichier `latest.txt` dit quel est le
-dernier.
+The same text is written to `/sdcard/OriginOS7-diag/VERDICT-fr.txt`. Each
+collection creates `/sdcard/OriginOS7-diag/run-<date>/`. `latest.txt` names the
+newest folder.
 
-Si le téléphone redémarre encore après une tentative, refaire la ligne : chaque
-passage garde un dossier séparé.
+If the phone restarts after an attempt, run the line again. Each run keeps a
+separate folder.
 
-## 4. Lire le verdict
+## 4. Reading the verdict
 
-Le verdict est classé du plus grave au moins grave :
+Verdict levels run from most to least serious:
 
-| Niveau | Sens |
+| Level | Meaning |
 |---|---|
-| `BLOQUANT` | Suffit à empêcher le démarrage. À corriger en premier |
-| `PROBABLE` | Explique le symptôme dans la plupart des cas. À vérifier |
-| `A VERIFIER` | Les fichiers manquent ou ne permettent pas de conclure |
-| `INFO` | État lu, sans problème |
+| `BLOQUANT` | Enough to stop boot. Fix first |
+| `PROBABLE` | Explains the symptom in most cases. Verify it |
+| `A VERIFIER` | Files are missing or cannot support a conclusion |
+| `INFO` | State read, no problem |
 
-Le bloc `DETAIL` donne pour chaque constat : la cause probable, les lignes du
-journal qui la montrent (avec le nom du fichier), et l'action.
+The `DETAIL` block gives the probable cause, the log lines that show it (with
+the file name), and the action.
 
-## 5. Ce que chaque verdict signifie
+## 5. Verdict meanings
 
-### Vérification AVB activée ou vbmeta illisible
+### AVB verification enabled or vbmeta unreadable
 
-**Ce que ça veut dire.** Le bootloader vérifie `boot`, `dtbo` et `super` avant
-de lancer le noyau. Si `vbmeta` ne porte pas le drapeau « vérification
-désactivée », ou si le dump ne commence pas par `AVB0`, le téléphone s'arrête
-avant d'écrire le moindre journal. C'est le cas typique de l'écran noir total.
+The bootloader verifies `boot`, `dtbo` and `super` before starting the kernel.
+If `vbmeta` lacks the "verification disabled" flag, or the dump does not start
+with `AVB0`, the phone stops before writing any log. This is the typical total
+black screen.
 
-**Prochaine action.** Reflasher le `vbmeta` du pack ArtisanROM
-(`odin/vbmeta.img`, 9 936 octets), puis redémarrer. Dans TWRP :
-`Install` > `Install Image` > `vbmeta.img` > cible `Vbmeta`. Si TWRP ne propose
-pas cette cible :
+Reflash `vbmeta` from the ArtisanROM pack (`odin/vbmeta.img`, 9 936 bytes), then
+reboot. In TWRP: `Install` > `Install Image` > `vbmeta.img` > target `Vbmeta`.
+If TWRP does not offer that target:
 
 ```
 dd if=/sdcard/vbmeta.img of=/dev/block/by-name/vbmeta
 ```
 
-Ne pas reverrouiller le bootloader.
+Do not relock the bootloader.
 
-### Vérification AVB refusée au démarrage
+### AVB verification refused at boot
 
-**Ce que ça veut dire.** Les journaux contiennent `avb_slot_verify`,
-`Error verifying`, `OK_NOT_SIGNED` ou `verification failed`. Le bootloader a
-refusé une image : `boot`, `dtbo` ou `vbmeta` ne correspond pas.
+Logs contain `avb_slot_verify`, `Error verifying`, `OK_NOT_SIGNED` or
+`verification failed`. The bootloader refused an image: `boot`, `dtbo` or
+`vbmeta` does not match.
 
-**Prochaine action.** Reflasher `vbmeta` (vérification désactivée). Si le refus
-revient, reflasher `boot` et `dtbo` du pack `x1s`. Le port utilise un noyau
-permissif : un noyau stock échoue ici.
+Reflash `vbmeta` with verification disabled. If the refusal returns, reflash
+`boot` and `dtbo` from the `x1s` pack. The port uses a permissive kernel; a stock
+kernel fails here.
 
-### Verity refuse une partition
+### Verity refuses a partition
 
-**Ce que ça veut dire.** Les journaux montrent `dm-verity`, `EIO` ou
-`Buffer I/O error`. Un bloc d'une partition dynamique ne correspond plus à son
-arbre de hachage : écriture interrompue, montage en lecture-écriture, ou noyau
-avec verity actif.
+Logs show `dm-verity`, `EIO` or `Buffer I/O error`. A block of a dynamic
+partition no longer matches its hash tree: interrupted write, read-write mount,
+or a kernel with active verity.
 
-**Prochaine action.** Formater les partitions dynamiques et reflasher le zip.
-Si le message revient, vérifier que le noyau est bien celui d'ArtisanROM `x1s`.
+Format the dynamic partitions and reflash the zip. If the message returns, check
+that the kernel is the ArtisanROM `x1s` one.
 
-### Refus SELinux répétés
+### Repeated SELinux refusals
 
-**Ce que ça veut dire.** Cinq refus `avc: denied` ou plus. Un service du
-framework vivo demande un fichier, un service ou une propriété que la policy
-Samsung n'autorise pas pour ce domaine. Un seul refus peut bloquer un service ;
-plusieurs bloquent le démarrage.
+Five or more `avc: denied` lines. A vivo framework service requests a file,
+service or property that the Samsung policy does not allow for that domain. One
+refusal can block a service; several block boot.
 
-**Prochaine action.** Pour ce port, le noyau doit démarrer avec
-`androidboot.selinux=permissive` (voir [docs/FEASIBILITY.md](FEASIBILITY.md)).
-S'il reste en `enforcing`, ajouter les règles listées dans le verdict à
-`hw/core/sepolicy/core_vendor.te`, puis recompiler la policy.
+For this port, the kernel must start with `androidboot.selinux=permissive` (see
+[FEASIBILITY.md](FEASIBILITY.md)). If it stays `enforcing`, add the rules listed
+in the verdict to `hw/core/sepolicy/core_vendor.te` and rebuild the policy.
 
-### Boucle sur le service X
+### Loop on service X
 
-**Ce que ça veut dire.** `init` relance le même service trois fois ou plus et
-il meurt à chaque fois. Le système n'atteint jamais `sys.boot_completed=1`.
-Souvent : binaire absent de `/vendor/bin/hw`, bibliothèque `.so` manquante, ou
-refus SELinux.
+`init` restarts the same service three or more times and it dies each time. The
+system never reaches `sys.boot_completed=1`. Common causes: missing binary in
+`/vendor/bin/hw`, missing `.so` library, or SELinux refusal.
 
-**Prochaine action.** Ouvrir `logcat.txt` aux lignes du service nommé. Chercher
-`CANNOT LINK EXECUTABLE` ou `avc: denied` juste avant. Corriger la dépendance
-(la `.so`, le fichier de configuration ou la règle), pas le service.
+Open `logcat.txt` at the named service's lines. Look immediately before for
+`CANNOT LINK EXECUTABLE` or `avc: denied`. Fix the dependency (the `.so`, the
+configuration file or the rule), not the service.
 
-### Un service ne démarre pas
+### A service does not start
 
-**Ce que ça veut dire.** Le journal montre `Fatal signal`, `exited with status`,
-`CANNOT LINK EXECUTABLE` ou `cannot locate symbol`. Le processus existe mais
-meurt au lancement.
+The log shows `Fatal signal`, `exited with status`, `CANNOT LINK EXECUTABLE` or
+`cannot locate symbol`. The process exists but dies at launch.
 
-**Prochaine action.** Un binaire qui ne trouve pas sa bibliothèque se répare en
-copiant la `.so` depuis le `vendor` Samsung vers `/vendor/lib64` (ou
-`/vendor/lib`). Un service qui sort en `status 1` a un refus SELinux ou un
-fichier de configuration absent.
+A binary that cannot find its library is fixed by copying the `.so` from the
+Samsung `vendor` to `/vendor/lib64` (or `/vendor/lib`). A service that exits
+with `status 1` has an SELinux refusal or a missing configuration file.
 
-### HAL absent du manifeste VINTF
+### HAL absent from the VINTF manifest
 
-**Ce que ça veut dire.** Le framework demande un HAL que le vendor ne déclare
-pas (`is not declared in the VINTF manifest`), ou attend un service qui ne
-s'enregistre jamais (`Waiting for service`). Sur un port cross-vendor, un
-manifeste incomplet suffit à bloquer le boot.
+The framework requests a HAL the vendor does not declare
+(`is not declared in the VINTF manifest`), or waits for a service that never
+registers (`Waiting for service`). On a cross-vendor port, an incomplete
+manifest is enough to block boot.
 
-**Prochaine action.** Vérifier le nom exact dans `lshal.txt`, puis le déclarer
-dans un fragment de `/vendor/etc/vintf/manifest.xml`. Le fichier
-`hw/ims/vintf/device_manifest_radio.xml` sert de modèle. Si le HAL est déclaré
-mais absent, c'est son binaire dans `/vendor/bin/hw` qui ne démarre pas.
+Check the exact name in `lshal.txt`, then declare it in a fragment of
+`/vendor/etc/vintf/manifest.xml`. `hw/ims/vintf/device_manifest_radio.xml` is a
+template. If the HAL is declared but absent, its binary in `/vendor/bin/hw`
+fails to start.
 
-### Une partition ne se monte pas
+### A partition does not mount
 
-**Ce que ça veut dire.** Le journal montre `Failed to mount /metadata` ou
-`Invalid argument` sur `/data`. Le plus souvent, `/data` garde le chiffrement
-d'une autre ROM.
+The log shows `Failed to mount /metadata` or `Invalid argument` for `/data`.
+Most often `/data` still has another ROM's encryption.
 
-**Prochaine action.** `Wipe` > `Format Data` > taper `yes`, puis redémarrer.
-Si le message parle de `metadata`, reflasher le zip.
+Use `Wipe` > `Format Data` > type `yes`, then reboot. If the message names
+`metadata`, reflash the zip.
 
-### Partition manquante, vide ou de mauvaise taille
+### Missing, empty or wrong-size partition
 
-**Ce que ça veut dire.** La table de partitions ne contient pas `boot`, `dtbo`,
-`vbmeta` ou `super`, ou une taille est nulle. `boot` doit faire 61 865 984
-(59 Mio), `dtbo` 8 Mio, `super` 9 437 184 000 octets (9 000 Mio). Une taille plus petite que le
-budget du port empêche d'écrire toutes les partitions.
+The partition table lacks `boot`, `dtbo`, `vbmeta` or `super`, or a size is
+zero. `boot` must be 61 865 984 bytes (59 MiB), `dtbo` 8 MiB, `super`
+9 437 184 000 bytes (9 000 MiB). A size below the port budget prevents writing
+all partitions.
 
-**Prochaine action.** Reflasher le zip TWRP complet. S'il manque encore une
-partition, revenir au firmware stock avec Odin avant de réessayer.
+Reflash the full TWRP zip. If a partition is still missing, return to stock
+firmware with Odin before retrying.
 
-### Le noyau plante
+### Kernel panic
 
-**Ce que ça veut dire.** `Kernel panic`, `Unable to handle kernel` ou
-`VFS: Cannot open root`. Le noyau démarre puis s'arrête.
+`Kernel panic`, `Unable to handle kernel` or `VFS: Cannot open root`. The kernel
+starts and stops.
 
-**Prochaine action.** Remettre le `boot.img` et le `dtbo.img` d'ArtisanROM
-`x1s`, puis redémarrer. Un noyau ou un `dtbo` d'un autre modèle donne
-exactement ces lignes.
+Restore the `boot.img` and `dtbo.img` from the ArtisanROM `x1s` pack, then
+reboot. A kernel or `dtbo` from another model produces these lines.
 
-### Aucune trace du noyau
+### No kernel trace
 
-**Ce que ça veut dire.** Ni `last_kmsg`, ni ramoops. Le téléphone s'arrête avant
-d'écrire, ou le pstore est vide. On ne peut pas distinguer un refus AVB d'un
-noyau qui ne démarre pas.
+No `last_kmsg` and no ramoops. The phone stops before writing, or pstore is
+empty. AVB refusal and a kernel that does not start cannot be distinguished.
 
-**Prochaine action.** Redémarrer normalement, attendre 60 secondes, forcer TWRP
-et relancer la collecte. Si le dossier reste vide, reflasher `boot` et `dtbo`.
+Reboot normally, wait 60 seconds, force TWRP and collect again. If the folder
+stays empty, reflash `boot` and `dtbo`.
 
-### Aucun cas classique détecté
+### No classic case detected
 
-Les journaux ne contiennent aucun motif connu. Envoyer le dossier quand même :
-le problème est peut-être un cas non couvert. Ne pas conclure que la ROM
-démarre.
+Logs contain no known pattern. Send the folder anyway; the problem may be an
+uncovered case. Do not conclude that the ROM boots.
 
-## 6. Mode système, une fois Android démarré
+## 6. System mode after Android starts
 
-Quand la ROM démarre, le même outil collecte le côté Android. Dans Termux :
+When the ROM starts, the same tool collects the Android side. In Termux:
 
 ```
 sh /sdcard/OriginOS7-diag/system-collect.sh
 ```
 
-Depuis un ordinateur, avec `adb` :
+From a computer with `adb`:
 
 ```
 adb push tools/boot-diag/system-collect.sh tools/boot-diag/analyze-diag.sh /data/local/tmp/
@@ -217,55 +202,52 @@ adb shell sh /data/local/tmp/system-collect.sh /sdcard/OriginOS7-diag
 adb pull /sdcard/OriginOS7-diag
 ```
 
-Ce mode lit `logcat`, `dmesg`, `lshal`, `getprop`, `dumpsys` des services du
-boot, les refus SELinux et les manifestes VINTF. Il ne demande pas root : une
-commande refusée est écrite comme refusée, la collecte continue. Sans root,
-`dmesg` peut être vide ; le script tente `logcat -b kernel` à la place.
+This mode reads `logcat`, `dmesg`, `lshal`, `getprop`, `dumpsys` of boot
+services, SELinux refusals and VINTF manifests. It does not require root: a
+refused command is recorded as refused and collection continues. Without root,
+`dmesg` may be empty; the script tries `logcat -b kernel` instead.
 
-## 7. Ce que tu m'envoies
+## 7. What to send
 
-1. Le dossier complet `/sdcard/OriginOS7-diag/run-<date>/`, avec
-   `VERDICT-fr.txt`. En priorité : `kernel.txt`, `ramoops.txt`,
-   `recovery.txt`, `partitions.txt`, `vbmeta-*.txt`, puis `logcat.txt`,
-   `selinux.txt`, `lshal.txt`.
-2. Le modèle exact du téléphone.
-3. Ce que tu as flashé, dans l'ordre, et si tu as fait `Format Data`.
-4. Ce que l'écran montre : noir, logo Samsung, logo vivo, animation, ou
-   redémarrage.
-5. Combien de temps tu as attendu avant de forcer TWRP.
+1. The complete folder `/sdcard/OriginOS7-diag/run-<date>/` with
+   `VERDICT-fr.txt`. Priority files: `kernel.txt`, `ramoops.txt`, `recovery.txt`,
+   `partitions.txt`, `vbmeta-*.txt`, then `logcat.txt`, `selinux.txt`,
+   `lshal.txt`.
+2. The exact phone model.
+3. What was flashed, in order, and whether `Format Data` was done.
+4. The screen state: black, Samsung logo, vivo logo, animation, or restart.
+5. How long you waited before forcing TWRP.
 
-Ne pas envoyer une capture d'écran à la place d'un journal : elle ne contient
-pas le code d'erreur.
+Do not send a screenshot instead of a log; it omits the error code.
 
-Pour sortir les fichiers sans ordinateur : carte SD (`Mount` > `Micro SD card`,
-puis `cp -r /sdcard/OriginOS7-diag /external_sd/`), puis lire la carte depuis un
-autre appareil. Le chemin de la carte varie (`/sdcard1`, `/external_sd`,
-`/usb-otg`) : `ls /` pour le trouver.
+To copy files without a computer: use an SD card (`Mount` > `Micro SD card`, then
+`cp -r /sdcard/OriginOS7-diag /external_sd/`) and read the card on another
+device. The card path varies (`/sdcard1`, `/external_sd`, `/usb-otg`); find it
+with `ls /`.
 
-## 8. Si l'outil lui-même échoue
+## 8. Tool failures
 
-| Symptôme | Cause | Solution |
+| Symptom | Cause | Solution |
 |---|---|---|
-| `wget: not found` | Ni `wget` ni `curl` dans ce TWRP | Copier les trois `.sh` sur la carte SD depuis un autre appareil, puis `sh /external_sd/twrp-collect.sh` |
-| Erreur TLS ou `not an http URL` | `wget` sans support HTTPS | Même solution : copier les fichiers par carte SD |
-| Erreur 404 | Le dépôt ou le chemin a changé | Vérifier l'URL, ou copier les scripts par carte SD |
-| `impossible d'ecrire dans /sdcard/...` | Stockage non monté | `Mount` > cocher `Internal Storage`, puis relancer |
-| `Aucun dossier de collecte trouve` | L'analyseur est lancé au mauvais endroit | Passer le dossier en argument : `sh analyze-diag.sh /sdcard/OriginOS7-diag/run-<date>` |
-| Verdict vide | Journaux tronqués ou absents | Relancer la collecte après un démarrage complet de 60 secondes |
+| `wget: not found` | Neither `wget` nor `curl` in this TWRP | Copy the three `.sh` files to the SD card from another device, then run `sh /external_sd/twrp-collect.sh` |
+| TLS error or `not an http URL` | `wget` without HTTPS support | Copy the files through the SD card |
+| 404 error | Repository or path changed | Check the URL or copy the scripts through the SD card |
+| `impossible d'ecrire dans /sdcard/...` | Storage not mounted | `Mount` > tick `Internal Storage`, then run again |
+| `Aucun dossier de collecte trouve` | Analyser started in the wrong place | Pass the folder as argument: `sh analyze-diag.sh /sdcard/OriginOS7-diag/run-<date>` |
+| Empty verdict | Logs truncated or missing | Collect again after a full 60-second boot |
 
-Le zip de la ROM n'est pas reconstruit par cet outil, et `ci/` n'est pas
-concerné.
+This tool does not rebuild the ROM zip and does not affect `ci/`.
 
-## 9. Limites
+## 9. Limits
 
-- Le verdict est une aide, pas une preuve. Un motif peut apparaître pour une
-  raison sans rapport avec le blocage. Croiser avec le symptôme de l'écran.
-- Un écran noir total sans aucune trace laisse deux causes possibles : AVB ou
-  noyau. Le script le dit au lieu de trancher.
-- En mode TWRP, les tailles viennent de `/sys/class/block/*/size`. Si ce chemin
-  manque, la taille est marquée « non lue » et n'est pas interprétée.
-- Le mode système ne voit pas les refus SELinux écrits avant le démarrage de
-  `logcat`. Pour ceux-là, la collecte TWRP reste la référence.
+- The verdict is guidance, not proof. A pattern can appear for a reason
+  unrelated to the block. Compare it with the screen symptom.
+- A total black screen with no trace leaves two possible causes: AVB or kernel.
+  The script reports this instead of deciding.
+- In TWRP mode, sizes come from `/sys/class/block/*/size`. If that path is
+  missing, the size is marked "not read" (`non lue`) and not interpreted.
+- System mode cannot see SELinux refusals written before `logcat` starts. TWRP
+  collection remains the reference for those.
 
 ## 10. EROFS on-disk format: what to check on a boot loop
 
@@ -278,7 +260,7 @@ A mount of `system` that fails on EROFS stops the boot before any Android
 process starts. Three fields decide it, and all three are in the first 128 bytes
 of the image, at offset 1024.
 
-| Field | Offset | Our build writes | The pinned kernel needs |
+| Field | Offset | The build writes | The pinned kernel needs |
 |---|---|---|---|
 | `magic` | 0 | `0xE0F5E1E2` | the same four bytes |
 | `blkszbits` | 12 | `12`, so 4096-byte blocks | 12; any other value is refused |
@@ -661,7 +643,7 @@ and keeps it only when the hashes match. A hash is
 `sha256(<part>_sepolicy.cil + <part>/mapping/<vers>.cil)`, computed at build
 time and stored in `<part>_sepolicy_and_mapping.sha256`.
 
-### 13.2 The list, file by file, in our five images
+### 13.2 The list, file by file, in the five images
 
 Sizes and hashes come from the vivo OTA image `17.0.14.9.W10.V000L1`
 (`system.img` 9 803 005 952 bytes) and from the factory `vendor.img`
@@ -753,7 +735,7 @@ comparison fails, it moves these files:
 ```
 
 to `<tree>/.sepolicy-precompiled-backup/odm/`, and prints one `INIT:` line. In
-our tree that is four files; nothing comes from `vendor`, which has none.
+this tree that is four files; nothing comes from `vendor`, which has none.
 `--check` writes nothing; `--apply` is idempotent; `--revert` moves the files
 back from the backup directory and removes it when empty. The tool refuses to
 touch a candidate whose hashes match, so it cannot drop a policy `init` would
@@ -900,10 +882,9 @@ nothing. If it does not, the file must come from an image that has a
 
 ### 14.5 `libhidlbase.so` and `libhwbinder.so`: not measured
 
-I cannot answer this one with the files in hand, and I will not write sizes I
-did not read.
+The files in hand do not answer this question; no unread size is given here.
 
-What is known: the vivo `/system/lib64` holds 1 256 entries, and that listing
+Known: the vivo `/system/lib64` holds 1 256 entries, and that listing
 was read once (`docs/VENDOR-GAPS.md`, section 0: "listing seul, fichiers non
 lus"). The listing itself is not stored in this repository, and the two
 libraries are not named anywhere in it.
@@ -943,7 +924,7 @@ the `30.0.cil` already in this repository". That sentence is false: the
 package has no `system_ext` image. The `30.0.cil` in
 the repository came from `/system/etc/selinux/mapping/` of the `system` image,
 which is a different partition. Section 13.4 keeps its conclusion (the file is
-absent in our images) and loses its suggested source.
+absent from the images) and loses its suggested source.
 
 ### 14.7 What this section does not prove
 
@@ -965,7 +946,7 @@ in `/system/lib64` of the vivo system, and is any `.cil` under
 `/system_ext/etc/selinux/mapping/`? This section records four ways to answer it
 and why each one stopped on this machine.
 
-### 15.1 What I tried
+### 15.1 Attempts and limits
 
 | Source | What it holds | Why it cannot answer |
 |---|---|---|
@@ -1364,7 +1345,7 @@ adb shell logcat -d | grep -iE 'health:|hwservicemanager' | head -40
 The AIDL service, when it is really needed, is AOSP's own
 `hardware/interfaces/health/aidl/default` (`android.hardware.health-service.example`).
 It is C++ source, it reads `/sys/class/power_supply/*` directly, and it needs
-no binary that we do not have:
+no binary absent from the tree:
 
 - binary: `system_ext/bin/hw/android.hardware.health-service.example`
 - init: `system_ext/etc/init/android.hardware.health-service.example.rc`
@@ -1872,13 +1853,12 @@ What is proven, and what is not:
   matrix; and whether the kernel hands `/dev/video*` to the provider under the
   vivo policy.
 
-No promise is made here. The next section says which app to test with, and
-section 19.5 says which command answers the question.
+Section 19.4 names the app to test, and section 19.5 gives the deciding command.
 
 ### 19.4 Which photo app to use
 
-**Open Camera, already in the build.** It is the best choice for this port, and
-the reasons come from the measurements above, not from taste.
+**Open Camera, already in the build.** The measurements above support this
+choice.
 
 | Fact | Value |
 |---|---|
@@ -1913,8 +1893,8 @@ The other two options, and why they lose:
 - **A second app for photo quality:** GCam `LMC8.4 R15` (`_ruler` variant,
   package `com.samsung.android.ruler`) is the only third-party photo app with
   published success on Exynos 990. It is closed source, it is not shipped by the
-  build, and it brings its own HDR+ pipeline on top of the same Camera2 API. It
-  is worth one manual install after the test, never a promise.
+  build, and it adds its own HDR+ pipeline on top of the same Camera2 API. It
+  can be tried with one manual install after the test.
 
 ### 19.5 The test that decides
 
@@ -2314,7 +2294,7 @@ to 3 minutes to flash 1 GiB. Fifteen minutes per try, and no 9 GiB super image.
 - The policy merge is not verified, for the two reasons of 21.4.
 - Nothing is applied by default: the script runs only when someone calls it.
 
-## Voir aussi
+## See also
 
 - Tester le premier démarrage, retour arrière : [docs/TESTING.md](TESTING.md)
 - Installation : [docs/INSTALL.md](INSTALL.md)

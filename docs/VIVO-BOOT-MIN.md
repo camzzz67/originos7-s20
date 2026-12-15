@@ -1,9 +1,6 @@
 # The vital minimum of the first boot
 
-State on 2026-12-13. Goal: know **which pieces of the vivo system must be there
-for the boot chain to pass**, and which ones can be missing. Every line here
-comes from a file, not from a phone: this document separates what is **read** in
-a file from what is **deduced** from the behaviour of `init`.
+State on 2026-12-13. This page identifies **which pieces of the vivo system must be present for the boot chain to pass** and which can be missing. Every line comes from a file, not from a phone. The page separates what is **read** in a file from what is **deduced** from `init` behaviour.
 
 Tools and lists: [`hw/vivo/boot-min/`](../hw/vivo/boot-min/). The cuts already
 applied are in
@@ -262,8 +259,7 @@ ERREUR  system/app/VivoEasyShare -> VivoEasyShare
 VERDICT: ERREUR - une coupure interdite est presente dans cet arbre.
 ```
 
-It is the tool that is right, and the build that is wrong. It fixes nothing:
-`ci/` is not modified here, and `docs/DEBLOAT.md` already says what to change.
+The tool reports the correct result and the build's cut list is wrong. `ci/` is not modified by this page; [DEBLOAT.md](DEBLOAT.md) records the correction.
 
 ## 7. What stays undecidable without a phone
 

@@ -1,33 +1,33 @@
 # Can `system_ext` be removed to fit in `super`?
 
-Decision to check: do not embed the `system_ext` of the vivo system (340 MiB)
-in order to gain room in `super`. The question is whether its absence breaks
-the first boot.
+The `system_ext` partition of the vivo system weighs 340 MiB. Removing it
+would free room in `super`. The question is whether its absence prevents the
+first boot.
 
-**Answer: yes, it can be removed, and that is what the `y2s` reference does.**
-No `fstab` of the `vendor` mounts `system_ext`, `SystemConfig` skips a missing
-folder without an error (`SystemConfig.java:794-801`), and the policy file
-`system_ext_sepolicy.cil` is explicitly optional for `init`
-(`selinux.cpp:287-291`). No application of `system_ext` is needed for the boot:
-there is no `SystemUI`, no `Telephony`, no settings provider in that folder.
+**Answer: yes, it can be removed, and the `y2s` reference does so.** No `vendor`
+`fstab` mounts `system_ext`. `SystemConfig` skips a missing folder without an
+error (`SystemConfig.java:794-801`). The policy file `system_ext_sepolicy.cil` is
+optional for `init` (`selinux.cpp:287-291`). No application in `system_ext` is
+needed for the boot: there is no `SystemUI`, `Telephony` or settings provider
+in that folder.
 
-## 0. How `system_ext` was read
+## 0. Source data
 
-`system_ext` is a logical partition of `super`, not a folder of `system.img`.
-Proof: in the vivo `system.img`, `/system_ext` is **empty** (it is the mount
-point) and `/system/system_ext` is a symbolic link:
+`system_ext` is a logical partition of `super`, not a folder of `system.img`. In
+the vivo `system.img`, `/system_ext` is **empty** (it is the mount point) and
+`/system/system_ext` is a symbolic link:
 
 ```
 == /system
    sym              system_ext        ->  /system_ext
 ```
 
-The two sizes differ: the payload size gives `system_ext` =
-**326 195 159 B** (311.1 MiB), and the LP table of the base gives 357 175 296 B
+The two sizes differ. The payload gives `system_ext` =
+**326 195 159 B** (311.1 MiB). The LP table of the base gives 357 175 296 B
 (340.6 MiB) for the partition ([`BASE.md`](BASE.md) §"super.img").
 
-The content was read by the payload operations, with the same EROFS reader as
-`system`, changing the partition name. No 311 MiB image was written to disk.
+The payload operations read the content with the same EROFS reader as `system`,
+changing the partition name. No 311 MiB image was written to disk.
 
 ## 1. Content of `system_ext`, measured
 
@@ -98,9 +98,8 @@ overlays are elsewhere).
 | `com.android.compos.apex` | 4 968 448 |
 | `com.android.hardware.biometrics.fingerprint.virtual.apex` | 831 488 |
 
-**This is where the VNDK 31, 33 and 34 of the vivo system live**, not in
-`/system/apex`: it matches the finding of the VNDK work, where `/system/apex`
-held none of them.
+The VNDK 31, 33 and 34 of the vivo system live here, not in `/system/apex`.
+This matches the VNDK finding: `/system/apex` held none of them.
 
 ### 1.5 The applications
 
@@ -214,13 +213,13 @@ holds 24 files only, all platform permissions (`platform.xml` 24 134 B,
 
 ## 4. Verdict and smallest part to keep
 
-**Removing `system_ext` is safe.** Three measured reasons: no `fstab` of the
-`vendor` mounts it (`vendor/etc/fstab.exynos990:6-9` lists `system`, `product`,
-`vendor`, `odm` only), `SystemConfig` skips the missing folder, and `init` tests
-its policy files before loading them.
+**Removing `system_ext` is safe.** Three measurements support this: no
+`vendor` `fstab` mounts it (`vendor/etc/fstab.exynos990:6-9` lists `system`,
+`product`, `vendor`, `odm` only); `SystemConfig` skips the missing folder; and
+`init` tests its policy files before loading them.
 
-If a belt and braces approach is wanted, the smallest part to keep is `etc/`
-only, without `great.dla` and `config.bin`:
+As a safeguard, the smallest part to keep is `etc/` only, without `great.dla`
+and `config.bin`:
 
 | To keep | Logical size |
 |---|---:|
@@ -238,12 +237,12 @@ the properties of the partition, and leaves out the 137 MB of APEX, 31 MB of
 `framework`.
 
 **Gain: about 325 MB out of 326 MB of payload** (309 MiB), or 340 MB out of the
-partition of 357 175 296 B. Keeping the 1.35 MB, the gain stays around 324 MB.
+partition of 357 175 296 B. Keeping the 1.35 MB leaves a gain of about 324 MB.
 
-Careful: keeping `etc/build.prop` also keeps the `ro.product.*` properties of
-the partition, which enter the construction of `ro.build.fingerprint`. Without
-`build.prop`, those properties are missing and the fingerprint is built without
-them — not fatal, but visible.
+Keeping `etc/build.prop` also keeps the partition `ro.product.*` properties,
+which enter `ro.build.fingerprint`. Without `build.prop`, those properties are
+missing and the fingerprint is built without them. This is not fatal, but it is
+visible.
 
 ## 5. What the `y2s` reference proves
 
@@ -269,25 +268,23 @@ ui_print "- Flashing system.img (OriginOS 7 + all S20+ patches)..."
 unzip -p "$ZIPFILE" images/system.img.gz | gzip -dc | dd of="$SYS_DEV" ...
 ```
 
-No line touches `system_ext`. And that port **boots** under Android 17 with the
-screen. That is the proof by example: a complete Android 17 system runs on this
-hardware without any `system_ext` image being written.
+No line touches `system_ext`. That port **boots** under Android 17 with the
+screen: a complete Android 17 system runs on this hardware without any
+`system_ext` image being written.
 
-Honest nuance: on that phone, a `system_ext` of a previous ROM can stay in
-place, and the `fstab` of the Samsung `vendor` does not mount it anyway
-(`product` and `odm` only). In both cases, the `/system_ext` path is not fed at
-boot.
+On that phone, a `system_ext` from a previous ROM can stay in place, and the
+Samsung `vendor` `fstab` does not mount it anyway (`product` and `odm` only). In
+both cases, `/system_ext` is not fed at boot.
 
-## 6. What I could not read
+## 6. Limits
 
-- The first `fstab` (the one of `boot`/`vendor_boot`, used by `init` in the first
-  stage) was not read: only `vendor/etc/fstab.exynos990` (second stage) was
-  checked. If our `boot` declares `system_ext`, removing the partition would
-  change the mount — but not our conclusion, since the three readers of §2
-  tolerate its absence.
+- The first-stage `fstab` (`boot`/`vendor_boot`, used by `init`) was not read.
+  Only `vendor/etc/fstab.exynos990` (second stage) was checked. If the port
+  `boot` declares `system_ext`, removing the partition would change the mount,
+  but not this conclusion: the three readers in §2 tolerate its absence.
 - The files of `system_ext/etc/permissions` and `etc/sysconfig` were not opened
-  one by one: only their sizes and their names are measured.
-- The `system.img` of `y2s` (4.49 GB compressed) was not decompressed: I do not
-  know whether its `/system_ext` tree is empty, merged or missing. The proof of
-  §5 rests on the installer and on the list of images of the zip.
-- The proof stops at the files: it says nothing of what the phone will do.
+  one by one. Only their sizes and names are measured.
+- The `system.img` of `y2s` (4.49 GB compressed) was not decompressed. Whether
+  its `/system_ext` tree is empty, merged or missing is unknown. The proof in §5
+  rests on the installer and on the list of images in the zip.
+- The proof stops at the files. It makes no claim about what the phone will do.

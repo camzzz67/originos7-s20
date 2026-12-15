@@ -1,38 +1,37 @@
-# Fausses entrées de la vérification
+# Fake inputs for verification
 
-Ces fichiers donnent aux autotests l'entrée qu'un clone ne contient pas :
-un arbre système, une archive, une image de démarrage, un faux `adb`.
-Ils ne remplacent jamais un vrai téléphone ou un vrai zip : ils prouvent la
-logique des scripts, pas que le S20 démarre.
+These files give the self-tests inputs that a clone does not contain: a system
+tree, an archive, a boot image and a fake `adb`. They never replace a real
+phone or a real zip. They prove the scripts' logic, not that the S20 boots.
 
-## Le marqueur
+## Marker
 
-Chaque faux arbre et chaque fausse archive porte un fichier `FIXTURE-MARKER`
-(ou `META-INF/FIXTURE-MARKER.txt` dans un zip). Un script réel qui reçoit ce
-marqueur refuse de travailler, sauf dans le cas prévu :
+Every fake tree and fake archive carries a `FIXTURE-MARKER` file (or
+`META-INF/FIXTURE-MARKER.txt` in a zip). A real script that receives this marker
+refuses to work, except in the intended case:
 
-- la vérification (`tools/verify/all.sh`) exporte `ORIGINOS_FIXTURE=1`, et
-  seulement en mode lecture (`--check`, `--dry-run`, `--list`) ;
-- un `--apply` sur un arbre marqué est toujours refusé ;
-- l'installeur de `hw/base` et `hw/vendor` exige en plus `FIXTURE_OK=1`, que
-  seul `hw/*/selftest.sh` exporte, parce que ce test écrit dans un faux
-  `/dev/block` de son propre dossier temporaire.
+- `tools/verify/all.sh` exports `ORIGINOS_FIXTURE=1`, and only for read-only
+  modes (`--check`, `--dry-run`, `--list`);
+- an `--apply` on a marked tree is always refused;
+- the `hw/base` and `hw/vendor` installers also require `FIXTURE_OK=1`, which
+  only `hw/*/selftest.sh` exports, because that test writes to a fake
+  `/dev/block` in its own temporary folder.
 
-Le faux `adb` refuse de répondre sans `ORIGINOS_FIXTURE=1`.
+The fake `adb` refuses to answer without `ORIGINOS_FIXTURE=1`.
 
-## Contenu
+## Contents
 
-| Fichier | Rôle |
+| File | Role |
 |---|---|
-| `lib.sh` | fonctions communes des cas (`fx_ok`, `fx_has`, `fx_rc`, `fx_end`) |
-| `bin/adb` | faux `adb` : un S20 branché, `sys.boot_completed=1` |
-| `make-base-zip.sh` | zip de test pour `hw/base/selftest.sh` : 4 images de quelques Kio |
-| `make-vendor-zip.sh` | zip de test pour `hw/vendor/selftest.sh` : `vendor.img` seul |
-| `make-gapps-zip.sh` | zip GApps de test (Phonesky, GmsCore, allowlist) |
-| `make-rom-zip.sh` | zip de ROM de test pour `tools/release/publish-release.sh --dry-run` |
-| `make-trees.sh` | arbres de test : product (GCam, GApps), système vivo, vendor SELinux, polish, look |
+| `lib.sh` | shared case functions (`fx_ok`, `fx_has`, `fx_rc`, `fx_end`) |
+| `bin/adb` | fake `adb`: one connected S20 with `sys.boot_completed=1` |
+| `make-base-zip.sh` | test zip for `hw/base/selftest.sh`: four images of a few KiB |
+| `make-vendor-zip.sh` | test zip for `hw/vendor/selftest.sh`: `vendor.img` only |
+| `make-gapps-zip.sh` | test GApps zip (Phonesky, GmsCore, allowlist) |
+| `make-rom-zip.sh` | test ROM zip for `tools/release/publish-release.sh --dry-run` |
+| `make-trees.sh` | test trees: product (GCam, GApps), vivo system, vendor SELinux, polish, look |
 
-Les cas qui branchent ces entrées sont dans `tools/verify/cases/`. Un cas est
-un script qui construit l'entrée dans `$VERIFY_TMP`, lance le vrai test avec
-les bons arguments, et vérifie son résultat. `tools/verify/all.sh` le lance à
-la place de l'appel nu, avec le même délai et le même contrôle de `git status`.
+Cases that use these inputs are in `tools/verify/cases/`. A case is a script
+that builds the input in `$VERIFY_TMP`, runs the real test with the right
+arguments, and checks its result. `tools/verify/all.sh` runs the case instead of
+the bare call, with the same time limit and the same `git status` check.

@@ -1,16 +1,13 @@
-# The recipe: factory `x1s` vendor + vivo system
+# Recipe: factory `x1s` vendor and vivo system
 
-Question: with the factory `x1s` vendor (`G981BXXSNHYB1`) and the vivo `PD2609`
-system, can the Android 17 `init` read the SELinux policy, and which files of the
-system must change?
-
-Answer: **yes, and the real file exists.** The `system.img` of the `y2s`
-reference — read here in full — holds
-`/system/etc/selinux/mapping/30.0.cil` (123 876 B) and its
-`30.0.compat.cil` (2 759 B). Those two files compile against the **vivo** policy
-and give a more complete policy than the workaround of the previous round. The
-second missing file, `compatibility_matrix.4.xml`, **does not exist in the
-reference either**, which boots anyway: it does not block the boot.
+With the factory `x1s` vendor (`G981BXXSNHYB1`) and the vivo `PD2609` system,
+Android 17 `init` can read the SELinux policy. The `system.img` of the `y2s`
+reference, read here in full, holds `/system/etc/selinux/mapping/30.0.cil`
+(123 876 B) and `30.0.compat.cil` (2 759 B). Those two files compile against the
+**vivo** policy and give a more complete policy than the previous workaround.
+The second missing file, `compatibility_matrix.4.xml`, **does not exist in the
+reference either**. The reference boots without it, so it does not block the
+boot.
 
 ## 1. The vivo `PD2609` system: what exists, what is missing
 
@@ -163,12 +160,11 @@ vivo policy + `system_ext` + `product` + `plat_pub_versioned.cil` +
 | **`30.0.cil` (reference)** | **success, 1 534 334 B** |
 | **`30.0.cil` + `30.0.compat.cil` (reference)** | **success, 1 553 746 B** |
 
-Measured conclusion: the `30.0.cil` of the reference resolves against the **vivo**
-platform, while the `202604.cil` of the same reference does not. The file is the
-one of Android 11 → 30.0 indeed. It compiles better than the copy of
-`202604.cil`: 1 534 334 B of policy against 1 430 971 B, and 1 553 746 B with its
-`.compat.cil`. The workaround of the previous round is dropped, the real file is
-what stays.
+Measured conclusion: the reference `30.0.cil` resolves against the **vivo**
+platform, while the reference `202604.cil` does not. The file is the Android 11
+→ 30.0 mapping. It compiles to a larger policy than the copy of `202604.cil`:
+1 534 334 B against 1 430 971 B, and 1 553 746 B with its `.compat.cil`. The real
+file replaces the previous workaround.
 
 The two files are versioned in `hw/sepolicy/mapping/`, with their provenance and
 their licence in `hw/sepolicy/mapping/README.md`.
@@ -182,13 +178,12 @@ The `system.img` of the reference, read in full, has **no** occurrence of
 `manifest/` folder. It has no `compatibility_matrix.device.xml` either, unlike
 the vivo system.
 
-The reference boots anyway. The level 4 matrix is therefore not a condition of
-the boot: it serves the VINTF check, which then reports that the `vendor`
-(`target-level="4"`) has no matrix of its level, but does not block `init`. The
-recipe of the previous round is corrected on that point: do not add an invented
-matrix.
+The reference boots without that matrix. The level 4 matrix is therefore not a
+boot condition: it serves the VINTF check, which reports that the `vendor`
+(`target-level="4"`) has no matrix of its level, but it does not block `init`.
+No invented matrix is needed.
 
-## 6. The corrected recipe
+## 6. Recipe
 
 1. Keep `system`, `system_ext`, `product` of the vivo `PD2609` system as they are.
 2. Keep `vendor.img` and `odm.img` of the `base-v1.0.0` zip, unmodified.
@@ -222,15 +217,12 @@ HAL are built against VNDK 30. Without `com.android.vndk.v30.apex`, none of them
 binds. The system can compile its policy and boot without them; it will not work
 (audio, camera, wifi, radio).
 
-Copying the five APEX of the reference into `/system/apex` of the vivo system is
-the only direct lead. **Not measured**: an APEX is signed, and `init` checks its
-signature and its version against the platform. Nothing says that an APEX of the
-reference is accepted on the vivo system.
+The five reference APEX are the only direct source identified for `/system/apex`
+of the vivo system. **Not measured**: an APEX is signed, and `init` checks its
+signature and version against the platform. Whether a reference APEX is accepted
+on the vivo system is unknown. The checks are in `docs/VNDK-APEX.md`.
 
-The detail of the checks to make before any APEX copy is in
-`docs/VNDK-APEX.md`.
-
-Other open points:
+Open points:
 
 - **SELinux refusals at run time**: the policy compiles; the Samsung rules of 2021
   can refuse services of 2026 (`hw/sepolicy/03-collect-denials.sh`).

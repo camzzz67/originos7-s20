@@ -1,94 +1,75 @@
-# hw/network — données mobiles au premier démarrage
+# hw/network: mobile data at first boot
 
-Objectif de ce dossier : que la data mobile marche **dès le premier démarrage
-réussi**, sans réglage à la main. Le reste du sujet radio est dans
-[`../ims/`](../ims/README.md).
+Goal: make mobile data work **from the first successful boot**, with no manual setting. The rest of the radio topic is in [`../ims/`](../ims/README.md).
 
-Ce qui est écrit ici vient d'un fichier APN public (LineageOS) et du code AOSP.
-`selftest.sh` contrôle les deux scripts hors téléphone, avec un faux `adb` ;
-l'ordre des contrôles sur l'appareil est dans `FIRST-BOOT.md`.
+Everything here comes from a public APN file (LineageOS) and AOSP code. `selftest.sh` checks both scripts without a phone, with a fake `adb`; the order of checks on the device is in `FIRST-BOOT.md`.
 
-Lire d'abord :
-[`docs/NETWORK.md`](../../docs/NETWORK.md) (le pourquoi) et
-[`FIRST-BOOT.md`](FIRST-BOOT.md) (l'ordre des contrôles sur le téléphone).
+Read first: [`docs/NETWORK.md`](../../docs/NETWORK.md) (the background) and [`FIRST-BOOT.md`](FIRST-BOOT.md) (the order of checks on the phone).
 
-## Contenu
+## Contents
 
-| Chemin | Ce que c'est | Prêt |
+| Path | Purpose | Ready |
 |---|---|---|
-| `apns/apns-fr.xml` | 20 APN français, data et MMS, une source par bloc | oui |
-| `apns/OPERATORS.md` | tableau des valeurs exactes, sources, ce qui est dérivé | oui |
-| `apns/build-apns-conf.sh` | fusionne le fragment dans l'`apns-conf.xml` de l'arbre, contrôle, sauvegarde | oui |
-| `check-data.sh` | six contrôles en une commande, cause et action à chaque échec | oui |
-| `FIRST-BOOT.md` | document court : ordre des vérifications, symptôme par symptôme | oui |
-| `selftest.sh` | contrôle les deux scripts sans téléphone (faux `adb`) | oui |
+| `apns/apns-fr.xml` | 20 French APNs, data and MMS, one source per block | yes |
+| `apns/OPERATORS.md` | table of exact values, sources, derived values | yes |
+| `apns/build-apns-conf.sh` | merges the fragment into the tree's `apns-conf.xml`, checks, backs up | yes |
+| `check-data.sh` | six checks in one command, cause and action on each failure | yes |
+| `FIRST-BOOT.md` | short document: check order, symptom by symptom | yes |
+| `selftest.sh` | checks both scripts without a phone (fake `adb`) | yes |
 
-## Les trois commandes
+## Three commands
 
 ```sh
-# 1. mettre les APN dans l'arbre extrait, avant de construire l'image
+# 1. put the APNs in the extracted tree, before building the image
 bash hw/network/apns/build-apns-conf.sh \
   --base out/product/etc/apns-conf.xml --apply
 bash hw/network/apns/build-apns-conf.sh --check out/product/etc/apns-conf.xml
 
-# 2. après le premier démarrage, l'état des données
+# 2. after first boot, check data state
 bash hw/network/check-data.sh --wifi-off
 
-# 3. se prouver que les scripts font ce qu'ils disent (sans téléphone)
+# 3. prove the scripts do what they say (without a phone)
 bash hw/network/selftest.sh
 ```
 
-`build-apns-conf.sh` sans `--apply` ne modifie rien. Il retire les blocs dont le
-nom commence par `FR-`, insère les 20 blocs du fragment et laisse tout le reste
-intact : le fichier vivo contient des APN de roaming qu'un remplacement
-aveugle supprimerait. Il refuse d'écrire si un bloc étranger change.
+`build-apns-conf.sh` without `--apply` modifies nothing. It removes blocks whose name begins with `FR-`, inserts the 20 blocks from the fragment and leaves the rest intact: the vivo file contains roaming APNs that a blind replacement would delete. It refuses to write if a foreign block changes.
 
-## Ce qui doit être câblé par `ci/`
+## What `ci/` must wire
 
-Ce dossier ne touche pas à `ci/`. Pour que les APN soient réellement dans
-l'image, le build doit lancer la fusion sur le `apns-conf.xml` extrait, avant de
-reconstruire `product` :
+This folder does not touch `ci/`. For APNs to be in the image, the build must run the merge on the extracted `apns-conf.xml` before rebuilding `product`:
 
 ```sh
 bash hw/network/apns/build-apns-conf.sh \
   --base "$TREE/product/etc/apns-conf.xml" --apply
 ```
 
-Si le paquet n'a pas de `product/etc/apns-conf.xml`, chercher
-`system/etc/apns-conf.xml`. Le chemin lu au premier démarrage est décidé par
-`TelephonyProvider` à la compilation de l'image : un fichier présent aux deux
-endroits est sans risque, un fichier présent nulle part est inutile.
+If the package has no `product/etc/apns-conf.xml`, look for `system/etc/apns-conf.xml`. The path read at first boot is decided by `TelephonyProvider` when the image is built: a file present in both places is safe; a file present in neither is useless.
 
-Rien d'autre n'est à câbler. `check-data.sh` s'utilise après le flash, pas dans
-le build.
+Nothing else needs wiring. `check-data.sh` is used after flashing, not in the build.
 
-## Ce qui est prouvé sans téléphone
+## Proven without a phone
 
-| Preuve | Comment |
+| Proof | Method |
 |---|---|
-| Les 20 blocs APN sont du XML valide et sans doublon | `build-apns-conf.sh` parse le fragment et vérifie les clés (mcc, mnc, apn, type) |
-| La fusion garde les blocs étrangers | `selftest.sh` part d'un fichier qui contient un bloc de roaming et vérifie qu'il est encore là |
-| La fusion est idempotente | les blocs `FR-` sont retirés avant ajout ; `--check` retrouve 20 blocs sur 20 |
-| Chaque échec de `check-data.sh` nomme une cause et une action | `selftest.sh` simule six pannes et vérifie le texte |
-| Les codes de sortie sont justes | 0 tout passe, 1 un contrôle échoue, 2 erreur d'usage |
+| The 20 APN blocks are valid XML with no duplicate | `build-apns-conf.sh` parses the fragment and checks the keys (mcc, mnc, apn, type) |
+| The merge keeps foreign blocks | `selftest.sh` starts from a file with a roaming block and checks that it remains |
+| The merge is idempotent | `FR-` blocks are removed before adding; `--check` finds 20 of 20 blocks |
+| Each `check-data.sh` failure names a cause and an action | `selftest.sh` simulates six failures and checks the text |
+| Exit codes are correct | 0 all pass, 1 one check fails, 2 usage error |
 
-Ce qui n'est **pas** prouvé : que le framework vivo lit ce fichier, que le modem
-Samsung accepte la session, que le réseau répond. Cela demande le téléphone.
+Not proven: that the vivo framework reads this file, that the Samsung modem accepts the session, or that the network answers. Those require the phone.
 
-## Ce qui manque encore, et qui n'est pas dans ce dossier
+## Missing items outside this folder
 
-| Manque | Où c'est décrit |
+| Missing item | Where described |
 |---|---|
-| Liaison de l'`ImsService` au framework vivo (`config_ims_mmtel_package`) | `docs/NETWORK.md` §0.1, `hw/boot/04-radio-ims.sh` |
-| Pile IMS utilisable : VoLTE, VoWiFi | `docs/NETWORK.md` §4.2 et §4.3 |
-| `sehradiomanager` compilé (icônes 5G/LTE+, état IMS) | `hw/ims/compat/README.md` |
-| Preuve que le framework vivo garde le client radio HIDL | `hw/ims/test-plan.md` étape 0 |
+| Binding of `ImsService` to the vivo framework (`config_ims_mmtel_package`) | `docs/NETWORK.md` section 0.1, `hw/boot/04-radio-ims.sh` |
+| Usable IMS stack: VoLTE, VoWiFi | `docs/NETWORK.md` sections 4.2 and 4.3 |
+| Compiled `sehradiomanager` (5G/LTE+ icons, IMS state) | `hw/ims/compat/README.md` |
+| Proof that the vivo framework keeps the HIDL radio client | `hw/ims/test-plan.md` step 0 |
 
-## Règles
+## Rules
 
-- Ne pas écrire « les données marchent » avant `check-data.sh` à 6/6 **et** un
-  SMS envoyé, reçu, et un appel avec son dans les deux sens.
-- Ne pas remplacer l'`apns-conf.xml` de vivo par le fragment seul : le roaming
-  disparaît.
-- Ne pas ajouter d'APN MMS dont le proxy n'est pas sourcé. Un proxy mort échoue
-  sans message.
+- Do not write "data works" before `check-data.sh` passes 6/6 **and** an SMS is sent and received, and a call has sound both ways.
+- Do not replace vivo `apns-conf.xml` with the fragment alone: roaming disappears.
+- Do not add an MMS APN whose proxy is not sourced. A dead proxy fails without a message.

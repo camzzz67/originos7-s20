@@ -1,8 +1,6 @@
 # The vivo services on the S20: the exact list
 
-State on 2026-12-13. Everything is read in the **real vivo image**: the OriginOS 7
-OTA of 2026-09-19. "certain" = read in a file; "expected" = follows from a
-measured fact.
+State on 2026-12-13. All values were read in the **real vivo image**, the OriginOS 7 OTA of 2026-09-19. "certain" means read in a file; "expected" means deduced from a measured fact.
 
 ## 1. What was read
 

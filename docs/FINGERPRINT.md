@@ -1,12 +1,6 @@
 # Fingerprint on OriginOS 7 for the Galaxy S20
 
-Status: the kit is compiled and checked on every push by
-[`.github/workflows/fingerprint.yml`](../.github/workflows/fingerprint.yml):
-it reads `framework-res.apk` out of a system image, decides the plan, builds the
-RRO and compiles the Java bridge. The phone procedure in section 13 is what
-decides the outcome. This document
-gives the component list, the exact HAL contract, the known cross-vendor cases,
-three plans in order of cost, and a diagnostic plan. Each claim is marked:
+Status: [`.github/workflows/fingerprint.yml`](../.github/workflows/fingerprint.yml) compiles and checks the kit on every push. It reads `framework-res.apk` from a system image, selects the plan, builds the RRO and compiles the Java bridge. Section 13 gives the phone procedure. This page lists the components, the HAL contract, the known cross-vendor cases, three plans ordered by cost, and the diagnostic plan. Each claim has a mark:
 
 - **Certain** — read in a source, a file list or a build file.
 - **Probable** — follows from a certain fact, not seen on this device.
@@ -30,9 +24,7 @@ sides are Samsung code in the Samsung TEE. The vivo system does not need to
 trust that trustlet; it only needs to find the HAL and pass the token to
 `keystore2`.
 
-So the vivo trustlet is not the problem to solve. It is a component we do not
-need. The problem is smaller: **make the vivo framework talk to the Samsung
-HAL.**
+The vivo trustlet is not required. The task is to make the vivo framework talk to the Samsung HAL.
 
 The ColorOS 16 port for this exact phone does it on the same ArtisanROM vendor
 (section 4).
@@ -256,11 +248,7 @@ Only if the sensor entry exists and the HAL is still not reachable.
 
 ## 7. Plan C — the bridge, and why it is the last resort
 
-**Simplification.** In the expected case the overlay alone is enough. The vivo
-system is an Android 17 framework, AOSP still ships the HIDL fingerprint client
-in it, and the cross-vendor gap is the missing sensor entry, not a missing
-interface. `read-contract.py` proves or disproves that from the ROM before
-anyone writes code.
+**Simplification.** In the expected case the overlay alone is enough. The vivo system is an Android 17 framework, and AOSP still ships the HIDL fingerprint client in it. The cross-vendor gap is then the missing sensor entry, not a missing interface. `read-contract.py` proves or disproves that from the ROM before code is written.
 
 The bridge is needed only when that check reports **plan C**: `services.jar` has
 no `IBiometricsFingerprint` and no `HidlToAidl`. Then the vivo framework speaks
@@ -297,8 +285,7 @@ delegate is compiled too, from the vivo jar of the image.
 3. **Keep the vivo types.** The callback parameter stays the vivo callback class,
    and `onAuthenticated` keeps `ArrayList<Byte>` if the interface says so. The
    conversion to `byte[]` happens in the delegate, not in the framework.
-4. **Replace only that class in the jar.** `build.sh` copies the vivo jar, drops
-   the classes we provide, adds ours. The vivo data classes stay untouched.
+4. **Replace only that class in the jar.** `build.sh` copies the vivo jar, drops the bridge classes, and adds the delegate. The vivo data classes stay untouched.
 5. **Do not patch `FingerprintService` in `services.jar`.** That is a dex patch on
    a signed vivo jar, and the framework's enrollment path may call vivo methods
    that are not in the AOSP shape. Replacing the client keeps the framework's own
@@ -411,21 +398,9 @@ Unknown, one measurement each:
 3. Whether the vivo framework has a second, standard HAL path.
 4. The UDFPS coordinates for the S20 panel.
 
-## 11. Next action
+## 11. Open measurements
 
-1. Run the fingerprint workflow with the vivo system image as `system_image`
-   (section 12). It prints the plan and fails with a clear message if the
-   contract is not the expected one.
-2. **Plan A is measured unnecessary** (section 5). Go to the library: put
-   `android.hardware.biometrics.fingerprint@2.1.so` in `system/lib64` with
-   `hw/fingerprint/install-lib.sh`, then flash and run the 10 lines of
-   section 13.
-3. **Plan A-patch**: patch `framework-res.apk` (option B in
-   [`framework/README.md`](../hw/fingerprint/framework/README.md)).
-4. **Plan B**: the sensor is declared; go to VINTF and SELinux, and run
-   `probe.sh` on the phone.
-5. **Plan C**: the bridge is the answer; patch the vivo client class (section
-   7.1).
+Plan A is measured unnecessary (section 5). The remaining unknown is whether the vivo framework registers the HIDL sensor after `android.hardware.biometrics.fingerprint@2.1.so` is placed in `system/lib64` by `hw/fingerprint/install-lib.sh`. Section 13 gives the phone checks. If the sensor is still absent, the fallback is an RRO patch of `framework-res.apk` (option B in [`framework/README.md`](../hw/fingerprint/framework/README.md)), VINTF and SELinux changes with `probe.sh`, or the bridge in section 7.1. The fingerprint workflow (section 12) prints the selected plan from a system image.
 
 ## 12. The workflow, and what it proves
 
