@@ -1,7 +1,7 @@
 # Test and flash from the computer, over USB
 
-These tools run from the computer, with `adb` and the USB cable. They ask nothing
-on the phone screen, except to accept USB debugging once.
+These tools run from a computer with `adb` and a USB cable. They require no
+phone-screen input except accepting USB debugging once.
 
 The tool outputs and the verdict labels in this page stay in French, as the
 scripts print them.
@@ -194,7 +194,7 @@ Then the script copies the zip (the progress shows), checks the size on the
 phone, runs `twrp install` with the full output on the screen, then shows the
 result.
 
-### What to do according to the result
+### Result and action
 
 | Result | Meaning | Next action |
 |---|---|---|
@@ -328,7 +328,7 @@ Then the question:
 Restaurer cette configuration maintenant ? Taper oui pour continuer :
 ```
 
-### What to do according to the result
+### Result and action
 
 | Result | Meaning | Next action |
 |---|---|---|
@@ -392,13 +392,12 @@ Without an argument, both analysers take the last folder of `runs/`, noted in
 
 ## 6. Download mode
 
-The script says it clearly: `MODE DOWNLOAD`. The phone screen shows the blue
-warning `Downloading... Do not turn off target`, and `adb` does not answer; only
-the Samsung card is visible on the USB.
+The script reports `MODE DOWNLOAD`. The phone screen shows the blue warning
+`Downloading... Do not turn off target`. `adb` does not answer; only the Samsung
+USB device is visible.
 
-What it means: the boot stopped before the kernel, and the bootloader waits for
-Odin. It is not a crash of the system but a stop before the kernel, or a manual
-exit to Odin.
+The boot stopped before the kernel, and the bootloader waits for Odin. This is
+not a system crash; it is a stop before the kernel or a manual exit to Odin.
 
 Next action:
 

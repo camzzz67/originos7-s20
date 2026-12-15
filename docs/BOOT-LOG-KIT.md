@@ -1,20 +1,20 @@
 # Boot-log kit for the S20 in TWRP
 
-This kit captures what survives a failed boot on the Galaxy S20 (`x1s`,
-SM-G980F / SM-G981B, Exynos 990) and what appears after another boot attempt.
-It runs on the phone in TWRP, driven from the PC over adb. It reads logs only
-and writes no partition.
+The boot-log kit captures logs that survive a failed boot on the Galaxy S20
+(`x1s`, SM-G980F / SM-G981B, Exynos 990) and logs from a second boot attempt. It
+runs on the phone in TWRP, driven from a PC over adb. It reads logs only and
+writes no partition.
 
-The kit is for the measured failure mode of the v4 and v5 builds: the flash
+The kit targets the measured failure mode of the v4 and v5 builds: the flash
 completes, the `super` read-back matches, TWRP mounts the EROFS partitions, and
-the phone then loops and returns to TWRP. In that state `/sys/fs/pstore` can be
-empty and `/proc/last_kmsg` can be absent. The kit records every source,
-including its absence or emptiness, before and after one `reboot system` cycle.
+the phone loops back to TWRP. In that state `/sys/fs/pstore` can be empty and
+`/proc/last_kmsg` absent. The kit records every source, including absence or
+emptiness, before and after one `reboot system` cycle.
 
-## 1. The exact command Matt runs
+## 1. Command
 
 On the PC, open **Git Bash** or **WSL**, go to the repository root, plug in the
-S20 with TWRP booted, and run:
+S20 in TWRP, and run:
 
 ```sh
 sh tools/device/boot-log-kit/run-pc.sh
@@ -41,18 +41,17 @@ Conditions before the command:
 | Battery above 50 % | phone screen or `adb shell cat /sys/class/power_supply/battery/capacity` |
 | The cable is stable and the screen stays on | do not unplug, do not lock the phone during the reboot |
 
-The command reboots the phone to the system once, waits for it to return
-(default 1200 seconds, 20 minutes), runs the second capture, and pulls
-everything into the repository. The phone may return to TWRP by itself, as in
-the v4/v5 loop; if it stays off adb, wait for it to settle, hold
-`Volume Up` + `Power` to enter TWRP, then finish the run with the run ID printed
-by the first command:
+The command reboots once to the system, waits for the phone to return (default
+1200 seconds, 20 minutes), runs the second capture, and pulls the report into
+the repository. The phone can return to TWRP by itself, as in the v4/v5 loop.
+If it stays off adb, wait for it to settle, enter TWRP with `Volume Up` + `Power`,
+then finish with the run ID printed by the first command:
 
 ```sh
 sh tools/device/boot-log-kit/run-pc.sh --resume <RUN_ID>
 ```
 
-Useful options:
+Options:
 
 | Option | Effect |
 |---|---|
@@ -62,14 +61,14 @@ Useful options:
 | `--out <DIR>` | write the report under another directory than `reports/device` |
 | `--help` | print the header of the script |
 
-## 2. Why the kit uses pushed files, `setsid` and marker files
+## 2. Pushed files, `setsid` and marker files
 
 TWRP stops processes started by an `adb shell` session when that session ends.
-A long capture or a script that waits before rebooting therefore cannot be
-started as a plain foreground `adb shell` command, and script text must not be
-passed inline where line endings and quoting can change it.
+A long capture or a script that waits before rebooting therefore cannot run as a
+plain foreground `adb shell` command. Script text is not passed inline where
+line endings and quoting can change it.
 
-The driver applies these rules:
+The driver applies five rules:
 
 1. It checks that `capture.sh`, `arm.sh` and `post.sh` contain no CR bytes, and
    refuses to run otherwise. The `.sh` files are stored in LF.
@@ -85,9 +84,9 @@ The driver applies these rules:
    `<phase>.done`, and flushed again. A reader sees either no marker or a
    complete marker.
 
-On Windows, the driver runs adb with path conversion disabled for remote
-paths, and converts only the local host paths passed to `adb push` and
-`adb pull`, so `/sdcard/...` reaches the phone unchanged from Git Bash.
+On Windows, the driver disables path conversion for remote paths and converts
+only local host paths passed to `adb push` and `adb pull`. `/sdcard/...` reaches
+the phone unchanged from Git Bash.
 
 The driver command that starts a phase is equivalent to this manual line for
 `arm.sh` (the driver performs it after creating the run directory):
@@ -123,7 +122,7 @@ markers. Each `SHA256SUMS` line, `inventory.txt` line and `MANIFEST.md` entry
 uses the file's SHA-256 value. The PC driver also recomputes the hashes on the
 pulled files and writes `SHA256SUMS` and `MANIFEST.md`.
 
-### 3.1 `arm.sh`: capture then `reboot system`
+### 3.1 `arm.sh`
 
 `arm.sh` runs `capture.sh pre`, writes `pre.done` with `status=0`, flushes,
 sleeps 3 seconds, flushes again, and runs:
@@ -139,7 +138,7 @@ written to `arm.log`. If the pre capture itself fails, `arm.sh` writes
 `pre.done` with a non-zero status and does not reboot, so the pre logs stay
 available on the phone.
 
-### 3.2 `post.sh`: capture after the phone returns
+### 3.2 `post.sh`
 
 The PC waits for the phone to leave adb and come back. TWRP recovery and a
 booted Android are both accepted:

@@ -1,60 +1,52 @@
-# `hw/framework-patch/` — les deux patchs de jarre
+# `hw/framework-patch/`: the two jar patches
 
-Ce dossier sort les deux jarres du `/system/framework` vivo, écrit un patch
-dans chacun, et vérifie le résultat. Il ne touche ni `ci/`, ni `hw/boot/`, ni
-`hw/vivo/`, ni `.github/workflows/build.yml`.
+This folder extracts the two jars from vivo `/system/framework`, writes one patch into each, and verifies the result. It does not touch `ci/`, `hw/boot/`, `hw/vivo/`, or `.github/workflows/build.yml`.
 
-Le raisonnement, les mesures et les empreintes sont dans
-[docs/FRAMEWORK-PATCH.md](../../docs/FRAMEWORK-PATCH.md).
+The reasoning, measurements and hashes are in [docs/FRAMEWORK-PATCH.md](../../docs/FRAMEWORK-PATCH.md).
 
-**Les jarres patchés ne sont pas dans le dépôt.** `services.jar` fait 38 Mo et
-`framework.jar` 55 Mo. Le build les refait avec ces scripts, à partir de
-l'image vivo. Voir §4 du document.
+**The patched jars are not in the repository.** `services.jar` is 38 MB and `framework.jar` is 55 MB. The build recreates them from the vivo image with these scripts. See section 4 of that document.
 
-## Les quatre étapes
+## The four steps
 
-| Étape | Script | Ce qu'il fait | Annulation |
+| Step | Script | Action | Undo |
 |---|---|---|---|
-| 1 | `01-extract-jars.sh` | sort `services.jar` et `framework.jar` de `/system/framework` (image EROFS, lz4hc par fichier) | `--force` pour refaire |
-| 2 | `02-patch-services.sh` | `LogicalDisplayMapper.updateLogicalDisplaysLocked()V` → `return-void` | `--revert` |
-| 3 | `03-patch-framework.sh` | `PrebakedSegment.getEffectId()I` → `const/4 v0, 0x0` + `return v0` | `--revert` |
-| 4 | `04-verify.sh` | ne modifie rien ; refuse un arbre non patché | — |
-| — | `selftest.sh` | éprouve la chaîne sur un DEX d'essai | — |
+| 1 | `01-extract-jars.sh` | extracts `services.jar` and `framework.jar` from `/system/framework` (EROFS image, lz4hc per file) | `--force` to redo |
+| 2 | `02-patch-services.sh` | `LogicalDisplayMapper.updateLogicalDisplaysLocked()V` -> `return-void` | `--revert` |
+| 3 | `03-patch-framework.sh` | `PrebakedSegment.getEffectId()I` -> `const/4 v0, 0x0` + `return v0` | `--revert` |
+| 4 | `04-verify.sh` | modifies nothing; refuses an unpatched tree | — |
+| — | `selftest.sh` | tests the chain on a test DEX | — |
 
-Chaque script est en simulation par défaut. Il faut `--apply` pour écrire.
-`--revert` remet le jarre d'origine, octet pour octet, depuis la sauvegarde.
+Each script is a dry run by default. `--apply` writes. `--revert` restores the original jar byte for byte from the backup.
 
-Les fichiers sont livrés en mode 644 dans le dépôt. Lancer avec
-`bash hw/framework-patch/<script>.sh`, pas avec `./<script>.sh`.
+The files are committed with mode 644. Run them with `bash hw/framework-patch/<script>.sh`, not with `./<script>.sh`.
 
 ## Usage
 
 ```sh
-# 1. extraire les deux jarres dans l'arbre extrait
+# 1. extract the two jars into the extracted tree
 bash hw/framework-patch/01-extract-jars.sh --tree out
 
-# ou depuis une image seule
+# or from a single image
 bash hw/framework-patch/01-extract-jars.sh --image out/system.img --out out/framework
-# et pour une image prise dans un super.img
+# and for an image inside a super.img
 bash hw/framework-patch/01-extract-jars.sh --image super.img --offset 1048576 --out jars
 
-# 2. et 3. patcher, puis contrôler
+# 2. and 3. patch, then check
 bash hw/framework-patch/02-patch-services.sh --tree out --apply
 bash hw/framework-patch/03-patch-framework.sh --tree out --apply
 bash hw/framework-patch/04-verify.sh --tree out
 
-# retour arrière
+# revert
 bash hw/framework-patch/03-patch-framework.sh --tree out --revert
 bash hw/framework-patch/02-patch-services.sh --tree out --revert
 
-# éprouver les outils, sans aucune jarre de la ROM
+# test the tools without any ROM jar
 bash hw/framework-patch/selftest.sh
 ```
 
-`--jar <services.jar|framework.jar>` remplace `--tree` quand on travaille sur
-un fichier seul.
+`--jar <services.jar|framework.jar>` replaces `--tree` when working on a single file.
 
-## La commande du build
+## Build command
 
 ```sh
 bash hw/framework-patch/01-extract-jars.sh --tree out \
@@ -63,9 +55,7 @@ bash hw/framework-patch/01-extract-jars.sh --tree out \
   && bash hw/framework-patch/04-verify.sh --tree out
 ```
 
-Sortie attendue en cas de succès (la dernière ligne est celle qui engage). Le
-numéro de `classes*.dex` vient de la jarre, il n'est pas connu d'avance ;
-`classes3.dex` est la valeur mesurée pour `framework.jar` :
+Expected output on success (the last line is the result that matters). The `classes*.dex` number comes from the jar and is not known in advance; `classes3.dex` is the measured value for `framework.jar`:
 
 ```
 PATCHÉ   LogicalDisplayMapper.updateLogicalDisplaysLocked()V (classesN.dex)
@@ -74,84 +64,58 @@ surcharges: intactes (comparées à la sauvegarde de out/.framework-patch/backup
 FRAMEWORK-PATCH: OK - 2 jarres patchés, prêts pour la reconstruction de l'image.
 ```
 
-`04-verify.sh` sort avec le code 1 si un des deux jarres n'est pas patché, ou
-si une surcharge a bougé. La dernière ligne dit alors `FRAMEWORK-PATCH: NON`.
+`04-verify.sh` exits 1 if either jar is not patched, or if an overload changed. The last line then says `FRAMEWORK-PATCH: NON`.
 
-## Comment le patch est écrit
+## How the patch is written
 
-Le DEX n'est pas décompilé. `lib/dexpatch.py` trouve la classe, puis la
-méthode par son nom **et** sa signature exacte, et réécrit ses instructions sur
-place :
+The DEX is not decompiled. `lib/dexpatch.py` finds the class, then the method by its name **and** exact signature, and rewrites its instructions in place:
 
-- la nouvelle suite d'instructions va au début de la méthode ;
-- le reste de la méthode devient `nop` (`0x0000`) ;
-- `insns_size` ne change pas, donc aucun offset du fichier ne bouge ;
-- la somme de contrôle (adler32) et la signature SHA-1 de l'en-tête DEX sont
-  recalculées.
+- the new instruction sequence goes at the start of the method;
+- the rest of the method becomes `nop` (`0x0000`);
+- `insns_size` does not change, so no file offset moves;
+- the adler32 checksum and SHA-1 signature of the DEX header are recomputed.
 
-Le `nop` de bourrage est aussi la preuve : `04-verify.sh` exige la nouvelle
-instruction en tête et des `nop` après. Un jarre d'origine échoue donc toujours.
+The padding `nop` is also the proof: `04-verify.sh` requires the new instruction at the start and `nop` after it. An original jar therefore always fails.
 
-La chaîne complète, avant que le jarre soit remplacé :
+Full chain before the jar is replaced:
 
-1. le DEX qui contient la classe est trouvé (`classes*.dex`) ;
-2. la méthode est choisie sur `nom + signature` ; `(I)V` et `(IZ)V` ne sont
-   jamais candidates ;
-3. le corps est écrit, les sommes sont refaites, le DEX est relu ;
-4. le jarre est reconstruit, passe `unzip -t`, garde son nombre d'entrées ;
-5. le DEX est relu **depuis le jarre reconstruit** et revérifié ;
-6. les surcharges `(I)V` et `(IZ)V` sont comparées avant/après : si elles ont
-   bougé, le patch est refusé ;
-7. seulement ensuite le fichier est remplacé, et les deux SHA-256 sont notés.
+1. The DEX containing the class is found (`classes*.dex`).
+2. The method is selected by name and signature; `(I)V` and `(IZ)V` are never candidates.
+3. The body is written, checksums are recomputed, and the DEX is read back.
+4. The jar is rebuilt, passes `unzip -t`, and keeps its entry count.
+5. The DEX is read again **from the rebuilt jar** and rechecked.
+6. The `(I)V` and `(IZ)V` overloads are compared before and after; if they changed, the patch is refused.
+7. Only then is the file replaced, and both SHA-256 values are recorded.
 
-Aucun outil Java n'est nécessaire : `python3`, `unzip`, `zip`.
+No Java tool is needed: `python3`, `unzip`, `zip`.
 
-## État et annulation
+## State and revert
 
-Le dossier d'état est `<tree>/.framework-patch/` (ou `work/framework-patch/`
-avec `--jar` seul) :
+The state folder is `<tree>/.framework-patch/` (or `work/framework-patch/` with `--jar` alone):
 
-| Chemin | Contenu |
+| Path | Content |
 |---|---|
-| `applied.tsv` | une ligne par jarre patché : chemin, cible, SHA-256 avant et après, sauvegarde |
-| `backup/` | le jarre d'origine, tel quel |
-| `work/` | espace de travail, supprimé à la fin de chaque étape |
+| `applied.tsv` | one line per patched jar: path, target, SHA-256 before and after, backup |
+| `backup/` | the original jar, unchanged |
+| `work/` | workspace, deleted at the end of each step |
 
-`.framework-patch/` est à la racine de l'arbre, pas dans `system/` : le build
-d'image ne le voit pas. Ne pas le copier dans le zip.
+`.framework-patch/` is at the root of the tree, not in `system/`. The image build does not see it. Do not copy it into the zip.
 
-`--revert` restaure depuis `backup/` et efface la ligne d'état. `02` ne remet
-que `services.jar`, `03` ne remet que `framework.jar`.
+`--revert` restores from `backup/` and deletes the state line. `02` restores only `services.jar`; `03` restores only `framework.jar`.
 
-## Le selftest
+## Selftest
 
-`selftest.sh` construit avec `lib/mkdex.py` un vrai DEX 035 de 824 octets :
-`LogicalDisplayMapper` avec ses trois surcharges `()V`, `(I)V`, `(IZ)V`, et
-`PrebakedSegment` avec `getEffectId()I` et une méthode témoin. Il en fait deux
-jarres de trois entrées, applique les patchs, et contrôle 30 points : `01` sur
-un arbre extrait (et son `--strict`), refus avant patch, acceptation après,
-choix de `classes2.dex`, surcharges intactes, second `--apply` sans effet,
-nombre d'entrées, entrée non-DEX intacte, `--revert` identique à l'original.
+`selftest.sh` builds a real 824-byte DEX 035 with `lib/mkdex.py`: `LogicalDisplayMapper` with its three overloads `()V`, `(I)V` and `(IZ)V`, and `PrebakedSegment` with `getEffectId()I` and a witness method. It makes two jars of three entries each, applies the patches, and checks 30 points: `01` on an extracted tree (and its `--strict`), refusal before patch, acceptance after, selection of `classes2.dex`, intact overloads, a second `--apply` with no effect, entry count, an intact non-DEX entry, and `--revert` identical to the original.
 
-Chaque jarre d'essai porte aussi un `classes.dex` qui **nomme** la classe sans
-la définir (`mkdex.py --refs`). C'est le cas d'une vraie jarre : un seul DEX
-définit la classe, les autres ne font que la citer. Le patch doit choisir
-`classes2.dex` et laisser ce `classes.dex` intact ; le test le vérifie.
+Each test jar also carries a `classes.dex` that **names** the class without defining it (`mkdex.py --refs`). This matches a real jar: one DEX defines the class; the others only reference it. The patch must select `classes2.dex` and leave that `classes.dex` intact; the test checks this.
 
-Dernière ligne en cas de succès : `SELFTEST: OK - 30 contrôles passés`.
+Final line on success: `SELFTEST: OK - 30 contrôles passés`.
 
-Ce que le selftest ne couvre pas : le chemin `dump.erofs` / `fsck.erofs` de
-`01` (ces outils ne sont pas installés sur la machine qui a écrit les scripts)
-et une vraie jarre vivo. `01` a été éprouvé sur un arbre extrait seulement.
+The selftest does not cover the `dump.erofs` / `fsck.erofs` path of `01` (these tools are not installed on the machine that wrote the scripts) or a real vivo jar. `01` was tested only on an extracted tree.
 
-## Ce que ces scripts ne font pas
+## Limits
 
-- Ils ne reconstruisent pas l'image. Après, `mkfs.erofs -zlz4hc` comme pour
-  tout autre fichier de l'arbre.
-- Ils ne prouvent pas que le framework vivo charge le jarre patché :
-  signature, `verity`, `dexopt` et le démarrage ne se voient qu'au téléphone.
-- Ils ne corrigent pas un jarre d'une autre version de l'OTA en silence : une
-  taille ou une empreinte différente est signalée, et `--strict` en fait une
-  erreur.
-- Ils ne touchent pas aux autres classes : `VibratorController` n'est pas
-  modifié, et `getEffectId` n'y existe pas (voir le document).
+- The scripts do not rebuild the image. Run `mkfs.erofs -zlz4hc` as for any other file in the tree.
+- The scripts do not prove that the vivo framework loads the patched jar. Signature, `verity`, `dexopt` and boot are visible only on the phone.
+- The scripts do not silently patch a jar from another OTA version. A different size or hash is reported, and `--strict` makes it an error.
+- The scripts do not touch other classes. `VibratorController` is not modified, and `getEffectId` does not exist there (see the document).

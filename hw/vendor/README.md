@@ -1,89 +1,63 @@
-# `hw/vendor/` — remplacer le `vendor` par une image Android 17
+# `hw/vendor/`: replace `vendor` with an Android 17 image
 
-Ce dossier construit `OriginOS7-vendor-x1s.zip`. Ce zip écrit la partition
-`vendor` — et `odm` quand on lui donne une image `odm` vérifiée — pour remplacer
-la couche matérielle Android 11 du port par une couche Android 17.
+This folder builds `OriginOS7-vendor-x1s.zip`. The zip writes the `vendor` partition, and `odm` when given a verified `odm` image, to replace the port's Android 11 hardware layer with an Android 17 layer.
 
-Pourquoi c'est nécessaire, avec les valeurs brutes :
-[docs/VENDOR.md](../../docs/VENDOR.md).
+Why it is needed, with raw values: [docs/VENDOR.md](../../docs/VENDOR.md).
 
-L'image est mesurée et vérifiée : taille, empreinte, manifeste VINTF et
-politique SELinux précompilée sont relus depuis le fichier.
+The image is measured and verified: size, hash, VINTF manifest and precompiled SELinux policy are read from the file.
 
-## Ce que contient le zip
+## Zip contents
 
-| Fichier | Partition écrite | Taille | Source |
+| File | Partition written | Size | Source |
 |---|---|---|---|
-| `vendor.img` | `/dev/block/mapper/vendor` (sinon `by-name/vendor`) | 253 452 288 | LineageOS 24.0 `x1s`, build 20261211 |
-| `odm.img` | `/dev/block/mapper/odm` (sinon `by-name/odm`) | facultatif | aucune source Android 17 vérifiée |
+| `vendor.img` | `/dev/block/mapper/vendor` (otherwise `by-name/vendor`) | 253 452 288 | LineageOS 24.0 `x1s`, build 20261211 |
+| `odm.img` | `/dev/block/mapper/odm` (otherwise `by-name/odm`) | optional | no verified Android 17 source |
 
-Valeurs de l'image `vendor` : `ro.vendor.build.version.sdk=37`,
-`ro.vendor.build.id=CP2A.260605.016`, manifeste VINTF
-`version="9.0" target-level="7"`, pas de VNDK.
+`vendor` image values: `ro.vendor.build.version.sdk=37`, `ro.vendor.build.id=CP2A.260605.016`, VINTF manifest `version="9.0" target-level="7"`, no VNDK.
 
-L'`odm` n'est pas remplacé par défaut. Le `vendor` LineageOS n'utilise pas de
-partition `odm` (le contenu est un répertoire `vendor/odm` de 28 Ko), et l'`odm`
-actuel ne porte qu'une politique SELinux Android 11. Voir
-[docs/VENDOR.md §5](../../docs/VENDOR.md).
+`odm` is not replaced by default. The LineageOS `vendor` does not use an `odm` partition (its content is a 28 KB `vendor/odm` directory), and the current `odm` carries only an Android 11 SELinux policy. See [docs/VENDOR.md section 5](../../docs/VENDOR.md).
 
-## Contrôles avant la première écriture
+## Checks before the first write
 
-1. modèle `SM-G980F` / `SM-G981B` et appareil `x1s`, sinon `E3004` ;
-2. `vendor.img` présent et SHA256 + taille conformes à `images.sha256`,
-   sinon `E1000` ;
-3. `images.sha256` conforme à `vendor-images.sha256`, sinon `E1000` ;
-4. la partition cible existe et est au moins aussi grande que l'image,
-   sinon `E1002` (`check-vendor.sh`) ;
-5. `vendor` courant sauvegardé dans `/sdcard/OriginOS7-backup/` quand la place
-   le permet.
+1. Model `SM-G980F` / `SM-G981B` and device `x1s`, otherwise `E3004`.
+2. `vendor.img` present with SHA256 and size matching `images.sha256`, otherwise `E1000`.
+3. `images.sha256` matching `vendor-images.sha256`, otherwise `E1000`.
+4. Target partition exists and is at least as large as the image, otherwise `E1002` (`check-vendor.sh`).
+5. Current `vendor` backed up in `/sdcard/OriginOS7-backup/` when space allows.
 
-Après l'écriture, la partition est relue et comparée à son SHA256, puis `odm`
-est écrit de la même façon s'il est présent.
+After writing, the partition is read back and compared with its SHA256. `odm` is then written the same way if present.
 
-## Construire
+## Build
 
 ```sh
-bash hw/vendor/fetch-vendor.sh          # ~1,2 Go, vérifie le zip et vendor.img
-bash hw/vendor/build-vendor-zip.sh      # lit work/vendor/, écrit out/
+bash hw/vendor/fetch-vendor.sh          # ~1.2 GB, checks the zip and vendor.img
+bash hw/vendor/build-vendor-zip.sh      # reads work/vendor/, writes out/
 ```
 
-`fetch-vendor.sh` télécharge le zip officiel LineageOS 24.0 `x1s` du
-2026-12-11, vérifie son SHA256, extrait `vendor.new.dat.br`, le décompresse
-(brotli), l'étend avec `sdat2img`, puis vérifie le SHA256 de `vendor.img`.
+`fetch-vendor.sh` downloads the official LineageOS 24.0 `x1s` zip of 2026-12-11, checks its SHA256, extracts `vendor.new.dat.br`, decompresses it (brotli), expands it with `sdat2img`, then checks the SHA256 of `vendor.img`.
 
-`build-vendor-zip.sh` refuse une image qui ne correspond pas à
-`vendor-images.sha256`, et refuse un `odm.img` sans ligne dans ce manifeste.
-Deux constructions des mêmes images donnent le même SHA256.
+`build-vendor-zip.sh` refuses an image that does not match `vendor-images.sha256`, and refuses an `odm.img` with no line in that manifest. Two builds of the same images produce the same SHA256.
 
-## Vérifier
+## Verify
 
 ```sh
 bash tools/audit/audit-zip.sh --deep out/OriginOS7-vendor-x1s.zip
 sh hw/vendor/selftest.sh out/OriginOS7-vendor-x1s.zip
 ```
 
-Le selftest rejoue l'installateur sur un faux `/dev/block` : mauvais modèle,
-image absente, image abîmée, partition trop petite, puis une installation
-complète avec sauvegarde du `vendor` courant.
+The selftest replays the installer on a fake `/dev/block`: wrong model, missing image, damaged image, partition too small, then a complete install with backup of the current `vendor`.
 
-L'audit lit ce zip comme un **vendor package** : `vendor.img`, `check-vendor.sh`,
-`images.sha256`, `FLASH-INFO.txt` et les deux fichiers `META-INF` sont exigés ;
-`boot.img`, `dtbo.img`, `super.img`, `check-base.sh` et `check-super.sh` sont
-refusés ; seules les écritures vers `vendor` et `odm` sont autorisées, avec
-contrôle du résultat, contrôle de taille avant la première écriture et
-relecture après.
+The audit reads this zip as a **vendor package**: it requires `vendor.img`, `check-vendor.sh`, `images.sha256`, `FLASH-INFO.txt` and both `META-INF` files; it refuses `boot.img`, `dtbo.img`, `super.img`, `check-base.sh` and `check-super.sh`; only writes to `vendor` and `odm` are allowed, with result checking, size checking before the first write, and read-back.
 
-## Installer et revenir en arrière
+## Install and roll back
 
-TWRP > `Install` > le zip. Le téléphone doit déjà avoir la table `super` de la
-ROM (sinon `E1002`, rien n'est écrit).
+TWRP > `Install` > the zip. The phone must already have the ROM's `super` table (otherwise `E1002`, nothing written).
 
-Retour : flasher `OriginOS7-base-x1s.zip` de la release `base-v1.0.0`, qui
-remet le `vendor` et l'`odm` ArtisanROM.
+Rollback: flash `OriginOS7-base-x1s.zip` from release `base-v1.0.0`, which restores the ArtisanROM `vendor` and `odm`.
 
-## Limites
+## Limits
 
-- Le zip ne répare pas la table `super` ni la table GPT.
-- Il ne remplace ni le noyau (`boot`), ni `dtbo`, ni `vbmeta`.
-- Il ne remplace pas la politique SELinux du système : c'est un sujet séparé.
-- Rien n'est prouvé tant qu'un S20 n'a pas démarré avec cette image.
+- The zip does not repair the `super` table or the GPT table.
+- It does not replace the kernel (`boot`), `dtbo` or `vbmeta`.
+- It does not replace the system SELinux policy; that is a separate subject.
+- Nothing is proven until an S20 boots with this image.

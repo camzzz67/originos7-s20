@@ -4,27 +4,27 @@ Full analysis: [docs/CORE.md §5](../../../docs/CORE.md).
 
 ## SELinux permissive
 
-Knox first: the warranty bit is written by the bootloader when it is unlocked.
-It is already set. Changing SELinux does not write it again. Knox apps do not
-run on a vivo framework anyway, so there is nothing left to break there.
+Knox first: the bootloader writes the warranty bit when it is unlocked. It is
+already set. Changing SELinux does not write it again. Knox apps do not run on
+a vivo framework, so there is nothing left to break there.
 
-Two ways to be permissive:
+Two ways to run permissive:
 
 | Method | Lasts | Cost |
 |---|---|---|
 | `androidboot.selinux=permissive` in the kernel command line | every boot, from the first second | edit `boot.img`, rebuild, flash |
 | `su -c setenforce 0` after boot | until the next reboot | Magisk root, one command |
 
-Use the second one for debugging. A reboot returns to enforcing, so forgotten
-problems do not stay hidden.
+Use the second method for debugging. A reboot returns to enforcing, so
+forgotten problems do not stay hidden.
 
-Do not put permissive in `vendor` init scripts "to be safe". It hides the very
+Do not put permissive in `vendor` init scripts "to be safe". It hides the
 denials the port needs to collect.
 
 ### What permissive does not fix
 
-- a missing file, a wrong owner, or a missing service: still fails;
-- a VINTF mismatch: still fails, and permissive has nothing to do with it;
+- A missing file, wrong owner or missing service still fails.
+- A VINTF mismatch still fails; permissive has no effect on it.
 - `avc: denied` lines keep appearing. Collect them, then write the exact rule.
 
 Rule template: `../sepolicy/core_vendor.te`. Add a rule only after the denial
@@ -62,20 +62,20 @@ A tuning value without a measurement is a risk. Measure first.
 | `ro.hw_timeout_multiplier=10` | longer init timeouts; a slow service does not kill the boot | low |
 | SELinux permissive | removes denials from the boot path | medium: hides errors |
 
-The rest (init service order, mounts, `ueventd`) lives in `boot` and in the
+The rest (init service order, mounts, `ueventd`) lives in `boot` and the
 vendor. Changing it without a test is the fastest way to a phone that does not
 boot.
 
 ## Performance
 
-What makes a real difference, in order:
+In order of measured impact:
 
-1. **120 Hz in FHD.** The S20 does not do 120 Hz in QHD. QHD keeps 60 Hz and
-   adds heat. This is a display setting, not a property.
+1. **120 Hz in FHD.** The S20 does not run 120 Hz in QHD. QHD stays at 60 Hz
+   and adds heat. This is a display setting, not a property.
 2. **zram present.** Measured with the commands above.
 3. **No aggressive debloat.** Removing vivo services to save memory usually
    breaks more than it saves.
-4. **No `debug.sf.*` or benchmark properties.** A wrong value gives a black
+4. **No `debug.sf.*` or benchmark properties.** A wrong value causes a black
    screen or a reboot.
 
 ## Do not touch

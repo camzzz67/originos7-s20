@@ -1,62 +1,59 @@
 # Diagnosing a boot from the computer
 
-One script, `tools/diag/diag.sh`, answers one question: **why does it boot, or
-why does it not boot?** It waits for the phone, says in which case it finds it,
-collects all the evidence in one pass, and writes **one text file** whose
-conclusion is at the top: what worked, what failed, and the first likely cause.
+`tools/diag/diag.sh` identifies why the phone boots or fails to boot. It waits for
+the phone, detects its state, collects evidence in one pass, and writes one text
+file with the conclusion at the top: what worked, what failed, and the first
+likely cause.
 
-It runs on a PC with `adb` and a USB cable. Nothing is written, flashed,
-formatted, mounted or rebooted on the phone. The file holds no personal
-identifier: they are replaced by `[MASQUE]`.
+It runs on a PC with `adb` and a USB cable. It writes, flashes, formats, mounts
+and reboots nothing on the phone. It replaces personal identifiers with
+`[MASQUE]`.
 
-## 1. The command
+## 1. Command
 
 ```sh
 cd originos7-s20
 sh tools/diag/diag.sh --wait 900
 ```
 
-- Linux and macOS: `sh` is enough, the execute permission is not needed.
-- Windows: run the same line in **Git Bash**, or in WSL. `adb` must be in the
-  `PATH` (Android Platform-Tools).
-- `--wait 900` waits 15 minutes. That is the useful time after a flash: the
-  first boot can stay on the logo for a long time before `adb` answers.
-
-Options:
+- Linux and macOS: `sh` is sufficient; execute permission is not required.
+- Windows: run the same line in **Git Bash** or WSL. `adb` must be in `PATH`
+  (Android Platform-Tools).
+- `--wait 900` waits 15 minutes. A first boot can stay on the logo for a long
+  time before `adb` answers.
 
 | Option | Effect |
 |---|---|
 | `--wait N` | wait N seconds (default: 90) |
 | `--out DIR` | write somewhere other than `tools/diag/runs/` |
-| `--serial N` | choose a phone when several are plugged in |
+| `--serial N` | select a phone when several are connected |
 | `--adb PATH` | use another `adb` binary |
-| `--dry-run` | show what would be collected, without contacting the phone |
+| `--dry-run` | show what would be collected without contacting the phone |
 
 If the phone is in TWRP and the PC does not see `adb` in system mode, run the
-same command: it detects the recovery on its own.
+same command. It detects recovery.
 
-## 2. The three real cases
+## 2. Cases
 
-The script says its case on the `Cas detecte` line and in the conclusion. It does
-not guess: it reads the property that settles it.
+The script reports its case on the `Cas detecte` line and in the conclusion. It
+reads the property that settles the case.
 
-| Case | How it recognises it | What changes |
+| Case | Detection | Effect |
 |---|---|---|
 | `TELEPHONE DEMARRE` | `sys.boot_completed=1` | full collection, section 2 filled, no direct read |
-| `BLOQUE SUR LE LOGO` | `adb` answers, `sys.boot_completed` empty or `0` | same evidence, plus the reconnection wait (the phone loses `adb` at each cycle) |
-| `EN RECOVERY` | `ro.twrp.boot=1` or `ro.boot.mode=recovery` | flash log, `last_kmsg`, and a direct read of the partitions |
+| `BLOQUE SUR LE LOGO` | `adb` answers; `sys.boot_completed` is empty or `0` | same evidence, plus the reconnection wait |
+| `EN RECOVERY` | `ro.twrp.boot=1` or `ro.boot.mode=recovery` | flash log, `last_kmsg`, direct partition read |
 
-Five stop cases are named too, with their action: `AUCUN APPAREIL`,
+Five stop cases are named with their action: `AUCUN APPAREIL`,
 `DEBOGAGE USB NON AUTORISE`, `APPAREIL HORS LIGNE`, `MODE DOWNLOAD`,
 `MODE SIDELOAD`.
 
-## 3. The file produced
+## 3. Output file
 
-One file only: `tools/diag/runs/diag-<date>.txt` (ignored by Git). `--out`
-changes the folder. The script writes no other file, and it deletes its work
-folder at the end.
+The script writes only `tools/diag/runs/diag-<date>.txt` (ignored by Git).
+`--out` changes the folder. It deletes its work folder at the end.
 
-It starts like this, as the script writes it:
+The report starts as follows, as the script writes it:
 
 ```
 ORIGINOS7 - DIAGNOSTIC DE DEMARRAGE
@@ -79,79 +76,72 @@ Preuve                  : section 4 : avb_slot_verify: Error verifying vbmeta ..
 Prochaine action        : Reflashe le vbmeta du pack ArtisanROM ...
 ```
 
-Then the evidence, in this order:
-
 | Section | Content |
 |---|---|
-| 1 | useful properties and the full `getprop` |
-| 2 | version of the installed system: Android, build, hashes, `vendor` level, API level, VNDK |
-| 3 | `super` and the partitions: size of each partition, mounts, liblp geometry |
-| 4 | kernel: `uname`, `cmdline`, `dmesg`, kernel buffer of `logcat`, `last_kmsg`, pstore |
+| 1 | useful properties and full `getprop` |
+| 2 | installed system version: Android, build, hashes, `vendor` level, API level, VNDK |
+| 3 | `super` and partitions: size, mounts, liblp geometry |
+| 4 | kernel: `uname`, `cmdline`, `dmesg`, kernel `logcat` buffer, `last_kmsg`, pstore |
 | 5 | `logcat`, `system` buffer |
-| 6 | `logcat`, `crash` buffer, and the boot events |
+| 6 | `logcat`, `crash` buffer, boot events |
 | 7 | SELinux mode and `avc: denied` refusals |
-| 8 | services that failed or that loop |
+| 8 | failed or looping services |
 | 9 | installed packages |
 | 10 | recovery: `recovery.log`, `last_log`, `last_install` (recovery case) |
-| 11 | direct read of the partitions (recovery case) |
-| annex | the `adb shell` commands sent, one per line |
+| 11 | direct partition read (recovery case) |
+| annex | `adb shell` commands sent, one per line |
 
-Every section is capped: 2 MiB for `logcat` and the kernel, 1 MiB for the rest.
+Section size caps: 2 MiB for `logcat` and the kernel, 1 MiB for the rest.
 
 ## 4. Reading the conclusion
 
-Three lines are enough:
+Read three lines first:
 
-1. `Cas detecte`: booted, logo, recovery.
+1. `Cas detecte`: booted, logo or recovery.
 2. `Premiere cause probable`: the first explanation found in the evidence.
-3. `Prochaine action`: the command or the screen to do next.
+3. `Prochaine action`: the next command or screen.
 
-`Niveau` uses the four levels of the rest of the repository: `BLOQUANT` (enough
-to stop the boot), `PROBABLE`, `A VERIFIER`, `INFO`.
+`Niveau` uses four levels: `BLOQUANT`, `PROBABLE`, `A VERIFIER` and `INFO`.
+`Preuve` gives the first log line that shows the pattern and the section name.
 
-`Preuve` gives the first log line that shows the pattern, with the name of the
-section.
+## 5. TWRP case: direct read
 
-## 5. The TWRP case: direct read
+In recovery, `tools/diag/partition-read.sh` reads partitions without writing.
+Every `dd` writes to the PC, never to the phone. Section 11 contains:
 
-When the phone stays in recovery, `tools/diag/partition-read.sh` reads the
-partitions **without writing**: every `dd` goes to the PC, never to the phone.
-Section 11 shows:
-
-- the header of `boot` (Android magic, ramdisk text);
-- the search for the strings `androidboot.*`, `init.rc`, `fstab`, `selinux`,
-  `verity` in the first 4 MiB of `boot`;
-- the header of `dtbo` (expected magic `d7 b7 ab 1e`);
-- the header of `vbmeta` (magic `AVB0`) and its first 256 bytes;
+- the `boot` header (Android magic, ramdisk text);
+- the strings `androidboot.*`, `init.rc`, `fstab`, `selinux` and `verity` in the
+  first 4 MiB of `boot`;
+- the `dtbo` header (expected magic `d7 b7 ab 1e`);
+- the `vbmeta` header (magic `AVB0`) and its first 256 bytes;
 - the liblp geometry of `super` at offset 4096 (magic `gDla`);
-- the persistent log: `/proc/last_kmsg`, pstore, `/cache/recovery/last_log`,
-  `last_install`, `/persist`, the `boot`/`dtbo` backup on `/sdcard`.
+- persistent logs: `/proc/last_kmsg`, pstore, `/cache/recovery/last_log`,
+  `last_install`, `/persist`, and the `boot`/`dtbo` backup on `/sdcard`.
 
-It can also be used alone, from the PC, with the phone in TWRP:
+Standalone use from a PC with the phone in TWRP:
 
 ```sh
 sh tools/diag/partition-read.sh
 ```
 
-Limit: the ramdisk of `boot` is often compressed. The string search then finds
-nothing, and the script says so instead of concluding. `last_kmsg` and
-`/cache/recovery/last_log` stay the strongest evidence of that case.
+The `boot` ramdisk is often compressed. A string search then finds nothing, and
+the script reports that instead of concluding. `last_kmsg` and
+`/cache/recovery/last_log` remain the strongest evidence in this case.
 
-## 6. What is masked
+## 6. Masked data
 
-Before any write, every line goes through the same filter. It replaces with
-`[MASQUE]`:
+Before any write, one filter replaces these values with `[MASQUE]`:
 
-- the full serial number (properties, `getprop`, `net.hostname`);
-- the IMEI, the MEID and the ICCID;
-- the MAC address and the Wi-Fi SSID;
-- the IP address and the e-mail address;
-- the phone number;
-- the Android ID;
-- the passwords, secrets and tokens read in a property.
+- full serial number (properties, `getprop`, `net.hostname`);
+- IMEI, MEID and ICCID;
+- MAC address and Wi-Fi SSID;
+- IP address and e-mail address;
+- phone number;
+- Android ID;
+- passwords, secrets and tokens read from a property.
 
-The number of replacements is shown at the end of the collection. The serial
-number appears nowhere, even truncated.
+The script prints the number of replacements at the end. The serial number never
+appears, even truncated.
 
 ## 7. `--dry-run`
 
@@ -159,10 +149,9 @@ number appears nowhere, even truncated.
 sh tools/diag/diag.sh --dry-run
 ```
 
-It does not call `adb`, creates no folder and writes nothing. It shows the three
-cases, the exact commands that would be sent, the direct read of the recovery
-case, the list of masked data and the path of the file that would be written.
-That is how to check the tool before you give it to the owner.
+This mode does not call `adb`, creates no folder and writes nothing. It shows the
+three cases, the commands that would be sent, the direct read for recovery, the
+masked data list and the output path.
 
 ## 8. Test without a phone
 
@@ -171,38 +160,38 @@ cd tools/diag
 sh selftest.sh
 ```
 
-The test builds a fake `adb` and seven fake phones in a temporary folder: booted,
-logo with an AVB refusal, logo with a service in a loop, recovery with a failed
-flash, recovery with an AVB refusal, debugging not authorised, no device. It
-checks 69 points:
+The test builds a fake `adb` and seven fake phones in a temporary folder:
+booted, logo with AVB refusal, logo with a looping service, recovery with a
+failed flash, recovery with AVB refusal, debugging not authorised, and no
+device. It checks 69 points:
 
-- the case detected and the cause named for each one;
+- the detected case and named cause for each phone;
 - the single report and its conclusion at the top;
-- the masking: serial number, IMEI, e-mail, MAC, IP, phone, Android ID;
-- that no command sent can write: no `push`, `reboot`, `mkfs`, `wipe`, `format`,
-  `dd of=`, `logcat -c`, `rm`, `mkdir`;
+- masking of serial number, IMEI, e-mail, MAC, IP, phone and Android ID;
+- that no command can write on the phone: no `push`, `reboot`, `mkfs`, `wipe`,
+  `format`, `dd of=`, `logcat -c`, `rm` or `mkdir`;
 - that `--dry-run` does not call `adb` and writes nothing.
 
 `KEEP=1 sh selftest.sh` keeps the work folder.
 
 ## 9. Limits
 
-- The phone must expose `adb` for at least a few seconds. If `adbd` never
-  starts, the script writes `AUCUN APPAREIL`: the recovery case then takes over,
-  after `Volume Up` + `Power`.
-- Without root, `dmesg` may be refused in Android. The script then reads
-  `logcat -b kernel`, which holds the same content when the buffer is not yet
-  overwritten. The section says what was refused.
-- The likely cause is a help, not a proof. A pattern can appear for a reason
-  unrelated to the block: compare with what the screen shows.
-- The direct read does not decompress the ramdisk. A compressed ramdisk does not
-  show its `init` files to a string search.
-- The script repairs nothing. It does not replace `docs/BOOT-DIAG.md` (TWRP
-  version, without a PC) or `tools/preflight` (zip check before the flash).
+- The phone must expose `adb` for at least a few seconds. If `adbd` never starts,
+  the script reports `AUCUN APPAREIL`; use recovery after
+  `Volume Up` + `Power`.
+- Without root, Android may refuse `dmesg`. The script then reads
+  `logcat -b kernel`, which holds the same content until the buffer is
+  overwritten. The section reports the refusal.
+- The likely cause is guidance, not proof. A pattern can appear for an unrelated
+  reason; compare it with the screen.
+- The direct read does not decompress the ramdisk. A compressed ramdisk hides its
+  `init` files from a string search.
+- The script repairs nothing. It does not replace [`BOOT-DIAG.md`](BOOT-DIAG.md)
+  (TWRP procedure without a PC) or `tools/preflight` (zip check before flash).
 
 ## See also
 
-- Test the first boot, rollback: [TESTING.md](TESTING.md)
+- Test the first boot and rollback: [TESTING.md](TESTING.md)
 - Diagnosis without a computer: [BOOT-DIAG.md](BOOT-DIAG.md)
 - Test and flash over USB: [PC-TEST.md](PC-TEST.md)
 - Limits of the port: [FEASIBILITY.md](FEASIBILITY.md)

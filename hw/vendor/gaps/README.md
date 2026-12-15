@@ -1,12 +1,10 @@
-# `hw/vendor/gaps/` — comparer les VINTF et corriger les entrées bloquantes
+# `hw/vendor/gaps/`: compare VINTF and fix blocking entries
 
-Trois outils, sans dépendance : Python 3.8 et rien d'autre. Aucun n'appelle
-`readelf`, `objdump` ou `zipalign` : l'analyse ELF est faite en Python.
+Tools in this folder, no dependencies: Python 3.8 only. None calls `readelf`, `objdump` or `zipalign`: ELF analysis is done in Python.
 
-Le résultat mesuré, les tableaux et les limites sont dans
-[docs/VENDOR-GAPS.md](../../../docs/VENDOR-GAPS.md). Rien ici n'a été flashé.
+Measured results, tables and limits are in [docs/VENDOR-GAPS.md](../../../docs/VENDOR-GAPS.md). Nothing here has been flashed.
 
-## `vintf_matrix.py` — la comparaison, dans quatre sens
+## `vintf_matrix.py`: comparison in four directions
 
 ```sh
 python3 hw/vendor/gaps/vintf_matrix.py \
@@ -15,156 +13,119 @@ python3 hw/vendor/gaps/vintf_matrix.py \
     --framework-manifest system/etc/vintf/manifest.xml \
     --framework-matrix   system/etc/vintf/compatibility_matrix.7.xml \
     --vendor-root        vendor/ --device-level 7 \
-    --json rapport.json --check
+    --json report.json --check
 ```
 
-Un chemin de manifeste charge aussi `<dossier>/manifest/*.xml`, donc les
-fragments sont pris en compte sans option.
+A manifest path also loads `<folder>/manifest/*.xml`, so fragments are included without an extra option.
 
-| Sens | Sens de lecture | Poids |
+| Direction | Reading | Weight |
 |---|---|---|
-| 1 | la matrice d'appareil exige, le manifeste système doit servir | bloquant si le contrôle est lancé |
-| 2 | la matrice framework exige, le manifeste `vendor` doit déclarer | bloquant si le contrôle est lancé |
-| 3 | le système sert, le `vendor` ne demande pas | avertissement |
-| 4 | le `vendor` déclare, aucun fichier ne sert la HAL | avertissement |
+| 1 | device matrix requires; system manifest must serve | blocking when checked |
+| 2 | framework matrix requires; `vendor` manifest must declare | blocking when checked |
+| 3 | system serves; `vendor` does not request | warning |
+| 4 | `vendor` declares; no file serves the HAL | warning |
 
-`--check` sort 1 dès qu'une entrée des sens 1 ou 2 manque.
+`--check` exits 1 as soon as an entry in direction 1 or 2 is missing.
 
-Le filtre de niveau suit `VintfObject::filterHalsByDeviceManifestLevel` : une
-entrée de manifeste dont `max-level` est sous le niveau de l'appareil, ou dont
-`min-level` est au-dessus, n'est pas servie à cet appareil. Sans cela,
-`android.hidl.memory` ou `android.system.wifi.keystore` seraient comptées à
-tort comme absentes.
+The level filter follows `VintfObject::filterHalsByDeviceManifestLevel`: a manifest entry whose `max-level` is below the device level, or whose `min-level` is above it, is not served to this device. Without this, `android.hidl.memory` or `android.system.wifi.keystore` would be counted as missing by mistake.
 
-Règles de correspondance (AOSP, `match-rules`) : même nom, même version majeure,
-version mineure supérieure ou égale, même interface, même instance. Les
-`<regex-instance>` et les plages de version (`1.0-2`, `3.0,4.0`) sont gérées.
-Pour AIDL, `<version>` porte la version et un `fqname` sans version vaut 1.
+Matching rules (AOSP, `match-rules`): same name, same major version, minor version greater or equal, same interface, same instance. `<regex-instance>` and version ranges (`1.0-2`, `3.0,4.0`) are handled. For AIDL, `<version>` carries the version and an `fqname` without a version counts as 1.
 
-## `fix-vendor-matrix.py` — le correctif
+## `fix-vendor-matrix.py`: the fix
 
 ```sh
-# 1. lire, ne rien écrire. Sort 3 s'il reste une entrée bloquante.
+# 1. read, write nothing. Exits 3 if a blocking entry remains.
 python3 hw/vendor/gaps/fix-vendor-matrix.py \
     --matrix vendor/etc/vintf/compatibility_matrix.xml \
     --framework-manifest system/etc/vintf/manifest.xml \
     --device-manifest vendor/etc/vintf/manifest.xml --check
 
-# 2. appliquer : optional="true" sur chaque entrée bloquante
+# 2. apply: optional="true" on each blocking entry
 python3 hw/vendor/gaps/fix-vendor-matrix.py ... --apply --mode optional
 
-# 3. supprimer les blocs au lieu de les rendre optionnels
+# 3. remove blocks instead of making them optional
 python3 hw/vendor/gaps/fix-vendor-matrix.py ... --apply --mode remove
 
-# 4. revenir en arrière
+# 4. revert
 python3 hw/vendor/gaps/fix-vendor-matrix.py --matrix vendor/etc/vintf/compatibility_matrix.xml --revert
 ```
 
-- `--check` par défaut, ne modifie jamais le fichier ;
-- `--apply` écrit `<fichier>.orig` et `<fichier>.gapfix.json` (empreintes avant
-  et après, mode, liste exacte des entrées changées) ;
-- relecture après écriture : XML valide, nombre d'entrées attendu, ensemble
-  changé égal à l'ensemble prévu, aucune autre entrée touchée ;
-- `--expect "a, b, c"` refuse l'écriture si la liste changée n'est pas
-  exactement celle-là ;
-- `--revert` remet l'original et vérifie son sha256 ;
-- `--manifest` accepte seulement `--mode remove` : une entrée de manifeste ne
-  peut pas être `optional`.
+- `--check` is the default and never modifies the file.
+- `--apply` writes `<file>.orig` and `<file>.gapfix.json` (hashes before and after, mode, exact list of changed entries).
+- Read-back after writing: valid XML, expected entry count, changed set equal to the planned set, no other entry touched.
+- `--expect "a, b, c"` refuses to write if the changed list is not exactly that list.
+- `--revert` restores the original and checks its sha256.
+- `--manifest` accepts only `--mode remove`: a manifest entry cannot be `optional`.
 
-Codes de sortie : 0 rien à faire ou fait, 1 erreur d'usage ou de fichier,
-2 vérification ratée, 3 entrées bloquantes restantes (`--check`).
+Exit codes: 0 nothing to do or done; 1 usage or file error; 2 verification failed; 3 blocking entries remain (`--check`).
 
-## `serve-required.py` — servir d'abord, retirer ensuite
+## `serve-required.py`: serve first, remove after
 
 ```sh
 ARGS="--matrix vendor/etc/vintf/compatibility_matrix.xml \
       --device-manifest  vendor/etc/vintf/manifest.xml \
       --framework-manifest system/etc/vintf/manifest.xml \
-      --framework-root   <système extrait> \
-      --vendor-root      <vendor extrait>"
+      --framework-root   <extracted system> \
+      --vendor-root      <extracted vendor>"
 
-python3 hw/vendor/gaps/serve-required.py $ARGS --list     # décisions + preuves
-python3 hw/vendor/gaps/serve-required.py $ARGS --check    # défaut, sort 3 s'il faut changer
+python3 hw/vendor/gaps/serve-required.py $ARGS --list     # decisions + proof
+python3 hw/vendor/gaps/serve-required.py $ARGS --check    # default, exits 3 if change needed
 python3 hw/vendor/gaps/serve-required.py $ARGS --apply
 python3 hw/vendor/gaps/serve-required.py --matrix … --revert
 ```
 
-Pour chaque entrée `required` de la matrice, dans cet ordre : **servir** (le
-système l'offre), **remplacer** (même nom, même interface, même instance à une
-autre version : `<version>` est réécrite sur celle qui est offerte), **retirer**
-(refus explicite dans un binaire, instance absente de tout manifeste, ou aucune
-implémentation).
+For each `required` entry in the matrix, in order: **serve** (the system offers it), **replace** (same name, interface and instance at another version: `<version>` is rewritten to the offered one), **remove** (explicit refusal in a binary, instance absent from every manifest, or no implementation).
 
-Le risque de chaque retrait vient des `DT_NEEDED` réels de l'arbre `vendor` :
-l'outil nomme les fichiers qui lient l'interface et écrit soit « retiree, sans
-consequence pour X », soit « retiree, casse probablement X (fichiers) ».
+The risk of each removal comes from the real `DT_NEEDED` entries of the `vendor` tree. The tool names the files that link the interface and writes either "retiree, sans consequence pour X" or "retiree, casse probablement X (fichiers)".
 
-Garde-fous : `--apply` exige `--framework-root` (ou `--system-img`) ; avant
-d'écrire il relit le résultat (XML, nombre d'entrées, version remplacée
-réellement offerte, aucune autre entrée touchée, aucune entrée encore exigée
-sans service) ; il garde `<fichier>.orig` et écrit
-`<fichier>.serve-required.json` ; `--revert` vérifie le sha256.
+Guards: `--apply` requires `--framework-root` (or `--system-img`). Before writing, it reads the result back (XML, entry count, replaced version really offered, no other entry touched, no entry still required without a service). It keeps `<file>.orig` and writes `<file>.serve-required.json`. `--revert` checks the sha256.
 
-### Lire les images, sans extraire 8 Go
+### Read images without extracting 8 GB
 
-`--system-img` et `--vendor-img` prennent les images EROFS telles quelles.
-L'outil écrit seulement les petits XML VINTF dans un dossier temporaire ; les
-binaires et les bibliothèques sont lus dedans, jamais copiés.
+`--system-img` and `--vendor-img` accept EROFS images directly. The tool writes only the small VINTF XML files into a temporary folder; binaries and libraries are read in place, never copied.
 
 ```sh
-# les trois images d'un téléphone, sans rien extraire
+# the three phone images, without extracting anything
 python3 hw/vendor/gaps/serve-required.py \
     --system-img work/system.img --system-img work/system_ext.img \
     --vendor-img work/vendor/vendor.img --check
 
-# --matrix, --device-manifest et --framework-manifest deviennent inutiles :
-# ils sont lus dans les images. Les donner reste possible et l'emporte.
+# --matrix, --device-manifest and --framework-manifest become unnecessary:
+# they are read from the images. If given, they still take precedence.
 ```
 
-| Option | Sens |
+| Option | Meaning |
 |---|---|
-| `--system-img IMG` | image du système ; répétable (`system.img`, `system_ext.img`) |
-| `--vendor-img IMG` | image du `vendor`, qui donne aussi la matrice et le manifeste d'appareil |
+| `--system-img IMG` | system image; repeatable (`system.img`, `system_ext.img`) |
+| `--vendor-img IMG` | `vendor` image, which also provides the device matrix and manifest |
 
-Le lecteur est en Python seul. Les blocs zstd demandent la commande `zstd` ;
-les blocs LZ4 n'ont besoin de rien. ext4 n'est pas lu, et l'outil le dit.
-Mesuré le 2026-12-13 : 51 s sur 9,8 Go + 0,36 Go + 0,25 Go d'images, même
-verdict que sur les arbres extraits.
+The reader is pure Python. zstd blocks need the `zstd` command; LZ4 blocks need nothing. ext4 is not read, and the tool reports it. Measured on 2026-12-13: 51 s on 9.8 GB + 0.36 GB + 0.25 GB of images, same verdict as on extracted trees.
 
-## `boot-services.tsv` et `apply-gaps.sh` — la configuration du démarrage
+## `boot-services.tsv` and `apply-gaps.sh`: boot configuration
 
-La liste, puis le script qui l'écrit. La liste n'applique rien et le script ne
-décide rien : une ligne `serve`, `replace` ou `remove`, l'entrée, la version et
-la raison avec le fichier d'où elle vient.
+The list, then the script that writes it. The list applies nothing; the script decides nothing. Each row has `serve`, `replace` or `remove`, the entry, the version and the reason with its source file.
 
 ```sh
-bash hw/vendor/gaps/apply-gaps.sh --check  --tree <vendor extrait>   # sort 3 si un changement est nécessaire
-bash hw/vendor/gaps/apply-gaps.sh --apply  --tree <vendor extrait>   # garde <matrice>.orig, écrit l'état JSON
-bash hw/vendor/gaps/apply-gaps.sh --revert --tree <vendor extrait>   # remet l'original, vérifie son sha256
+bash hw/vendor/gaps/apply-gaps.sh --check  --tree <extracted vendor>   # exits 3 if a change is needed
+bash hw/vendor/gaps/apply-gaps.sh --apply  --tree <extracted vendor>   # keeps <matrix>.orig, writes JSON state
+bash hw/vendor/gaps/apply-gaps.sh --revert --tree <extracted vendor>   # restores original, checks sha256
 
-# l'image n'est pas modifiable en place : --check lit dedans, --apply écrit ailleurs
+# the image cannot be changed in place: --check reads inside it, --apply writes elsewhere
 bash hw/vendor/gaps/apply-gaps.sh --check --vendor-img vendor.img \
     --system-img system.img --system-img system_ext.img
 bash hw/vendor/gaps/apply-gaps.sh --apply --vendor-img vendor.img --out out/vendor
 ```
 
-Idempotent : un second `--apply` écrit `RIEN A CHANGER`. Une ligne `remove`
-dont l'entrée a déjà disparu est normale ; une ligne `serve` ou `replace` qui ne
-trouve pas son entrée arrête tout, sans rien écrire. Le détail est dans
-[docs/VENDOR-BOOT-SERVICES.md](../../../docs/VENDOR-BOOT-SERVICES.md).
+Idempotent: a second `--apply` writes `RIEN A CHANGER`. A `remove` row whose entry already disappeared is normal; a `serve` or `replace` row that cannot find its entry stops everything without writing. Details are in [docs/VENDOR-BOOT-SERVICES.md](../../../docs/VENDOR-BOOT-SERVICES.md).
 
-## Les tests
+## Tests
 
 ```sh
-python3 hw/vendor/gaps/test-serve-required.py      # 9 tests, aucun fichier requis
+python3 hw/vendor/gaps/test-serve-required.py      # 9 tests, no file required
 ```
 
-Ils tiennent les deux faux positifs corrigés le 2026-12-13 : un binaire qui
-nomme un paquet n'est pas un serveur (`aee_aed`, `surfaceflinger`), et le refus
-d'un binaire passe avant l'offre du manifeste (`hidl.token`).
+They cover the two false positives fixed on 2026-12-13: a binary that names a package is not a server (`aee_aed`, `surfaceflinger`), and a binary refusal takes precedence over the manifest offer (`hidl.token`).
 
-## Ce que le correctif ne fait pas
+## Limits
 
-Il ne crée aucune HAL, il ne change pas `target-level`, il ne touche ni aux
-versions, ni aux interfaces, ni aux commentaires. Il ne remplace pas non plus
-la politique SELinux ni la table `super`.
+The fix creates no HAL, does not change `target-level`, and touches neither versions, interfaces nor comments. It also does not replace the SELinux policy or the `super` table.

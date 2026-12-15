@@ -1,17 +1,16 @@
-# Can `product` be removed and everything moved into `system`?
+# Removing `product` and moving its content into `system`
 
-Decision to check: the `y2s` reference writes `boot`, `vendor` and `system`
-only, and it boots. So `product` (371 MiB measured) would not be needed
-either, and the margin would become comfortable.
+The `y2s` reference writes `boot`, `vendor` and `system` only, and it boots.
+`product` (371 MiB measured) is therefore not required for that reference.
 
-**Answer: yes, `product` can go.** `SystemConfig` skips a missing `product`
-folder the same way it skips `system_ext` (`SystemConfig.java:794-801`), `init`
-reads no script there in this system (no `product/etc/init`), and an APEX placed
-in `product/apex` can go to `system/apex`: `apexd` scans the five folders the
-same way (`apex_constants.h:28-46`) and the partition name serves one purpose
-only, the `vndkVersion` check, which applies to the `Vendor`, `Odm` and `Product`
-partitions only. Three things must be moved, not lost: the GMS APEX (146.5 MB),
-the permission and sysconfig XML (67 KB), and the Google applications.
+**`product` can be removed.** `SystemConfig` skips a missing `product` folder the
+same way it skips `system_ext` (`SystemConfig.java:794-801`). `init` reads no
+script there in this system (no `product/etc/init`). An APEX in `product/apex`
+can move to `system/apex`: `apexd` scans the five folders the same way
+(`apex_constants.h:28-46`), and the partition name is used only for the
+`vndkVersion` check on the `Vendor`, `Odm` and `Product` partitions. Three groups
+must be moved, not lost: the GMS APEX (146.5 MB), the permission and sysconfig
+XML (67 KB), and the Google applications.
 
 ## 1. Content of `product`, measured
 
@@ -152,8 +151,8 @@ and the function called is the same as for `system_ext`:
 800            return;
 ```
 
-Our vendor is at `DEVICE_INITIAL_SDK_INT = 30`, so `ALLOW_ALL` and the message
-`No directory ... skipping`. **No refusal.**
+The vendor is at `DEVICE_INITIAL_SDK_INT = 30`, which selects `ALLOW_ALL` and the
+message `No directory ... skipping`. **No refusal.**
 
 ### 2.2 `init`: nothing to read
 
@@ -202,9 +201,9 @@ Careful: the `allowed_apex` of §1.3 is indexed on the **name** of the package
 kept, even after the move of the APEX, otherwise the Play Store can no longer
 update GMS.
 
-## 4. Verdict and list of moves
+## 4. Verdict and required moves
 
-**Removing `product` is possible.** What must be moved, exactly:
+**Removing `product` is possible.** The table lists what must be moved:
 
 | Source in `product` | Destination | Size | Why |
 |---|---|---:|---|
@@ -225,7 +224,7 @@ update GMS.
 display cutout and navigation bar, `camera/` (21 019), `bin/` (84 952),
 `lib64/` (1 152 760), `product-permissions-mediatek.xml` (1 832), and
 `product/etc/build.prop` — the last one holds the vivo
-`ro.product.build.fingerprint`, which is not the final fingerprint of our port
+`ro.product.build.fingerprint`, which is not the final fingerprint of the port
 anyway.
 
 **What is lost, and must be known:**
@@ -243,7 +242,7 @@ anyway.
 **682 MiB** gained, for a real move of 146.5 MB of APEX and a few hundred KB of
 XML.
 
-## 5. What our GApps script already writes into `product`
+## 5. What the GApps script writes into `product`
 
 `hw/gapps/gapps-inject.sh` writes into a `product` tree by default
 (`--tree work/vivo/root/product`), and its `packages.tsv` lists 24 modules. The
@@ -255,19 +254,20 @@ three "required" for a Play Store that works:
 | `Phonesky` | `com.android.vending` | 102.0 MiB | `product/priv-app` |
 | `GoogleServicesFramework` | `com.google.android.gsf` | 1.1 MiB | `product/priv-app` |
 
-If `product` goes, those three must go into `system`: the script already has a
-`--partition` option, but it accepts `product` and `system_ext` only
-(`gapps-inject.sh:116`). It will have to learn `system`.
+If `product` is removed, those three must go into `system`. The script already has
+a `--partition` option, but it accepts only `product` and `system_ext`
+(`gapps-inject.sh:116`). It does not accept `system` yet.
 
-## 6. What I could not read
+## 6. Limits
 
-- The conclusion rests on the code, on the measurement of the partition and on
-  the reference; nothing is observed on a phone in this work.
-- The `overlay/` of `product` has no proven destination in `system`: I did not
-  read the list of overlay folders that `PackageManager` scans.
+- The conclusion rests on the code, the partition measurement and the reference.
+  Nothing is observed on a phone.
+- The `overlay/` of `product` has no proven destination in `system`. The list of
+  overlay folders scanned by `PackageManager` was not read.
 - The files of `product/etc/permissions` and `etc/sysconfig` were not opened one
-  by one: names and sizes only (only the `allowed_apex` was read in full).
-- The `system.img` of `y2s` was not decompressed: I do not know whether its tree
-  holds an empty or a missing `/product`, nor whether it merged the content.
+  by one. Only names and sizes are measured; only `allowed_apex` was read in
+  full.
+- The `y2s` `system.img` was not decompressed. Whether its tree has an empty or
+  missing `/product`, or merged the content, is unknown.
 - The content of `product/lib64/` and `product/bin/` (one file each) was not
   named.

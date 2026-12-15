@@ -1,10 +1,8 @@
-# Fingerprint on the x1s port: what exists, and whether it can work
+# Fingerprint on the x1s port: measured inventory and limits
 
-Measured on 2026-12-14 from the two images that will run on the phone: the
-factory `vendor` of the `x1s` and the vivo OriginOS 7 system. Every number
-below comes from a file that was read here, not from a ROM sheet.
+Measured on 2026-12-14 from the two images used on the phone: the factory `vendor` of the `x1s` and the vivo OriginOS 7 system. Every number below comes from a file read for this page, not from a ROM sheet.
 
-The short answer is in section 6. Read section 7 before you plan any work.
+Section 6 gives the verdict. Section 7 covers the AIDL adapter option.
 
 ## 1. What was measured, and how
 
@@ -294,16 +292,9 @@ statement about a running phone.
 
 ## 6. Verdict
 
-**Unknown, leaning yes.** The fingerprint can work on this port, and the
-evidence is stronger than a guess: the vendor speaks the version the framework
-still accepts, the sensor resource is already set, SELinux already allows the
-node, and the only missing link is one AOSP library that is now fetched and
-verified.
+**Unknown.** The evidence supports feasibility: the vendor serves the version the framework still accepts, the sensor resource is already set, SELinux allows the node, and the only missing link is one AOSP library that is fetched and verified.
 
-What keeps it at "unknown" is one thing only: whether the vivo framework
-actually registers the HIDL sensor. That is a runtime decision inside a signed
-jar. It cannot be read from strings, and it cannot be settled without the
-phone.
+The remaining unknown is whether the vivo framework registers the HIDL sensor. That is a runtime decision inside a signed jar. It cannot be read from strings and cannot be settled without the phone.
 
 The AIDL HAL that vivo's own device uses is **not** the answer here: the
 Samsung vendor has none, and writing one is a large job (section 7).
@@ -450,9 +441,7 @@ The names found in the decompressed stream:
 | `android.hardware.biometrics.fingerprint@2.2.so` | 5 |
 | `vendor.vivo.hardware.biometrics.fingerprint` | 22 |
 
-So the port **does** ship the 2.1 library in its system image, and a 2.2 one
-next to it. That is the difference with our build: the vivo system we use has
-none of them (section 3.1).
+The port ships the 2.1 library in its system image, with a 2.2 library next to it. The build uses the vivo system, which has neither (section 3.1).
 
 What this scan does **not** prove: the path of the file, its size and its
 SHA-256. The image is 9 to 10 GB once decompressed, and the machine that read
@@ -460,17 +449,13 @@ it had 6.9 GB free, so the file could not be extracted. The name count is
 consistent with one directory entry plus references from binaries, but that is
 an inference, not a measurement.
 
-### 10.4 What the port brings us
+### 10.4 What the port provides
 
 **Nothing new, and one confirmation.**
 
-- The vendor side is identical. There is no AIDL adapter, no framework patch, no
-  SELinux rule, no extra `.rc` that we do not already have.
-- The library it ships is the AOSP interface library, the same one
-  `hw/fingerprint/fetch.sh` fetches and pins. The port adds it to `system/lib64`,
-  which is exactly what `hw/fingerprint/install-lib.sh` does in our build.
-- The port also ships a 2.2 library. Our service does not need it: its `NEEDED`
-  list names 2.1 only. It is not worth adding.
+- The vendor side is identical. It has no AIDL adapter, no framework patch, no SELinux rule and no extra `.rc` beyond the existing build.
+- The library it ships is the AOSP interface library that `hw/fingerprint/fetch.sh` fetches and pins. The port adds it to `system/lib64`, as `hw/fingerprint/install-lib.sh` does in the build.
+- The port also ships a 2.2 library. The Samsung service does not need it: its `NEEDED` list names 2.1 only. It is not added.
 - The port makes **no claim** about the fingerprint. The installer does not
   mention it, and the page that describes the port
   ([`REFERENCE-PORT-S20PLUS.md`](REFERENCE-PORT-S20PLUS.md)) does not mention it
@@ -575,10 +560,9 @@ What to look for, and what to add:
 
 ### Code 3 — the service is registered, no sensor
 
-This is the case the whole project was waiting for. The HAL runs and is
-visible to `lshal`, and the framework still reports no sensor.
+The HAL runs and is visible to `lshal`, while the framework reports no sensor.
 
-Next action, in this order:
+Diagnostic checks:
 
 1. Confirm the registration and the interface name:
    `adb shell lshal | grep -i fingerprint`. Expected:
@@ -600,12 +584,8 @@ What it means:
   while `lshal` shows the interface, the vivo framework does not register the
   HIDL sensor. No SELinux rule changes that: the decision is inside
   `services.jar`.
-- The next step is then the framework side, not the vendor side: see section 7,
-  step 2. A patch of `services.jar` with `hw/framework-patch/` that forces the
-  HIDL branch is the smallest change.
-- Write the native AIDL adapter only if that patch fails. The symptom that
-  justifies it is exactly this code 3 with `lshal` green and
-  `HidlToAidlSensorAdapter` absent from logcat.
+- The remaining work is on the framework side, not the vendor side: see section 7, step 2. The smallest change is a `services.jar` patch with `hw/framework-patch/` that forces the HIDL branch.
+- The native AIDL adapter applies only if that patch fails. Its symptom is code 3 with `lshal` green and `HidlToAidlSensorAdapter` absent from logcat.
 
 ### Code 0 — the sensor is registered and answers
 
@@ -614,9 +594,6 @@ Settings, Security, Fingerprint, enroll, then lock and unlock. Send the output
 of `dumpsys biometric`, `dumpsys fingerprint`, `lshal` and the logcat lines
 back to the project.
 
-### What this tree does not promise
+### Limits of this decision tree
 
-A code is a measurement at one moment. Code 1 and code 2 have a clear fix
-path. Code 3 is the open question of section 5: it means the library and the
-HAL are fine, and the answer belongs to the framework. No step above is a
-guarantee that the fingerprint will work.
+A code is a measurement at one moment. Code 1 and code 2 have a defined fix path. Code 3 is the open question of section 5: the library and the HAL are in place, and the answer belongs to the framework. No step above guarantees that the fingerprint works.

@@ -1,11 +1,11 @@
 # Gaps between the LineageOS 24.0 `vendor` and an Android 17 system
 
-What is missing between the LineageOS 24.0 `x1s` `vendor` and an Android 17
-system: exact names, version, `required` or `optional`, then the fix and its test
-on the real images. All values come from extracted files, not from a ROM sheet.
-Tools: [`hw/vendor/gaps/`](../hw/vendor/gaps/README.md).
+This page lists the gaps between the LineageOS 24.0 `x1s` `vendor` and an
+Android 17 system: exact names, version, `required` or `optional`, the fix and
+its test on the real images. All values come from extracted files, not from a ROM
+sheet. Tools: [`hw/vendor/gaps/`](../hw/vendor/gaps/README.md).
 
-## 0. What was read, and what was not
+## 0. Sources and measured scope
 
 | Object | Source | Size | Identity |
 |---|---|---|---|
@@ -29,9 +29,9 @@ payload). Read on the vivo side:
 | names of `/system/lib64` | 1 256 names | listing only, files not read |
 | `compatibility_matrix.*.xml` of vivo | **no** | block compression not decoded, see §9.10 |
 
-The LineageOS 24.0 system was the substitute that validated the tool before the
-vivo system was readable: §1 and §3 describe that pair, §2bis and §8ter the real
-one.
+The LineageOS 24.0 system was the substitute used to validate the tool before
+the vivo system was readable. §1 and §3 describe that pair; §2bis and §8ter
+describe the real pair.
 
 ## 1. The two matrices, in figures
 
@@ -476,9 +476,9 @@ serve).
 if the AOSP rule makes the rewrite useless (§9.11).
 `test_manager_keeps_the_version_rewrite` pins it.
 
-### Next: the boot list
+### The boot list
 
-The output above is in
+The output is in
 [`hw/vendor/gaps/boot-services.tsv`](../hw/vendor/gaps/boot-services.tsv), and
 [`apply-gaps.sh`](../hw/vendor/gaps/apply-gaps.sh) applies it to a tree or reads
 the image. Detail, guarantees and limit:
@@ -619,11 +619,11 @@ mkfs.erofs -zlz4hc,12 --mount-point=/vendor \
 The size obtained must stay below 1 072 431 104 B, the room the `super` table gives
 to `vendor`. The fix adds a few bytes only.
 
-## 10. Our pair: vivo Android 17 system and factory `x1s` vendor
+## 10. The port pair: vivo Android 17 system and factory `x1s` vendor
 
-What decides the port is not the VINTF level, it is the list of HAL that the
-system binaries call: vivo `PD2609` system (Android 17) and factory `x1s` vendor
-(Android 11, `target-level` 4, VNDK 30) that `ci/build15.sh` ships.
+The list of HAL called by the system binaries decides the port, not the VINTF
+level. The pair is the vivo `PD2609` system (Android 17) and the factory `x1s`
+vendor (Android 11, `target-level` 4, VNDK 30) that `ci/build15.sh` ships.
 
 ### 10.1 The 18 HAL that count
 
@@ -673,6 +673,7 @@ screen: display and touch probable, Wi-Fi probable, Bluetooth probable, sound
 probable, vivo camera lost, fingerprint unlikely, screen lock to check, **no
 mobile data**, battery gauge absent.
 
-Those two numbers are a reading of files, not a measure on a phone. The next step
-is a boot: `lshal`, `logcat` filtered on `init`, `vold`, `keystore2` and
-`system_server`, then the three points of `DIAGNOSTIC-PREMIER-BOOT.md` §0bis.
+Those two numbers come from reading files, not from a measurement on a phone. A
+boot would settle them through `lshal`, `logcat` filtered on `init`, `vold`,
+`keystore2` and `system_server`, and the three points of
+`DIAGNOSTIC-PREMIER-BOOT.md` §0bis.
