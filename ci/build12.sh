@@ -160,27 +160,26 @@ echo "- system.img $SYSSZ bytes, inside super.img (partition $BUDGET bytes)" >> 
 # image it writes; this reads the same image again, because the zip is what
 # leaves this machine and a stale system.img from an earlier stage would pass
 # there. Absent means no zip.
-D=$(mktemp -d)
-for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.4.xml; do
+# The reader is dump.erofs: a path that exists prints its Size line. The image
+# is built with --mount-point=/system, so both prefixes are tried. (fsck.erofs
+# 1.9.1 does not extract one path with --path: it fails on a file that is there.)
+has_path() { # has_path <image> <path>
+  dump.erofs --path="$2" "$1" 2>/dev/null | grep -q '^Size:'
+}
+for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.4.xml apex/com.android.vndk.v30.apex; do
   OK=0
   for pre in "" "/system"; do
-    rm -rf "$D"/* 2>/dev/null
-    if sudo fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1 \
-       || fsck.erofs --extract="$D" --path="$pre/$f" "$O/system.img" >/dev/null 2>&1; then
-      if [ -n "$(find "$D" -name "$(basename "$f")" -print -quit 2>/dev/null)" ]; then
-        OK=1; break
-      fi
-    fi
+    if has_path "$O/system.img" "$pre/$f"; then OK=1; break; fi
   done
   if [ "$OK" = 1 ]; then
     echo "- in system.img: $f" >> "$R"
     continue
   fi
   echo "- ECHEC: $f is not in system.img" >> "$R"
+  dump.erofs --path="/$f" "$O/system.img" 2>&1 | head -3 | sed 's/^/  /' >> "$R"
   echo "ERROR: $f is not in system.img, zip not written"
-  rm -rf "$D"; exit 1
+  exit 1
 done
-rm -rf "$D"
 
 # EROFS guard, before anything is packed: each image must be readable by the
 # kernel in the boot image of this same zip. A mismatched pair stops the run
