@@ -365,7 +365,6 @@ Full return: flash the stock Android 13 firmware of the exact model
   - `eeb5cc98` SELinux labels on `product.img` (`build7.sh`)
   - `411d2d79` check of the product labels (`build13.sh`)
   - `02264b9d` fix of the system labels: `/system/` paths kept
-  - `ddf9b669` gofile upload only if the zip changes
 
 ## 12. Rules to keep
 
