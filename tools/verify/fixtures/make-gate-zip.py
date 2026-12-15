@@ -70,14 +70,24 @@ def cpio_newc(entries):
     return out.getvalue()
 
 
-def boot_img(ramdisk):
-    """An Android boot image, header v2, page 2048, one gzip ramdisk."""
+def boot_img(ramdisk, kernel=None, tail=b''):
+    """An Android boot image, header v2, page 2048, one gzip ramdisk.
+
+    Same layout as the S20 boot.img: the page aligned header, the kernel
+    padded to the page, the ramdisk padded to the page, then optional
+    trailing bytes (the stock image carries a non-zero trailing area).
+    """
     page = 2048
+    if kernel is None:
+        kernel = b'FAKE-KERNEL-' * 300
     hdr = b'ANDROID!'
-    hdr += struct.pack('<10I', len(ramdisk), 0, 0x1000, 0, 0, 0, 0, 0, 0, 0)
-    hdr += struct.pack('<I', page)
+    hdr += struct.pack('<10I', len(kernel), 0x10008000, len(ramdisk), 0x11000000,
+                       0, 0, 0, page, 2, 0x200001a5)
     hdr += b'\0' * (page - len(hdr))
-    return hdr + ramdisk
+
+    def pad(blob):
+        return blob + b'\0' * ((page - len(blob) % page) % page)
+    return hdr + pad(kernel) + pad(ramdisk) + tail
 
 
 FSTAB = """\
@@ -123,6 +133,8 @@ def main():
     bad_info = '--bad-flash-info' in args
     no_dtbo = '--no-dtbo' in args
     no_super_ext = '--no-system-ext-super' in args
+    boot_tail = '--boot-tail' in args
+    patched_boot = '--patched-boot' in args
 
     pkg = os.path.join(out, 'gate', 'pkg')
     shutil.rmtree(os.path.join(out, 'gate'), ignore_errors=True)
@@ -131,9 +143,25 @@ def main():
     mapping = ['30.0.compat.cil'] if no_mapping else ['30.0.cil', '30.0.compat.cil']
     kind = system_image(os.path.join(pkg, 'system.img'), mapping)
 
-    ramdisk = gzip.compress(cpio_newc([('fstab.exynos990', FSTAB.encode())]), mtime=0)
-    boot = boot_img(ramdisk)
-    pin_boot = boot
+    ramdisk = gzip.compress(cpio_newc([
+        ('prop.default', b'ro.sf.lcd_density=600\n'),
+        ('debug_ramdisk', b''),
+        ('fstab.exynos990', FSTAB.encode()),
+    ]), mtime=0)
+    tail = (b'SAMSUNG-TRAILING-DATA-' * 64) if boot_tail else b''
+    boot = boot_img(ramdisk, tail=tail)
+    if patched_boot:
+        # The pinned boot before hw/boot/05-ramdisk-fstab.sh: another fstab.
+        pre = FSTAB.replace('nofail,logical,first_stage_mount', 'wait,logical,first_stage_mount')
+        before = gzip.compress(cpio_newc([
+            ('prop.default', b'\n'),
+            ('fstab.exynos990', pre.encode()),
+        ]), mtime=0)
+        pin_boot = boot_img(before, tail=tail)
+    else:
+        pin_boot = boot
+    base_path = os.path.join(out, 'gate', 'boot-base.img')
+    write(base_path, pin_boot)
     if bad_boot:
         boot += b'\0' * 4096          # the pin no longer matches this image
     write(os.path.join(pkg, 'boot.img'), boot)
@@ -178,7 +206,8 @@ def main():
 
     name = 'OriginOS7-S20-gate-fixture'
     for flag, suffix in ((no_mapping, '-nomap'), (bad_boot, '-badboot'),
-                         (bad_info, '-badinfo'), (no_dtbo, '-nodtbo')):
+                         (bad_info, '-badinfo'), (no_dtbo, '-nodtbo'),
+                         (boot_tail, '-tail'), (patched_boot, '-patched')):
         if flag:
             name += suffix
     zip_path = os.path.join(out, 'gate', name + '.zip')
@@ -189,6 +218,7 @@ def main():
                 z.write(full, os.path.relpath(full, pkg))
     print(zip_path)
     print(pin)
+    print(base_path)
     sys.stderr.write('fixture: system image is %s\n' % kind)
     return 0
 

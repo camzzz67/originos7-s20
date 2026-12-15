@@ -61,6 +61,7 @@ REPO=$(CDPATH= cd -- "$HERE/../.." && pwd) || REPO=.
 DEVICE=${DEVICE:-S20}
 CONF=${DEVICES_CONF:-$REPO/tools/audit/devices.conf}
 PIN=${BOOT_PIN_FILE:-$REPO/kernel/boot-pinned.txt}
+BASE=${BOOT_BASE_FILE:-}
 MAPDIR=${MAPPING_DIR:-$REPO/hw/sepolicy/mapping}
 KEEP=${KEEP:-0}
 
@@ -73,6 +74,7 @@ usage() { sed -n '5,20p' "$0" | sed 's/^# \{0,1\}//'; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --system-img) SYSIMG=${2:-}; shift 2 || { usage >&2; exit 1; } ;;
+    --boot-base) BASE=${2:-}; shift 2 || { usage >&2; exit 1; } ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "check-zip.sh: unknown option: $1" >&2; usage >&2; exit 1 ;;
     *) if [ -z "$ZIP" ]; then ZIP=$1; shift
@@ -264,10 +266,33 @@ BSZ=$(stat -c%s "$WORK/boot.img" 2>/dev/null || echo 0)
 BSHA=$(sha256sum "$WORK/boot.img" | cut -d' ' -f1)
 [ -f "$PIN" ] || { echo "check-zip.sh: no pin file: $PIN" >&2; exit 1; }
 read -r PSZ PSHA _ < <(grep -v '^#' "$PIN" | grep . | tail -1)
-if [ "$BSZ" != "$PSZ" ] || [ "$BSHA" != "$PSHA" ]; then
+if [ "$BSZ" = "$PSZ" ] && [ "$BSHA" = "$PSHA" ]; then
+  ok "boot.img is the pinned one: $BSZ bytes, sha256 $BSHA"
+elif [ -n "${BASE:-}" ] || [ -f "$REPO/work/kernel/boot.img.orig" ] || [ -f "$REPO/work/art/boot.img.orig" ]; then
+  # The pack applies hw/boot/05-ramdisk-fstab.sh --apply to the pinned boot,
+  # so the packed boot.img no longer has the pin sha256. With --boot-base, or
+  # the .orig backup that the patch leaves in work/, the gate proves that
+  # everything except the ramdisk is still the pinned boot.
+  if [ -z "${BASE:-}" ]; then
+    for cand in "$REPO/work/kernel/boot.img.orig" "$REPO/work/art/boot.img.orig"; do
+      [ -f "$cand" ] && BASE=$cand && break
+    done
+  fi
+  [ -f "$BASE" ] || fail 7 "the boot base $BASE does not exist"
+  read -r BSZ0 BSH0 _ < <(grep -v '^#' "$PIN" | grep . | tail -1)
+  B0=$(stat -c%s "$BASE" 2>/dev/null || echo 0)
+  BH0=$(sha256sum "$BASE" | cut -d' ' -f1)
+  if [ "$B0" != "$BSZ0" ] || [ "$BH0" != "$BSH0" ]; then
+    fail 7 "the boot base $BASE is $B0 bytes, sha256 $BH0; the pin is $BSZ0 bytes, sha256 $BSH0"
+  fi
+  if python3 "$HERE/boot-pin.py" "$BASE" "$WORK/boot.img"; then
+    ok "boot.img is the pinned boot with our ramdisk: $BSZ bytes, sha256 $BSHA (pin $BSH0)"
+  else
+    fail 7 "boot.img is $BSZ bytes, sha256 $BSHA; it is not the pinned boot with only its ramdisk replaced"
+  fi
+else
   fail 7 "boot.img is $BSZ bytes, sha256 $BSHA; the pin is $PSZ bytes, sha256 $PSHA"
 fi
-ok "boot.img is the pinned one: $BSZ bytes, sha256 $BSHA"
 
 # --- 6. FLASH-INFO.txt, and check-vendor.sh, against the images ------------
 printf '\n6. FLASH-INFO.txt of the zip\n'
