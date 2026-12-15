@@ -14,9 +14,15 @@ jobs:
           fetch-depth: 0
       - name: Apply the camera section 6.5 and the vendor hook
         run: |
-          set -e
+          set -eux
           git config user.name "ci"
           git config user.email "ci@example.com"
+          git fetch origin main
+          git reset --hard origin/main
+          if grep -q '6.5 What the build does now' docs/CAMERA.md; then
+            echo "already applied"
+            exit 0
+          fi
           git apply <<'PATCH_EOF'
           --- a/docs/CAMERA.md
           +++ b/docs/CAMERA.md
@@ -130,4 +136,9 @@ jobs:
           PATCH_EOF
           git add docs/CAMERA.md .github/workflows/build.yml
           git commit -m "docs(camera): section 6.5, prebuilt manifest and vendor hook"
-          git push
+          for i in 1 2 3; do
+            git push origin HEAD:main && break
+            sleep 5
+            git fetch origin main
+            git rebase origin/main
+          done
