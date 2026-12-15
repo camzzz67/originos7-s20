@@ -165,7 +165,7 @@ size of the image file, not the size of the tree.
 4. The run takes about 45 min (12.5 GB download, extraction, erofs, zip,
    upload).
 5. At the end: `reports/last-run.md` is pushed, the `v0.1.0-pre` release is
-   recreated with 4 parts + `sha256.txt`, and `reports/download.txt` gives the
+   recreated with one zip + `sha256.txt`, and `reports/download.txt` gives the
    link of the single zip.
 
 Never start two runs at once: both write `reports/last-run.md` and overwrite each
@@ -373,5 +373,5 @@ Full return: flash the stock Android 13 firmware of the exact model
   `/system_ext/`.
 - Never check the labels with `fsck.erofs --extract`: mount the image.
 - One build run at a time.
-- The zip must stay one file for Matt. The 4 parts of the release are only a
+- The zip must stay one file for Matt. The one zip of the release are only a
   mirror.
