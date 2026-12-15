@@ -1,0 +1,23 @@
+name: one-shot patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch make-super system_ext
+        run: |
+          echo 'aW1wb3J0IGJhc2U2NApuZXc9YmFzZTY0LmI2NGRlY29kZSgnSUNCVVBTSWlDaUFnWm05eUlHTmhibVFnYVc0Z0lpUlhMM1pwZG04dmNtOXZkQzl6ZVhOMFpXMHZjM2x6ZEdWdFgyVjRkQ0lnSWlSWEwzWnBkbTh2Y205dmRDOXplWE4wWlcxZlpYaDBJanNnWkc4S0lDQWdJRnNnTFdRZ0lpUmpZVzVrSWlCZElDWW1JRlE5SWlSallXNWtJaUFtSmlCaWNtVmhhd29nSUdSdmJtVUtJQ0JHUXowaUlnb2dJR1p2Y2lCallXNWtJR2x1SUNJa1Z5OTJhWFp2TDNKdmIzUXZjM2x6ZEdWdEwzTjVjM1JsYlM5bGRHTXZjMlZzYVc1MWVDOXdiR0YwWDJacGJHVmZZMjl1ZEdWNGRITWlJQ0lrVnk5MmFYWnZMM0p2YjNRdmMzbHpkR1Z0TDJWMFl5OXpaV3hwYm5WNEwzQnNZWFJmWm1sc1pWOWpiMjUwWlhoMGN5STdJR1J2Q2lBZ0lDQmJJQzFtSUNJa1kyRnVaQ0lnWFNBbUppQkdRejBpTFMxbWFXeGxMV052Ym5SbGVIUnpQU1JqWVc1a0lpQW1KaUJpY21WaGF3b2dJR1J2Ym1VS0lDQWpJRlJvWlNCemRHOWpheUJ6ZVhOMFpXMWZaWGgwTG1sdFp5QnBjeUJoYmlCRlVrOUdVeUIzY21sMGRHVnVJR1p2Y2lCaElEVXVOQ0JyWlhKdVpXdzZJR3hoZVc5MWRDQXpJR0Z1WkFvZ0lDTWdabVZoZEhWeVpWOXBibU52YlhCaGRDQXdlREV1SUZSb1pTQTBMakU1SUhOMFlXZHBibWNnWkhKcGRtVnlJR05oYm01dmRDQnlaV0ZrSUdsMExpQlNaV0oxYVd4a0lHbDBDaUFnSXlCbWNtOXRJSFJvWlNCbGVIUnlZV04wWldRZ2RISmxaU0IzYVhSb0lIUm9aU0J3YVc1dVpXUWdiV3RtY3lBb2JHRjViM1YwSURFcElIZG9aVzRnZEdobElIUnlaV1VnYVhNS0lDQWpJSFJvWlhKbE95QnJaV1Z3SUhSb1pTQnpkRzlqYXlCamIzQjVJRzl1YkhrZ1lYTWdZU0JtWVd4c1ltRmpheTRLSUNCcFppQmJJQzF1SUNJa1ZDSWdYU0FtSmlCamIyMXRZVzVrSUMxMklHMXJabk11WlhKdlpuTWdQaTlrWlhZdmJuVnNiQ0F5UGlZeElGd0tJQ0FnSUNBbUppQnRhMlp6TG1WeWIyWnpJQzE2YkhvMGFHTWdMVVVnYkdWbllXTjVMV052YlhCeVpYTnpJQzB0Ylc5MWJuUXRjRzlwYm5ROUwzTjVjM1JsYlY5bGVIUWdKRVpESUNJa1R5OXplWE4wWlcxZlpYaDBMbWx0WnlJZ0lpUlVJaUF5UGo0aUpGSWlPeUIwYUdWdUNpQWdJQ0J1YjNSbElDSXRJSE41YzNSbGJWOWxlSFFnY21WaWRXbHNkQ0JtY205dElDUlVJQ2hzWVhsdmRYUWdNU3dnTkM0eE9Ta2lDaUFnWld4elpRb2dJQ0FnY20wZ0xXWWdJaVJQTDNONWMzUmxiVjlsZUhRdWFXMW5JZ29nSUNBZ1d5QXRiaUFpSkh0VFJUb3RmU0lnWFNBbUppQmpjQ0FpSkZORklpQWlKRTh2YzNsemRHVnRYMlY0ZEM1cGJXY2lJQ1ltSUc1dmRHVWdJaTBnYzNsemRHVnRYMlY0ZENCbWNtOXRJQ1JUUlNBb2MzUnZZMnNzSUd4aGVXOTFkQ0F6S1NJS0lDQm1hUW89JykuZGVjb2RlKCkKcD0nY2kvbWFrZS1zdXBlci5zaCcKcz1vcGVuKHApLnJlYWQoKQphbmNob3I9JyAgWyAtbiAiJHtTRTotfSIgXSAmJiBjcCAiJFNFIiAiJE8vc3lzdGVtX2V4dC5pbWciICYmIG5vdGUgIi0gc3lzdGVtX2V4dCBmcm9tICRTRSInK2NocigxMCkKaWYgJ3N5c3RlbV9leHQgcmVidWlsdCBmcm9tICRUJyBub3QgaW4gcyBhbmQgYW5jaG9yIGluIHM6CiAgICBzPXMucmVwbGFjZShhbmNob3IsbmV3LDEpCiAgICBvcGVuKHAsJ3cnKS53cml0ZShzKQo=' | base64 -d | python3
+          bash -n ci/make-super.sh
+          git config user.name ci
+          git config user.email ci@users.noreply.github.com
+          git add ci/make-super.sh
+          git commit -m "ci: rebuild system_ext for the 4.19 kernel instead of the stock 5.4 image" || true
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main || true
+            git push && break
+            sleep 10
+          done
