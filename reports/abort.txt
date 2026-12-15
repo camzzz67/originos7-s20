@@ -1,1 +1,1 @@
-hw/sepolicy/install-mapping.sh could not install the mapping (see reports/last-run.md)
+hw/vndk/fetch.sh did not give com.android.vndk.v30.apex (see reports/last-run.md)
