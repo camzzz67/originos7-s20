@@ -29,6 +29,7 @@ ok()  { printf '  [ OK ] %s\n' "$*"; }
 path_of() {
   case "$1" in
     sdat2img) echo "third_party/sdat2img/sdat2img.py" ;;
+    fingerprint-2.1-hidl) echo "hw/fingerprint/prebuilt/system/lib64/android.hardware.biometrics.fingerprint@2.1.so" ;;
     *) echo "" ;;
   esac
 }
