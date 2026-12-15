@@ -148,7 +148,7 @@ Reference for the boot image: `kernel/boot-pinned.txt`, 44 994 560 bytes, sha256
 `3521f615…3652`, 16 871 424 bytes under the 61 865 984-byte partition. The
 67 108 864-byte image is the ArtisanROM pack image, kept as an archive piece.
 
-Corrected: `INSTALL.md`, `TESTING.md`, `ROOT-GMS.md`, `PARTITIONS.md`,
+Corrected: `INSTALL.md`, `TESTING.md`, `ROOT-GMS.md`, `ROOT-MAGISK.md`, `GAPPS-MAGISK.md`, `STATE.md`, `SOURCES.md`, `PARTITIONS.md`, `AUDIT.md`, `README.md`, `RELEASE.md`, `BRANCHES.md`, `HANDOFF.md` (dead commits, four-part zip wording), `BUILD.md` (ci list).
 `SOURCES.md`.
 
 Still to correct, in order of gravity:
