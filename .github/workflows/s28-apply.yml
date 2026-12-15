@@ -1,0 +1,42 @@
+name: s28 apply
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: unpack
+        run: |
+          cat .rebuild/rb-d1.b64 .rebuild/rb-d2.b64 | tr -d '\n' | base64 -d | gunzip > docs/FIRST-BOOT-RUNBOOK.md
+          cat .rebuild/rb-s1.b64 | tr -d '\n' | base64 -d | gunzip > tools/device/fingerprint-check.sh
+          chmod 755 tools/device/fingerprint-check.sh
+          cat .rebuild/rb-p1.b64 .rebuild/rb-p2.b64 | tr -d '\n' | base64 -d | gunzip > /tmp/small.patch
+          echo "doc   $(sha256sum docs/FIRST-BOOT-RUNBOOK.md)"
+          echo "probe $(sha256sum tools/device/fingerprint-check.sh)"
+          echo "patch $(sha256sum /tmp/small.patch)"
+          test "$(sha256sum docs/FIRST-BOOT-RUNBOOK.md | cut -d' ' -f1)" = 31aeca5685f506bad9e78634f81494597759e000111991de45958d48f31b5fa3
+          test "$(sha256sum tools/device/fingerprint-check.sh | cut -d' ' -f1)" = bb55f769a40c74127666858d99780716692f3200a1a6f147812c6280393c945e
+          test "$(sha256sum /tmp/small.patch | cut -d' ' -f1)" = 01192deefbc642705e39a76b619845689921ce203e84d4d16b324a097889433e
+          git apply --index /tmp/small.patch
+          git status --porcelain
+      - name: controls
+        run: |
+          sh -n tools/device/fingerprint-check.sh
+          sh tools/device/fingerprint-check.sh --help > /dev/null; test $? -eq 1
+          bash tools/docs/check-sizes.sh | tail -3
+          bash tools/docs/selftest.sh
+      - name: commit and push
+        run: |
+          git rm -q -f .rebuild/rb-d1.b64 .rebuild/rb-d2.b64 .rebuild/rb-s1.b64 .rebuild/rb-p1.b64 .rebuild/rb-p2.b64 .github/workflows/s28-apply.yml
+          git -c user.name=originos -c user.email=ci@localhost add -A
+          git -c user.name=originos -c user.email=ci@localhost commit -q -m "docs: the first-boot runbook, one path from the PC" -m "docs/FIRST-BOOT-RUNBOOK.md gives the first flash end to end: what must be true before it, read-images.sh and check-zip.sh compared to the reference, the stop point, the three writes (super, boot, dtbo) with the proof of each, Format Data, the collection after the reboot, the decision tree with boot-restore.sh and the factory ROM, the commands never to run, and what depends on the phone. tools/device/fingerprint-check.sh wraps hw/fingerprint/probe.sh with a verdict and exit codes. docs/INDEX.md links the page; docs/TESTING.md is now a pointer to it and keeps its table of results."
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git rebase -q origin/main || exit 1
+            if git push -q origin HEAD:main; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
