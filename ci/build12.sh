@@ -3,14 +3,14 @@
 # assemble the TWRP zip.
 #
 # The zip carries ONE system image: super.img, built by ci/make-super.sh with a
-# table whose sizes come from the five images. assets/install-logical.sh checks
+# table whose sizes come from the six images. assets/install-logical.sh checks
 # the real size of the super partition, writes that file in one pass, and reads
 # it back. The table the phone had (hw/partitions/device-layout.tsv) is replaced
 # by this image, so its sizes no longer limit the build.
 #
-# The five images stay in out/ and are checked here, because they are what the
-# table is made of and ci/build13.sh reads their contents. They do not travel in
-# the zip any more: super.img holds them.
+# The images stay in out/ and are checked here, because they are what the table
+# is made of and ci/build13.sh reads their contents. They do not travel in the
+# zip any more: super.img holds them.
 set -uo pipefail
 W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"; O="$PWD/out"; P="$O/pkg"; A="$W/art"
 BUDGET=9437184000
@@ -56,10 +56,10 @@ fi
 echo "- boot.img of the pack: $BOOT ($BOOTSZ bytes, $(( BOOT_MAX - BOOTSZ )) bytes free in the boot partition)" >> "$R"
 echo "BOOT $BOOTSZ $BOOT_MAX"
 
-# name:source of every file in the zip. The five partition images go inside
+# name:source of every file in the zip. The partition images go inside
 # super.img, so they are checked here but not copied to the zip.
 IMG_SRC=""
-for p in system system_ext product; do IMG_SRC="$IMG_SRC $p.img:$O/$p.img"; done
+for p in system system_ext product vendor_dlkm; do IMG_SRC="$IMG_SRC $p.img:$O/$p.img"; done
 IMG_SRC="$IMG_SRC vendor.img:$O/vendor.img"
 IMG_SRC="$IMG_SRC odm.img:$O/odm.img boot.img:$BOOT dtbo.img:$A/dtbo.img"
 
@@ -67,7 +67,7 @@ MAN="$O/images.sha256"
 : > "$MAN"
 BAD=0
 SUM=0
-for p in system system_ext product vendor odm; do
+for p in system system_ext product vendor odm vendor_dlkm; do
   [ -f "$O/$p.img" ] && SUM=$(( SUM + ($(stat -c%s "$O/$p.img") + 4095) / 4096 * 4096 ))
 done
 echo "- image check before packaging:" >> "$R"
@@ -95,7 +95,7 @@ if [ "$BAD" != 0 ]; then
 fi
 
 # ------------------------------------------------------- super.img, one write
-# ci/make-super.sh built this file from the five images: one table, one group,
+# ci/make-super.sh built this file from the six images: one table, one group,
 # each partition rounded up to 1 MiB. This stage reads the table again, because
 # a super.img left by an earlier stage would still be a valid image of another
 # build.
@@ -112,7 +112,7 @@ if [ "$SSZ" -gt "$BUDGET" ]; then
   exit 1
 fi
 EXPECT=""
-for p in system system_ext product vendor odm; do
+for p in system system_ext product vendor odm vendor_dlkm; do
   s=$(stat -c%s "$O/$p.img")
   EXPECT="$EXPECT $p=$(( (s + 1048575) / 1048576 * 1048576 ))"
 done
@@ -121,7 +121,7 @@ if ! python3 tools/super/lp-read.py "$SUPER" $EXPECT > "$TABLE" 2>&1; then
   echo "- ECHEC: the table of super.img does not match the images:" >> "$R"
   sed 's/^/  /' "$TABLE" >> "$R"
   rm -f "$TABLE"
-  echo "ERROR: the table of super.img does not list the five partitions at the sizes of the images"
+  echo "ERROR: the table of super.img does not list the six partitions at the sizes of the images"
   exit 1
 fi
 { echo "- table of super.img, read back:"; sed 's/^/  /' "$TABLE"; } >> "$R"
@@ -148,7 +148,7 @@ if [ "$MAGIC" != "67446c61" ]; then
 fi
 echo "- super.img fits: $(( BUDGET - SSZ )) bytes free on the partition" >> "$R"
 
-# The five images are now partitions of super.img, whose size is checked above
+# The images are now partitions of super.img, whose size is checked above
 # against the super partition of the phone. There is no separate system limit:
 # system.img no longer has to fit a partition that the phone keeps, because the
 # installer replaces that partition's table with the one in super.img.
@@ -184,7 +184,7 @@ done
 # EROFS guard, before anything is packed: each image must be readable by the
 # kernel in the boot image of this same zip. A mismatched pair stops the run
 # here, and the guard writes the kernel config it read into the report.
-for n in system system_ext product; do
+for n in system system_ext product vendor_dlkm; do
   f="$O/$n.img"
   [ -s "$f" ] || continue
   if bash tools/erofs-compat/check-system-erofs.sh "$f" "$BOOT" >> "$R" 2>&1; then
@@ -201,7 +201,7 @@ rm -rf "$P"; mkdir -p "$P/META-INF/com/google/android"
 unzip -p "$AZ" META-INF/com/google/android/update-binary > "$P/META-INF/com/google/android/update-binary" \
   || { echo "ECHEC: update-binary" >> "$R"; echo "ERROR: ArtisanROM update-binary missing"; exit 1; }
 # The manifest of what the zip carries: the super image, and the two images
-# written directly to their partitions. The five partition images are inside
+# written directly to their partitions. The partition images are inside
 # super.img, so they have no line here.
 : > "$MAN"
 for e in "super.img:$SUPER" "boot.img:$BOOT" "dtbo.img:$A/dtbo.img"; do
@@ -230,7 +230,7 @@ grep -q "^EXPECTED=$SSZ$" "$P/check-super.sh" \
   || { echo "ECHEC: check-super.sh does not carry $SSZ" >> "$R"; echo "ERROR: check-super.sh was not filled with the image size"; exit 1; }
 echo "- check-super.sh expects $SSZ bytes" >> "$R"
 # The installer itself: one shell script, copied as it is. It reads the zip
-# through $ZIPFILE, which TWRP exports, and writes the five logical partitions.
+# through $ZIPFILE, which TWRP exports, and writes the logical partitions.
 cp assets/install-logical.sh "$P/install-logical.sh" \
   || { echo "ECHEC: install-logical.sh" >> "$R"; echo "ERROR: install-logical.sh missing"; exit 1; }
 chmod 0755 "$P/install-logical.sh"
@@ -246,13 +246,13 @@ sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not pars
   printf '  %-42s %s bytes\n' "boot" "$(stat -c%s "$BOOT")"
   printf '  %-42s %s bytes\n' "dtbo" "$(stat -c%s "$A/dtbo.img")"
   echo ""
-  echo "The table inside super.img lists these five partitions:"
-  for p in system system_ext product vendor odm; do
+  echo "The table inside super.img lists these six partitions:"
+  for p in system system_ext product vendor odm vendor_dlkm; do
     printf '  %-10s %14s bytes\n' "$p" "$(stat -c%s "$O/$p.img")"
   done
   echo ""
   echo "The installer writes super.img to /dev/block/by-name/super in one pass,"
-  echo "after checking the real size of the partition. The five partitions and"
+  echo "after checking the real size of the partition. The six partitions and"
   echo "their sizes are inside that file, so nothing is written into an old"
   echo "table and no image has to be cut. The partition that takes this file"
   echo "holds $BUDGET octets; the image holds $SSZ octets: $(( (BUDGET - SSZ) / 1048576 )) MiB stay free."
