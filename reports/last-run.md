@@ -13,7 +13,7 @@ ok: getfattr
 
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:02              0  0      0   0      0   0      0      0      0           00:03              0  0      0   0      0   0      0      0      0           00:04              0  0 12.27G   0 121.0M   0      0 24.13M      0   08:40   00:05   08:35 24.13M  2 12.27G   2 330.9M   0      0 55.02M      0   03:48   00:06   03:42 66.12M  4 12.27G   4 530.2M   0      0 75.61M      0   02:46   00:07   02:39 106.0M  5 12.27G   5 738.0M   0      0 92.09M      0   02:16   00:08   02:08 147.6M  7 12.27G   7 933.0M   0      0 103.5M      0   02:01   00:09   01:52 186.6M  8 12.27G   8  1.10G   0      0 112.7M      0   01:51   00:10   01:41 201.5M 10 12.27G  10  1.31G   0      0 121.9M      0   01:43   00:11   01:32 202.4M 12 12.27G  12  1.51G   0      0 129.1M      0   01:37   00:12   01:25 204.1M 13 12.27G  13  1.69G   0      0 133.7M      0   01:33   00:13   01:20 200.6M 15 12.27G  15  1.89G   0      0 138.2M      0   01:30   00:14   01:16 200.8M 16 12.27G  16  2.05G   0      0 140.0M      0   01:29   00:15   01:14 194.7M 18 12.27G  18  2.23G   0      0 143.2M      0   01:27   00:16   01:11 190.2M 19 12.27G  19  2.42G   0      0 146.2M      0   01:25   00:17   01:08 187.4M 21 12.27G  21  2.62G   0      0 149.5M      0   01:24   00:18   01:06 190.6M 22 12.27G  22  2.82G   0      0 152.0M      0   01:22   00:19   01:03 190.7M 24 12.27G  24  3.01G   0      0 154.3M      0   01:21   00:20   01:01 197.4M 26 12.27G  26  3.22G   0      0 157.2M      0   01:19   00:21   00:58 201.9M 27 12.27G  27  3.43G   0      0 159.7M      0   01:18   00:22   00:56 205.7M 29 12.27G  29  3.62G   0      0 161.2M      0   01:17   00:23   00:54 203.3M 30 12.27G  30  3.79G   0      0 161.7M      0   01:17   00:24   00:53 198.7M 32 12.27G  32  3.96G   0      0 162.5M      0   01:17   00:25   00:52 195.1M 34 12.27G  34  4.17G   0      0 164.4M      0   01:16   00:26   00:50 194.8M 35 12.27G  35  4.37G   0      0 165.9M      0   01:15   00:27   00:48 193.3M 37 12.27G  37  4.56G   0      0 167.0M      0   01:15   00:28   00:47 193.8M 38 12.27G  38  4.76G   0      0 168.3M      0   01:14   00:29   00:45 199.9M 40 12.27G  40  4.93G   0      0 168.5M      0   01:14   00:29   00:45 198.8M 41 12.27G  41  5.11G   0      0 169.0M      0   01:14   00:30   00:44 192.5M 43 12.27G  43  5.32G   0      0 170.2M      0   01:13   00:31   00:42 193.4M 44 12.27G  44  5.51G   0      0 171.1M      0   01:13   00:33   00:40 194.1M 46 12.27G  46  5.71G   0      0 172.0M      0   01:13   00:34   00:39 193.2M 48 12.27G  48  5.92G   0      0 173.2M      0   01:12   00:35   00:37 201.2M 49 12.27G  49  6.13G   0      0 174.3M      0   01:12   00:36   00:36 207.5M 51 12.27G  51  6.33G   0      0 175.2M      0   01:11   00:37   00:34 207.1M 53 12.27G  53  6.53G   0      0 175.9M      0   01:11   00:38   00:33 207.7M 54 12.27G  54  6.73G   0      0 176.8M      0   01:11   00:39   00:32 210.0M 56 12.27G  56  6.94G   0      0 177.8M      0   01:10   00:40   00:30 209.9M 58 12.27G  58  7.15G   0      0 178.7M      0   01:10   00:41   00:29 210.7M 59 12.27G  59  7.32G   0      0 178.6M      0   01:10   00:42   00:28 203.4M 61 12.27G  61  7.50G   0      0 178.6M      0   01:10   00:43   00:27 199.0M 62 12.27G  62  7.69G   0      0 178.9M      0   01:10   00:44   00:26 195.2M 64 12.27G  64  7.85G   0      0 178.8M      0   01:10   00:45   00:25 186.4M 65 12.27G  65  8.06G   0      0 179.6M      0   01:09   00:46   00:23 186.5M 67 12.27G  67  8.22G   0      0 179.2M      0   01:10   00:47   00:23 184.0M 68 12.27G  68  8.36G   0      0 178.5M      0   01:10   00:48   00:22 177.1M 69 12.27G  69  8.57G   0      0 179.2M      0   01:10   00:49   00:21 181.3M 71 12.27G  71  8.78G   0      0 179.8M      0   01:09   00:50   00:19 189.5M 73 12.27G  73  8.97G   0      0 180.2M      0   01:09   00:51   00:18 185.5M 74 12.27G  74  9.16G   0      0 180.5M      0   01:09   00:52   00:17 193.3M 76 12.27G  76  9.37G   0      0 181.1M      0   01:09   00:53   00:16 206.1M 77 12.27G  77  9.57G   0      0 181.4M      0   01:09   00:53   00:16 203.5M 79 12.27G  79  9.76G   0      0 181.8M      0   01:09   00:54   00:15 201.2M 81 12.27G  81  9.94G   0      0 181.8M      0   01:09   00:55   00:14 198.8M 82 12.27G  82 10.12G   0      0 181.9M      0   01:09   00:57   00:12 196.8M 83 12.27G  83 10.26G   0      0 181.3M      0   01:09   00:58   00:11 183.3M 85 12.27G  85 10.47G   0      0 181.7M      0   01:09   00:59   00:10 184.6M 86 12.27G  86 10.61G   0      0 181.1M      0   01:09   01:00   00:09 174.1M 88 12.27G  88 10.82G   0      0 181.6M      0   01:09   01:01   00:08 179.2M 89 12.27G  89 11.01G   0      0 181.8M      0   01:09   01:02   00:07 180.5M 91 12.27G  91 11.18G   0      0 181.7M      0   01:09   01:03   00:06 187.0M 92 12.27G  92 11.38G   0      0 182.2M      0   01:08   01:03   00:05 187.8M 94 12.27G  94 11.59G   0      0 182.6M      0   01:08   01:04   00:04 199.7M 95 12.27G  95 11.77G   0      0 182.7M      0   01:08   01:05   00:03 195.4M 97 12.27G  97 11.96G   0      0 182.9M      0   01:08   01:06   00:02 196.3M 98 12.27G  98 12.13G   0      0 182.7M      0   01:08   01:07   00:01 195.4M100 12.27G 100 12.27G   0      0 182.2M      0   01:08   01:08         195.4M100 12.27G 100 12.27G   0      0 182.2M      0   01:08   01:08         195.4M100 12.27G 100 12.27G   0      0 182.2M      0   01:08   01:08         195.4M
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:02              0  0 12.27G   0 23.08M   0      0  7.67M      0   27:18   00:03   27:15  7.67M  1 12.27G   1 218.7M   0      0 54.55M      0   03:50   00:04   03:46 54.56M  3 12.27G   3 409.0M   0      0 81.63M      0   02:33   00:05   02:28 81.64M  4 12.27G   4 602.7M   0      0 100.2M      0   02:05   00:06   01:59 120.5M  6 12.27G   6 783.9M   0      0 111.8M      0   01:52   00:07   01:45 156.7M  7 12.27G   7 980.0M   0      0 122.3M      0   01:42   00:08   01:34 191.3M  9 12.27G   9  1.13G   0      0 128.7M      0   01:37   00:09   01:28 188.1M 10 12.27G  10  1.30G   0      0 133.7M      0   01:33   00:10   01:23 186.0M 12 12.27G  12  1.48G   0      0 138.0M      0   01:31   00:11   01:20 183.4M 13 12.27G  13  1.63G   0      0 139.2M      0   01:30   00:12   01:18 177.7M 15 12.27G  15  1.85G   0      0 145.5M      0   01:26   00:13   01:13 182.5M 16 12.27G  16  2.03G   0      0 148.9M      0   01:24   00:14   01:10 185.3M 18 12.27G  18  2.22G   0      0 151.7M      0   01:22   00:15   01:07 187.8M 19 12.27G  19  2.40G   0      0 153.9M      0   01:21   00:16   01:05 188.9M 21 12.27G  21  2.58G   0      0 155.8M      0   01:20   00:17   01:03 195.6M 22 12.27G  22  2.77G   0      0 157.8M      0   01:19   00:18   01:01 190.0M 24 12.27G  24  2.96G   0      0 159.5M      0   01:18   00:19   00:59 189.3M 25 12.27G  25  3.15G   0      0 161.3M      0   01:17   00:20   00:57 190.0M 27 12.27G  27  3.33G   0      0 162.7M      0   01:17   00:21   00:56 190.8M 28 12.27G  28  3.52G   0      0 164.0M      0   01:16   00:22   00:54 191.8M 30 12.27G  30  3.71G   0      0 165.3M      0   01:16   00:23   00:53 192.5M 31 12.27G  31  3.90G   0      0 166.4M      0   01:15   00:24   00:51 192.8M 33 12.27G  33  4.08G   0      0 167.4M      0   01:15   00:25   00:50 191.7M 34 12.27G  34  4.28G   0      0 168.6M      0   01:14   00:26   00:48 193.6M 36 12.27G  36  4.47G   0      0 169.4M      0   01:14   00:27   00:47 193.3M 37 12.27G  37  4.65G   0      0 170.0M      0   01:13   00:28   00:45 191.6M 39 12.27G  39  4.84G   0      0 171.0M      0   01:13   00:29   00:44 192.7M 41 12.27G  41  5.03G   0      0 171.6M      0   01:13   00:30   00:43 192.9M 42 12.27G  42  5.22G   0      0 172.3M      0   01:12   00:31   00:41 191.2M 43 12.27G  43  5.40G   0      0 172.6M      0   01:12   00:32   00:40 190.0M 45 12.27G  45  5.58G   0      0 173.2M      0   01:12   00:33   00:39 190.7M 47 12.27G  47  5.77G   0      0 173.8M      0   01:12   00:34   00:38 189.9M 48 12.27G  48  5.96G   0      0 174.4M      0   01:12   00:35   00:37 191.2M 50 12.27G  50  6.14G   0      0 174.7M      0   01:11   00:36   00:35 190.1M 51 12.27G  51  6.33G   0      0 175.2M      0   01:11   00:37   00:34 191.9M 53 12.27G  53  6.52G   0      0 175.6M      0   01:11   00:38   00:33 192.0M 54 12.27G  54  6.70G   0      0 176.0M      0   01:11   00:39   00:32 191.3M 56 12.27G  56  6.89G   0      0 176.4M      0   01:11   00:40   00:31 190.0M 57 12.27G  57  7.07G   0      0 176.6M      0   01:11   00:41   00:30 190.2M 59 12.27G  59  7.25G   0      0 176.7M      0   01:11   00:42   00:29 187.9M 60 12.27G  60  7.45G   0      0 177.4M      0   01:10   00:43   00:27 190.6M 62 12.27G  62  7.63G   0      0 177.5M      0   01:10   00:44   00:26 189.2M 63 12.27G  63  7.81G   0      0 177.7M      0   01:10   00:45   00:25 188.0M 65 12.27G  65  8.00G   0      0 177.9M      0   01:10   00:46   00:24 188.6M 66 12.27G  66  8.18G   0      0 178.0M      0   01:10   00:47   00:23 188.9M 68 12.27G  68  8.36G   0      0 178.2M      0   01:10   00:48   00:22 185.2M 69 12.27G  69  8.54G   0      0 178.4M      0   01:10   00:49   00:21 186.4M 71 12.27G  71  8.71G   0      0 178.4M      0   01:10   00:50   00:20 184.5M 72 12.27G  72  8.90G   0      0 178.6M      0   01:10   00:51   00:19 185.1M 74 12.27G  74  9.09G   0      0 178.9M      0   01:10   00:52   00:18 187.4M 75 12.27G  75  9.27G   0      0 179.0M      0   01:10   00:53   00:17 186.4M 77 12.27G  77  9.45G   0      0 179.2M      0   01:10   00:54   00:16 186.6M 78 12.27G  78  9.64G   0      0 179.4M      0   01:10   00:55   00:15 190.0M 80 12.27G  80  9.82G   0      0 179.5M      0   01:09   00:56   00:13 188.8M 81 12.27G  81 10.01G   0      0 179.7M      0   01:09   00:57   00:12 188.1M 83 12.27G  83 10.20G   0      0 180.0M      0   01:09   00:58   00:11 191.1M 84 12.27G  84 10.37G   0      0 179.9M      0   01:09   00:59   00:10 187.3M 86 12.27G  86 10.56G   0      0 180.2M      0   01:09   01:00   00:09 188.7M 87 12.27G  87 10.75G   0      0 180.3M      0   01:09   01:01   00:08 189.4M 89 12.27G  89 10.94G   0      0 180.5M      0   01:09   01:02   00:07 189.7M 90 12.27G  90 11.12G   0      0 180.6M      0   01:09   01:03   00:06 187.4M 92 12.27G  92 11.31G   0      0 180.8M      0   01:09   01:04   00:05 192.3M 93 12.27G  93 11.50G   0      0 181.0M      0   01:09   01:05   00:04 191.2M 95 12.27G  95 11.68G   0      0 181.2M      0   01:09   01:06   00:03 191.8M 96 12.27G  96 11.87G   0      0 181.3M      0   01:09   01:07   00:02 191.2M 98 12.27G  98 12.06G   0      0 181.5M      0   01:09   01:08   00:01 192.5M 99 12.27G  99 12.24G   0      0 181.6M      0   01:09   01:09         191.8M100 12.27G 100 12.27G   0      0 181.6M      0   01:09   01:09         191.8M100 12.27G 100 12.27G   0      0 181.6M      0   01:09   01:09         191.8M100 12.27G 100 12.27G   0      0 181.6M      0   01:09   01:09         191.8M
 - OTA : 12570 Mo
 
 ## 3. Partitions vivo
@@ -76,7 +76,7 @@ xattr selinux :
 
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
-  0      0   0      0   0      0      0      0                              0  4  6.22G   4 285.2M   0      0 285.4M      0   00:22           00:22 285.2M 12  6.22G  12 817.5M   0      0 409.1M      0   00:15   00:01   00:14 408.9M 20  6.22G  20  1.29G   0      0 443.6M      0   00:14   00:02   00:12 443.6M 29  6.22G  29  1.80G   0      0 462.9M      0   00:13   00:03   00:10 462.9M 35  6.22G  35  2.21G   0      0 444.8M      0   00:14   00:05   00:09 444.8M 41  6.22G  41  2.57G   0      0 431.7M      0   00:14   00:06   00:08 460.3M 46  6.22G  46  2.90G   0      0 418.7M      0   00:15   00:07   00:08 422.6M 54  6.22G  54  3.36G   0      0 425.3M      0   00:14   00:08   00:06 414.6M 60  6.22G  60  3.79G   0      0 427.0M      0   00:14   00:09   00:05 398.9M 68  6.22G  68  4.27G   0      0 433.1M      0   00:14   00:10   00:04 421.2M 75  6.22G  75  4.71G   0      0 435.5M      0   00:14   00:11   00:03 440.1M 83  6.22G  83  5.18G   0      0 438.6M      0   00:14   00:12   00:02 467.0M 91  6.22G  91  5.69G   0      0 445.2M      0   00:14   00:13   00:01 477.6M 97  6.22G  97  6.09G   0      0 442.5M      0   00:14   00:14         470.8M100  6.22G 100  6.22G   0      0 443.0M      0   00:14   00:14         470.8M100  6.22G 100  6.22G   0      0 443.0M      0   00:14   00:14         470.8M100  6.22G 100  6.22G   0      0 443.0M      0   00:14   00:14         470.8M
+  0      0   0      0   0      0      0      0                              0  3  6.22G   3 236.8M   0      0 237.0M      0   00:26           00:26 236.8M 12  6.22G  12 818.5M   0      0 409.5M      0   00:15   00:01   00:14 409.5M 23  6.22G  23  1.46G   0      0 498.7M      0   00:12   00:02   00:10 498.6M 28  6.22G  28  1.75G   0      0 449.0M      0   00:14   00:04   00:10 449.1M 32  6.22G  32  1.99G   0      0 408.0M      0   00:15   00:05   00:10 408.1M 35  6.22G  35  2.20G   0      0 376.1M      0   00:16   00:06   00:10 403.9M 38  6.22G  38  2.41G   0      0 353.1M      0   00:18   00:07   00:11 330.6M 42  6.22G  42  2.62G   0      0 335.4M      0   00:19   00:08   00:11 237.7M 45  6.22G  45  2.82G   0      0 320.4M      0   00:19   00:09   00:10 217.5M 48  6.22G  48  3.00G   0      0 307.7M      0   00:20   00:10   00:10 207.6M 51  6.22G  51  3.18G   0      0 296.1M      0   00:21   00:11   00:10 200.3M 54  6.22G  54  3.39G   0      0 289.2M      0   00:22   00:12   00:10 200.2M 57  6.22G  57  3.58G   0      0 282.0M      0   00:22   00:13   00:09 196.9M 60  6.22G  60  3.77G   0      0 275.8M      0   00:23   00:14   00:09 195.8M 63  6.22G  63  3.97G   0      0 270.5M      0   00:23   00:15   00:08 196.3M 66  6.22G  66  4.16G   0      0 265.9M      0   00:23   00:16   00:07 199.5M 69  6.22G  69  4.35G   0      0 261.6M      0   00:24   00:17   00:07 195.3M 72  6.22G  72  4.54G   0      0 258.1M      0   00:24   00:18   00:06 195.7M 76  6.22G  76  4.74G   0      0 255.1M      0   00:24   00:19   00:05 197.0M 79  6.22G  79  4.93G   0      0 252.4M      0   00:25   00:20   00:05 197.6M 82  6.22G  82  5.12G   0      0 249.5M      0   00:25   00:21   00:04 197.2M 85  6.22G  85  5.31G   0      0 247.2M      0   00:25   00:22   00:03 198.0M 88  6.22G  88  5.51G   0      0 245.1M      0   00:26   00:23   00:03 198.2M 91  6.22G  91  5.69G   0      0 242.4M      0   00:26   00:24   00:02 194.1M 94  6.22G  94  5.90G   0      0 241.5M      0   00:26   00:25   00:01 198.2M 97  6.22G  97  6.10G   0      0 239.8M      0   00:26   00:26         198.8M100  6.22G 100  6.22G   0      0 238.6M      0   00:26   00:26         198.8M100  6.22G 100  6.22G   0      0 238.6M      0   00:26   00:26         198.8M100  6.22G 100  6.22G   0      0 238.6M      0   00:26   00:26         198.8M
 - vendor : 1019 Mo, magic 5aafc287
 - odm : 0 Mo, magic 35393461
 - boot.img : 64 Mo
@@ -134,12 +134,12 @@ ECHEC: system trop gros pour le super du S20
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0 56 519.0M  56 293.2M   0      0 263.9M      0   00:01   00:01         293.2M100 519.0M 100 519.0M   0      0 305.4M      0   00:01   00:01         293.2M100 519.0M 100 519.0M   0      0 305.4M      0   00:01   00:01         293.2M100 519.0M 100 519.0M   0      0 305.4M      0   00:01   00:01         293.2M
+  0      0   0      0   0      0      0      0                              0 40 519.0M  40 209.4M   0      0 174.4M      0   00:02   00:01   00:01 209.0M 82 519.0M  82 429.2M   0      0 195.0M      0   00:02   00:02         214.4M100 519.0M 100 519.0M   0      0 198.7M      0   00:02   00:02         214.4M100 519.0M 100 519.0M   0      0 198.6M      0   00:02   00:02         214.4M100 519.0M 100 519.0M   0      0 198.6M      0   00:02   00:02         214.4M
 ok: GApps 519 Mo, sha256 ok
 
 ## 9. Bilan
 
-- date : 2026-12-15T06:20:44+00:00
+- date : 2026-12-15T07:42:27+00:00
 - echecs : 1
 
 ## 0b. erofs-utils, the tool that writes system.img
@@ -153,7 +153,7 @@ ok: GApps 519 Mo, sha256 ok
 
 ## 0. Kernel of the pack
 
-  - pin: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 (stock/boot.img (bpf111 @ 0fc53c9a5, run 49376770166, 2026-12-14))
+  - source pin: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652 (kernel.yml artifact boot.img (bpf111 @ 0fc53c9a5, run 49376770166, 2026-12-14))
   - kernel run: 49376770166 (last successful run of kernel.yml)
   - received: 44994560 bytes, sha256 3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652
   - fits: 16871424 bytes free in the boot partition
@@ -257,7 +257,7 @@ ok: GApps 519 Mo, sha256 ok
   - kept by dependency: 0
   - still active and not allowed: 0
 - stage exit code: 0
-- date: 2026-12-15T06:28:46+00:00
+- date: 2026-12-15T07:48:30+00:00
 
 ## 11. Apps and stronger debloat
 
@@ -343,7 +343,7 @@ ok: GApps 519 Mo, sha256 ok
 - patched product/etc/build.prop
 - wrote system/etc/camzzz-rom.txt
 - build line: Origin OS 7 for S20 by camzzz | TikTok: flobrg59
-- date: 2026-12-15T06:34:08+00:00
+- date: 2026-12-15T07:52:33+00:00
 
 ## 12. Product trim
 
@@ -369,15 +369,15 @@ ok: GApps 519 Mo, sha256 ok
 /tmp/product_file_contexts.mp:  line 545 has unsupported escaped character d (0x64) for literal matching, continuing using regex
 - product.img: 561 MiB
 - system_ext.img: 340 MiB (from OTA, unchanged), vendor: 1019 MiB
-- date: 2026-12-15T06:34:57+00:00
+- date: 2026-12-15T07:53:11+00:00
 
 ## 21b. SELinux mapping for the factory vendor
 
 - tree packed by build9: vivo/root/system/system
 - mapping path: vivo/root/system/system/etc/selinux/mapping
-ok: /tmp/tmp.OHEtggUxaO/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
+ok: /tmp/tmp.c6IHKpQGkr/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
 - source: 30.0.cil 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd, 30.0.compat.cil b4801a3a99cfa52c22f557eb4ee5814d49eb1a1e0a568933ca9e6910f0960b77
-ok: /tmp/tmp.yZTvEasd6Y/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
+ok: /tmp/tmp.B4BedhHXNd/30.0.cil 123876 bytes, sha256 006abf977df336c7f53cce48d1a9fa076f8b73bb2e29334828132cc7732b58fd
 30.0.cil: installed
 30.0.compat.cil: installed
 TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/system/etc/selinux/mapping, mapping 30.0 set
@@ -388,336 +388,340 @@ TARGET: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/syst
 
 - tree packed by build9: vivo/root/system/system
 - fetch: sh hw/vndk/fetch.sh /home/runner/work/originos7-s20/originos7-s20/work/vndk
-slice 7 try 1: HTTP Error 403: Forbidden
+slice 0 try 1: HTTP Error 403: Forbidden
+slice 1 try 1: HTTP Error 403: Forbidden
 slice 6 try 1: HTTP Error 403: Forbidden
-slice 4 try 1: HTTP Error 403: Forbidden
 slice 5 try 1: HTTP Error 403: Forbidden
     16.0 MiB     20 s
-slice 15 try 1: HTTP Error 403: Forbidden
-slice 17 try 1: HTTP Error 403: Forbidden
-    52.0 MiB     40 s
-slice 23 try 1: HTTP Error 403: Forbidden
-slice 25 try 1: HTTP Error 403: Forbidden
-    92.0 MiB     60 s
-slice 23 try 2: HTTP Error 403: Forbidden
-slice 37 try 1: HTTP Error 403: Forbidden
-slice 38 try 1: HTTP Error 403: Forbidden
-   128.0 MiB     80 s
-slice 45 try 1: HTTP Error 403: Forbidden
-slice 38 try 2: HTTP Error 403: Forbidden
-slice 48 try 1: HTTP Error 403: Forbidden
+slice 5 try 2: HTTP Error 403: Forbidden
+slice 12 try 1: HTTP Error 403: Forbidden
+slice 13 try 1: HTTP Error 403: Forbidden
+    56.0 MiB     40 s
+slice 13 try 2: HTTP Error 403: Forbidden
+    96.0 MiB     60 s
+slice 32 try 1: HTTP Error 403: Forbidden
+slice 35 try 1: HTTP Error 403: Forbidden
+slice 40 try 1: HTTP Error 403: Forbidden
+   132.0 MiB     80 s
+slice 32 try 2: HTTP Error 403: Forbidden
+slice 44 try 1: HTTP Error 403: Forbidden
+slice 35 try 2: HTTP Error 403: Forbidden
    164.0 MiB    100 s
 slice 52 try 1: HTTP Error 403: Forbidden
-slice 48 try 2: HTTP Error 403: Forbidden
-   200.0 MiB    120 s
-slice 60 try 1: HTTP Error 403: Forbidden
-slice 52 try 2: HTTP Error 403: Forbidden
-   236.0 MiB    140 s
-slice 70 try 1: HTTP Error 403: Forbidden
-slice 48 try 3: HTTP Error 403: Forbidden
-   264.0 MiB    160 s
-slice 74 try 1: HTTP Error 403: Forbidden
-slice 77 try 1: HTTP Error 403: Forbidden
-slice 52 try 3: HTTP Error 403: Forbidden
-   296.0 MiB    180 s
-slice 84 try 1: HTTP Error 403: Forbidden
-slice 90 try 1: HTTP Error 403: Forbidden
-   332.0 MiB    200 s
-slice 95 try 1: HTTP Error 403: Forbidden
-   360.0 MiB    220 s
-slice 101 try 1: HTTP Error 403: Forbidden
-slice 52 try 4: HTTP Error 403: Forbidden
-slice 102 try 1: HTTP Error 403: Forbidden
-   400.0 MiB    240 s
-slice 109 try 1: HTTP Error 403: Forbidden
-slice 101 try 2: HTTP Error 403: Forbidden
-   432.0 MiB    260 s
-slice 118 try 1: HTTP Error 403: Forbidden
-slice 120 try 1: HTTP Error 403: Forbidden
-   468.0 MiB    280 s
-slice 129 try 1: HTTP Error 403: Forbidden
-   504.0 MiB    300 s
-slice 136 try 1: HTTP Error 403: Forbidden
+slice 54 try 1: HTTP Error 403: Forbidden
+   188.0 MiB    120 s
+slice 32 try 3: HTTP Error 403: Forbidden
+   224.0 MiB    140 s
+slice 68 try 1: HTTP Error 403: Forbidden
+slice 69 try 1: HTTP Error 403: Forbidden
+   272.0 MiB    160 s
+slice 80 try 1: HTTP Error 403: Forbidden
+   304.0 MiB    180 s
+slice 85 try 1: HTTP Error 403: Forbidden
+slice 80 try 2: HTTP Error 403: Forbidden
+   348.0 MiB    200 s
+slice 97 try 1: HTTP Error 403: Forbidden
+   388.0 MiB    220 s
+slice 105 try 1: HTTP Error 403: Forbidden
+slice 110 try 1: HTTP Error 403: Forbidden
+   424.0 MiB    240 s
+slice 105 try 2: HTTP Error 403: Forbidden
+slice 110 try 2: HTTP Error 403: Forbidden
+slice 122 try 1: HTTP Error 403: Forbidden
+slice 123 try 1: HTTP Error 403: Forbidden
+   464.0 MiB    260 s
+   508.0 MiB    280 s
 slice 138 try 1: HTTP Error 403: Forbidden
-slice 129 try 2: HTTP Error 403: Forbidden
-   544.0 MiB    320 s
-slice 144 try 1: HTTP Error 403: Forbidden
-   572.0 MiB    340 s
-slice 144 try 2: HTTP Error 403: Forbidden
-slice 161 try 1: HTTP Error 403: Forbidden
-   616.0 MiB    360 s
+slice 139 try 1: HTTP Error 403: Forbidden
+slice 142 try 1: HTTP Error 403: Forbidden
+slice 143 try 1: HTTP Error 403: Forbidden
+   544.0 MiB    300 s
+slice 138 try 2: HTTP Error 403: Forbidden
+slice 150 try 1: HTTP Error 403: Forbidden
+slice 143 try 2: HTTP Error 403: Forbidden
+   580.0 MiB    320 s
 slice 162 try 1: HTTP Error 403: Forbidden
+   620.0 MiB    340 s
 slice 163 try 1: HTTP Error 403: Forbidden
-   648.0 MiB    380 s
-slice 170 try 1: HTTP Error 403: Forbidden
-slice 172 try 1: HTTP Error 403: Forbidden
-slice 175 try 1: HTTP Error 403: Forbidden
-slice 177 try 1: HTTP Error 403: Forbidden
-   692.0 MiB    400 s
-slice 175 try 2: HTTP Error 403: Forbidden
-   728.0 MiB    420 s
-slice 192 try 1: HTTP Error 403: Forbidden
-slice 193 try 1: HTTP Error 403: Forbidden
-slice 195 try 1: HTTP Error 403: Forbidden
-   764.0 MiB    440 s
-slice 192 try 2: HTTP Error 403: Forbidden
-slice 193 try 2: HTTP Error 403: Forbidden
-slice 195 try 2: HTTP Error 403: Forbidden
-slice 175 try 3: HTTP Error 403: Forbidden
-   796.0 MiB    460 s
-   816.0 MiB    480 s
-   848.0 MiB    500 s
+slice 166 try 1: HTTP Error 403: Forbidden
+   644.0 MiB    360 s
+slice 143 try 3: HTTP Error 403: Forbidden
+slice 163 try 2: HTTP Error 403: Forbidden
+slice 169 try 1: HTTP Error 403: Forbidden
+slice 174 try 1: HTTP Error 403: Forbidden
+   676.0 MiB    380 s
+slice 174 try 2: HTTP Error 403: Forbidden
+   708.0 MiB    400 s
+slice 190 try 1: HTTP Error 403: Forbidden
+   752.0 MiB    420 s
+slice 197 try 1: HTTP Error 403: Forbidden
+slice 198 try 1: HTTP Error 403: Forbidden
+   784.0 MiB    440 s
+slice 204 try 1: HTTP Error 403: Forbidden
+slice 210 try 1: HTTP Error 403: Forbidden
+slice 211 try 1: HTTP Error 403: Forbidden
+   824.0 MiB    460 s
+slice 218 try 1: HTTP Error 403: Forbidden
+slice 210 try 2: HTTP Error 403: Forbidden
 slice 219 try 1: HTTP Error 403: Forbidden
-slice 221 try 1: HTTP Error 403: Forbidden
-slice 227 try 1: HTTP Error 403: Forbidden
-   888.0 MiB    520 s
-slice 232 try 1: HTTP Error 403: Forbidden
-slice 233 try 1: HTTP Error 403: Forbidden
-slice 234 try 1: HTTP Error 403: Forbidden
-slice 227 try 2: HTTP Error 403: Forbidden
-   924.0 MiB    540 s
-slice 234 try 2: HTTP Error 403: Forbidden
-   956.0 MiB    560 s
-slice 251 try 1: HTTP Error 403: Forbidden
-  1000.0 MiB    580 s
-slice 259 try 1: HTTP Error 403: Forbidden
-slice 261 try 1: HTTP Error 403: Forbidden
-slice 234 try 3: HTTP Error 403: Forbidden
-slice 267 try 1: HTTP Error 403: Forbidden
-  1040.0 MiB    600 s
-  1072.0 MiB    620 s
-slice 277 try 1: HTTP Error 403: Forbidden
-slice 281 try 1: HTTP Error 403: Forbidden
-  1116.0 MiB    640 s
-slice 291 try 1: HTTP Error 403: Forbidden
-slice 295 try 1: HTTP Error 403: Forbidden
-  1152.0 MiB    660 s
-slice 299 try 1: HTTP Error 403: Forbidden
-slice 301 try 1: HTTP Error 403: Forbidden
-  1196.0 MiB    680 s
-slice 307 try 1: HTTP Error 403: Forbidden
-slice 299 try 2: HTTP Error 403: Forbidden
-  1236.0 MiB    700 s
-slice 319 try 1: HTTP Error 403: Forbidden
-  1280.0 MiB    720 s
+   868.0 MiB    480 s
+slice 226 try 1: HTTP Error 403: Forbidden
+slice 219 try 2: HTTP Error 403: Forbidden
+   900.0 MiB    500 s
+slice 226 try 2: HTTP Error 403: Forbidden
+slice 239 try 1: HTTP Error 403: Forbidden
+slice 240 try 1: HTTP Error 403: Forbidden
+   932.0 MiB    520 s
+   964.0 MiB    540 s
+slice 249 try 1: HTTP Error 403: Forbidden
+slice 256 try 1: HTTP Error 403: Forbidden
+slice 258 try 1: HTTP Error 403: Forbidden
+  1008.0 MiB    560 s
+slice 260 try 1: HTTP Error 403: Forbidden
+slice 264 try 1: HTTP Error 403: Forbidden
+slice 256 try 2: HTTP Error 403: Forbidden
+  1040.0 MiB    580 s
+slice 264 try 2: HTTP Error 403: Forbidden
+  1072.0 MiB    600 s
+slice 283 try 1: HTTP Error 403: Forbidden
+slice 285 try 1: HTTP Error 403: Forbidden
+  1124.0 MiB    620 s
+slice 285 try 2: HTTP Error 403: Forbidden
+slice 296 try 1: HTTP Error 403: Forbidden
+  1156.0 MiB    640 s
+slice 302 try 1: HTTP Error 403: Forbidden
+slice 304 try 1: HTTP Error 403: Forbidden
+slice 296 try 2: HTTP Error 403: Forbidden
+  1192.0 MiB    660 s
+slice 285 try 3: HTTP Error 403: Forbidden
+  1232.0 MiB    680 s
+slice 317 try 1: HTTP Error 403: Forbidden
+  1268.0 MiB    700 s
+slice 296 try 3: HTTP Error 403: Forbidden
+slice 325 try 1: HTTP Error 403: Forbidden
 slice 329 try 1: HTTP Error 403: Forbidden
-slice 332 try 1: HTTP Error 403: Forbidden
-  1316.0 MiB    740 s
-slice 338 try 1: HTTP Error 403: Forbidden
+  1296.0 MiB    720 s
+slice 325 try 2: HTTP Error 403: Forbidden
+  1324.0 MiB    740 s
+slice 340 try 1: HTTP Error 403: Forbidden
+slice 341 try 1: HTTP Error 403: Forbidden
   1352.0 MiB    760 s
-slice 347 try 1: HTTP Error 403: Forbidden
-slice 351 try 1: HTTP Error 403: Forbidden
-slice 354 try 1: HTTP Error 403: Forbidden
-  1396.0 MiB    780 s
+slice 325 try 3: HTTP Error 403: Forbidden
+slice 341 try 2: HTTP Error 403: Forbidden
+  1392.0 MiB    780 s
+slice 358 try 1: HTTP Error 403: Forbidden
+slice 363 try 1: HTTP Error 403: Forbidden
   1432.0 MiB    800 s
-slice 367 try 1: HTTP Error 403: Forbidden
-slice 369 try 1: HTTP Error 403: Forbidden
-slice 372 try 1: HTTP Error 403: Forbidden
 slice 374 try 1: HTTP Error 403: Forbidden
   1472.0 MiB    820 s
-slice 383 try 1: HTTP Error 403: Forbidden
+slice 378 try 1: HTTP Error 403: Forbidden
+slice 374 try 2: HTTP Error 403: Forbidden
   1508.0 MiB    840 s
 slice 385 try 1: HTTP Error 403: Forbidden
-  1548.0 MiB    860 s
-slice 385 try 2: HTTP Error 403: Forbidden
-slice 397 try 1: HTTP Error 403: Forbidden
-  1588.0 MiB    880 s
-slice 407 try 1: HTTP Error 403: Forbidden
+slice 393 try 1: HTTP Error 403: Forbidden
+  1552.0 MiB    860 s
+slice 374 try 3: HTTP Error 403: Forbidden
+  1584.0 MiB    880 s
 slice 408 try 1: HTTP Error 403: Forbidden
-  1636.0 MiB    900 s
-slice 417 try 1: HTTP Error 403: Forbidden
-slice 407 try 2: HTTP Error 403: Forbidden
+  1632.0 MiB    900 s
 slice 408 try 2: HTTP Error 403: Forbidden
-slice 421 try 1: HTTP Error 403: Forbidden
-  1672.0 MiB    920 s
-slice 429 try 1: HTTP Error 403: Forbidden
+  1668.0 MiB    920 s
+slice 427 try 1: HTTP Error 403: Forbidden
+slice 431 try 1: HTTP Error 403: Forbidden
   1708.0 MiB    940 s
-slice 408 try 3: HTTP Error 403: Forbidden
-slice 440 try 1: HTTP Error 403: Forbidden
-  1744.0 MiB    960 s
+slice 442 try 1: HTTP Error 403: Forbidden
+  1748.0 MiB    960 s
 slice 447 try 1: HTTP Error 403: Forbidden
-slice 449 try 1: HTTP Error 403: Forbidden
-slice 440 try 2: HTTP Error 403: Forbidden
   1784.0 MiB    980 s
-  1816.0 MiB   1000 s
-slice 408 try 4: HTTP Error 403: Forbidden
+slice 456 try 1: HTTP Error 403: Forbidden
+slice 447 try 2: HTTP Error 403: Forbidden
+  1820.0 MiB   1000 s
+slice 463 try 1: HTTP Error 403: Forbidden
+slice 464 try 1: HTTP Error 403: Forbidden
 slice 469 try 1: HTTP Error 403: Forbidden
-  1852.0 MiB   1020 s
-  1892.0 MiB   1040 s
-slice 487 try 1: HTTP Error 403: Forbidden
-  1936.0 MiB   1060 s
-slice 493 try 1: HTTP Error 403: Forbidden
-slice 494 try 1: HTTP Error 403: Forbidden
-  1968.0 MiB   1080 s
-slice 502 try 1: HTTP Error 403: Forbidden
-slice 505 try 1: HTTP Error 403: Forbidden
+  1856.0 MiB   1020 s
+slice 464 try 2: HTTP Error 403: Forbidden
+slice 474 try 1: HTTP Error 403: Forbidden
+slice 447 try 3: HTTP Error 403: Forbidden
+slice 469 try 2: HTTP Error 403: Forbidden
+  1884.0 MiB   1040 s
+slice 485 try 1: HTTP Error 403: Forbidden
+  1912.0 MiB   1060 s
+  1948.0 MiB   1080 s
+slice 495 try 1: HTTP Error 403: Forbidden
+slice 497 try 1: HTTP Error 403: Forbidden
+slice 498 try 1: HTTP Error 403: Forbidden
+slice 447 try 4: HTTP Error 403: Forbidden
+  1984.0 MiB   1100 s
 slice 508 try 1: HTTP Error 403: Forbidden
-  2008.0 MiB   1100 s
-slice 510 try 1: HTTP Error 403: Forbidden
-slice 513 try 1: HTTP Error 403: Forbidden
-slice 516 try 1: HTTP Error 403: Forbidden
-  2044.0 MiB   1120 s
-slice 513 try 2: HTTP Error 403: Forbidden
-  2076.0 MiB   1140 s
-  2120.0 MiB   1160 s
-slice 544 try 1: HTTP Error 403: Forbidden
-  2156.0 MiB   1180 s
-slice 550 try 1: HTTP Error 403: Forbidden
-  2200.0 MiB   1200 s
-slice 561 try 1: HTTP Error 403: Forbidden
+slice 514 try 1: HTTP Error 403: Forbidden
+  2028.0 MiB   1120 s
+  2068.0 MiB   1140 s
+slice 514 try 2: HTTP Error 403: Forbidden
+slice 525 try 1: HTTP Error 403: Forbidden
+slice 526 try 1: HTTP Error 403: Forbidden
+  2100.0 MiB   1160 s
+slice 447 try 5: HTTP Error 403: Forbidden
+slice 540 try 1: HTTP Error 403: Forbidden
+  2132.0 MiB   1180 s
+slice 547 try 1: HTTP Error 403: Forbidden
+slice 548 try 1: HTTP Error 403: Forbidden
+  2168.0 MiB   1200 s
+slice 560 try 1: HTTP Error 403: Forbidden
+  2216.0 MiB   1220 s
 slice 562 try 1: HTTP Error 403: Forbidden
-slice 564 try 1: HTTP Error 403: Forbidden
-  2240.0 MiB   1220 s
-slice 568 try 1: HTTP Error 403: Forbidden
-slice 564 try 2: HTTP Error 403: Forbidden
-slice 575 try 1: HTTP Error 403: Forbidden
-slice 576 try 1: HTTP Error 403: Forbidden
-  2280.0 MiB   1240 s
-  2320.0 MiB   1260 s
+slice 570 try 1: HTTP Error 403: Forbidden
+slice 560 try 2: HTTP Error 403: Forbidden
+  2252.0 MiB   1240 s
+slice 577 try 1: HTTP Error 403: Forbidden
+  2288.0 MiB   1260 s
+slice 588 try 1: HTTP Error 403: Forbidden
+  2324.0 MiB   1280 s
 slice 589 try 1: HTTP Error 403: Forbidden
-slice 564 try 3: HTTP Error 403: Forbidden
-slice 596 try 1: HTTP Error 403: Forbidden
-  2356.0 MiB   1280 s
-slice 589 try 2: HTTP Error 403: Forbidden
-slice 606 try 1: HTTP Error 403: Forbidden
-  2404.0 MiB   1300 s
-slice 612 try 1: HTTP Error 403: Forbidden
-slice 606 try 2: HTTP Error 403: Forbidden
-  2436.0 MiB   1320 s
-slice 589 try 3: HTTP Error 403: Forbidden
-slice 612 try 2: HTTP Error 403: Forbidden
-  2460.0 MiB   1340 s
-slice 623 try 1: HTTP Error 403: Forbidden
-  2500.0 MiB   1360 s
-slice 635 try 1: HTTP Error 403: Forbidden
-slice 636 try 1: HTTP Error 403: Forbidden
-  2540.0 MiB   1380 s
+slice 590 try 1: HTTP Error 403: Forbidden
+  2368.0 MiB   1300 s
+slice 602 try 1: HTTP Error 403: Forbidden
+slice 608 try 1: HTTP Error 403: Forbidden
+slice 609 try 1: HTTP Error 403: Forbidden
+  2412.0 MiB   1320 s
+slice 611 try 1: HTTP Error 403: Forbidden
+  2440.0 MiB   1340 s
+slice 611 try 2: HTTP Error 403: Forbidden
+slice 626 try 1: HTTP Error 403: Forbidden
+slice 628 try 1: HTTP Error 403: Forbidden
+  2484.0 MiB   1360 s
+slice 629 try 1: HTTP Error 403: Forbidden
+  2524.0 MiB   1380 s
+slice 629 try 2: HTTP Error 403: Forbidden
+slice 611 try 3: HTTP Error 403: Forbidden
 slice 642 try 1: HTTP Error 403: Forbidden
-slice 635 try 2: HTTP Error 403: Forbidden
-slice 589 try 4: HTTP Error 403: Forbidden
-  2564.0 MiB   1400 s
-slice 649 try 1: HTTP Error 403: Forbidden
-slice 651 try 1: HTTP Error 403: Forbidden
-  2604.0 MiB   1420 s
-slice 662 try 1: HTTP Error 403: Forbidden
-slice 663 try 1: HTTP Error 403: Forbidden
-slice 665 try 1: HTTP Error 403: Forbidden
-  2648.0 MiB   1440 s
-slice 673 try 1: HTTP Error 403: Forbidden
-slice 665 try 2: HTTP Error 403: Forbidden
-  2676.0 MiB   1460 s
-slice 678 try 1: HTTP Error 403: Forbidden
-slice 683 try 1: HTTP Error 403: Forbidden
-  2716.0 MiB   1480 s
-slice 683 try 2: HTTP Error 403: Forbidden
-  2752.0 MiB   1500 s
-slice 696 try 1: HTTP Error 403: Forbidden
+slice 643 try 1: HTTP Error 403: Forbidden
+  2560.0 MiB   1400 s
+slice 654 try 1: HTTP Error 403: Forbidden
+  2588.0 MiB   1420 s
+slice 629 try 3: HTTP Error 403: Forbidden
+  2632.0 MiB   1440 s
+slice 666 try 1: HTTP Error 403: Forbidden
+slice 667 try 1: HTTP Error 403: Forbidden
+  2668.0 MiB   1460 s
+slice 667 try 2: HTTP Error 403: Forbidden
+slice 682 try 1: HTTP Error 403: Forbidden
+  2712.0 MiB   1480 s
+  2748.0 MiB   1500 s
+slice 667 try 3: HTTP Error 403: Forbidden
 slice 698 try 1: HTTP Error 403: Forbidden
-  2796.0 MiB   1520 s
-slice 698 try 2: HTTP Error 403: Forbidden
-slice 712 try 1: HTTP Error 403: Forbidden
-slice 713 try 1: HTTP Error 403: Forbidden
-slice 715 try 1: HTTP Error 403: Forbidden
-  2832.0 MiB   1540 s
+slice 701 try 1: HTTP Error 403: Forbidden
+  2788.0 MiB   1520 s
+slice 707 try 1: HTTP Error 403: Forbidden
+  2824.0 MiB   1540 s
+slice 717 try 1: HTTP Error 403: Forbidden
+slice 719 try 1: HTTP Error 403: Forbidden
   2868.0 MiB   1560 s
 slice 726 try 1: HTTP Error 403: Forbidden
-slice 731 try 1: HTTP Error 403: Forbidden
-  2900.0 MiB   1580 s
+slice 719 try 2: HTTP Error 403: Forbidden
 slice 733 try 1: HTTP Error 403: Forbidden
+  2908.0 MiB   1580 s
+slice 735 try 1: HTTP Error 403: Forbidden
 slice 736 try 1: HTTP Error 403: Forbidden
-  2948.0 MiB   1600 s
-slice 748 try 1: HTTP Error 403: Forbidden
-  2980.0 MiB   1620 s
-slice 753 try 1: HTTP Error 403: Forbidden
-slice 761 try 1: HTTP Error 403: Forbidden
-  3016.0 MiB   1640 s
-slice 764 try 1: HTTP Error 403: Forbidden
-slice 765 try 1: HTTP Error 403: Forbidden
-slice 770 try 1: HTTP Error 403: Forbidden
-  3064.0 MiB   1660 s
-slice 765 try 2: HTTP Error 403: Forbidden
-slice 770 try 2: HTTP Error 403: Forbidden
-  3104.0 MiB   1680 s
-slice 785 try 1: HTTP Error 403: Forbidden
-slice 788 try 1: HTTP Error 403: Forbidden
-  3140.0 MiB   1700 s
-slice 765 try 3: HTTP Error 403: Forbidden
-slice 770 try 3: HTTP Error 403: Forbidden
-  3180.0 MiB   1720 s
-slice 805 try 1: HTTP Error 403: Forbidden
-slice 806 try 1: HTTP Error 403: Forbidden
-  3216.0 MiB   1740 s
-slice 805 try 2: HTTP Error 403: Forbidden
-slice 806 try 2: HTTP Error 403: Forbidden
-  3240.0 MiB   1760 s
-slice 770 try 4: HTTP Error 403: Forbidden
-  3276.0 MiB   1780 s
-slice 806 try 3: HTTP Error 403: Forbidden
-slice 833 try 1: HTTP Error 403: Forbidden
-slice 837 try 1: HTTP Error 403: Forbidden
+  2944.0 MiB   1600 s
+  2972.0 MiB   1620 s
+slice 755 try 1: HTTP Error 403: Forbidden
+slice 759 try 1: HTTP Error 403: Forbidden
+  3020.0 MiB   1640 s
+slice 755 try 2: HTTP Error 403: Forbidden
+slice 772 try 1: HTTP Error 403: Forbidden
+  3060.0 MiB   1660 s
+slice 779 try 1: HTTP Error 403: Forbidden
+  3100.0 MiB   1680 s
+slice 786 try 1: HTTP Error 403: Forbidden
+slice 787 try 1: HTTP Error 403: Forbidden
+slice 789 try 1: HTTP Error 403: Forbidden
+  3144.0 MiB   1700 s
+slice 795 try 1: HTTP Error 403: Forbidden
+slice 787 try 2: HTTP Error 403: Forbidden
+slice 796 try 1: HTTP Error 403: Forbidden
+  3176.0 MiB   1720 s
+slice 803 try 1: HTTP Error 403: Forbidden
+slice 804 try 1: HTTP Error 403: Forbidden
+  3212.0 MiB   1740 s
+slice 804 try 2: HTTP Error 403: Forbidden
+slice 787 try 3: HTTP Error 403: Forbidden
+  3248.0 MiB   1760 s
+slice 819 try 1: HTTP Error 403: Forbidden
+slice 820 try 1: HTTP Error 403: Forbidden
+  3284.0 MiB   1780 s
+slice 832 try 1: HTTP Error 403: Forbidden
+slice 834 try 1: HTTP Error 403: Forbidden
   3320.0 MiB   1800 s
-  3360.0 MiB   1820 s
-  3388.0 MiB   1840 s
-slice 806 try 4: HTTP Error 403: Forbidden
-slice 861 try 1: HTTP Error 403: Forbidden
-slice 862 try 1: HTTP Error 403: Forbidden
-slice 770 try 5: HTTP Error 403: Forbidden
-  3436.0 MiB   1860 s
-  3464.0 MiB   1880 s
-slice 883 try 1: HTTP Error 403: Forbidden
-  3508.0 MiB   1900 s
+slice 843 try 1: HTTP Error 403: Forbidden
+slice 834 try 2: HTTP Error 403: Forbidden
+  3356.0 MiB   1820 s
+  3396.0 MiB   1840 s
+slice 857 try 1: HTTP Error 403: Forbidden
+slice 864 try 1: HTTP Error 403: Forbidden
+slice 865 try 1: HTTP Error 403: Forbidden
+  3440.0 MiB   1860 s
+slice 865 try 2: HTTP Error 403: Forbidden
+slice 875 try 1: HTTP Error 403: Forbidden
+  3480.0 MiB   1880 s
+slice 886 try 1: HTTP Error 403: Forbidden
+  3516.0 MiB   1900 s
 slice 887 try 1: HTTP Error 403: Forbidden
+slice 888 try 1: HTTP Error 403: Forbidden
+slice 865 try 3: HTTP Error 403: Forbidden
   3552.0 MiB   1920 s
-  3584.0 MiB   1940 s
-slice 912 try 1: HTTP Error 403: Forbidden
-  3628.0 MiB   1960 s
-slice 921 try 1: HTTP Error 403: Forbidden
-slice 912 try 2: HTTP Error 403: Forbidden
+slice 904 try 1: HTTP Error 403: Forbidden
+  3592.0 MiB   1940 s
+slice 908 try 1: HTTP Error 403: Forbidden
+slice 910 try 1: HTTP Error 403: Forbidden
+  3624.0 MiB   1960 s
+slice 919 try 1: HTTP Error 403: Forbidden
   3664.0 MiB   1980 s
-slice 921 try 2: HTTP Error 403: Forbidden
-slice 933 try 1: HTTP Error 403: Forbidden
-slice 934 try 1: HTTP Error 403: Forbidden
-  3712.0 MiB   2000 s
-  3752.0 MiB   2020 s
-slice 948 try 1: HTTP Error 403: Forbidden
-slice 952 try 1: HTTP Error 403: Forbidden
+slice 928 try 1: HTTP Error 403: Forbidden
+slice 919 try 2: HTTP Error 403: Forbidden
+  3708.0 MiB   2000 s
+slice 928 try 2: HTTP Error 403: Forbidden
+slice 940 try 1: HTTP Error 403: Forbidden
+  3744.0 MiB   2020 s
+slice 945 try 1: HTTP Error 403: Forbidden
+slice 940 try 2: HTTP Error 403: Forbidden
+  3780.0 MiB   2040 s
 slice 953 try 1: HTTP Error 403: Forbidden
-slice 954 try 1: HTTP Error 403: Forbidden
-  3788.0 MiB   2040 s
-slice 954 try 2: HTTP Error 403: Forbidden
-  3816.0 MiB   2060 s
-slice 966 try 1: HTTP Error 403: Forbidden
-slice 967 try 1: HTTP Error 403: Forbidden
-  3860.0 MiB   2080 s
-slice 975 try 1: HTTP Error 403: Forbidden
-slice 966 try 2: HTTP Error 403: Forbidden
-  3892.0 MiB   2100 s
-  3932.0 MiB   2120 s
-slice 966 try 3: HTTP Error 403: Forbidden
-  3968.0 MiB   2140 s
-slice 1005 try 1: HTTP Error 403: Forbidden
-slice 1008 try 1: HTTP Error 403: Forbidden
-slice 1010 try 1: HTTP Error 403: Forbidden
-  4016.0 MiB   2160 s
-  4040.0 MiB   2180 s
-slice 1020 try 1: HTTP Error 403: Forbidden
-slice 1025 try 1: HTTP Error 403: Forbidden
-slice 1026 try 1: HTTP Error 403: Forbidden
-slice 1027 try 1: HTTP Error 403: Forbidden
-  4084.0 MiB   2200 s
-slice 1027 try 2: HTTP Error 403: Forbidden
-  4120.0 MiB   2220 s
-slice 1042 try 1: HTTP Error 403: Forbidden
-  4160.0 MiB   2240 s
-slice 1048 try 1: HTTP Error 403: Forbidden
-slice 1057 try 1: HTTP Error 403: Forbidden
-  4204.0 MiB   2260 s
-slice 1062 try 1: HTTP Error 403: Forbidden
+slice 945 try 2: HTTP Error 403: Forbidden
+slice 959 try 1: HTTP Error 403: Forbidden
+  3808.0 MiB   2060 s
+  3844.0 MiB   2080 s
+slice 945 try 3: HTTP Error 403: Forbidden
+slice 976 try 1: HTTP Error 403: Forbidden
+  3884.0 MiB   2100 s
+slice 985 try 1: HTTP Error 403: Forbidden
+slice 976 try 2: HTTP Error 403: Forbidden
+  3924.0 MiB   2120 s
+slice 991 try 1: HTTP Error 403: Forbidden
+  3964.0 MiB   2140 s
+slice 945 try 4: HTTP Error 403: Forbidden
+slice 1001 try 1: HTTP Error 403: Forbidden
+slice 991 try 2: HTTP Error 403: Forbidden
+  3996.0 MiB   2160 s
+  4032.0 MiB   2180 s
+slice 1024 try 1: HTTP Error 403: Forbidden
+  4080.0 MiB   2200 s
+slice 1028 try 1: HTTP Error 403: Forbidden
+  4112.0 MiB   2220 s
+slice 1038 try 1: HTTP Error 403: Forbidden
+slice 1028 try 2: HTTP Error 403: Forbidden
+  4156.0 MiB   2240 s
+slice 1055 try 1: HTTP Error 403: Forbidden
+  4200.0 MiB   2260 s
 slice 1063 try 1: HTTP Error 403: Forbidden
-slice 1065 try 1: HTTP Error 403: Forbidden
+slice 1064 try 1: HTTP Error 403: Forbidden
+slice 1066 try 1: HTTP Error 403: Forbidden
+slice 1055 try 2: HTTP Error 403: Forbidden
   4236.0 MiB   2280 s
-  4278.6 MiB   2300 s
-ok: /home/runner/work/originos7-s20/originos7-s20/work/vndk/system.img.gz 4486410610 bytes in 2300 s
+  4270.6 MiB   2300 s
+  4274.6 MiB   2320 s
+  4278.6 MiB   2340 s
+ok: /home/runner/work/originos7-s20/originos7-s20/work/vndk/system.img.gz 4486410610 bytes in 2340 s
 debugfs 1.47.2 (1-Jan-2025)
 /home/runner/work/originos7-s20/originos7-s20/work/vndk/com.android.vndk.v30.apex: OK
 ok: /home/runner/work/originos7-s20/originos7-s20/work/vndk/com.android.vndk.v30.apex 114761728 bytes
@@ -737,7 +741,7 @@ ok: /home/runner/work/originos7-s20/originos7-s20/work/vndk/com.android.vndk.v30
 - check ro.sf.lcd_density: 600
 - check ro.product.first_api_level: 29
 - matrix: vivo/root/system/system/etc/vintf/compatibility_matrix.4.xml (1561 bytes, type=framework, level=4)
-- date: 2026-12-15T07:13:56+00:00
+- date: 2026-12-15T08:32:53+00:00
 
 ## 13a. Look profile
 
@@ -757,7 +761,7 @@ ok: /home/runner/work/originos7-s20/originos7-s20/work/vndk/com.android.vndk.v30
   apply: 0 key(s) written, 0 failed. State in /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/.originos7-look-state
   undo with: bash hw/look/apply-look.sh --revert --tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system
 - settings: the three animation scales and the two rate bounds are written in the tree
-- date: 2026-12-15T07:13:56+00:00
+- date: 2026-12-15T08:32:53+00:00
 
 ## 13b. Fit: cut what the image does not need
 
@@ -777,7 +781,7 @@ ok: /home/runner/work/originos7-s20/originos7-s20/work/vndk/com.android.vndk.v30
 10770 -> 10064
 10190 MiB, cut 4, absent 0, 582 MiB out
 - the image loses at least 80% of that, measured on the 2026-12-13 image
-- date: 2026-12-15T07:13:56+00:00
+- date: 2026-12-15T08:32:54+00:00
 
 ## 13b. Fingerprint library
 
@@ -817,7 +821,7 @@ done
 - system tree after install: 10195 MiB; the image limit and its 40 MiB margin are checked by ci/build12.sh
 - intents: IMAGE_CAPTURE, STILL_IMAGE_CAMERA, VIDEO_CAPTURE answered by this package and by the accepted co-handler(s) com.samsung.android.ruler: Android shows a chooser (scan-intents.py)
 - vivo camera: not removed, not replaced by this stage
-- date: 2026-12-15T07:14:01+00:00
+- date: 2026-12-15T08:32:57+00:00
 
 ## 14. Final trim and labels in image
 
@@ -856,7 +860,7 @@ sort: write failed: 'standard output': Broken pipe
 - in system.img: apex/com.android.vndk.v30.apex
 - system.img: 6567 MiB, product: 561 MiB
 - total used: 8487 MiB / 9000 MiB
-- date: 2026-12-15T07:18:26+00:00
+- date: 2026-12-15T08:36:13+00:00
 
 ## 21. Factory vendor and odm (base-v1.0.0)
 
@@ -864,7 +868,7 @@ sort: write failed: 'standard output': Broken pipe
   % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
                                  Dload  Upload  Total   Spent   Left   Speed
   0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0                              0
-  0      0   0      0   0      0      0      0                              0 30 895.1M  30 269.0M   0      0 263.4M      0   00:03   00:01   00:02 269.0M 63 895.1M  63 564.6M   0      0 279.4M      0   00:03   00:02   00:01 282.4M 93 895.1M  93 840.1M   0      0 277.6M      0   00:03   00:03         279.6M100 895.1M 100 895.1M   0      0 273.2M      0   00:03   00:03         279.6M100 895.1M 100 895.1M   0      0 273.2M      0   00:03   00:03         279.6M100 895.1M 100 895.1M   0      0 273.2M      0   00:03   00:03         279.6M
+  0      0   0      0   0      0      0      0                              0 25 895.1M  25 230.0M   0      0 206.7M      0   00:04   00:01   00:03 227.1M 51 895.1M  51 460.0M   0      0 217.2M      0   00:04   00:02   00:02 228.0M 77 895.1M  77 690.0M   0      0 221.4M      0   00:04   00:03   00:01 228.7M100 895.1M 100 895.1M   0      0 223.9M      0   00:03   00:03         228.7M100 895.1M 100 895.1M   0      0 223.9M      0   00:03   00:03         228.7M100 895.1M 100 895.1M   0      0 223.9M      0   00:03   00:03         228.7M
 - base zip: 938658370 bytes, sha256 6e8dd54c7eb9ad2e8906f0b5829e42f892f9a88b6303f0485e917f305b249f22
 - vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
 - vendor.img: factory image, unchanged
@@ -872,7 +876,7 @@ sort: write failed: 'standard output': Broken pipe
 - odm.img: factory image, unchanged
 - vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
 - odm.img: 540672 bytes, sha256 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad
-- date: 2026-12-15T07:18:41+00:00
+- date: 2026-12-15T08:36:27+00:00
 
 ## 22. Boot, dtbo, SELinux mapping, flat tree
 
@@ -883,252 +887,6 @@ sort: write failed: 'standard output': Broken pipe
 - flat tree: /home/runner/work/originos7-s20/originos7-s20/work/ptree -> product system system_ext vendor 
 - flat tree: system/bin/init present
 BOOTIMG=/home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-- system_ext contexts: /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext/etc/selinux/system_ext_file_contexts (330 lines), mount point /system_ext
-- system_ext rebuilt from tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system_ext (679 MiB), with labels
-- vendor_dlkm rebuilt from tree /home/runner/work/originos7-s20/originos7-s20/work/vivo/root/system/vendor_dlkm, mount point /vendor_dlkm
-
-## 16b. One super image, sizes taken from the images
-
-- system: image 6886363136 bytes, partition 6887047168 bytes (rounded up to 1 MiB)
-- system_ext: image 351412224 bytes, partition 352321536 bytes (rounded up to 1 MiB)
-- product: image 588525568 bytes, partition 589299712 bytes (rounded up to 1 MiB)
-- vendor: image 1072431104 bytes, partition 1072693248 bytes (rounded up to 1 MiB)
-- odm: image 540672 bytes, partition 1048576 bytes (rounded up to 1 MiB)
-- vendor_dlkm: image 4096 bytes, partition 1048576 bytes (rounded up to 1 MiB)
-- sum of the six partitions: 8903458816 bytes
-- image limit: 9382658048 bytes (device 9437184000 less margin 54525952), 479199232 bytes stay free
-12-15 07:19:35.156 20629 20629 I lpmake  : builder.cpp:1093 [liblp] Partition system will resize from 0 bytes to 6887047168 bytes
-12-15 07:19:35.156 20629 20629 I lpmake  : builder.cpp:1093 [liblp] Partition system_ext will resize from 0 bytes to 352321536 bytes
-12-15 07:19:35.156 20629 20629 I lpmake  : builder.cpp:1093 [liblp] Partition product will resize from 0 bytes to 589299712 bytes
-12-15 07:19:35.156 20629 20629 I lpmake  : builder.cpp:1093 [liblp] Partition vendor will resize from 0 bytes to 1072693248 bytes
-12-15 07:19:35.156 20629 20629 I lpmake  : builder.cpp:1093 [liblp] Partition odm will resize from 0 bytes to 1048576 bytes
-12-15 07:19:35.156 20629 20629 I lpmake  : builder.cpp:1093 [liblp] Partition vendor_dlkm will resize from 0 bytes to 1048576 bytes
-Invalid sparse file format at header magic
-Invalid sparse file format at header magic
-Invalid sparse file format at header magic
-Invalid sparse file format at header magic
-Invalid sparse file format at header magic
-Invalid sparse file format at header magic
-- lpmake wrote 9437184000 bytes (the whole device)
-- super.img cut from 9437184000 to 9382658048 bytes, 54525952 bytes stay free
-- in the table: system 6887047168 bytes
-- in the table: system_ext 352321536 bytes
-- in the table: product 589299712 bytes
-- in the table: vendor 1072693248 bytes
-- in the table: odm 1048576 bytes
-- in the table: vendor_dlkm 1048576 bytes
-
-  Slot 0:
-  Metadata version: 10.0
-  Metadata size: 744 bytes
-  Metadata max size: 65536 bytes
-  Metadata slot count: 2
-  Header flags: none
-  Partition table:
-  ------------------------
-    Name: system
-    Group: main
-    Attributes: readonly
-    Extents:
-      0 .. 13451263 linear super 2048
-  ------------------------
-    Name: system_ext
-    Group: main
-    Attributes: readonly
-    Extents:
-      0 .. 688127 linear super 13453312
-  ------------------------
-    Name: product
-    Group: main
-    Attributes: readonly
-    Extents:
-      0 .. 1150975 linear super 14141440
-  ------------------------
-    Name: vendor
-    Group: main
-    Attributes: readonly
-    Extents:
-      0 .. 2095103 linear super 15292416
-  ------------------------
-    Name: odm
-    Group: main
-    Attributes: readonly
-    Extents:
-      0 .. 2047 linear super 17387520
-  ------------------------
-    Name: vendor_dlkm
-    Group: main
-    Attributes: readonly
-    Extents:
-      0 .. 2047 linear super 17389568
-  ------------------------
-  Super partition layout:
-  ------------------------
-  super: 2048 .. 13453312: system (13451264 sectors)
-  super: 13453312 .. 14141440: system_ext (688128 sectors)
-  super: 14141440 .. 15292416: product (1150976 sectors)
-  super: 15292416 .. 17387520: vendor (2095104 sectors)
-  super: 17387520 .. 17389568: odm (2048 sectors)
-  super: 17389568 .. 17391616: vendor_dlkm (2048 sectors)
-  ------------------------
-  Block device table:
-  ------------------------
-    Partition name: super
-    First sector: 2048
-    Size: 9437184000 bytes
-    Flags: none
-  ------------------------
-  Group table:
-  ------------------------
-    Name: default
-    Maximum size: 0 bytes
-    Flags: none
-  ------------------------
-    Name: main
-    Maximum size: 9435086848 bytes
-    Flags: none
-  ------------------------
-  image /home/runner/work/originos7-s20/originos7-s20/out/super.img: 9382658048 bytes
-  metadata 10.0, header 128 bytes, tables 616 bytes, max size 65536, slots 2
-  logical block size 4096, alignment 1048576
-  block device super: 9437184000 bytes, first logical sector 2048
-  group default: flags 0, maximum 0
-  group main: flags 0, maximum 9435086848
-  partition system       6887047168 bytes  group main       attributes 0x1  extents 1  at sector 2048
-  partition system_ext    352321536 bytes  group main       attributes 0x1  extents 1  at sector 13453312
-  partition product       589299712 bytes  group main       attributes 0x1  extents 1  at sector 14141440
-  partition vendor       1072693248 bytes  group main       attributes 0x1  extents 1  at sector 15292416
-  partition odm             1048576 bytes  group main       attributes 0x1  extents 1  at sector 17387520
-  partition vendor_dlkm      1048576 bytes  group main       attributes 0x1  extents 1  at sector 17389568
-  TABLE OK: 6 partition(s) at the expected sizes
-
-- super.img: 9382658048 bytes, sha256 a19a35479268f8c75ed612e2423c23eff8de2681845039afd28e0792426d9ec7, device 9437184000, margin 54525952 bytes
-
-## 17. Flashable zip
-
-- boot.img of the pack: /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img (44994560 bytes, 16871424 bytes free in the boot partition)
-- image check before packaging:
-- system.img: 6886363136 bytes, sha256 b53dbeb831ffaa25404021bde16e7dd2ac1d3b8b1c7683029370a80c8552b25b
-- system_ext.img: 351412224 bytes, sha256 99452a01cd0274130465790631035f8a46c08fd78b2e853708f720edce7c99c2
-- product.img: 588525568 bytes, sha256 f91c03f217cdc9fccbb310dee175d31d0b9ff5188997cdef8b2b0a41a476f1e7
-- vendor_dlkm.img: 4096 bytes, sha256 f7433ae7cf403dab07cd98d8929aa25913184ce526421ce5f29206c3579621cf
-- vendor.img: 1072431104 bytes, sha256 1c08aef3b437d3b0356b958285d6960f85aa331015ad7a425d754dea48c321a2
-- odm.img: 540672 bytes, sha256 3036ebe2d5265e24296e4b05bdcd043ae3372d85490efe3be1755d3263c8fdad
-- boot.img: 44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff
-- dtbo.img: 8388608 bytes, sha256 fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699
-- partitions sum: 8899276800 bytes / 9437184000
-- table of super.img, read back:
-  image /home/runner/work/originos7-s20/originos7-s20/out/super.img: 9382658048 bytes
-  metadata 10.0, header 128 bytes, tables 616 bytes, max size 65536, slots 2
-  logical block size 4096, alignment 1048576
-  block device super: 9437184000 bytes, first logical sector 2048
-  group default: flags 0, maximum 0
-  group main: flags 0, maximum 9435086848
-  partition system       6887047168 bytes  group main       attributes 0x1  extents 1  at sector 2048
-  partition system_ext    352321536 bytes  group main       attributes 0x1  extents 1  at sector 13453312
-  partition product       589299712 bytes  group main       attributes 0x1  extents 1  at sector 14141440
-  partition vendor       1072693248 bytes  group main       attributes 0x1  extents 1  at sector 15292416
-  partition odm             1048576 bytes  group main       attributes 0x1  extents 1  at sector 17387520
-  partition vendor_dlkm      1048576 bytes  group main       attributes 0x1  extents 1  at sector 17389568
-  TABLE OK: 6 partition(s) at the expected sizes
-- super.img: 9382658048 bytes (8948 MiB), partition 9437184000 bytes, free 52 MiB
-- super.img first bytes: 00000000, metadata magic at 4096: 67446c61 (want 67446c61)
-- super.img fits: 54525952 bytes free on the partition
-- system.img 6886363136 bytes, inside super.img (partition 9437184000 bytes)
-- in system.img: etc/selinux/mapping/30.0.cil
-- in system.img: etc/vintf/compatibility_matrix.4.xml
-- in system.img: apex/com.android.vndk.v30.apex
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/system.img config=/tmp/tmp.39MKIkveDx
-EROFS 4.19 compatibility check
-  image          : /home/runner/work/originos7-s20/originos7-s20/out/system.img (6886363136 bytes, 1681241 blocks)
-  config         : /tmp/tmp.39MKIkveDx
-  kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
-  superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x7 feature_incompat 0x0
-  inodes walked  : 19426  (layouts {2: 12967, 1: 6289, 0: 170}, inode versions {1: 19426})
-  WARN: feature_compat = 0x7 ignored by 4.19 (harmless)
-RESULT: OK - the 4.19 staging driver can read this image
-EROFS-GUARD: OK
-- erofs guard: system.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/system_ext.img config=/tmp/tmp.eStfuzWjfm
-EROFS 4.19 compatibility check
-  image          : /home/runner/work/originos7-s20/originos7-s20/out/system_ext.img (351412224 bytes, 85794 blocks)
-  config         : /tmp/tmp.eStfuzWjfm
-  kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
-  superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x7 feature_incompat 0x0
-  inodes walked  : 948  (layouts {2: 239, 0: 8, 1: 701}, inode versions {1: 948})
-  WARN: feature_compat = 0x7 ignored by 4.19 (harmless)
-RESULT: OK - the 4.19 staging driver can read this image
-EROFS-GUARD: OK
-- erofs guard: system_ext.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/product.img config=/tmp/tmp.mCGhDJ4RE3
-EROFS 4.19 compatibility check
-  image          : /home/runner/work/originos7-s20/originos7-s20/out/product.img (588525568 bytes, 143683 blocks)
-  config         : /tmp/tmp.mCGhDJ4RE3
-  kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
-  superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x7 feature_incompat 0x0
-  inodes walked  : 194  (layouts {2: 111, 1: 67, 0: 16}, inode versions {1: 194})
-  WARN: feature_compat = 0x7 ignored by 4.19 (harmless)
-RESULT: OK - the 4.19 staging driver can read this image
-EROFS-GUARD: OK
-- erofs guard: product.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-EROFS-GUARD: image=/home/runner/work/originos7-s20/originos7-s20/out/vendor_dlkm.img config=/tmp/tmp.CHieJIEdfK
-EROFS 4.19 compatibility check
-  image          : /home/runner/work/originos7-s20/originos7-s20/out/vendor_dlkm.img (4096 bytes, 1 blocks)
-  config         : /tmp/tmp.CHieJIEdfK
-  kernel         : CONFIG_EROFS_FS=y ZIP=y ZIP_LZMA=n CLUSTER_PAGE_LIMIT=1
-  superblock     : magic 0xe0f5e1e2 blkszbits 12 feature_compat 0x3 feature_incompat 0x0
-  inodes walked  : 2  (layouts {2: 2}, inode versions {1: 2})
-  WARN: feature_compat = 0x3 ignored by 4.19 (harmless)
-RESULT: OK - the 4.19 staging driver can read this image
-EROFS-GUARD: OK
-- erofs guard: vendor_dlkm.img is readable by the kernel of /home/runner/work/originos7-s20/originos7-s20/work/kernel/boot.img
-- packed super.img: 9382658048 bytes, sha256 a19a35479268f8c75ed612e2423c23eff8de2681845039afd28e0792426d9ec7
-- packed boot.img: 44994560 bytes, sha256 a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff
-- packed dtbo.img: 8388608 bytes, sha256 fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699
-- camera: not installed — provider pins missing
-- check-super.sh expects 9382658048 bytes
-- copied super.img, sha256 ok
-- copied boot.img, sha256 ok
-- copied dtbo.img, sha256 ok
-- present: super.img (9382658048 bytes)
-- present: boot.img (44994560 bytes)
-- present: dtbo.img (8388608 bytes)
-- present: install-logical.sh (8587 bytes)
-- present: check-super.sh (1356 bytes)
-- present: images.sha256 (305 bytes)
-- present: FLASH-INFO.txt (1567 bytes)
-- present: META-INF/com/google/android/update-binary (9140 bytes)
-- present: META-INF/com/google/android/updater-script (3931 bytes)
-- super.img is in the zip (9382658048 bytes): this is the one write of the install
-- zip: 7113 MiB
-Archive:  /home/runner/work/originos7-s20/originos7-s20/out/OriginOS7-S20.zip
-  Length      Date    Time    Name
----------  ---------- -----   ----
-     1567  2026-12-15 07:21   FLASH-INFO.txt
-9382658048  2026-12-15 07:22   super.img
-     1356  2026-12-15 07:21   check-super.sh
- 44994560  2026-12-15 07:22   boot.img
-        0  2026-12-15 07:21   META-INF/
-        0  2026-12-15 07:21   META-INF/com/
-        0  2026-12-15 07:21   META-INF/com/google/
-        0  2026-12-15 07:21   META-INF/com/google/android/
-     3931  2026-12-15 07:21   META-INF/com/google/android/updater-script
-     9140  2026-12-15 07:21   META-INF/com/google/android/update-binary
-      305  2026-12-15 07:21   images.sha256
-  8388608  2026-12-15 07:22   dtbo.img
-     8587  2026-12-15 07:21   install-logical.sh
----------                     -------
-9436066102                     13 files
-- date: 2026-12-15T07:30:52+00:00
-
-## 24. Can this zip be installed
-
-- super.img: 9382658048 bytes, super partition 9437184000 bytes
-- super.img fits: 52 MiB stay free on the partition
-- information only: super is 9382658048 bytes, the old table had 9437184000 (fits)
-- information only: system is 6886363136 bytes, the old table had 7258865664 (fits)
-- information only: system_ext is 351412224 bytes, the old table had 357175296 (fits)
-- information only: product is 588525568 bytes, the old table had 391098368 (197427200 more), which the new super image absorbs
-- information only: vendor is 1072431104 bytes, the old table had 1072431104 (fits)
-- information only: odm is 540672 bytes, the old table had 540672 (fits)
-- the installer writes this file in one pass: nothing has to be cut
+usage: ramdisk_edit.py [-h] --boot BOOT --ref REF --out OUT
+ramdisk_edit.py: error: unrecognized arguments: --diff reports/boot-edit.diff
+ECHEC: le ramdisk n'a pas pu être modifié
