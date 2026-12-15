@@ -44,7 +44,8 @@ say "== stages in ci/ that the workflow never calls"
 # kind of ghost; they are gone, and their return is a fault.
 for f in ci/*.sh; do
   n=$(basename "$f")
-  case "$n" in rehearse.sh|wiring-check.sh) continue ;; esac
+  case "$n" in rehearse.sh|wiring-check.sh) continue ;;
+  esac
   grep -q "ci/$n" "$T/order" || bad "ci/$n exists and no workflow calls it"
 done
 say ""
@@ -103,8 +104,15 @@ if [ -s kernel/boot-pinned.txt ]; then
   awk '!/^[[:space:]]*#/ && NF >= 2 { found = ($1 ~ /^[0-9]+$/ && length($2) == 64) } END { exit found ? 0 : 1 }' kernel/boot-pinned.txt \
     || bad "kernel/boot-pinned.txt has no '<bytes> <sha256> <origin>' line"
 else
-  bad "kernel/boot-pinned.txt is missing: the kernel of the pack is unknown"
+  bad "kernel/boot-pinned.txt is missing: the boot.img of the pack is unknown"
 fi
+if [ -s kernel/boot-source-pinned.txt ]; then
+  awk '!/^[[:space:]]*#/ && NF >= 2 { found = ($1 ~ /^[0-9]+$/ && length($2) == 64) } END { exit found ? 0 : 1 }' kernel/boot-source-pinned.txt \
+    || bad "kernel/boot-source-pinned.txt has no '<bytes> <sha256> <origin>' line"
+else
+  bad "kernel/boot-source-pinned.txt is missing: the kernel boot the edit starts from is unknown"
+fi
+grep -q 'tools/verify/check-boot-edit.py' "$WF" || bad "tools/verify/check-boot-edit.py is never called: the ramdisk edit is not proven"
 say ""
 
 # --- 7. the docs and the zip --------------------------------------------

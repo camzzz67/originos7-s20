@@ -12,11 +12,12 @@
 #   * otherwise the artifact of the last successful run of
 #     .github/workflows/kernel.yml, found with `gh`.
 #
-# In both cases the bytes are checked against kernel/boot-pinned.txt:
+# In both cases the bytes are checked against kernel/boot-source-pinned.txt:
 #   <bytes> <sha256> <origin>
-# A different size or a different sha256 stops the build (exit 2). The pin is
-# the only thing that says "this is our kernel"; without it the ROM would pack
-# whatever boot.img it found.
+# A different size or a different sha256 stops the build (exit 2). This is the
+# source boot, the artifact of kernel.yml, before the ramdisk edit. The pin of
+# the boot.img the build really packs (source + hw/boot/05-ramdisk-fstab.sh) is
+# kernel/boot-pinned.txt; tools/verify/check-zip.sh checks the zip against it.
 #
 # When no kernel can be found:
 #   ALLOW_STOCK_BOOT=1  exit 0, print nothing, and write a warning in capitals.
@@ -33,7 +34,7 @@ set -uo pipefail
 BOOT_MAX="${BOOT_MAX:-61865984}"
 W="${WORK:-$PWD/work}"
 R="$PWD/reports/kernel.txt"
-PIN="${KERNEL_PIN_FILE:-$PWD/kernel/boot-pinned.txt}"
+PIN="${KERNEL_PIN_FILE:-${KERNEL_SOURCE_PIN_FILE:-$PWD/kernel/boot-source-pinned.txt}}"
 DEST="$W/kernel/boot.img"
 mkdir -p "$PWD/reports" "$W/kernel"
 : > "$R"
@@ -47,7 +48,9 @@ if [ "${1:-}" = "--pin" ]; then
   [ -s "$f" ] || die "--pin needs a boot.img"
   b=$(stat -c%s "$f"); s=$(sha256sum "$f" | cut -d' ' -f1)
   cat > "$PIN" <<EOF
-# The boot.img the ROM workflow packs (ci/kernel-boot.sh).
+# The source boot.img of the ROM build (ci/kernel-boot.sh): the artifact of a
+# kernel.yml run, BEFORE hw/boot/05-ramdisk-fstab.sh. The boot.img the build
+# really packs, after that edit, is pinned in kernel/boot-pinned.txt.
 #
 # Measured on a real build, recorded here on purpose: the ROM workflow
 # downloads the artifact of a kernel.yml run and refuses any boot.img whose
@@ -69,7 +72,7 @@ $(awk '!/^[[:space:]]*#/ && NF >= 2 { print; exit }' "$PIN")
 EOF
 case "${PBYTES:-}" in ''|*[!0-9]*) die "$PIN has no '<bytes> <sha256> <origin>' line";; esac
 [ "${#PSHA}" = 64 ] || die "$PIN: sha256 '$PSHA' is not 64 hex characters"
-say "- pin: $PBYTES bytes, sha256 $PSHA ($PORIGIN)"
+say "- source pin: $PBYTES bytes, sha256 $PSHA ($PORIGIN)"
 
 # ----------------------------------------------------------------- source
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
@@ -126,7 +129,7 @@ if [ "$B" -gt "$BOOT_MAX" ]; then
 fi
 say "- fits: $(( BOOT_MAX - B )) bytes free in the boot partition"
 if [ "$B" != "$PBYTES" ] || [ "$S" != "$PSHA" ]; then
-  say "- ECHEC: the boot.img does not match the pin"
+  say "- ECHEC: the boot.img does not match the source pin"
   die "boot.img is $B bytes / $S, the pin says $PBYTES bytes / $PSHA" 2
 fi
 cp -f "$SRC" "$DEST" || die "cannot write $DEST"
