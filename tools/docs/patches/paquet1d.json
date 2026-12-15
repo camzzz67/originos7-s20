@@ -1,8 +1,0 @@
-[
-  {
-    "file": "RELEASE.md",
-    "find": "| `boot.img` | 44 994 560 | `df86ef85803f3baabf005d69143351b1aa046e8086b79748a0165b06f7f7f243` |",
-    "replace": "| `boot.img` | 44 994 560 | `3521f615624f182a12c5104c6711f33352ea6ee9857286aca359e75dd9013652` |",
-    "count": 1
-  }
-]
