@@ -1,0 +1,69 @@
+
+CHECK OF https://github.com/camzzz67/originos7-s20/releases/tag/v5
+   camzzz67/originos7-s20, tag v5
+   release: Origin OS 7 for S20 v5, 8 file(s), draft=False, prerelease=False
+  [ OK ]  sha256.txt present
+  [ OK ]  sizes.txt present
+
+files:
+   APatch_11307_6ccd02f_HEAD-release-signed.apk 7415690 bytes
+   boot-magisk-v31.1.img        45051904 bytes
+   boot-stock.img               44994560 bytes
+   KernelSU_Next_v3.4.2_33355-release.apk 16682167 bytes
+   Magisk-v31.1.apk             10679283 bytes
+   ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk 9379362 bytes
+   sha256.txt                   808 bytes
+   sizes.txt                    303 bytes
+
+checking 8 file(s):
+
+ APatch_11307_6ccd02f_HEAD-release-signed.apk
+  [ OK ]  listed in sha256.txt
+  [ OK ]  size agrees with sizes.txt: 7415690 bytes
+  [ OK ]  server digest matches sha256.txt
+  [ OK ]  the link answers, Content-Length 7415690
+  [ OK ]  range 0-1048575 readable
+  [ OK ]  last MiB readable at offset 6367114
+
+ boot-magisk-v31.1.img
+  [ OK ]  listed in sha256.txt
+  [ OK ]  size agrees with sizes.txt: 45051904 bytes
+  [ OK ]  server digest matches sha256.txt
+  [ OK ]  the link answers, Content-Length 45051904
+  [ OK ]  range 0-1048575 readable
+  [ OK ]  last MiB readable at offset 44003328
+
+ boot-stock.img
+  [ OK ]  listed in sha256.txt
+  [ OK ]  size agrees with sizes.txt: 44994560 bytes
+  [ OK ]  server digest matches sha256.txt
+  [ OK ]  the link answers, Content-Length 44994560
+  [ OK ]  range 0-1048575 readable
+  [ OK ]  last MiB readable at offset 43945984
+
+ KernelSU_Next_v3.4.2_33355-release.apk
+  [ OK ]  listed in sha256.txt
+  [ OK ]  size agrees with sizes.txt: 16682167 bytes
+  [ OK ]  server digest matches sha256.txt
+  [ OK ]  the link answers, Content-Length 16682167
+  [ OK ]  range 0-1048575 readable
+  [ OK ]  last MiB readable at offset 15633591
+
+ Magisk-v31.1.apk
+  [ OK ]  listed in sha256.txt
+  [ OK ]  size agrees with sizes.txt: 10679283 bytes
+  [ OK ]  server digest matches sha256.txt
+  [ OK ]  the link answers, Content-Length 10679283
+  [ OK ]  range 0-1048575 readable
+  [ OK ]  last MiB readable at offset 9630707
+
+ ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk
+  [ OK ]  listed in sha256.txt
+  [ OK ]  size agrees with sizes.txt: 9379362 bytes
+  [ OK ]  server digest matches sha256.txt
+  [ OK ]  the link answers, Content-Length 9379362
+  [ OK ]  range 0-1048575 readable
+  [ OK ]  last MiB readable at offset 8330786
+
+CHECK: OK - every file answers, every size is right, the ranged reads match
+         (no download of the whole zip; --deep reads everything and hashes it)

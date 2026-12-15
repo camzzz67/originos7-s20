@@ -1,0 +1,14 @@
+tag: v5
+url: https://github.com/camzzz67/originos7-s20/releases/tag/v5
+size: 7459471036 bytes
+sha256: 68f08e2df380d9497f41a894a533e65007edb96a5277f3c16a9e56ae2021eee5
+md5: a5e5a0dfaa785c3603971845c696a817
+rom-uploaded: 0
+mirror: none
+rom-url: https://gofile.io/d/L7BmcX4S
+asset: boot-magisk-v31.1.img 45051904
+asset: boot-stock.img 44994560
+asset: APatch_11307_6ccd02f_HEAD-release-signed.apk 7415690
+asset: KernelSU_Next_v3.4.2_33355-release.apk 16682167
+asset: Magisk-v31.1.apk 10679283
+asset: ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk 9379362

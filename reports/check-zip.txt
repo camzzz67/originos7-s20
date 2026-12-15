@@ -29,4 +29,10 @@
   [ OK ]  super.img holds the six logical partitions: system system_ext product vendor odm vendor_dlkm 
   [ OK ]  the metadata lists 6, logical partition(s), all inside the group
 
+8. The installer of the zip
+  [ OK ]  update-binary starts with #!/sbin/sh
+  [ OK ]  update-binary calls install-logical.sh
+  [ OK ]  update-binary is 6134 bytes, under 10 000
+  [ OK ]  updater-script has no package_extract_file for super.img
+
 ZIP: OK - OriginOS7-S20.zip passes every check of this gate
