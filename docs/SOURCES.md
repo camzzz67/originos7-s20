@@ -93,20 +93,22 @@ Read on the device on 14 December 2026, and in the files named.
 | Recovery | TWRP 3.7.1_12 for `x1s`, `ro.twrp.boot=1` | section 2 |
 | `super` partition | **9 437 184 000 bytes**, measured on the device | `blockdev --getsize64`; `BOARD_SUPER_PARTITION_SIZE` (LineageOS); [PARTITIONS.md](PARTITIONS.md) |
 | `boot` partition | **61 865 984 bytes**, measured on the device | `/proc/partitions` in TWRP |
-| `boot` image of the build | 67 108 864 bytes | `docs/BASE.md` section 1, `boot.img` of the zip |
+| `boot` image of the build | **44 994 560 bytes**, sha256 `3521f615…3652` | `kernel/boot-pinned.txt`; `ci/kernel-boot.sh` refuses any other size or hash |
 | `data` | formatted from TWRP before the first boot | `docs/INSTALL-FR.md` |
 | Battery | above 50 % | `odin/README.md` |
 | Backup | `boot` and `dtbo` on the microSD card | `docs/BASE.md` section 2 |
 
-**The `boot` gap is settled: the partition is the right one, the image is too
-large.** The image of 67 108 864 bytes comes from the `boot.img` of the
-ArtisanROM pack, copied as it is; it is a 64 MiB image. The partition is
-61 865 984 (59 MiB). An image larger than its partition does not write: TWRP
-stops at `No space left on device` and `boot` keeps the previous image. So this
-is not a different firmware (the CSC and the revision do not change the sizes:
-see [PARTITIONS.md](PARTITIONS.md)), it is the recipe: produce a `boot` of
-61 865 984 bytes at most. `kernel/build-kernel.sh` and `ci/build12.sh` now
-refuse anything above, and `tools/audit/devices.conf` carries 61 865 984.
+**The `boot` gap is closed.** The partition is 61 865 984 bytes (59 MiB), and an
+image larger than its partition does not write: TWRP stops at `No space left on
+device` and `boot` keeps the previous image. The 67 108 864-byte (64 MiB) image
+is the `boot.img` of the ArtisanROM pack, an archive piece; the build no longer
+ships it. `ci/kernel-boot.sh` takes the artifact of the last successful kernel
+run, refuses any size or sha256 that does not match `kernel/boot-pinned.txt`,
+and the pinned image is 16 871 424 bytes under the partition.
+`kernel/build-kernel.sh` and `ci/build12.sh` refuse anything above, and
+`tools/audit/devices.conf` carries 61 865 984. The partition size is not a
+firmware difference: the CSC and the revision do not change it, see
+[PARTITIONS.md](PARTITIONS.md).
 
 Install order: ArtisanROM base, `super` table if it is damaged, then the ROM
 zip. Detail and recovery cases: [`BASE.md`](BASE.md).
@@ -114,7 +116,8 @@ zip. Detail and recovery cases: [`BASE.md`](BASE.md).
 ## 4. The hardware layer: ArtisanROM Aether 4.0.2 (`x1s`)
 
 ArtisanROM provides everything that talks to the Exynos 990 hardware: `vendor`,
-`odm`, kernel, device tree overlays and the TWRP base.
+`odm`, device tree overlays and the TWRP base. The kernel of the ROM comes from
+this repository now, not from the pack.
 
 | Item | Value |
 |---|---|
@@ -131,7 +134,7 @@ Parts used by the port:
 |---|---|---|
 | `vendor.img` | 1 019 MiB in the pack | Samsung HAL and firmware |
 | `odm.img` | less than 1 MiB | Samsung ODM |
-| `boot.img` | 64 MiB | kernel |
+| `boot.img` | 64 MiB in the pack | not shipped: the build uses its own kernel, pinned in `kernel/boot-pinned.txt`; the pack image is the fallback only |
 | `dtbo.img` | 8 MiB | device tree overlays for `x1s` |
 | `META-INF/com/google/android/update-binary` | — | TWRP installer of the port zip |
 
@@ -191,11 +194,12 @@ images. The images are identical; the zip container is 151 bytes larger
 (deflate output), so the zip SHA256 differs. `ci/build15.sh` pins the new size
 and SHA256, and reads only `vendor.img` and `odm.img`.
 
-`boot.img` in the zip is the padded 67 108 864-byte image of the ArtisanROM
-pack. It is larger than the 61 865 984-byte `boot` partition, so
+`boot.img` in that base zip is the padded 67 108 864-byte image of the
+ArtisanROM pack. It is larger than the 61 865 984-byte `boot` partition, so
 `check-base.sh` stops the install before the first write (code 10), and
-`tools/audit/audit-zip.sh --deep` refuses the zip on that entry. The boot
-image that fits is the 44 994 560-byte file of the `kernel-boot` release.
+`tools/audit/audit-zip.sh --deep` refuses the zip on that entry. The build does
+not ship it: `ci/kernel-boot.sh` puts the 44 994 560-byte image of the
+`kernel-boot` release in its place.
 
 `.github/workflows/publish-base.yml` rebuilds the zip the same way from the
 ArtisanROM zip and uploads it to the release asset, so the asset can be put
@@ -254,11 +258,13 @@ The runner uses Ubuntu, and the `erofs-utils`, `brotli`, `attr`,
 | Sum of the five partitions (build of 2026-12-12) | 8 660 MiB |
 | Margin | about 340 MiB |
 
-The total is the `partitions sum` line of the build report. The sizes are
-rounded to 4 KiB before `lpmake`, and the report rounds to the MiB: the sum of
-the table can differ from the total by a few MiB. The build of 2026-12-13
-announces 9 331 261 440 bytes, 8 898 MiB, and leaves 49 MiB free after the
-48 MiB margin (`reports/last-run.md`, sections 17, 18 and 23).
+The two last lines are the build of 2026-12-12, kept as a record. The total is
+the `partitions sum` line of the build report. The sizes are rounded to 4 KiB
+before `lpmake`, and the report rounds to the MiB: the sum of the table can
+differ from the total by a few MiB. The build of 2026-12-13 announces
+9 331 261 440 bytes, 8 898 MiB, and leaves 49 MiB free after the 48 MiB margin
+(`reports/last-run.md`, sections 17, 18 and 23). For the current room, read the
+`partitions sum` line of the latest `reports/last-run.md`.
 
 `super.img` is written at the full size of 9 000 MiB, then cut to 8 948 MiB.
 The size and the SHA-256 of the zip belong to the build:
