@@ -1,0 +1,53 @@
+name: docs-apply
+
+# Temporary tool: applies recorded corrections to the documentation, runs the
+# controls, and pushes only when every control passes. Removed after use.
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: 'Patch file name inside tools/docs/patches'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: docs-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Apply the recorded corrections
+        run: python3 tools/docs/apply-patches.py "tools/docs/patches/${{ inputs.patch }}"
+
+      - name: Show what changed
+        run: |
+          git --no-pager diff --stat
+          git --no-pager diff
+
+      - name: Controls
+        run: |
+          bash tools/docs/selftest.sh
+          bash tools/docs/check-sizes.sh
+          bash tools/preflight/selftest.sh
+
+      - name: Commit and push
+        run: |
+          if git diff --quiet; then
+            echo "nothing to commit: every find already matched its replacement"
+            exit 0
+          fi
+          git config user.name "docs-apply"
+          git config user.email "docs-apply@users.noreply.github.com"
+          git add -A
+          git commit -m "docs: apply recorded corrections"
+          git push origin "HEAD:${{ github.ref_name }}"
