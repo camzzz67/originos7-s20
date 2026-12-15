@@ -18,6 +18,7 @@ Notes:
 | Page | Subject | Note |
 |---|---|---|
 | [`INSTALL.md`](INSTALL.md) | flash method, rollback, partitions written | **English**, **reference** for the English reader. It gives the real order: `super` whole, then `boot`, then `dtbo`. Its `Size` and `SHA256` lines are those of the last build, read by `tools/release/verify-zip.sh` before publishing. |
+| [`FIRST-BOOT-RUNBOOK.md`](FIRST-BOOT-RUNBOOK.md) | the execution guide of the first flash, from a computer: prerequisites, the stop point, the three writes with the result of each, the decision tree | **English**, **reference** for the first flash. Every command exists in the repository or is an `adb`/TWRP command; each step gives its exit code. |
 | [`INSTALL-FR.md`](INSTALL-FR.md) | guide for the phone alone, without a PC | **French**, **reference**. Its chapter 0 dates from 13 December 2026: check it again at publication time. |
 | [`INSTALL-ES.md`](INSTALL-ES.md) | the same guide in Spanish | **Spanish**. Same steps, same file names. |
 | [`QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md`](QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md) | what to do when the phone does not boot, TWRP, Odin | **English**, **reference**. Chapter 11 gives the `E3004`, `E5001`, `E5002`, `E1100`, `E1001` codes and the internal codes 30 to 41 (`E1030`–`E1041`). |
@@ -39,7 +40,7 @@ Notes:
 | [`DIAG.md`](DIAG.md) | diagnosis from a PC with `adb`, one file | **English**, **reference**. The report it shows keeps the French labels the script prints |
 | [`DIAGNOSTIC-PREMIER-BOOT.md`](DIAGNOSTIC-PREMIER-BOOT.md) | diagnosis of the first boot on the `PD2609` base | **English**, **duplicate** of `BOOT-DIAG.md` and `DIAG.md`: the scripts it names now live in `tools/boot-diag/`. Kept for the measurement history. The kernel and EROFS measurements, the limits and the script hashes are in its appendix. |
 | [`DIAGNOSTIC-PREMIER-BOOT-KERNEL.md`](DIAGNOSTIC-PREMIER-BOOT-KERNEL.md) | appendix: kernel, EROFS LZ4, pstore, what stays unchecked, scripts by hash | **English**, appendix of `DIAGNOSTIC-PREMIER-BOOT.md`. The three scripts themselves are in `tools/boot-diag/`, pinned by sha256. |
-| [`TESTING.md`](TESTING.md) | test the first boot, logs, rollback | **English**, **reference**. Its menu names stay in French, as the interface shows them. |
+| [`TESTING.md`](TESTING.md) | the results of the first boot | **English**. It is now a pointer to `FIRST-BOOT-RUNBOOK.md`, and keeps the table of results to fill. |
 | [`SEPOLICY-PROBE.md`](SEPOLICY-PROBE.md) | SELinux measurement at first boot | **English**, **reference**. |
 | [`VERIFY.md`](VERIFY.md) | one command that proves the repository still works | **English**, **reference**. Its summary block stays in French, as `tools/verify/all.sh` prints it. |
 

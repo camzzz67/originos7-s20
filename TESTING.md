@@ -1,7 +1,9 @@
 # Test on a real phone
 
-One route only: TWRP, no PC. This order comes from the scripts of the
-repository, not from habit. None of these zips has booted on a phone yet: this
+One route only: TWRP, no PC. The single procedure, from a computer, is
+[docs/FIRST-BOOT-RUNBOOK.md](docs/FIRST-BOOT-RUNBOOK.md); this page keeps the
+phone-only order and the reading of the installer codes. This order comes from
+the scripts of the repository, not from habit. None of these zips has booted on a phone yet: this
 document says what to do and what to read, it does not promise that it boots.
 
 ## 1. The order
