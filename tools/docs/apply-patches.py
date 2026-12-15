@@ -8,8 +8,10 @@ The file holds a list of objects, in one of two forms:
   {file, find, replace, count}   exact match, `count` occurrences expected
   {file, regex, replace, count}  line by line `re.subn`, `count` lines changed
 
-`count` defaults to 1. If one entry does not match its count, the script
-prints the file, the expected count and the real count, and writes nothing.
+`count` defaults to 1. Several entries may target the same file: they apply in
+order, each one on the text left by the one before. If one entry does not
+match its count, the script prints the file, the expected count and the real
+count, and writes nothing.
 """
 
 import json
@@ -51,8 +53,9 @@ def main(argv):
     if not isinstance(items, list) or not items:
         sys.exit(f"{patch}: expected a non-empty list")
 
-    planned = []
+    texts = {}
     errors = []
+    applied = 0
     for index, item in enumerate(items, 1):
         if "file" not in item or "replace" not in item:
             errors.append(f"item {index}: needs 'file' and 'replace'")
@@ -61,7 +64,7 @@ def main(argv):
         if not path.is_file():
             errors.append(f"item {index}: {path} is not a file")
             continue
-        text = path.read_text(encoding="utf-8")
+        text = texts.get(path, path.read_text(encoding="utf-8"))
         if "regex" in item:
             new, error = apply_regex(text, item)
         elif "find" in item:
@@ -71,7 +74,8 @@ def main(argv):
         if error:
             errors.append(f"item {index}: {path}: {error}")
             continue
-        planned.append((path, new))
+        texts[path] = new
+        applied += 1
 
     if errors:
         print("nothing written:", file=sys.stderr)
@@ -79,9 +83,9 @@ def main(argv):
             print("  " + line, file=sys.stderr)
         sys.exit(1)
 
-    for path, new in planned:
+    for path, new in texts.items():
         path.write_text(new, encoding="utf-8")
-    print(f"applied {len(planned)} entr(y/ies) from {patch}")
+    print(f"applied {applied} entr(y/ies) from {patch}")
 
 
 if __name__ == "__main__":
