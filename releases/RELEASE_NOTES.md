@@ -1,47 +1,68 @@
-# Origin OS 7 for S20 — next release notes
+# Origin OS 7 for S20 — v7 release notes
 
-**State: draft.** Fill every field marked `TO FILL` (à remplir) from the build output and the publication report before publishing. This page carries no invented values.
+**State: published as v7.** All values come from the measured build output, `FLASH-INFO.txt` and the publication report. The older `v6` tag and release are unchanged; v6 carries the old installer and must not be flashed with this guide.
 
 The same release fields are on [docs/DOWNLOAD.md](../docs/DOWNLOAD.md). The checks to run before publication are in [docs/PUBLISH-CHECKLIST.md](../docs/PUBLISH-CHECKLIST.md).
 
 ## Release fields
 
-- Version and tag: TO FILL
-- Release date: TO FILL
-- GoFile link: <https://gofile.io/d/DSsJfaQ9>
-- Total size: 5 815 301 603 bytes (5.42 GiB)
-- SHA-256: `0a987a446790a620abcaef3c5cd241dc1e0a342a85e491b919fd11c19a65295a`
-- MD5: `7d8ed3f18b014fa31121940ad17159f6`
+- Version and tag: **v7**
+- Release date: **2026-12-16**
+- GoFile link: <https://gofile.io/d/yqkvIxkx>
+- Total size: 5 815 308 406 bytes (5.42 GiB)
+- SHA-256: `e1fc54a064222a69b9ae40e48b4fff73371ef66188066decb4dc3d274ed1d3ed`
+- MD5: `b8bcb03c02d8f90acb9ad5a2617f06a7`
 
-The ROM is one zip named `OriginOS7-S20.zip`. A zip under 2 GiB is a release asset. A larger zip is served by the GoFile link and is not split into parts. The release also holds `sha256.txt`, `sizes.txt`, the look module when built, and the root packs (`boot-magisk-*.img`, `boot-apatch.img` and the manager APKs). Compare the SHA-256 with the line of `sha256.txt` that names `OriginOS7-S20.zip`. Root methods: [docs/ROOT.md](../docs/ROOT.md).
+The ROM is one zip named `OriginOS7-S20.zip`. A zip under 2 GiB is a release asset. A larger zip is served by the GoFile link and is not split into parts. Compare the SHA-256 with the line of `sha256.txt` that names `OriginOS7-S20.zip` when that file is present. Root methods: [docs/ROOT.md](../docs/ROOT.md).
+
+The zip was rebuilt with `ci/build12.sh` from the repository installer scripts (`assets/update-binary`, `assets/install-logical.sh`, `assets/check-super.sh`) and a `FORMAT=1` `FLASH-INFO.txt` generated from the real liblp table. The existing `super.img` was reused unchanged (SHA-256 `87ae12694f814a580f8e4bcf40bf3f4b571709224a2d6045deef8d31363a39da`); `boot.img` and `dtbo.img` were copied unchanged; no ROM file was added or removed.
 
 ## ROM contents
 
-- Base firmware and source device: TO FILL
-- Port payload and source build: TO FILL
-- Kernel image and SHA-256: TO FILL
-- `dtbo` source and SHA-256: TO FILL
-- Logical partitions in `super.img`: TO FILL (names and sizes from `FLASH-INFO.txt`)
-- HIDL/AIDL libraries added to `system`: TO FILL (list and count from the HIDL library manifest and stage report)
-- Removed packages or components: TO FILL
+- Base firmware and source device: Samsung Galaxy S20 `x1s` (Exynos 990, SM-G980F/SM-G981B), factory vendor/odm from firmware `G981BXXHYB1` (CSC `BOG`); system port from vivo X500 `PD2609`
+- Port payload and source build: vivo OriginOS 7, Android 17, source build `17.0.14.9.W10.V000L1`
+- Kernel image and SHA-256: `boot.img`, 44 861 440 bytes, SHA-256 `d33f057d5b65a7847910540351011340e13c41c60ba2a28133777aaa62499c8d` (unchanged copy)
+- `dtbo` source and SHA-256: `dtbo.img`, 1 115 448 bytes, SHA-256 `7200573f6001679357dce0c96c23714826f84f354ef5f4cd00704db50eebceea` (unchanged copy)
+- Logical partitions in `super.img`: five partitions in `group_basic`; `system` 7 374 635 008 B, `system_ext` 357 564 416 B, `product` 399 507 456 B, `vendor` 1 235 238 912 B, `odm` 1 048 576 B. Device `super` 9 437 184 000 B, group maximum 9,432,989,696 B, `super.img` 9 437 184 000 B.
+- HIDL/AIDL libraries added to `system`: 48 client libraries (45 arm64 in `/system/lib64`, 3 arm in `/system/lib`), listed in `reports/hidl-closure.md` and `work/out/publish/libs48.tsv`
+- Removed packages or components: none added or removed in this rebuild; `vendor_dlkm` is not in the table
+
+Branding: `Origin OS 7 for x1s by tt:@flobrg59`.
 
 ## What is in the zip
 
-| Entry | Role | Size and SHA-256 to fill |
-|---|---|---|
-| `super.img` | Whole `super` partition image with its liblp table | TO FILL |
-| `boot.img` | Kernel and ramdisk for the `boot` partition | TO FILL |
-| `dtbo.img` | Device tree overlay for the `dtbo` partition | TO FILL |
-| `META-INF/com/google/android/update-binary` | Shell installer entry point | TO FILL |
-| `META-INF/com/google/android/updater-script` | Installer metadata file | TO FILL |
-| `install-logical.sh` | Writes `super.img`, then `boot` and `dtbo` | TO FILL |
-| `check-super.sh` | Checks the real `super` partition size before a write | TO FILL |
-| `images.sha256` | Size and SHA-256 of the images in the zip | TO FILL |
-| `FLASH-INFO.txt` | Readable sizes, partition table and warnings | TO FILL |
+| Entry | Role | Size (bytes) | SHA-256 |
+|---|---|---:|---|
+| `super.img` | Whole `super` partition image with its liblp table | 9 437 184 000 | `87ae12694f814a580f8e4bcf40bf3f4b571709224a2d6045deef8d31363a39da` |
+| `boot.img` | Kernel and ramdisk for the `boot` partition | 44 861 440 | `d33f057d5b65a7847910540351011340e13c41c60ba2a28133777aaa62499c8d` |
+| `dtbo.img` | Device tree overlay for the `dtbo` partition | 1 115 448 | `7200573f6001679357dce0c96c23714826f84f354ef5f4cd00704db50eebceea` |
+| `META-INF/com/google/android/update-binary` | Shell installer entry point | 8 380 | `e2feb4d788f130934cf5d7047976372b086a9715cc85f1eee7b0fbfe4d08cd36` |
+| `META-INF/com/google/android/updater-script` | Installer metadata file | 3 931 | `fae8ef212f0ec2d888e940b2022d35f16418506708fcc73d1064359358b47524` |
+| `install-logical.sh` | Writes `super.img`, then `boot` and `dtbo` | 15 995 | `3ae02628b0866e38826d2d984a477d61f02ca5002fa90d26208db73d3d30ffe1` |
+| `check-super.sh` | Checks the real `super` partition size before a write | 10 187 | `2c578d72cd454761827de00edfde4a326e31c97fe8f3d2c79afbf0a007d7fb32` |
+| `images.sha256` | Size and SHA-256 of the images in the zip | 257 | `51a3fdcdaccb0b5f29d6eaa14982b4314a2d405257bb0d19ea59878cb04120cb` |
+| `FLASH-INFO.txt` | Readable sizes, partition table and warnings | 2 058 | `a1fda90954a2f2667537d2a0d3dea0545d0ab742d9367b8aa9a39c153fcb4ebe` |
+
+`FLASH-INFO.txt` starts with:
+
+```text
+FORMAT=1
+VERSION=v7
+SUPER_PARTITION=9437184000
+SUPER_IMAGE=9437184000
+GROUP_NAME=group_basic
+GROUP_MAX=<liblp group maximum: 9,432,989,696>
+PARTITION_COUNT=5
+PARTITION system 7374635008
+PARTITION system_ext 357564416
+PARTITION product 399507456
+PARTITION vendor 1235238912
+PARTITION odm 1048576
+```
 
 ## What is not in the zip
 
-The zip does not contain images for `vbmeta`, `metadata`, `userdata`, `bootloader`, `recovery`, `modem`, `misc`, `persist`, `EFS` or `param`. It does not write those partitions. Confirm both lists with `unzip -l` and `FLASH-INFO.txt` before publication.
+The zip does not contain images for `vbmeta`, `metadata`, `userdata`, `bootloader`, `recovery`, `modem`, `misc`, `persist`, `EFS` or `param`. It does not write those partitions.
 
 ## Install in TWRP
 
@@ -58,14 +79,15 @@ See [docs/INSTALL.md](../docs/INSTALL.md) for the full guide with recovery steps
 
 ## Checks before publication
 
-Run every command in [docs/PUBLISH-CHECKLIST.md](../docs/PUBLISH-CHECKLIST.md) in order. Record the results here before publication:
+Run every command in [docs/PUBLISH-CHECKLIST.md](../docs/PUBLISH-CHECKLIST.md) in order. Results for this build:
 
-- Preflight: TO FILL
-- Zip audit: TO FILL
-- Release verification: TO FILL
-- Documentation controls: TO FILL
+- Preflight: **`8 PASS, 0 FAIL, 0 SKIP`**, **`VERDICT: PASS`**. Control 8 checks the three installer scripts in the zip against the repository (size and SHA-256, no legacy whitelist) and checks `FLASH-INFO.txt` `FORMAT=1` against the liblp table of the zip `super.img`.
+- Zip audit: **`VERDICT: PASS - 35 check(s) passed, 2 warning(s)`**.
+- Release verification: **`VERIFY: PASS`**.
+- Documentation controls: `check-sizes.sh` 58/0 without zip and 63/0 with zip; `check-route.sh` OK; `check-third-party.sh` OK; local Markdown links 0 broken.
+- GoFile: one-file upload with size and MD5 verified by the upload API; the page copy was downloaded and compared with the local zip (size, SHA-256, MD5).
 
 ## Known gaps
 
-- No measurement on a phone for boot, display, touch, Wi-Fi, Bluetooth, mobile data, calls, sound, cameras or fingerprint after this build. Fill the result table in [docs/TESTING.md](../docs/TESTING.md) only after a real first boot.
+- No measurement on a phone for boot, display, touch, Wi-Fi, Bluetooth, mobile data, calls, sound, cameras or fingerprint after this build. The ROM has never booted on an S20 and has not been tested at runtime. Fill the result table in [docs/TESTING.md](../docs/TESTING.md) only after a real first boot.
 - Report only what you see work.
