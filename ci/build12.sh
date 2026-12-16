@@ -15,10 +15,10 @@
 set -uo pipefail
 W="${WORK:-$PWD/work}"; R="$PWD/reports/last-run.md"; O="$PWD/out"; P="$O/pkg"; A="$W/art"
 BUDGET=9437184000
-# Room left free at the end of the super partition. An image of exactly the
-# partition size fails on its last block with nothing usable left. 52 MiB stays
-# free, and the phone-side check reads the real partition size before writing.
-MARGIN=$(( 52 * 1024 * 1024 ))
+# super.img of the rebase table is the whole super device written by lpmake
+# (9 437 184 000 B). The table keeps a 64 MiB zero tail; the phone-side check
+# reads the real partition size before writing. No image cut is made here.
+MARGIN=$(( 0 * 1024 * 1024 ))
 TARGET=$(( BUDGET - MARGIN ))
 GROUP_NAME="group_basic"
 GROUP_MAX=$(( BUDGET - 4 * 1024 * 1024 ))

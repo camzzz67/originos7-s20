@@ -9,7 +9,7 @@
 #
 # The numbers, all written out here:
 #   device     9 437 184 000 bytes  the super partition of the S20
-#   margin        52 MiB            kept free at the end of the image
+#   margin         0 MiB            lpmake writes the whole device; table keeps 64 MiB zero tail
 #   group      group_basic          maximum device - 4 MiB (GROUP_MAX)
 #   partitions five, rounded up to 1 MiB:
 #              system, system_ext, product, vendor, odm
@@ -51,7 +51,7 @@ O="${OUT:-$PWD/out}"
 W="${WORK:-$PWD/work}"
 R="${REPORT:-$PWD/reports/last-run.md}"
 DEVICE="${SUPER_DEVICE:-9437184000}"
-MARGIN="${SUPER_MARGIN:-$(( 52 * 1024 * 1024 ))}"
+MARGIN="${SUPER_MARGIN:-$(( 0 * 1024 * 1024 ))}"
 LIMIT=$(( DEVICE - MARGIN ))
 ROUND=$(( 1024 * 1024 ))
 GROUP_NAME="group_basic"
