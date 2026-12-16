@@ -16,7 +16,7 @@ Quelques mots employés partout :
 
 ## 0. À lire avant tout : le fichier et l'état du téléphone
 
-Le zip de la ROM s'appelle `OriginOS7-S20.zip`. Le fichier publié est décrit dans [`docs/ZIP.txt`](ZIP.txt) : `size`, `sha256`, `url`, `date`. Le zip publié actuel est la **v6** (SHA256 `0a987a44…`). Il a été construit avant l'installateur corrigé : il contient l'ancien installateur. Ne flashe pas la v6 avec cette notice. Utilise un zip dont `FLASH-INFO.txt` commence par `FORMAT=1` et liste cinq lignes `PARTITION` ; sinon, arrête-toi.
+Le zip de la ROM s'appelle `OriginOS7-S20.zip`. Le fichier publié est décrit dans [`docs/ZIP.txt`](ZIP.txt) : `size`, `sha256`, `url`, `date`. Le zip publié actuel est la **v7**. Il contient l'installateur testé du dépôt, et son `FLASH-INFO.txt` commence par `FORMAT=1` et liste cinq lignes `PARTITION`. L'ancienne v6 contient l'ancien installateur : ne flashe pas la v6 avec cette notice. Si `FLASH-INFO.txt` ne commence pas par `FORMAT=1`, arrête-toi.
 
 Le zip dépasse 2 Gio : il n'est donc pas joint à la release GitHub. La page de la release porte le lien, le SHA256 et le MD5, et de petits fichiers (`sha256.txt`, `sizes.txt`, `boot-stock.img`, `boot-magisk-v31.1.img` et les applis de gestion).
 
@@ -264,7 +264,7 @@ Maintiens `Volume Bas` + `Power` 7 secondes pour éteindre. Puis maintiens `Volu
 
 Ça remet les zones de démarrage précédentes. Ça ne remet pas le système : la partition `super` garde les fichiers écrits par la ROM. Restaurer `boot` et `dtbo` seul ne rend pas le système précédent.
 
-Sans sauvegarde TWRP : TWRP peut restaurer la sauvegarde faite juste avant le flash (étape 2A.3 ou 2B.4). Le zip de la ROM a aussi écrit `boot.img` et `dtbo.img` dans `/sdcard/OriginOS7-backup/`. Utilise-les avec `Install` > `Install Image`, cible `Boot` pour l'un et `Dtbo` pour l'autre. Ce sont les images de la ROM, pas les images précédentes.
+Sans sauvegarde TWRP : TWRP peut restaurer la sauvegarde faite juste avant le flash (étape 2A.3 ou 2B.4). Le zip de la ROM a aussi écrit `boot.img` et `dtbo.img` dans `/sdcard/OriginOS7-backup/`. Utilise-les avec `Install` > `Install Image`, cible `Boot` pour l'autre et `Dtbo` pour l'autre. Ce sont les images de la ROM, pas les images précédentes.
 
 **Ne te trompe pas de cible.** `boot.img` va sur `Boot`, `dtbo.img` va sur `Dtbo`. Une image mise sur la mauvaise zone abîme le démarrage.
 
