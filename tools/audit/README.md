@@ -72,6 +72,26 @@ bash tools/audit/selftest.sh
 Call the scripts with `bash`: the repository stores them without the execute
 bit.
 
+## `verify-release.sh`
+
+Verifies a real deliverable: a release link, a GoFile link, or a local zip, tar
+or raw `super.img`. It streams `super.img`, checks its expected size and
+SHA-256, carves only `system` and `vendor` from the liblp table, extracts only
+the required files with `fsck.erofs`, and runs `hidl-closure.sh` on them.
+
+```sh
+sh tools/audit/verify-release.sh SOURCE \
+  --size 9382658048 --sha256 35b917fd634f1eedb69766c5ead3dd5d16519d3a8fe2dc007e86251620275339
+```
+
+It checks 48/48 libraries, 24/24 vendor executables and their `NEEDED` closure,
+`sk_dup`, the 60 `typepermissive` domains, and the 3 VINTF manifests. It writes
+no full archive, keeps 12 GiB free by default (`--min-free`), prints one
+PASS/FAIL verdict, and removes its temporary directory on every exit.
+
+Full description: [docs/VERIFY-RELEASE.md](../../docs/VERIFY-RELEASE.md).
+Synthetic bench: `sh tools/audit/selftest-verify-release.sh`.
+
 ## Requirements
 
 `bash`, `unzip`, `zip`, `od`, `stat`, `sha256sum`, `python3`. Nothing else.
