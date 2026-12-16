@@ -14,6 +14,7 @@ tools/erofs-compat/check-system-erofs.sh can read a config out of it.
 
 import argparse
 import gzip
+import hashlib
 import io
 import os
 import shutil
@@ -24,7 +25,7 @@ import tarfile
 import zipfile
 
 PAGE = 2048
-HEADER_V2 = 1124
+HEADER_V2 = 1660
 MTIME = 0
 
 # ---------------------------------------------------------------- cpio newc
@@ -128,13 +129,16 @@ def build_boot(kernel, ramdisk, dtbo):
     struct.pack_into("<I", head, 44, 0x0C000000)  # os_version 12.0.0
     struct.pack_into("<16s", head, 48, b"rehearse")
     struct.pack_into("<512s", head, 64, b"console=null androidboot.hardware=exynos990")
-    struct.pack_into("<8s", head, 576, b"\0" * 8)
-    struct.pack_into("<512s", head, 584, b"")
-    struct.pack_into("<I", head, 1096, 0)        # recovery_dtbo size
-    struct.pack_into("<I", head, 1100, 0)
-    struct.pack_into("<I", head, 1108, HEADER_V2)
-    struct.pack_into("<I", head, 1112, len(dtbo))
-    struct.pack_into("<I", head, 1116, 0x1F000000)
+    struct.pack_into("<I", head, 1632, 0)        # recovery_dtbo size
+    struct.pack_into("<Q", head, 1636, 0)
+    struct.pack_into("<I", head, 1644, HEADER_V2)
+    struct.pack_into("<I", head, 1648, len(dtbo))
+    struct.pack_into("<Q", head, 1652, 0x1F000000)
+    sha = hashlib.sha1()
+    for blob in (kernel, ramdisk, b"", b"", dtbo):
+        sha.update(blob)
+        sha.update(struct.pack("<I", len(blob)))
+    head[576:608] = sha.digest() + b"\0" * 12
     return bytes(head) + pad(kernel) + pad(ramdisk) + pad(dtbo)
 
 
