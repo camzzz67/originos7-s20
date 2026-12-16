@@ -180,6 +180,7 @@ def main(argv):
     os.makedirs(os.path.join(vendorroot, "lib"))
     os.makedirs(os.path.join(vendorroot, "etc", "selinux"))
     os.makedirs(os.path.join(vendorroot, "etc", "vintf", "manifest"))
+    os.makedirs(os.path.join(vendorroot, "etc", "init"))
 
     manifest_rows = []
     for r in rows:
@@ -199,9 +200,13 @@ def main(argv):
     make_elf(os.path.join(sysroot, "lib", "libcrypto.so"), 32,
              "libcrypto.so", defines=("sk_dup", "OPENSSL_sk_dup"))
 
-    # One vendor library, to exercise vendor/lib extraction.
+    # One vendor library, and one under vendor/lib64/vndk to exercise the
+    # recursive vendor NEEDED root search.
     make_elf(os.path.join(vendorroot, "lib64", "libtestvendor.so"), 64,
              "libtestvendor.so")
+    os.makedirs(os.path.join(vendorroot, "lib64", "vndk"), exist_ok=True)
+    make_elf(os.path.join(vendorroot, "lib64", "vndk", "libvndkbench.so"),
+             64, "libvndkbench.so")
 
     manifest_path = os.path.join(out, "manifest.tsv")
     with open(manifest_path, "w") as f:
@@ -252,16 +257,28 @@ def main(argv):
         needed = list(assign64[b]) + ["libc.so", "libdl.so", "libm.so"]
         if b == "bin/hermesd":
             needed.append("libtestvendor.so")
+            needed.append("libvndkbench.so")
         undefs = []
         if b == "bin/hw/wpa_supplicant":
             needed.append("libcrypto.so")
             undefs.append("sk_dup")
-        make_elf(os.path.join(vendorroot, b), 64, b.rsplit("/", 1)[-1],
+        bp = os.path.join(vendorroot, b)
+        make_elf(bp, 64, b.rsplit("/", 1)[-1],
                  needed=needed, undefs=undefs)
+        os.chmod(bp, 0o755)
     for b in arm_bins:
         needed = list(assign32[b]) + ["libc.so", "libdl.so", "libm.so"]
-        make_elf(os.path.join(vendorroot, b), 32, b.rsplit("/", 1)[-1],
-                 needed=needed)
+        bp = os.path.join(vendorroot, b)
+        make_elf(bp, 32, b.rsplit("/", 1)[-1], needed=needed)
+        os.chmod(bp, 0o755)
+
+    with open(os.path.join(vendorroot, "etc", "init",
+                           "android.hardware.wifi.supplicant-service.rc"), "w") as f:
+        f.write("service wpa_supplicant /vendor/bin/hw/wpa_supplicant \\\n"
+                "    -O/data/vendor/wifi/wpa/sockets -dd\n"
+                "    class main\n"
+                "    disabled\n"
+                "    oneshot\n")
 
     domains = load_domains(repo)
     with open(os.path.join(vendorroot, "etc", "selinux",

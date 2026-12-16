@@ -98,20 +98,24 @@ class Pool:
         for cls in (64, 32):
             for label, d in self.dirs[cls]:
                 if not d or not os.path.isdir(d): continue
-                for fn in sorted(os.listdir(d)):
-                    p = os.path.join(d, fn)
-                    if os.path.islink(p):
-                        tgt = os.readlink(p)
-                        if tgt.startswith('/apex/com.android.runtime/'):
-                            self.symlinks[cls].setdefault(fn, (label, p, tgt))
+                # Search every real library root, including vendor/lib64/vndk
+                # and other subdirectories. Top-level files keep priority.
+                for root, dirs, files in os.walk(d):
+                    dirs.sort()
+                    for fn in sorted(files):
+                        p = os.path.join(root, fn)
+                        if os.path.islink(p):
+                            tgt = os.readlink(p)
+                            if tgt.startswith('/apex/com.android.runtime/'):
+                                self.symlinks[cls].setdefault(fn, (label, p, tgt))
+                                continue
+                            if label == 'vendor' and tgt.startswith('/vendor/'):
+                                tp = os.path.join(VENDOR, tgt[len('/vendor/'):])
+                                if os.path.isfile(tp) and is_elf(tp):
+                                    self.index[cls].setdefault(fn, (label, tp))
                             continue
-                        if label == 'vendor' and tgt.startswith('/vendor/'):
-                            tp = os.path.join(VENDOR, tgt[len('/vendor/'):])
-                            if os.path.isfile(tp) and is_elf(tp):
-                                self.index[cls].setdefault(fn, (label, tp))
-                        continue
-                    if os.path.isfile(p) and is_elf(p):
-                        self.index[cls].setdefault(fn, (label, p))
+                        if os.path.isfile(p) and is_elf(p):
+                            self.index[cls].setdefault(fn, (label, p))
     def resolve(self, cls, name):
         if name in self.index[cls]:
             label, p = self.index[cls][name]

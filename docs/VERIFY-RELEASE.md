@@ -16,7 +16,11 @@ sh tools/audit/verify-release.sh SOURCE \
 - `SOURCE` is a local file, an `https://` link to a zip/tar/raw image, or a
   GoFile link (`https://gofile.io/d/ID`). Remote zip reading uses HTTP Range
   requests; it needs a server that supports them. GoFile is resolved through
-  the GoFile API and can fail when the API requires a premium token.
+  the GoFile API; when the API is unreachable or refuses the request, the
+  script automatically falls back to the CDN URL built from the local publish
+  descriptor (`work/out/publish/gofile-*.json`, `releases/gofile*.json`, or
+  `GOFILE_METADATA`), using `GOFILE_CDN_BASE` when set. No manual relay is
+  needed. `GOFILE_API_BASE` and `GOFILE_API_TIMEOUT` exist for the bench.
 - `--size` and `--sha256` are the expected size and SHA-256 of `super.img`
   inside the source, not of the archive.
 - `--manifest FILE` changes the library manifest (default:
@@ -26,7 +30,14 @@ sh tools/audit/verify-release.sh SOURCE \
   partition sizes plus `--min-free` to fit before carving. Use `0` only on the
   synthetic bench.
 - `FSCK_EROFS` selects the `fsck.erofs` binary (default: `fsck.erofs` in
-  `PATH`).
+  `PATH`). The script probes `--path` on the carved vendor image. When
+  `--path` is unavailable or fails (erofs-utils before 1.9.4, or a build that
+  rejects legacy-compress images), it extracts each image once in full into
+  a temporary directory after checking free space (twice the carved image
+  size plus 64 MiB, keeping `--min-free`), copies the needed files from that
+  tree, and removes the tree on every exit path. The version and extraction
+  mode are printed in the output. Use erofs-utils 1.8.1 for these
+  legacy-compress images.
 
 Exit codes: `0` PASS, `1` FAIL, `2` bad usage, missing tool or unreadable
 input.
@@ -44,7 +55,8 @@ input.
    - the 48 HIDL/AIDL libraries from `/system/lib64` and `/system/lib`, with
      a fallback to `/vendor/lib64` and `/vendor/lib` when a release places
      them there; size and SHA-256 are compared with the manifest;
-   - `vendor/bin`, `vendor/lib64` and `vendor/lib`;
+   - `vendor/bin`, `vendor/lib64` and `vendor/lib` (including subdirectories
+     such as `vendor/lib64/vndk`), and the wifi supplicant service rc;
    - `vendor/etc/selinux/vendor_sepolicy.cil`;
    - all XML under `vendor/etc/vintf`;
    - `libc.so`, `libdl.so`, `libm.so` for arm64 and arm from `system`
@@ -54,15 +66,21 @@ input.
 4. **HIDL closure.** `tools/audit/hidl-closure.sh` runs on the real extracted
    files. The verifier requires 48/48 manifest rows, 24/24 vendor executables
    with every `NEEDED` resolved, ABI/SONAME 48/48, interface versions and
-   interface symbols. It also reports `sk_dup`: the requesting binary, the
-   provider named by its `DT_NEEDED` (`libcrypto.so` on the current vendor),
-   whether that provider is extracted, and whether it exports `sk_dup`. A
-   required `sk_dup` that no verified provider exports fails the check.
-5. **SELinux policy.** `vendor/etc/selinux/vendor_sepolicy.cil` must contain
+   interface symbols. NEEDED names are searched in every real library root
+   (`vendor/lib64/**`, `vendor/lib/**`, `system/lib64/**`, `system/lib/**`).
+   It also checks `wpa_supplicant` direct NEEDED resolution and reports
+   `sk_dup`: the requesting binary, the expected provider names, and whether
+   any library in its DT_NEEDED closure exports `sk_dup`. A required `sk_dup`
+   that no library in the closure exports fails the check.
+5. **Wifi supplicant service.** `vendor/etc/init/android.hardware.wifi.supplicant-service.rc`
+   must define `service wpa_supplicant` pointing to an executable in the
+   vendor tree, and every direct NEEDED of `wpa_supplicant` must resolve in
+   `vendor/lib64`, `system/lib64` or the runtime bootstrap directory.
+6. **SELinux policy.** `vendor/etc/selinux/vendor_sepolicy.cil` must contain
    exactly 60 `(typepermissive ...)` statements, all 60 expected vendor
    domains, no other domain, and each domain must be declared with
    `(type NAME)` in the same CIL.
-6. **VINTF.** `vendor/etc/vintf/manifest.xml`,
+7. **VINTF.** `vendor/etc/vintf/manifest.xml`,
    `vendor/etc/vintf/compatibility_matrix.xml` and
    `vendor/etc/vintf/manifest/deviceManifest.xml` must exist, parse as XML,
    have the expected root element and `type="device"`. Every other XML file
@@ -76,9 +94,13 @@ The output ends with one verdict line: `VERDICT: PASS` or `VERDICT: FAIL`.
 test doubles in `ci/rehearse/bin` and `ci/rehearse/lp-write.py`:
 
 - good: 48 fake libraries, 24 fake vendor executables, 6 runtime libraries,
-  60 permissive domains and 3 VINTF manifests; expected PASS with cleanup;
+  60 permissive domains, 3 VINTF manifests, the wifi service rc and a
+  `vendor/lib64/vndk` library; expected PASS with cleanup, with both a
+  `--path` capable fsck double and a 1.8.1 no-`--path` full-extraction double;
 - bad: one manifest library missing and another one corrupted (size and
-  SHA-256 differ from the manifest); expected FAIL with cleanup.
+  SHA-256 differ from the manifest); expected FAIL with cleanup;
+- GoFile: a local API/CDN double proves both API resolution and automatic
+  CDN fallback when the API is unreachable.
 
 ```sh
 sh tools/audit/selftest-verify-release.sh

@@ -84,10 +84,17 @@ sh tools/audit/verify-release.sh SOURCE \
   --size 9382658048 --sha256 35b917fd634f1eedb69766c5ead3dd5d16519d3a8fe2dc007e86251620275339
 ```
 
-It checks 48/48 libraries, 24/24 vendor executables and their `NEEDED` closure,
-`sk_dup`, the 60 `typepermissive` domains, and the 3 VINTF manifests. It writes
-no full archive, keeps 12 GiB free by default (`--min-free`), prints one
-PASS/FAIL verdict, and removes its temporary directory on every exit.
+It checks 48/48 libraries, 24/24 vendor executables and their `NEEDED` closure
+(all vendor/system library roots, including `vendor/lib64/vndk`), `sk_dup`
+resolution in the NEEDED closure, the wifi supplicant service rc,
+`wpa_supplicant` direct NEEDED resolution, the 60 `typepermissive` domains,
+and the 3 VINTF manifests. It probes whether `fsck.erofs --path` works and
+otherwise extracts whole images into a temporary directory after a space
+check, with `fsck.erofs` version and mode printed. GoFile links fall back
+automatically to the CDN from local publish metadata when the API is
+unreachable. It writes no full archive, keeps 12 GiB free by default
+(`--min-free`), prints one PASS/FAIL verdict, and removes its temporary
+directory on every exit.
 
 Full description: [docs/VERIFY-RELEASE.md](../../docs/VERIFY-RELEASE.md).
 Synthetic bench: `sh tools/audit/selftest-verify-release.sh`.

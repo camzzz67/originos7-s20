@@ -10,6 +10,7 @@ the whole archive to disk and it removes its own work directory.
 
 import argparse
 import hashlib
+import http.client
 import importlib.util
 import json
 import os
@@ -20,8 +21,10 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.error
 import urllib.request
+from urllib.parse import quote
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -157,7 +160,7 @@ def readelf_exports(path):
 class HttpRangeFile:
     """Seekable read-only file over HTTP Range requests, without disk copies."""
 
-    def __init__(self, url, headers=None, block=4 * 1024 * 1024):
+    def __init__(self, url, headers=None, block=64 * 1024 * 1024):
         self.url = url
         self.headers = dict(headers or {})
         self.block = block
@@ -174,7 +177,28 @@ class HttpRangeFile:
         h["Range"] = "bytes=%d-%d" % (start, end)
         h.setdefault("User-Agent", "verify-release/1")
         req = urllib.request.Request(self.url, headers=h)
-        return urllib.request.urlopen(req, timeout=120)
+        return urllib.request.urlopen(req, timeout=30)
+
+    def _fetch(self, start, end):
+        """Fetch one range, retrying a stalled or cut transfer."""
+        want = end - start + 1
+        last = None
+        for attempt in range(5):
+            try:
+                with self._request(start, end) as resp:
+                    if resp.status not in (200, 206):
+                        raise Fail("HTTP range request returned %d" % resp.status)
+                    data = resp.read()
+                if len(data) >= want:
+                    return data[:want]
+                last = "short range: %d of %d bytes" % (len(data), want)
+            except Fail:
+                raise
+            except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
+                last = str(e)
+            if attempt < 4:
+                time.sleep(1 + attempt)
+        raise Fail("HTTP range request failed after 5 attempts: %s" % last)
 
     def _probe(self):
         h = dict(self.headers)
@@ -237,10 +261,7 @@ class HttpRangeFile:
             start = self.pos
             want = max(self.block, min(n, self.block))
             end = min(self.size - 1, start + want - 1)
-            with self._request(start, end) as resp:
-                if resp.status not in (200, 206):
-                    raise Fail("HTTP range request returned %d" % resp.status)
-                data = resp.read()
+            data = self._fetch(start, end)
             if not data:
                 break
             self.buf = data
@@ -264,24 +285,111 @@ def _http_open(url, headers=None, method="GET", data=None):
     return urllib.request.urlopen(req, timeout=180)
 
 
-def resolve_gofile(url):
+def _gofile_metadata_paths(cid, root):
+    """Yield local GoFile publish metadata files that may describe cid."""
+    seen = set()
+    env = os.environ.get("GOFILE_METADATA")
+    cands = []
+    if env:
+        cands.append(env)
+    bases = []
+    if root:
+        bases.extend([os.path.join(root, "work", "out", "publish"),
+                      os.path.join(root, "releases")])
+    bases.append(os.getcwd())
+    for d in bases:
+        if not os.path.isdir(d):
+            continue
+        for fn in sorted(os.listdir(d)):
+            if fn.startswith("gofile") and fn.endswith(".json"):
+                cands.append(os.path.join(d, fn))
+    for p in cands:
+        rp = os.path.abspath(p)
+        if rp in seen or not os.path.isfile(rp):
+            continue
+        seen.add(rp)
+        yield rp
+
+
+def _gofile_direct_from_metadata(cid, root):
+    """Build the CDN direct URL from the upload descriptor, without the API."""
+    errors = []
+    cdn_base = os.environ.get("GOFILE_CDN_BASE", "").rstrip("/")
+    for path in _gofile_metadata_paths(cid, root):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                obj = json.load(f)
+        except (OSError, ValueError) as e:
+            errors.append("%s: %s" % (path, e))
+            continue
+        records = []
+        if isinstance(obj, dict):
+            if isinstance(obj.get("data"), dict):
+                d = obj["data"]
+                records.append(d)
+                for key in ("children", "files"):
+                    v = d.get(key)
+                    if isinstance(v, dict):
+                        records.extend(x for x in v.values() if isinstance(x, dict))
+                    elif isinstance(v, list):
+                        records.extend(x for x in v if isinstance(x, dict))
+            else:
+                records.append(obj)
+        elif isinstance(obj, list):
+            records.extend(x for x in obj if isinstance(x, dict))
+        for d in records:
+            code = d.get("parentFolderCode") or d.get("code") or d.get("folderCode")
+            page = d.get("downloadPage") or ""
+            if code != cid and ("/d/" + cid) not in page:
+                continue
+            link = d.get("direct_url") or d.get("directLink")
+            if not link and d.get("link") and "gofile.io/download" in d.get("link"):
+                link = d["link"]
+            if not link:
+                fid = d.get("id")
+                name = d.get("name") or "file"
+                servers = d.get("servers") or []
+                server = (servers[0] if isinstance(servers, list) and servers
+                          else d.get("server"))
+                if not fid or not server:
+                    continue
+                if cdn_base:
+                    base = cdn_base
+                elif server.startswith("http"):
+                    base = server.rstrip("/")
+                else:
+                    base = "https://%s.gofile.io" % server
+                link = base + "/download/web/%s/%s" % (fid, quote(name))
+                token = d.get("guestToken") or d.get("accountToken") or ""
+                if token:
+                    link += ("&" if "?" in link else "?") + "accountToken=" + token
+            return link, path
+        errors.append("%s: no record for %s" % (path, cid))
+    return None, "; ".join(errors) if errors else "no local GoFile metadata"
+
+
+def resolve_gofile(url, root=None):
     m = re.search(r"gofile\.(?:io|com)/(?:d|f)/([A-Za-z0-9_-]+)", url)
     if not m:
         raise Fail("cannot read a GoFile content id from %s" % url)
     cid = m.group(1)
+    api_base = os.environ.get("GOFILE_API_BASE", "https://api.gofile.io").rstrip("/")
+    timeout = float(os.environ.get("GOFILE_API_TIMEOUT", "20"))
     headers = {}
     token = None
+    api_err = None
     for _ in range(2):
-        api = "https://api.gofile.io/contents/%s?wt=4fd6sg89d7s6" % cid
+        api = "%s/contents/%s?wt=4fd6sg89d7s6" % (api_base, cid)
         h = dict(headers)
         if token:
             h["Authorization"] = "Bearer " + token
         req = urllib.request.Request(api, headers=h)
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 obj = json.loads(resp.read().decode("utf-8", "replace"))
-        except (urllib.error.URLError, ValueError) as e:
-            return None, str(e)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+            api_err = str(e)
+            break
         if obj.get("status") == "ok":
             data = obj.get("data") or {}
             children = data.get("children") or {}
@@ -299,25 +407,41 @@ def resolve_gofile(url):
                     link += "&accountToken=" + token
                 return link, None
             if len(files) > 1:
-                return None, "GoFile folder has %d files; use its direct link" % len(files)
-            return None, "GoFile returned no file in the folder"
+                api_err = "GoFile folder has %d files; use its direct link" % len(files)
+            else:
+                api_err = "GoFile returned no file in the folder"
+            break
+        api_err = "GoFile API status %r" % obj.get("status")
         if token is None:
             try:
+                acc = api_base + "/accounts"
                 req = urllib.request.Request(
-                    "https://api.gofile.io/accounts", data=b"{}",
+                    acc, data=b"{}",
                     headers={"User-Agent": "verify-release/1",
                              "Content-Type": "application/json"},
                     method="POST")
-                with urllib.request.urlopen(req, timeout=60) as resp:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
                     aobj = json.loads(resp.read().decode("utf-8", "replace"))
                 token = (aobj.get("data") or {}).get("token")
                 headers["Cookie"] = "accountToken=" + token if token else ""
-            except (urllib.error.URLError, ValueError) as e:
-                return None, "GoFile API refused (%s)" % e
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+                api_err = "GoFile API refused (%s)" % e
+                break
             continue
         break
-    return None, "GoFile API did not return a direct download link"
-
+    # API unreachable or refused: automatically use the CDN descriptor from
+    # the publish metadata, with no manual relay or intervention.
+    direct, src = _gofile_direct_from_metadata(cid, root)
+    if direct:
+        rel = src
+        if root:
+            try:
+                rel = os.path.relpath(src, root)
+            except ValueError:
+                rel = src
+        print("  GoFile API unavailable (%s); CDN fallback from %s" % (api_err, rel))
+        return direct, None
+    return None, "GoFile API unavailable (%s); CDN fallback unavailable (%s)" % (api_err, src)
 
 class Source:
     """A stream of the super.img member and a description of the source."""
@@ -354,13 +478,13 @@ def _find_super_in_tar(tf):
     raise Fail("no super.img member in the tar")
 
 
-def open_source(source, work):
+def open_source(source, work, root=None):
     """Return a Source whose open_super() gives a readable binary stream."""
     headers = {}
     if re.match(r"https?://", source):
         url = source
         if re.search(r"gofile\.(?:io|com)/(?:d|f)/", url):
-            direct, err = resolve_gofile(url)
+            direct, err = resolve_gofile(url, root=root)
             if not direct:
                 raise Fail("GoFile resolution failed: %s" % err)
             print("  GoFile resolved: %s" % direct.split("?", 1)[0])
@@ -651,72 +775,218 @@ def stream_super(src, work, expected_size, opt, v):
 
 # ------------------------------------------------------------ fsck extraction
 
-def run_fsck(fsck, img, rpath, dest):
-    os.makedirs(dest, exist_ok=True)
-    cmd = [fsck, "--extract=" + dest, "--path=" + rpath, img]
-    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
-    return r.returncode, (r.stderr or r.stdout or "").strip()
-
-
-def _extract_file(fsck, img, rpath, dest_file, work, tag):
-    tmp = os.path.join(work, "x-" + tag)
-    if os.path.exists(tmp):
-        shutil.rmtree(tmp, ignore_errors=True)
-    rc, err = run_fsck(fsck, img, rpath, tmp)
-    if rc != 0:
-        return False, "fsck.erofs exit %d%s" % (rc, (": " + err[:120]) if err else "")
-    rel = rpath.lstrip("/")
-    candidates = [os.path.join(tmp, rel), os.path.join(tmp, os.path.basename(rel))]
-    found = None
-    for c in candidates:
-        if os.path.lexists(c):
-            found = c
-            break
-    if found is None:
-        for root, dirs, files in os.walk(tmp):
-            for fn in files:
-                if fn == os.path.basename(rel):
-                    found = os.path.join(root, fn)
-                    break
-            if found:
+def fsck_version(fsck):
+    """Return one printable line naming the fsck.erofs version."""
+    for flag in ("--version", "-V"):
+        try:
+            r = subprocess.run([fsck, flag], capture_output=True, text=True,
+                               errors="replace", timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        out = ((r.stdout or "") + "\n" + (r.stderr or "")).strip()
+        for line in out.splitlines():
+            line = line.strip()
+            if not line or "unrecognized option" in line or "usage:" in line.lower():
+                continue
+            if "no image" in line or "no such image" in line:
                 break
-    if found is None:
-        return False, "not found at %s" % rpath
-    os.makedirs(os.path.dirname(dest_file), exist_ok=True)
-    if os.path.lexists(dest_file):
-        if os.path.isdir(dest_file) and not os.path.islink(dest_file):
-            shutil.rmtree(dest_file)
+            if "fsck.erofs" in line or re.search(r"\b\d+\.\d+(\.\d+)?\b", line):
+                if "fsck.erofs" not in line:
+                    return "fsck.erofs " + line
+                return line
+    return os.path.basename(fsck) + " (version unknown)"
+
+
+class FsckExtractor:
+    """Extract files with fsck.erofs, with or without --path support.
+
+    If --path works on the carved image, each file is extracted alone. If it
+    does not (erofs-utils < 1.9.4, or a build that rejects legacy images),
+    the whole image is extracted once into a temporary directory after a free
+    space check, and files are copied from that tree. close() removes the
+    temporary tree; the shell wrapper removes the rest on every exit path.
+    """
+
+    def __init__(self, fsck, work, min_free, images, v):
+        self.fsck = fsck
+        self.work = work
+        self.min_free = min_free
+        self.images = images
+        self.version = fsck_version(fsck)
+        self.mode = None
+        self.reason = ""
+        self.full_roots = {}
+        self.full_base = os.path.join(work, "full")
+
+    def _run_path(self, img, rpath, dest):
+        os.makedirs(dest, exist_ok=True)
+        cmd = [self.fsck, "--extract=" + dest, "--path=" + rpath, img]
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+        return r.returncode, (r.stderr or r.stdout or "").strip()
+
+    @staticmethod
+    def _find_path(tmp, rpath):
+        rel = rpath.lstrip("/")
+        candidates = [os.path.join(tmp, rel),
+                      os.path.join(tmp, os.path.basename(rel)),
+                      os.path.join(tmp, "system", rel),
+                      os.path.join(tmp, "vendor", rel)]
+        for c in candidates:
+            if os.path.lexists(c):
+                return c
+        return None
+
+    def detect(self, v):
+        probe = os.path.join(self.work, "fsck-probe")
+        shutil.rmtree(probe, ignore_errors=True)
+        probe_img = self.images.get("vendor") or next(iter(self.images.values()))
+        probe_path = "/etc/selinux/vendor_sepolicy.cil"
+        rc, err = self._run_path(probe_img, probe_path, probe)
+        found = self._find_path(probe, probe_path) if rc == 0 else None
+        if rc == 0 and found:
+            self.mode = "path"
+            detail = "mode --path (single-file extraction)"
         else:
-            os.unlink(dest_file)
-    shutil.move(found, dest_file)
-    shutil.rmtree(tmp, ignore_errors=True)
-    return True, ""
+            self.mode = "full"
+            self.reason = err or "probe path missing"
+            detail = ("mode full-image extraction to a temporary directory "
+                      "(--path unavailable or failed: %s)" % self.reason[:120])
+        shutil.rmtree(probe, ignore_errors=True)
+        line = "%s (%s), %s" % (self.version, self.fsck, detail)
+        print("  fsck.erofs: %s" % line)
+        v.note("fsck.erofs", line)
+        if self.mode == "full":
+            total = 0
+            for img in self.images.values():
+                if os.path.exists(img):
+                    total += os.path.getsize(img)
+            need = total * 2 + 64 * 1024 * 1024
+            free = shutil.disk_usage(self.work).free
+            if free < need + self.min_free:
+                raise Fail(
+                    "not enough free space for full fsck.erofs extraction: "
+                    "need about %d bytes plus %d kept free, available %d"
+                    % (need, self.min_free, free))
 
+    def _ensure_full(self, img):
+        if img in self.full_roots:
+            return self.full_roots[img]
+        os.makedirs(self.full_base, exist_ok=True)
+        root = os.path.join(self.full_base,
+                            os.path.basename(img).replace(".", "_") + ".d")
+        shutil.rmtree(root, ignore_errors=True)
+        os.makedirs(root, exist_ok=True)
+        r = subprocess.run([self.fsck, "--extract=" + root, img],
+                           capture_output=True, text=True, errors="replace")
+        if r.returncode != 0:
+            err = (r.stderr or r.stdout or "").strip()
+            shutil.rmtree(root, ignore_errors=True)
+            raise Fail("fsck.erofs full extraction failed for %s (%s): %s; "
+                       "use erofs-utils 1.8.1 for legacy-compress images"
+                       % (os.path.basename(img), self.version, err[:160]))
+        self.full_roots[img] = root
+        return root
 
-def _extract_dir(fsck, img, rpath, dest_dir, work, tag):
-    tmp = os.path.join(work, "x-" + tag)
-    if os.path.exists(tmp):
-        shutil.rmtree(tmp, ignore_errors=True)
-    rc, err = run_fsck(fsck, img, rpath, tmp)
-    if rc != 0:
-        return False, "fsck.erofs exit %d%s" % (rc, (": " + err[:120]) if err else "")
-    rel = rpath.lstrip("/")
-    candidates = [os.path.join(tmp, rel), os.path.join(tmp, os.path.basename(rel))]
-    root = None
-    for c in candidates:
-        if os.path.isdir(c):
-            root = c
-            break
-    if root is None:
-        root = tmp
-    if os.path.exists(dest_dir):
-        shutil.rmtree(dest_dir, ignore_errors=True)
-    os.makedirs(os.path.dirname(dest_dir), exist_ok=True)
-    shutil.move(root, dest_dir)
-    if os.path.isdir(tmp):
-        shutil.rmtree(tmp, ignore_errors=True)
-    return True, ""
+    def _full_source(self, img, rpath, want_dir=False):
+        root = self._ensure_full(img)
+        rel = rpath.lstrip("/")
+        candidates = [os.path.join(root, rel),
+                      os.path.join(root, "system", rel),
+                      os.path.join(root, "vendor", rel),
+                      os.path.join(root, os.path.basename(rel))]
+        for c in candidates:
+            if want_dir:
+                if os.path.isdir(c) and not os.path.islink(c):
+                    return c
+            elif os.path.lexists(c):
+                return c
+        return None
 
+    @staticmethod
+    def _replace(dest):
+        if os.path.lexists(dest):
+            if os.path.isdir(dest) and not os.path.islink(dest):
+                shutil.rmtree(dest)
+            else:
+                os.unlink(dest)
+
+    def extract_file(self, img, rpath, dest, tag):
+        if self.mode == "path":
+            tmp = os.path.join(self.work, "x-" + tag)
+            if os.path.exists(tmp):
+                shutil.rmtree(tmp, ignore_errors=True)
+            rc, err = self._run_path(img, rpath, tmp)
+            if rc != 0:
+                shutil.rmtree(tmp, ignore_errors=True)
+                return False, "fsck.erofs exit %d%s" % (rc, (": " + err[:120]) if err else "")
+            found = self._find_path(tmp, rpath)
+            if found is None:
+                for r, dirs, files in os.walk(tmp):
+                    for fn in files:
+                        if fn == os.path.basename(rpath.lstrip("/")):
+                            found = os.path.join(r, fn)
+                            break
+                    if found:
+                        break
+            if found is None:
+                shutil.rmtree(tmp, ignore_errors=True)
+                return False, "not found at %s" % rpath
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            self._replace(dest)
+            shutil.move(found, dest)
+            shutil.rmtree(tmp, ignore_errors=True)
+            return True, ""
+        found = self._full_source(img, rpath, want_dir=False)
+        if found is None:
+            return False, "not found at %s in extracted image" % rpath
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        self._replace(dest)
+        if os.path.isdir(found) and not os.path.islink(found):
+            return False, "path is a directory: %s" % rpath
+        shutil.copy2(found, dest, follow_symlinks=False)
+        return True, ""
+
+    def extract_dir(self, img, rpath, dest_dir, tag):
+        if self.mode == "path":
+            tmp = os.path.join(self.work, "x-" + tag)
+            if os.path.exists(tmp):
+                shutil.rmtree(tmp, ignore_errors=True)
+            rc, err = self._run_path(img, rpath, tmp)
+            if rc != 0:
+                shutil.rmtree(tmp, ignore_errors=True)
+                return False, "fsck.erofs exit %d%s" % (rc, (": " + err[:120]) if err else "")
+            rel = rpath.lstrip("/")
+            candidates = [os.path.join(tmp, rel),
+                          os.path.join(tmp, os.path.basename(rel)),
+                          os.path.join(tmp, "system", rel),
+                          os.path.join(tmp, "vendor", rel)]
+            root = None
+            for c in candidates:
+                if os.path.isdir(c):
+                    root = c
+                    break
+            if root is None:
+                root = tmp
+            if os.path.exists(dest_dir):
+                shutil.rmtree(dest_dir, ignore_errors=True)
+            os.makedirs(os.path.dirname(dest_dir), exist_ok=True)
+            shutil.move(root, dest_dir)
+            if os.path.isdir(tmp):
+                shutil.rmtree(tmp, ignore_errors=True)
+            return True, ""
+        found = self._full_source(img, rpath, want_dir=True)
+        if found is None:
+            return False, "not found at %s in extracted image" % rpath
+        if os.path.exists(dest_dir):
+            shutil.rmtree(dest_dir, ignore_errors=True)
+        os.makedirs(os.path.dirname(dest_dir), exist_ok=True)
+        shutil.copytree(found, dest_dir, symlinks=True)
+        return True, ""
+
+    def close(self):
+        if os.path.isdir(self.full_base):
+            shutil.rmtree(self.full_base, ignore_errors=True)
+        self.full_roots.clear()
 
 # ------------------------------------------------------------------- checks
 
@@ -736,7 +1006,7 @@ def load_manifest(path, v):
     return rows
 
 
-def check_libraries(fsck, sys_img, ven_img, manifest, work, stage, v):
+def check_libraries(ex, sys_img, ven_img, manifest, work, stage, v):
     lib64dir = os.path.join(stage, "lib64")
     libdir = os.path.join(stage, "lib")
     os.makedirs(lib64dir, exist_ok=True)
@@ -749,14 +1019,12 @@ def check_libraries(fsck, sys_img, ven_img, manifest, work, stage, v):
         dest = os.path.join(lib64dir if abidir == "lib64" else libdir,
                             row["name"])
         rpath = "/" + abidir + "/" + row["name"]
-        okx, err = _extract_file(fsck, sys_img, rpath, dest, work,
-                                 "lib-" + row["name"])
+        okx, err = ex.extract_file(sys_img, rpath, dest, "lib-" + row["name"])
         source_part = "system"
         if not okx:
             # Some releases place the 48 vendor-required libraries in the
             # vendor partition instead of the manifest /system destination.
-            okx2, err2 = _extract_file(fsck, ven_img, rpath, dest, work,
-                                       "libv-" + row["name"])
+            okx2, err2 = ex.extract_file(ven_img, rpath, dest, "libv-" + row["name"])
             if okx2:
                 okx, err = okx2, err2
                 source_part = "vendor"
@@ -792,7 +1060,7 @@ def check_libraries(fsck, sys_img, ven_img, manifest, work, stage, v):
     return ok, bad
 
 
-def check_runtime_libs(fsck, sys_img, work, tree, v):
+def check_runtime_libs(ex, sys_img, work, tree, v):
     found = {}
     missing = []
     for abidir in ("lib64", "lib"):
@@ -801,8 +1069,8 @@ def check_runtime_libs(fsck, sys_img, work, tree, v):
         for name in RUNTIME_NAMES:
             main_rpath = "/%s/%s" % (abidir, name)
             dest = os.path.join(target_dir, name)
-            okx, err = _extract_file(fsck, sys_img, main_rpath, dest, work,
-                                     "rt-%s-%s" % (abidir, name))
+            okx, err = ex.extract_file(sys_img, main_rpath, dest,
+                                       "rt-%s-%s" % (abidir, name))
             chosen = None
             if okx and os.path.isfile(dest) and not os.path.islink(dest) \
                     and is_elf_file(dest):
@@ -814,8 +1082,8 @@ def check_runtime_libs(fsck, sys_img, work, tree, v):
                 dest2 = os.path.join(target_dir, name)
                 if os.path.lexists(dest2):
                     os.unlink(dest2)
-                ok2, err2 = _extract_file(fsck, sys_img, boot_rpath, dest2,
-                                           work, "rtboot-%s-%s" % (abidir, name))
+                ok2, err2 = ex.extract_file(sys_img, boot_rpath, dest2,
+                                            "rtboot-%s-%s" % (abidir, name))
                 if ok2 and os.path.isfile(dest2) and not os.path.islink(dest2) \
                         and is_elf_file(dest2):
                     chosen = boot_rpath
@@ -836,41 +1104,93 @@ def check_runtime_libs(fsck, sys_img, work, tree, v):
     return found
 
 
-def extract_vendor_and_system(fsck, sys_img, ven_img, work, tree, v):
+def extract_vendor_and_system(ex, sys_img, ven_img, work, tree, v):
     vendor = os.path.join(tree, "vendor")
     os.makedirs(vendor, exist_ok=True)
     for rel in ("bin", "lib64", "lib"):
-        okx, err = _extract_dir(fsck, ven_img, "/" + rel,
-                                os.path.join(vendor, rel), work, "ven-" + rel)
+        okx, err = ex.extract_dir(ven_img, "/" + rel,
+                                      os.path.join(vendor, rel), "ven-" + rel)
         if not okx:
             v.fail("vendor/%s extraction" % rel, err)
         else:
             v.ok("vendor/%s extracted" % rel)
     cil_dest = os.path.join(vendor, "etc", "selinux", "vendor_sepolicy.cil")
-    okx, err = _extract_file(fsck, ven_img, "/etc/selinux/vendor_sepolicy.cil",
-                             cil_dest, work, "ven-cil")
+    okx, err = ex.extract_file(ven_img, "/etc/selinux/vendor_sepolicy.cil",
+                                       cil_dest, "ven-cil")
     if okx and os.path.isfile(cil_dest):
         v.ok("vendor_sepolicy.cil extracted", "%d bytes" % file_size(cil_dest))
     else:
         v.fail("vendor_sepolicy.cil extraction", err or "file absent")
     vintf_dir = os.path.join(vendor, "etc", "vintf")
-    okx, err = _extract_dir(fsck, ven_img, "/etc/vintf", vintf_dir,
-                            work, "ven-vintf")
+    okx, err = ex.extract_dir(ven_img, "/etc/vintf", vintf_dir,
+                                      "ven-vintf")
     if okx:
         v.ok("vendor/etc/vintf extracted")
     else:
         v.fail("vendor/etc/vintf extraction", err)
+    rc_dest = os.path.join(vendor, "etc", "init",
+                           "android.hardware.wifi.supplicant-service.rc")
+    okx, err = ex.extract_file(
+        ven_img, "/etc/init/android.hardware.wifi.supplicant-service.rc",
+        rc_dest, "ven-wifi-rc")
+    if okx and os.path.isfile(rc_dest):
+        txt = open(rc_dest, "r", encoding="utf-8", errors="replace").read()
+        m = re.search(r"(?m)^service\s+wpa_supplicant\s+(\S+)", txt)
+        if not m:
+            v.fail("wpa_supplicant service rc",
+                   "no 'service wpa_supplicant' line")
+        else:
+            svc_bin = m.group(1)
+            rel = svc_bin[len("/vendor/"):] if svc_bin.startswith("/vendor/") else None
+            bp = os.path.join(vendor, rel) if rel else None
+            if bp and os.path.isfile(bp) and (os.stat(bp).st_mode & 0o111):
+                v.ok("wpa_supplicant service rc",
+                     "service wpa_supplicant -> %s present and executable"
+                     % svc_bin)
+            else:
+                v.fail("wpa_supplicant service rc",
+                       "service binary %s missing or not executable" % svc_bin)
+    else:
+        v.fail("wpa_supplicant service rc extraction", err or "file absent")
     return vendor, cil_dest, vintf_dir
 
 
-def extract_system_providers(fsck, sys_img, work, tree, manifest_names, v):
-    """Extract system leaf libraries needed to resolve vendor NEEDED names."""
+def _lib_files_recursive(base):
+    """Return (basename, path) for files under base, all vendor/system roots."""
+    out = []
+    if not os.path.isdir(base):
+        return out
+    for root, dirs, files in os.walk(base):
+        dirs.sort()
+        for fn in sorted(files):
+            p = os.path.join(root, fn)
+            if os.path.lexists(p):
+                out.append((fn, p))
+    return out
+
+
+def _tree_has_lib(tree, roots, abidir, name):
+    for rel in roots:
+        base = os.path.join(tree, rel, abidir)
+        if not os.path.isdir(base):
+            continue
+        for fn, p in _lib_files_recursive(base):
+            if fn == name:
+                return p
+    return None
+
+
+def extract_system_providers(ex, sys_img, work, tree, manifest_names, v):
+    """Extract system leaf libraries needed to resolve vendor NEEDED names.
+
+    NEEDED names are searched in every real library root, including vendor
+    subdirectories such as vendor/lib64/vndk, not only the top-level lib dirs.
+    """
     vendor = os.path.join(tree, "vendor")
     present = {"lib64": set(), "lib": set()}
     for abidir in ("lib64", "lib"):
-        d = os.path.join(vendor, abidir)
-        if os.path.isdir(d):
-            present[abidir].update(os.listdir(d))
+        for fn, p in _lib_files_recursive(os.path.join(vendor, abidir)):
+            present[abidir].add(fn)
     need = {"lib64": set(), "lib": set()}
     def scan(path):
         cls = elf_class(path)
@@ -880,28 +1200,24 @@ def extract_system_providers(fsck, sys_img, work, tree, manifest_names, v):
         for n in readelf_dynamic(path):
             need[key].add(n)
     for root, dirs, files in os.walk(os.path.join(vendor, "bin")):
-        for fn in files:
-            p = os.path.join(root, fn)
-            scan(p)
+        dirs.sort()
+        for fn in sorted(files):
+            scan(os.path.join(root, fn))
     for abidir in ("lib64", "lib"):
-        d = os.path.join(vendor, abidir)
-        if os.path.isdir(d):
-            for fn in sorted(os.listdir(d)):
-                check_scan = os.path.join(d, fn)
-                if os.path.isfile(check_scan):
-                    scan(check_scan)
+        for fn, p in _lib_files_recursive(os.path.join(vendor, abidir)):
+            if os.path.isfile(p):
+                scan(p)
     # Manifest libraries are injected through --libs, but their own NEEDED
     # names must resolve from the extracted system leaves.
     stage = os.path.join(work, "stage", "libs")
     for abidir in ("lib64", "lib"):
-        d = os.path.join(stage, abidir)
-        if os.path.isdir(d):
-            for fn in sorted(os.listdir(d)):
-                p = os.path.join(d, fn)
-                if os.path.isfile(p):
-                    scan(p)
+        for fn, p in _lib_files_recursive(os.path.join(stage, abidir)):
+            if os.path.isfile(p):
+                scan(p)
     extra = []
     missing = []
+    system_roots = ("system",)
+    candidate_dirs = ["", "bootstrap/", "vndk/", "vndk-30/"]
     for abidir in ("lib64", "lib"):
         target_dir = os.path.join(tree, "system", abidir)
         os.makedirs(target_dir, exist_ok=True)
@@ -910,12 +1226,18 @@ def extract_system_providers(fsck, sys_img, work, tree, manifest_names, v):
                 continue
             if name in RUNTIME_NAMES:
                 continue
-            dest = os.path.join(target_dir, name)
-            if os.path.lexists(dest):
+            existing = _tree_has_lib(tree, system_roots, abidir, name)
+            if existing:
                 continue
-            rpath = "/%s/%s" % (abidir, name)
-            okx, err = _extract_file(fsck, sys_img, rpath, dest, work,
-                                     "prov-%s-%s" % (abidir, name))
+            dest = os.path.join(target_dir, name)
+            okx = False
+            err = ""
+            for sub in candidate_dirs:
+                rpath = "/%s/%s%s" % (abidir, sub, name)
+                okx, err = ex.extract_file(sys_img, rpath, dest,
+                                           "prov-%s-%s" % (abidir, name))
+                if okx and os.path.lexists(dest):
+                    break
             if okx and os.path.lexists(dest):
                 extra.append("%s/%s" % (abidir, name))
             else:
@@ -928,7 +1250,6 @@ def extract_system_providers(fsck, sys_img, work, tree, manifest_names, v):
         v.fail("system provider leaves missing", ", ".join(missing[:12]) +
                (" ..." if len(missing) > 12 else ""))
     return extra, missing
-
 
 def check_cil(path, v):
     if not os.path.isfile(path):
@@ -1012,6 +1333,32 @@ def check_vintf(vintf_dir, v):
         v.fail("VINTF manifests %d/3" % required_ok, "; ".join(problems))
 
 
+
+def check_wpa_needed(tree, libs_dir, v):
+    p = os.path.join(tree, "vendor", "bin", "hw", "wpa_supplicant")
+    if not is_elf_file(p):
+        v.fail("wpa_supplicant NEEDED", "binary missing from vendor/bin/hw")
+        return
+    needed = readelf_dynamic(p)
+    missing = []
+    for n in needed:
+        vp = os.path.join(tree, "vendor", "lib64", n)
+        sp = os.path.join(tree, "system", "lib64", n)
+        bp = os.path.join(tree, "system", "lib64", "bootstrap", n)
+        lp = os.path.join(libs_dir, "lib64", n)
+        if (os.path.lexists(vp) or os.path.lexists(sp) or os.path.isfile(bp)
+                or os.path.lexists(lp)):
+            continue
+        missing.append(n)
+    if missing:
+        v.fail("wpa_supplicant NEEDED",
+               "%d/%d resolved; missing at vendor/lib64 or system/lib64: %s"
+               % (len(needed) - len(missing), len(needed), ", ".join(missing)))
+    else:
+        v.ok("wpa_supplicant NEEDED",
+             "%d/%d direct NEEDED resolved (vendor/lib64, system/lib64, "
+             "bootstrap for libc/libm/libdl)" % (len(needed), len(needed)))
+
 def run_hidl_closure(root, manifest, libs_dir, tree, runtime, work, v):
     log = os.path.join(work, "hidl-closure.log")
     jout = os.path.join(work, "hidl-closure.json")
@@ -1088,7 +1435,52 @@ def run_hidl_closure(root, manifest, libs_dir, tree, runtime, work, v):
     return data
 
 
-def analyze_sk_dup(data, tree, runtime, v):
+def _find_lib_by_name(tree, abidir, name, libs_dir=None):
+    bases = [os.path.join(tree, "vendor", abidir),
+             os.path.join(tree, "system", abidir)]
+    if libs_dir:
+        bases.append(os.path.join(libs_dir, abidir))
+    for base in bases:
+        for fn, cand in _lib_files_recursive(base):
+            if fn == name and os.path.isfile(cand):
+                return cand
+    return None
+
+
+def _sk_dup_closure(tree, requester_path, libs_dir=None):
+    """Walk the DT_NEEDED closure from requester_path; return providers."""
+    queue = [os.path.abspath(requester_path)]
+    seen_files = set()
+    seen_names = set()
+    libs = []
+    unresolved = []
+    while queue:
+        cur = queue.pop(0)
+        if cur in seen_files or not is_elf_file(cur):
+            continue
+        seen_files.add(cur)
+        cls = elf_class(cur)
+        abidir = "lib64" if cls == 64 else "lib"
+        for n in readelf_dynamic(cur):
+            if n in RUNTIME_NAMES:
+                continue
+            key = (abidir, n)
+            if key in seen_names:
+                continue
+            seen_names.add(key)
+            cand = _find_lib_by_name(tree, abidir, n, libs_dir=libs_dir)
+            if not cand:
+                unresolved.append(n)
+                continue
+            libs.append((n, cand))
+            # Only vendor libraries can pull in the vendor shim; system
+            # platform libraries are leaves for this check.
+            if cand.startswith(os.path.join(tree, "vendor") + os.sep):
+                queue.append(cand)
+    return libs, unresolved
+
+
+def analyze_sk_dup(data, tree, runtime, v, libs_dir=None):
     requesters = []
     weak = []
     if data:
@@ -1117,52 +1509,34 @@ def analyze_sk_dup(data, tree, runtime, v):
     details = []
     exported_by = []
     expected = []
-    lib_dirs = [("vendor", os.path.join(tree, "vendor", "lib64")),
-                ("vendor", os.path.join(tree, "vendor", "lib")),
-                ("system", os.path.join(tree, "system", "lib64")),
-                ("system", os.path.join(tree, "system", "lib"))]
-    dirs_by_class = {
-        "lib64": [os.path.join(tree, "vendor", "lib64"),
-                  os.path.join(tree, "system", "lib64")],
-        "lib": [os.path.join(tree, "vendor", "lib"),
-                os.path.join(tree, "system", "lib")],
-    }
+    unresolved_all = []
     for rel in all_req:
         p = os.path.join(tree, "vendor", rel.lstrip("/"))
-        needed = readelf_dynamic(p) if is_elf_file(p) else []
-        cls = elf_class(p)
-        abidir = "lib64" if cls == 64 else "lib"
         details.append("%s requests sk_dup" % rel)
+        needed = readelf_dynamic(p) if is_elf_file(p) else []
         for n in needed:
             if "crypto" in n.lower() or "ssl" in n.lower():
                 expected.append(n)
-        for n in needed:
-            for d in dirs_by_class[abidir]:
-                cand = os.path.join(d, n)
-                if not os.path.isfile(cand):
-                    continue
-                defs, _ = readelf_exports(cand)
-                if "sk_dup" in defs:
-                    exported_by.append("%s (%s)" % (n, cand))
-                    break
-        # Direct check of the requester's named libcrypto/libssl candidates.
-        for n in expected:
-            for d in dirs_by_class[abidir]:
-                cand = os.path.join(d, n)
-                if os.path.isfile(cand):
-                    defs, _ = readelf_exports(cand)
-                    if "sk_dup" in defs and ("%s (%s)" % (n, cand)) not in exported_by:
-                        exported_by.append("%s (%s)" % (n, cand))
+        libs, unresolved = _sk_dup_closure(tree, p, libs_dir=libs_dir)
+        unresolved_all.extend(unresolved)
+        for n, cand in libs:
+            defs, _ = readelf_exports(cand)
+            if "sk_dup" in defs:
+                label = "%s (%s)" % (n, cand)
+                if label not in exported_by:
+                    exported_by.append(label)
     exported_by = sorted(set(exported_by))
     exp_txt = ", ".join(sorted(set(expected))) or "no libcrypto/libssl in DT_NEEDED"
     detail = "%s; expected provider from DT_NEEDED: %s" % ("; ".join(details), exp_txt)
+    if unresolved_all:
+        detail += "; unresolved NEEDED: " + ", ".join(sorted(set(unresolved_all))[:6])
     if exported_by:
-        v.ok("sk_dup", detail + "; exported by " + ", ".join(exported_by))
+        v.ok("sk_dup", detail + "; resolved in NEEDED closure and exported by "
+             + ", ".join(exported_by))
     elif requesters:
-        v.fail("sk_dup", detail + "; not exported by any verified provider")
+        v.fail("sk_dup", detail + "; not exported by any library in the NEEDED closure")
     else:
         v.note("sk_dup weak reference", detail + "; not exported (weak is allowed)")
-
 
 def main(argv):
     ap = argparse.ArgumentParser(add_help=True)
@@ -1213,7 +1587,7 @@ def main(argv):
     print("expected super.img: %d bytes, sha256 %s" % (args.size, opt.sha256_expected))
     try:
         v.section("1. Stream and identity of super.img")
-        src = open_source(args.source, work)
+        src = open_source(args.source, work, root=root)
         try:
             parsed = stream_super(src, work, args.size, opt, v)
         finally:
@@ -1230,13 +1604,19 @@ def main(argv):
             v.fail("manifest row count", "%d rows, want 48" % len(manifest_rows))
 
         v.section("2. Extract the necessary files with fsck.erofs")
-        ok_libs, lib_bad = check_libraries(fsck, sys_img, ven_img,
-                                           manifest_rows, work, libs_dir, v)
-        runtime = check_runtime_libs(fsck, sys_img, work, tree, v)
-        vendor, cil_path, vintf_dir = extract_vendor_and_system(
-            fsck, sys_img, ven_img, work, tree, v)
-        manifest_names = {r["name"] for r in manifest_rows}
-        extract_system_providers(fsck, sys_img, work, tree, manifest_names, v)
+        ex = FsckExtractor(fsck, work, opt.min_free,
+                           {"system": sys_img, "vendor": ven_img}, v)
+        try:
+            ex.detect(v)
+            ok_libs, lib_bad = check_libraries(ex, sys_img, ven_img,
+                                               manifest_rows, work, libs_dir, v)
+            runtime = check_runtime_libs(ex, sys_img, work, tree, v)
+            vendor, cil_path, vintf_dir = extract_vendor_and_system(
+                ex, sys_img, ven_img, work, tree, v)
+            manifest_names = {r["name"] for r in manifest_rows}
+            extract_system_providers(ex, sys_img, work, tree, manifest_names, v)
+        finally:
+            ex.close()
         for p in (sys_img, ven_img):
             try:
                 os.unlink(p)
@@ -1246,10 +1626,11 @@ def main(argv):
         v.section("3. Vendor executables, SELinux policy and VINTF")
         check_cil(cil_path, v)
         check_vintf(vintf_dir, v)
+        check_wpa_needed(tree, libs_dir, v)
 
         v.section("4. HIDL closure on the real files")
         data = run_hidl_closure(root, manifest, libs_dir, tree, runtime, work, v)
-        analyze_sk_dup(data, tree, runtime, v)
+        analyze_sk_dup(data, tree, runtime, v, libs_dir=libs_dir)
 
         v.section("VERDICT")
         if v.failures:

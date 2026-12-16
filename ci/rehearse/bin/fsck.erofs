@@ -2,6 +2,10 @@
 # Test double: fsck.erofs. Reads the image written by ci/rehearse/bin/mkfs.erofs
 # and unpacks it. Understands: [--extract=DIR] [--path=P] IMG
 HERE=$(cd "$(dirname "$0")/.." && pwd)
+case "${1:-}" in
+  --version|-V) echo "fsck.erofs (test double) 1.9.4-path"; exit 0 ;;
+  --help|-h) echo "Usage: fsck.erofs [--extract=DIR] [--path=PATH] IMAGE"; exit 0 ;;
+esac
 DIR=""
 WANT=""
 IMG=""
