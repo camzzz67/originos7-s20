@@ -340,6 +340,6 @@ cd originos7-s20 && sh tools/diag/diag.sh --wait 900
 
 On Windows, use Git Bash or WSL with `adb` installed.
 
-**Output**: `runs/diag-<date>.txt`, with the conclusion first: what worked, what failed, the first likely cause and the next action. It replaces your serial number, IMEI and address with `[MASQUE]`, so you can share it. `--wait 900` waits for the 15 minutes the phone needs.
+**Output**: `runs/diag-<date>.txt`, with the conclusion first: what worked, what failed, the first likely cause and the next action. It replaces your serial number, IMEI and address with `[MASQUE]`, so you can share it. `--wait 900` waits up to 15 minutes for the phone.
 
 If the report does not exist when the command finishes, the phone never answered. Read the message on screen.
