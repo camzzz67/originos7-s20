@@ -361,7 +361,7 @@ sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not pars
   echo ""
   echo "Before anything is written, boot and dtbo are saved to"
   echo "/sdcard/OriginOS7-backup/, with /tmp/OriginOS7-backup/ only when"
-  echo "/sdcard is not mounted, and to microSD or USB if one is mounted."
+  echo "/sdcard is not mounted."
   echo ""
   if [ -n "$CAMNOTE" ]; then
     echo "$CAMNOTE"
