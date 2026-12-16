@@ -398,57 +398,113 @@ Kernel panic - not syncing: Attempted to kill init task group! exitcode=0x00007f
   reads `/system/etc/init/hw/init.rc`; it works with `/system` mounted at
   `/system` (non-SAR). Missing imports are logged and do not stop init.
 
-### 7.2 Correction (boot.img only)
+### 7.2 Byte comparison of `d33f057d` (v9 boot) and `eff708af` (v9 fix)
 
-The v9 zip, `super.img` and `images.sha256` are unchanged. Only `boot.img`
-changes:
+Both files were read section by section with the header v2 offsets of AOSP
+`bootimg.h` (header 1660 bytes on a 2048-byte page):
 
-- the `bl SwitchRoot` call at file offset `0x63888` (vaddr `0x263888`) in the
-  first-stage `init` is replaced by a NOP (`e7 14 00 94` -> `1f 20 03 d5`), so
-  the ramdisk root is kept and `/system` stays mounted at `/system`;
-- the four root rc files of the vivo OTA outer root are added to the ramdisk
-  root: `init.environ.rc`, `init.vivo.rc`, `init.vivo.common.rc`,
-  `init.vivo.soc.rc`;
-- `prop.default` is added with `ro.sf.lcd_density=600`.
+| Point | `d33f057d` | `eff708af` | Difference |
+|---|---:|---:|---|
+| File size | 44 861 440 | 44 883 968 | +22 528 (+11 pages) |
+| `ramdisk_size` (offset 16) | 692 944 | 714 934 | +21 990 bytes |
+| Ramdisk pages (2048 B) | 339 | 350 | +11 pages |
+| DTB offset | 44 519 424 | 44 541 952 | +22 528 |
+| DTB size | 340 940 | 340 940 | same bytes |
+| Kernel size | 43 821 072 | 43 821 072 | same bytes |
+| `second_size`, `recovery_dtbo_size` | 0, 0 | 0, 0 | same |
+| Header bytes after the 2 size bytes | — | — | 2046 bytes identical |
 
-Kernel, dtb and trailing bytes are byte for byte the v9 `boot.img`
-(`d33f057d...`). The patched image was checked statically (ELF/cpio/boot
-header, deterministic rebuild); it has not been tested on a phone here.
+- Header: only bytes 16 and 17 (`ramdisk_size`) differ. `kernel_addr`
+  `0x10008000`, `ramdisk_addr` `0x11000000`, `tags_addr` `0x10000100`,
+  `dtb_addr` `0x10000000`, `page_size` 2048, `header_version` 2,
+  `os_version` `0x20000198`, name `SRPSI19A018KU`, cmdline
+  `androidboot.hardware=exynos990 loop.max_part=7`, `header_size` 1660 and
+  `dtb_size` 340 940 are identical.
+- Section order: header page, kernel, ramdisk, second (empty), recovery_dtbo
+  (empty), dtb; every section is padded to 2048 bytes with zeros. Kernel and
+  dtb are byte for byte the same; the ramdisk holds the five added files and
+  the four-byte `init` patch of section 7.1.
+- Trailing area: neither image has one. No `SEANDROIDENFORCE`, no `AVB0` and no
+  `AVBf` footer in either file. The 4096 alignment of the DTB also changes
+  (44 519 424 is 4096-aligned, 44 541 952 is 2048 mod 4096); it is not a
+  bootloader requirement: the ArtisanROM 4.0.2 `x1s` `boot.img` has its DTB at
+  44 587 008 (2048 mod 4096) and boots.
+- Header `id`: both files keep the same stale id
+  `742977c2...` inherited from the ColorOS boot `84215db8...`. The mkbootimg
+  SHA-1 of the five sections is `96acc7ea...` for `d33f057d` and `ae77aa00...`
+  for `eff708af`. `d33f057d` booted with this stale id, so the bootloader does
+  not validate it; it is still recomputed by the rebuilt image below.
+
+The two images contain no invalid or missing section and no AVB difference.
+The red `Entering fastboot mode` screen is not an AVB refusal; on this
+bootloader it also appears when Volume Down is held at power-on or after a
+failed start (kernel panic). That point still needs a phone check.
+
+### 7.3 Correction (boot.img rebuilt, TWRP installer fixed)
+
+The v9 zip, `super.img` and `images.sha256` are unchanged. The repository tool
+`hw/boot/lib/bootimg_ramdisk.py` had the header v2 fields at wrong offsets
+(1096/1108/1112 instead of 1632/1644/1648) and copied the header page in
+place. It now:
+
+- reads the v2 header at the `bootimg.h` offsets: `recovery_dtbo_size` 1632,
+  `recovery_dtbo_offset` 1636 (u64), `header_size` 1644, `dtb_size` 1648,
+  `dtb_addr` 1652 (u64), `id` 576..608;
+- writes all five sections in canonical order, zero padded to the page;
+- rebuilds the size fields and recomputes the mkbootimg SHA-1 `id`
+  (`SHA1` over kernel, ramdisk, second, recovery_dtbo and dtb, each followed by
+  its little-endian u32 size, stored in the first 20 bytes of `id`).
+
+`tools/verify/boot-pin.py`, the rehearsal boot builders and the gate fixture
+were updated to the same offsets and id rule. `ramdisk_edit.py` applies the
+section 7.1 edit (NOP at `0x63888`, four root rc files, `prop.default`
+`ro.sf.lcd_density=600`, logical fstab rows) and now writes a rebuilt header:
+the new `boot.img` is 44 883 968 bytes and differs from `eff708af` only in the
+20 useful bytes of `id` (offset 576..595), now `ae77aa00...`.
+
+`hw/boot/zip/update-binary` no longer writes to the TWRP `OUTFD` with `eval`.
+It uses the main `OriginOS7-S20.zip` mechanism:
+`say() { echo "$*" | tee -a "$LOG"; }` and plain stdout (no numeric file
+descriptor redirection, no dynamically built command). TWRP's shell rejected
+the old `>&35` with `illegal file descriptor name`. The script is 2 826 bytes,
+SHA-256 `2d27269bcad5fd1e621beb5b1979e5b8011a0b4152f5ea0f3e52cf76d9caced6`.
 
 | File | Size (bytes) | SHA-256 | Link |
 |---|---:|---|---|
-| `OriginOS7-boot-fix-v9.zip` | 20 606 299 | `6075fa351ff999a9b3bdc1dc5ecf8dc499bc287085a2ab14102e6e2823be81ca` | <https://gofile.io/d/P3PyqAAT> |
-| `boot.img` | 44 883 968 | `eff708af0fdbee47954f876b95f67e101b992b97ae17339820201add46e407ef` | <https://gofile.io/d/jodCXpEj> |
+| `OriginOS7-boot-fix-v10.zip` | 20 606 463 | `5bf80ea105ca6a9ec39f7348ce1f6c0349f9a188e323a95bf06af6a4a260ed86` | <https://gofile.io/d/LL4fA4uN> |
+| `boot.img` | 44 883 968 | `89fbedd6959af25f6e2fd2eaeeccac913ccda44eaf50163420fe117bd4ef202a` | <https://gofile.io/d/bWtbXtyy> |
 
-Release page: <https://github.com/camzzz67/originos7-s20/releases/tag/boot-fix-v9>
+The previous `OriginOS7-boot-fix-v9.zip` (`6075fa35...`) and `eff708af...`
+are superseded. The build boot pin also changes because the rebuild now sets a
+valid id: `kernel/boot-pinned.txt` pins 45 017 088 bytes, SHA-256
+`b80e14d2b8bdae76733ff54010973c936c193317d209efd86a14624dfb002046`
+(from kernel boot `3521f615...`). The images were checked statically
+(cpio/ELF/boot header, id, deterministic rebuild); neither the new boot image
+nor the new zip has been run on a phone here.
 
-The repository build is fixed too: `hw/boot/lib/ramdisk_edit.py` applies the
-init patch and adds the root rc files, and `kernel/boot-pinned.txt` now pins
-the next build boot (`45 017 088` bytes, sha256
-`18b004de2b3ff967ed647a9ce266afd980846168b9aa6297bb43034504bb8609`).
+### 7.4 Flash on the phone (TWRP, no PC if the file is on `/sdcard`)
 
-### 7.3 Flash on the phone (TWRP, no PC if the file is on `/sdcard`)
-
-1. Download `OriginOS7-boot-fix-v9.zip` on the phone (or `adb push` it from a
+1. Download `OriginOS7-boot-fix-v10.zip` on the phone (or `adb push` it from a
    PC) and check its SHA-256:
-   `6075fa351ff999a9b3bdc1dc5ecf8dc499bc287085a2ab14102e6e2823be81ca`.
-2. Boot TWRP, tap **Install**, select `OriginOS7-boot-fix-v9.zip`, swipe to
+   `5bf80ea105ca6a9ec39f7348ce1f6c0349f9a188e323a95bf06af6a4a260ed86`.
+2. Boot TWRP, tap **Install**, select `OriginOS7-boot-fix-v10.zip`, swipe to
    confirm. The zip checks model `SM-G980F`/`SM-G981B`, device `x1s` and the
    `boot.img` SHA-256, backs up the current boot to
    `/sdcard/OriginOS7-backup/boot-before-bootfix.img`, writes `boot`, reads it
    back and compares the hash. It writes nothing else.
-3. Tap **Reboot** > **System**.
+3. Tap **Reboot** > **System** (release all buttons: on this bootloader a held
+   Volume Down enters fastboot mode before the kernel starts).
 
 With `boot.img` alone: TWRP **Install** > **Install Image** > select
 `boot.img` > **Boot** > swipe. Or in TWRP terminal:
 
 ```sh
-dd if=/sdcard/boot.img of=/dev/block/by-name/boot bs=1048576 conv=fsync
+dd if=/sdcard/boot.img of=/dev/block/by-name/boot bs=1048576 conv=fsync,notrunc
 head -c 44883968 /dev/block/by-name/boot | sha256sum
 ```
 
 The read-back hash must be
-`eff708af0fdbee47954f876b95f67e101b992b97ae17339820201add46e407ef`.
+`89fbedd6959af25f6e2fd2eaeeccac913ccda44eaf50163420fe117bd4ef202a`.
 
 Undo: restore `/sdcard/OriginOS7-backup/boot-before-bootfix.img` with
 **Install Image** > **Boot**, or flash the v9 `boot.img` (`d33f057d...`).
