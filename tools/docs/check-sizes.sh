@@ -133,8 +133,11 @@ else
     printf '%s' "$F" | grep -qE "super \(one image, table inside\)[[:space:]]+$I bytes" \
       && ok "FLASH-INFO: image $I" \
       || bad "FLASH-INFO does not give the image size $I"
-    printf '%s' "$F" | grep -q "$OLD" && bad "FLASH-INFO still says $OLD" \
-      || ok "FLASH-INFO has no old value"
+    OTHEROLD=$(printf '%s\n' "$F" | grep "$OLD" \
+      | grep -v "^GROUP_MAX=$OLD\$" \
+      | grep -v "^The group maximum is $OLD bytes")
+    [ -z "$OTHEROLD" ] && ok "FLASH-INFO gives $OLD only as the group maximum" \
+      || bad "FLASH-INFO still says $OLD as a partition size"
   fi
   S=$(unzip -p "$ZIP" check-super.sh 2>/dev/null)
   E=$(printf '%s\n' "$S" | sed -n 's/^EXPECTED=\([0-9][0-9]*\)$/\1/p' | head -1)
