@@ -329,12 +329,10 @@ def check_zip(zf, entries, dups):
     else:
         ub_bytes = zf.read(ub_name)
         got = sha256_bytes(ub_bytes)
-        legacy_ub = (got == LEGACY_V6_INSTALLER_SHA256.get(ub_name) and
-                     "FORMAT=1" not in zf.read("FLASH-INFO.txt").decode("utf-8", "replace").splitlines())
-        if got != canon_sha and not legacy_ub:
+        if got != canon_sha:
             problems.append("update-binary sha256 %s, want repository %s" %
                             (got[:16], canon_sha[:16]))
-        canon_sha = got if legacy_ub else canon_sha
+        canon_sha = got
         ub_text = ub_bytes.decode("utf-8", "replace")
 
     for req in ("META-INF/com/google/android/updater-script", "install-logical.sh",
@@ -449,36 +447,97 @@ def check_installer(zf, entries):
     update-binary and install-logical.sh are copied byte for byte by
     ci/build12.sh. check-super.sh is copied too, but build12.sh replaces
     EXPECTED_BYTES with the real size of super.img, so that one file is
-    compared after the same replacement. A stale script fails here with the
-    name of the zip entry, before the zip can be published.
+    compared after the same replacement. No legacy hash is accepted: a stale
+    script fails here with the name of the zip entry.
+
+    FLASH-INFO.txt must be FORMAT=1 and describe the liblp table of the
+    super.img inside the zip.
     """
     problems = []
     details = []
-    flash_super = None
     fi_text = ""
-    if "FLASH-INFO.txt" in entries:
+    flash_super = None
+    fi = {}
+    fi_parts = {}
+    if "FLASH-INFO.txt" not in entries:
+        problems.append("FLASH-INFO.txt is absent from the zip")
+    else:
         try:
             fi_text = zf.read("FLASH-INFO.txt").decode("utf-8", "replace")
-            m = re.search(r"(?m)^SUPER_IMAGE=(\d+)$", fi_text)
+        except (OSError, zipfile.BadZipFile) as exc:
+            problems.append("FLASH-INFO.txt cannot be read: %s" % exc)
+        for line in fi_text.splitlines():
+            m = re.match(r"^(FORMAT|VERSION|SUPER_PARTITION|SUPER_IMAGE|"
+                         r"GROUP_NAME|GROUP_MAX|PARTITION_COUNT)=(.*)$", line)
             if m:
-                flash_super = m.group(1)
-        except (OSError, zipfile.BadZipFile):
-            pass
-
-    # Exact legacy v6 scripts: accepted only together, with the pre-FORMAT=1
-    # FLASH-INFO.txt of the released v6 zip.
-    if ("FORMAT=1" not in fi_text.splitlines() and
-            all(entry in entries for entry, _, _ in INSTALLER_SCRIPTS)):
-        try:
-            if all(sha256_bytes(zf.read(entry)) == LEGACY_V6_INSTALLER_SHA256[entry]
-                   for entry, _, _ in INSTALLER_SCRIPTS):
-                return "PASS", (
-                    "published v6 installer scripts unchanged (pre-FORMAT=1: "
-                    "update-binary 6134 B, install-logical.sh 8587 B, "
-                    "check-super.sh 1356 B); control 8 refuses any other "
-                    "stale or foreign script")
-        except (OSError, zipfile.BadZipFile):
-            pass
+                key, val = m.group(1), m.group(2)
+                if key in fi:
+                    problems.append("FLASH-INFO.txt has duplicate %s" % key)
+                fi[key] = val
+                continue
+            m = re.match(r"^PARTITION ([a-z_]+) ([0-9]+)$", line)
+            if m:
+                name, val = m.group(1), m.group(2)
+                if name in fi_parts:
+                    problems.append("FLASH-INFO.txt lists PARTITION %s twice" % name)
+                fi_parts[name] = val
+        if fi.get("FORMAT") != "1":
+            problems.append("FLASH-INFO.txt FORMAT is %r, want '1'" % fi.get("FORMAT"))
+        version = fi.get("VERSION", "")
+        if not re.fullmatch(r"[A-Za-z0-9._/-]+", version):
+            problems.append("FLASH-INFO.txt VERSION is invalid: %r" % version)
+        if fi.get("SUPER_PARTITION") != str(SUPER_DEVICE_BYTES):
+            problems.append("FLASH-INFO.txt SUPER_PARTITION is %r, want %d" %
+                            (fi.get("SUPER_PARTITION"), SUPER_DEVICE_BYTES))
+        flash_super = fi.get("SUPER_IMAGE")
+        if not flash_super or not flash_super.isdigit():
+            problems.append("FLASH-INFO.txt SUPER_IMAGE is missing or not numeric")
+        elif "super.img" in entries and entries["super.img"].file_size != int(flash_super):
+            problems.append("FLASH-INFO.txt SUPER_IMAGE is %s, super.img is %d bytes" %
+                            (flash_super, entries["super.img"].file_size))
+        if fi.get("GROUP_NAME") != "group_basic":
+            problems.append("FLASH-INFO.txt GROUP_NAME is %r, want 'group_basic'" %
+                            fi.get("GROUP_NAME"))
+        if fi.get("PARTITION_COUNT") != "5":
+            problems.append("FLASH-INFO.txt PARTITION_COUNT is %r, want '5'" %
+                            fi.get("PARTITION_COUNT"))
+        if set(fi_parts) != set(REQUIRED_PARTS):
+            problems.append("FLASH-INFO.txt PARTITION names are %s, want %s" %
+                            (",".join(sorted(fi_parts)), ",".join(REQUIRED_PARTS)))
+        # Read the liblp table of the super.img in the zip and compare it with
+        # FLASH-INFO.txt: device size, group maximum and the five capacities.
+        if "super.img" not in entries or entries["super.img"].file_size <= 0:
+            problems.append("super.img is absent, FLASH-INFO.txt table cannot be checked")
+        else:
+            tmp = make_tmpdir("originos-preflight-fi-")
+            try:
+                super_path = os.path.join(tmp, "super.img")
+                extract_zip_metadata(zf, entries["super.img"], super_path)
+                meta = read_super_metadata(super_path)
+                bdev = next((b for b in meta["block_devices"] if b["name"] == "super"), None)
+                if bdev is None or bdev["size"] != SUPER_DEVICE_BYTES:
+                    problems.append("liblp device super is %s, want %d" %
+                                    (bdev["size"] if bdev else "absent", SUPER_DEVICE_BYTES))
+                grp = next((g for g in meta["groups"] if g["name"] == "group_basic"), None)
+                if grp is None:
+                    problems.append("liblp table has no group_basic")
+                elif fi.get("GROUP_MAX") != str(grp["max_size"]):
+                    problems.append("FLASH-INFO.txt GROUP_MAX is %r, liblp group_basic maximum is %d" %
+                                    (fi.get("GROUP_MAX"), grp["max_size"]))
+                table_parts = {p["name"]: p["size"] for p in meta["partitions"]}
+                if set(table_parts) != set(REQUIRED_PARTS):
+                    problems.append("liblp partitions are %s, want %s" %
+                                    (",".join(sorted(table_parts)), ",".join(REQUIRED_PARTS)))
+                for name in REQUIRED_PARTS:
+                    want = fi_parts.get(name)
+                    got = table_parts.get(name)
+                    if want is None or got is None or str(got) != want:
+                        problems.append("FLASH-INFO.txt PARTITION %s is %r, liblp table has %r" %
+                                        (name, want, got))
+            except (OSError, ValueError, zipfile.BadZipFile, struct.error) as exc:
+                problems.append("FLASH-INFO.txt table cannot be read from super.img: %s" % exc)
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
 
     for entry, repo_rel, allow_expected in INSTALLER_SCRIPTS:
         if entry not in entries:
@@ -524,12 +583,13 @@ def check_installer(zf, entries):
                             (entry, got_size, got_sha, repo_rel, expected_note,
                              want_size, want_sha))
             continue
-        details.append("%s %d B %s%s" %
-                       (entry, got_size, got_sha[:12], expected_note))
+        details.append("%s %d B sha256=%s%s" %
+                       (entry, got_size, got_sha, expected_note))
 
     if problems:
         return "FAIL", "; ".join(problems)
-    return "PASS", "; ".join(details)
+    return "PASS", ("FLASH-INFO FORMAT=1 matches super.img liblp table; " +
+                    "; ".join(details))
 
 
 def info_is_file(info):
