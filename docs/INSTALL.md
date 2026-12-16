@@ -15,7 +15,7 @@ Terms used below:
 
 ## 0. Read first: the file and the state of the phone
 
-The ROM zip is `OriginOS7-S20.zip`. The published file is recorded in [`docs/ZIP.txt`](ZIP.txt): `size`, `sha256`, `url`, `date`. The current published zip is **v6** (SHA256 `0a987a44…`). It was built before the corrected installer, so it carries the old installer. Do not flash v6 with this guide. Use a zip whose `FLASH-INFO.txt` starts with `FORMAT=1` and lists five `PARTITION` lines; if it does not, stop.
+The ROM zip is `OriginOS7-S20.zip`. The published file is recorded in [`docs/ZIP.txt`](ZIP.txt): `size`, `sha256`, `url`, `date`. The current published zip is **v7**. It carries the repository's tested installer, and its `FLASH-INFO.txt` starts with `FORMAT=1` and lists five `PARTITION` lines. The older v6 carries the old installer: do not flash v6 with this guide. If `FLASH-INFO.txt` does not start with `FORMAT=1`, stop.
 
 The zip is larger than 2 GiB, so it is not attached to the GitHub release. The release page carries the link, the SHA256 and the MD5, plus small assets (`sha256.txt`, `sizes.txt`, `boot-stock.img`, `boot-magisk-v31.1.img` and the manager APKs).
 
