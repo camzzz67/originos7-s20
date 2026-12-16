@@ -3,7 +3,8 @@
 
 It answers the exact command line ci/make-super.sh uses, and writes a real
 liblp table: two copies of the geometry, two metadata slots and their backups,
-one group "main" (plus the empty "default" group lpmake always writes), one
+one named group such as group_basic (plus the empty "default" group lpmake
+always writes), one
 block device, one linear extent per partition, and the bytes of every image at
 its extent. The layout follows system/core/fs_mgr/liblp/include/liblp/
 metadata_format.h, and the result is read back by real lpdumps and by
@@ -35,6 +36,7 @@ def main(argv):
     metadata_size = MAX_METADATA
     slots = 2
     group_max = 0
+    group_name = "main"
     parts = []          # (name, size, group)
     images = {}         # name -> path
     out = ""
@@ -53,7 +55,12 @@ def main(argv):
             elif a == "--metadata-slots":
                 slots = int(v)
             elif a == "--group":
-                group_max = int(v.split(":", 1)[1]) if ":" in v else 0
+                if ":" in v:
+                    group_name, maxval = v.split(":", 1)
+                    group_max = int(maxval)
+                else:
+                    group_name = v
+                    group_max = 0
             i += 2
         elif a == "--partition":
             f = argv[i + 1].split(":")
@@ -74,6 +81,8 @@ def main(argv):
         die("--device, --partition and --output are required")
     if len(parts) > 1 and len(set(p[2] for p in parts)) != 1:
         die("this double writes one group")
+    if parts and parts[0][2] != group_name:
+        die("partition group %s differs from --group %s" % (parts[0][2], group_name))
 
     start = ALIGN // SECTOR
     place = []
@@ -94,7 +103,7 @@ def main(argv):
     e_tab = b"".join(struct.pack("<QIQI", s // SECTOR, 0, sector, 0)
                      for (n, s, g), sector in zip(parts, place))
     off += len(e_tab)
-    g_tab = struct.pack("<36sIQ", b"default", 0, 0) + struct.pack("<36sIQ", b"main", 0, group_max)
+    g_tab = struct.pack("<36sIQ", b"default", 0, 0) + struct.pack("<36sIQ", group_name.encode(), 0, group_max)
     off += len(g_tab)
     b_tab = struct.pack("<QIIQ36sI", start, ALIGN, 0, device, b"super", 0)
     tables = p_tab + e_tab + g_tab + b_tab

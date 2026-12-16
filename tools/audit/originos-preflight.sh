@@ -77,7 +77,7 @@ ACCEPTED_BRAND_MARKERS = (
     "Ported by camzzz - TikTok: flobrg59",
 )
 REQUIRED_PARTS = ("system", "system_ext", "product", "vendor", "odm")
-UPDATE_BINARY_FALLBACK_SHA = "c5d21e025f58a715dd2ca24768bdd6d1af75c7c56997a226ebcd827243469bf9"
+UPDATE_BINARY_FALLBACK_SHA = "e2feb4d788f130934cf5d7047976372b086a9715cc85f1eee7b0fbfe4d08cd36"
 
 DOMAINS = (
     "hal_audio_default", "hal_authfw_default", "hal_blockchain_default",

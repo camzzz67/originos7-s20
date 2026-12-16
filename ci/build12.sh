@@ -3,10 +3,11 @@
 # assemble the TWRP zip.
 #
 # The zip carries ONE system image: super.img, built by ci/make-super.sh with a
-# table whose sizes come from the six images. assets/install-logical.sh checks
-# the real size of the super partition, writes that file in one pass, and reads
-# it back. The table the phone had (hw/partitions/device-layout.tsv) is replaced
-# by this image, so its sizes no longer limit the build.
+# table whose sizes come from the five images. assets/install-logical.sh checks
+# the real size of the super partition, reads FLASH-INFO.txt, checks the liblp
+# table, writes that file in one pass, and reads it back. The table the phone
+# had (hw/partitions/device-layout.tsv) is replaced by this image, so its sizes
+# no longer limit the build.
 #
 # The images stay in out/ and are checked here, because they are what the table
 # is made of and ci/build13.sh reads their contents. They do not travel in the
@@ -19,6 +20,10 @@ BUDGET=9437184000
 # free, and the phone-side check reads the real partition size before writing.
 MARGIN=$(( 52 * 1024 * 1024 ))
 TARGET=$(( BUDGET - MARGIN ))
+GROUP_NAME="group_basic"
+GROUP_MAX=$(( BUDGET - 4 * 1024 * 1024 ))
+PARTS="system system_ext product vendor odm"
+VERSION="${ROM_VERSION:-${GITHUB_REF_NAME:-local}}"
 { echo ""; echo "## 17. Flashable zip"; echo ""; } >> "$R"
 mkdir -p "$O"
 
@@ -53,15 +58,14 @@ echo "BOOT $BOOTSZ $BOOT_MAX"
 # name:source of every file in the zip. The partition images go inside
 # super.img, so they are checked here but not copied to the zip.
 IMG_SRC=""
-for p in system system_ext product vendor_dlkm; do IMG_SRC="$IMG_SRC $p.img:$O/$p.img"; done
-IMG_SRC="$IMG_SRC vendor.img:$O/vendor.img"
-IMG_SRC="$IMG_SRC odm.img:$O/odm.img boot.img:$BOOT dtbo.img:$A/dtbo.img"
+for p in $PARTS; do IMG_SRC="$IMG_SRC $p.img:$O/$p.img"; done
+IMG_SRC="$IMG_SRC boot.img:$BOOT dtbo.img:$A/dtbo.img"
 
 MAN="$O/images.sha256"
 : > "$MAN"
 BAD=0
 SUM=0
-for p in system system_ext product vendor odm vendor_dlkm; do
+for p in $PARTS; do
   [ -f "$O/$p.img" ] && SUM=$(( SUM + ($(stat -c%s "$O/$p.img") + 4095) / 4096 * 4096 ))
 done
 echo "- image check before packaging:" >> "$R"
@@ -89,10 +93,10 @@ if [ "$BAD" != 0 ]; then
 fi
 
 # ------------------------------------------------------- super.img, one write
-# ci/make-super.sh built this file from the six images: one table, one group,
-# each partition rounded up to 1 MiB. This stage reads the table again, because
-# a super.img left by an earlier stage would still be a valid image of another
-# build.
+# ci/make-super.sh built this file from the five images: one table in
+# group_basic, each partition rounded up to 1 MiB. This stage reads the table
+# again, because a super.img left by an earlier stage would still be a valid
+# image of another build.
 SUPER="$O/super.img"
 if [ ! -s "$SUPER" ]; then
   echo "ECHEC: super.img missing" >> "$R"
@@ -106,16 +110,44 @@ if [ "$SSZ" -gt "$BUDGET" ]; then
   exit 1
 fi
 EXPECT=""
-for p in system system_ext product vendor odm vendor_dlkm; do
+for p in $PARTS; do
   s=$(stat -c%s "$O/$p.img")
   EXPECT="$EXPECT $p=$(( (s + 1048575) / 1048576 * 1048576 ))"
 done
+table_size() {
+  for e in $EXPECT; do
+    [ "${e%%=*}" = "$1" ] && { echo "${e#*=}"; return 0; }
+  done
+  echo 0
+}
 TABLE=$(mktemp)
 if ! python3 tools/super/lp-read.py "$SUPER" $EXPECT > "$TABLE" 2>&1; then
   echo "- ECHEC: the table of super.img does not match the images:" >> "$R"
   sed 's/^/  /' "$TABLE" >> "$R"
   rm -f "$TABLE"
-  echo "ERROR: the table of super.img does not list the six partitions at the sizes of the images"
+  echo "ERROR: the table of super.img does not list the five partitions at the sizes of the images"
+  exit 1
+fi
+if ! grep -q "^group $GROUP_NAME: flags [0-9]*, maximum $GROUP_MAX$" "$TABLE"; then
+  echo "- ECHEC: super.img has no group $GROUP_NAME with maximum $GROUP_MAX bytes" >> "$R"
+  sed 's/^/  /' "$TABLE" >> "$R"
+  rm -f "$TABLE"
+  echo "ERROR: super.img group is not $GROUP_NAME:$GROUP_MAX"
+  exit 1
+fi
+if ! grep -q "^block device super: $BUDGET bytes" "$TABLE"; then
+  echo "- ECHEC: super.img device size is not $BUDGET bytes" >> "$R"
+  sed 's/^/  /' "$TABLE" >> "$R"
+  rm -f "$TABLE"
+  echo "ERROR: super.img device size is not $BUDGET bytes"
+  exit 1
+fi
+COUNT=$(awk '$1 == "partition" { n++ } END { print n + 0 }' "$TABLE")
+if [ "$COUNT" != 5 ]; then
+  echo "- ECHEC: super.img lists $COUNT partitions, want 5" >> "$R"
+  sed 's/^/  /' "$TABLE" >> "$R"
+  rm -f "$TABLE"
+  echo "ERROR: super.img lists $COUNT partitions, want 5"
   exit 1
 fi
 { echo "- table of super.img, read back:"; sed 's/^/  /' "$TABLE"; } >> "$R"
@@ -178,7 +210,7 @@ done
 # EROFS guard, before anything is packed: each image must be readable by the
 # kernel in the boot image of this same zip. A mismatched pair stops the run
 # here, and the guard writes the kernel config it read into the report.
-for n in system system_ext product vendor_dlkm; do
+for n in $PARTS; do
   f="$O/$n.img"
   [ -s "$f" ] || continue
   if bash tools/erofs-compat/check-system-erofs.sh "$f" "$BOOT" >> "$R" 2>&1; then
@@ -255,9 +287,24 @@ cp assets/install-logical.sh "$P/install-logical.sh" \
 chmod 0755 "$P/install-logical.sh"
 sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not parse" >> "$R"; echo "ERROR: install-logical.sh syntax"; exit 1; }
 
-# Readable list of what the flash writes, with the exact sizes.
+# Readable list of what the flash writes, with the exact sizes. The first
+# lines are the machine-readable source read by update-binary, install-logical.sh
+# and check-super.sh: FORMAT, VERSION and the expected sizes of the five-partition
+# group_basic table.
 {
+  echo "FORMAT=1"
+  echo "VERSION=$VERSION"
+  echo "SUPER_PARTITION=$BUDGET"
+  echo "SUPER_IMAGE=$SSZ"
+  echo "GROUP_NAME=$GROUP_NAME"
+  echo "GROUP_MAX=$GROUP_MAX"
+  echo "PARTITION_COUNT=5"
+  for p in $PARTS; do
+    echo "PARTITION $p $(table_size "$p")"
+  done
+  echo ""
   echo "Origin OS 7 for S20 by camzzz | TikTok: flobrg59"
+  echo "Version: $VERSION"
   echo ""
   echo "This zip writes ONLY these partitions:"
   echo ""
@@ -265,20 +312,23 @@ sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not pars
   printf '  %-42s %s bytes\n' "boot" "$(stat -c%s "$BOOT")"
   printf '  %-42s %s bytes\n' "dtbo" "$(stat -c%s "$A/dtbo.img")"
   echo ""
-  echo "The table inside super.img lists these six partitions:"
-  for p in system system_ext product vendor odm vendor_dlkm; do
-    printf '  %-10s %14s bytes\n' "$p" "$(stat -c%s "$O/$p.img")"
+  echo "The table inside super.img lists these five partitions in group_basic:"
+  for p in $PARTS; do
+    printf '  %-10s %14s bytes\n' "$p" "$(table_size "$p")"
   done
   echo ""
+  echo "The group maximum is $GROUP_MAX bytes (the super partition is $BUDGET bytes)."
   echo "The installer writes super.img to /dev/block/by-name/super in one pass,"
-  echo "after checking the real size of the partition. The six partitions and"
+  echo "after checking the real size of the partition. The five partitions and"
   echo "their sizes are inside that file, so nothing is written into an old"
   echo "table and no image has to be cut. The partition that takes this file"
   echo "holds $BUDGET octets; the image holds $SSZ octets: $(( (BUDGET - SSZ) / 1048576 )) MiB stay free."
   echo ""
-  echo "Before the first write the installer runs check-super.sh, reads the real"
-  echo "size of the super partition, and compares it with the image. It stops"
-  echo "with code 42 to 46 and writes nothing when one check fails. After the"
+  echo "Before the first write the installer reads FLASH-INFO.txt and runs"
+  echo "check-super.sh. It checks the real size of the super partition, the"
+  echo "super.img size, the version and every size of the liblp table against"
+  echo "FLASH-INFO.txt. A missing field, an unknown format or a size that does"
+  echo "not match the real table stops the install before any write. After the"
   echo "write it reads the partition back and compares the sha256 with"
   echo "images.sha256."
   echo ""
@@ -286,7 +336,8 @@ sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not pars
   echo "modem, EFS or any other partition. A failed boot is repairable in TWRP."
   echo ""
   echo "Before anything is written, boot and dtbo are saved to"
-  echo "/sdcard/OriginOS7-backup/, and to microSD or USB if one is mounted."
+  echo "/sdcard/OriginOS7-backup/, with /tmp/OriginOS7-backup/ only when"
+  echo "/sdcard is not mounted, and to microSD or USB if one is mounted."
   echo ""
   if [ -n "$CAMNOTE" ]; then
     echo "$CAMNOTE"
@@ -294,6 +345,12 @@ sh -n "$P/install-logical.sh" || { echo "ECHEC: install-logical.sh does not pars
   fi
   echo "Install: TWRP > Install > this zip. Do Format Data BEFORE the flash."
 } > "$P/FLASH-INFO.txt"
+grep -q "^FORMAT=1$" "$P/FLASH-INFO.txt" && grep -q "^SUPER_PARTITION=$BUDGET$" "$P/FLASH-INFO.txt" \
+  && grep -q "^SUPER_IMAGE=$SSZ$" "$P/FLASH-INFO.txt" \
+  && grep -q "^GROUP_MAX=$GROUP_MAX$" "$P/FLASH-INFO.txt" \
+  && [ "$(grep -c '^PARTITION ' "$P/FLASH-INFO.txt")" = 5 ] \
+  || { echo "ECHEC: FLASH-INFO.txt fields" >> "$R"; echo "ERROR: FLASH-INFO.txt was not filled with the table sizes and version"; exit 1; }
+echo "- FLASH-INFO.txt: VERSION=$VERSION, super $BUDGET/$SSZ, group $GROUP_NAME maximum $GROUP_MAX, 5 partitions" >> "$R"
 
 # Copy, then read the copy back: the bytes in the zip must be the bytes checked.
 COPY="super.img:$SUPER boot.img:$BOOT dtbo.img:$A/dtbo.img"

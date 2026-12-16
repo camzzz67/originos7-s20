@@ -10,10 +10,13 @@
 # What it does, in this order:
 #   1. checks the model (SM-G980F / SM-G981B, device x1s)
 #   2. finds the zip and reads its central directory
-#   3. backs up boot and dtbo to /sdcard/OriginOS7-backup/
-#   4. runs check-super.sh: is super.img smaller than the super partition?
-#   5. runs install-logical.sh: five checks, one write of super, one read-back
-#   6. writes boot.img and dtbo.img, then reads both back
+#   3. reads FLASH-INFO.txt: format, version and expected super sizes
+#   4. backs up boot and dtbo to /sdcard/OriginOS7-backup/ (/tmp only when
+#      /sdcard is not mounted)
+#   5. runs check-super.sh: FLASH-INFO version/sizes against the real partition
+#      and the liblp table of super.img
+#   6. runs install-logical.sh: five checks, one write of super, one read-back
+#   7. writes boot.img and dtbo.img, then reads both back
 #
 # Every log line goes to /tmp/update-binary.log and to the screen.
 #
@@ -29,6 +32,8 @@
 #  43  the size of the super partition cannot be read
 #  45  the write of super.img failed
 #  46  the read-back of super differs from images.sha256
+#  47 to 49  install-logical.sh refused FLASH-INFO.txt or the super table
+#  13 to 15  check-super.sh refused FLASH-INFO.txt or the super table (reported as E1002)
 
 set -u
 LOG=/tmp/update-binary.log
@@ -65,22 +70,44 @@ for t in unzip dd sha256sum; do
   command -v "$t" >/dev/null 2>&1 || abort "E3005: $t is missing from this recovery."
 done
 
-# ------------------------------------------------------------ 3. the backup
+# ------------------------------------------------ 3. FLASH-INFO.txt, version
+unzip -p "$Z" FLASH-INFO.txt > /tmp/flash-info.txt 2>>"$LOG" || abort "E1004: FLASH-INFO.txt is not in the zip. Nothing was written."
+FI=$(cat /tmp/flash-info.txt)
+fi_get() { printf '%s\n' "$FI" | awk -F= -v k="$1" '$1==k { n++; v=substr($0, length(k)+2) } END { if (n!=1) exit 1; print v }'; }
+fi_format=$(fi_get FORMAT) || abort "E1004: FLASH-INFO.txt has no single FORMAT. Nothing was written."
+[ "$fi_format" = 1 ] || abort "E1004: unsupported FLASH-INFO FORMAT '$fi_format' (want 1). Nothing was written."
+fi_version=$(fi_get VERSION) || abort "E1004: FLASH-INFO.txt has no single VERSION. Nothing was written."
+case "$fi_version" in ""|*[!A-Za-z0-9._/-]*) abort "E1004: FLASH-INFO.txt VERSION is invalid. Nothing was written." ;; esac
+fi_sp=$(fi_get SUPER_PARTITION) || abort "E1004: FLASH-INFO.txt has no SUPER_PARTITION. Nothing was written."
+fi_si=$(fi_get SUPER_IMAGE) || abort "E1004: FLASH-INFO.txt has no SUPER_IMAGE. Nothing was written."
+case "$fi_sp" in ''|*[!0-9]*) abort "E1004: FLASH-INFO.txt SUPER_PARTITION is not numeric. Nothing was written." ;; esac
+case "$fi_si" in ''|*[!0-9]*) abort "E1004: FLASH-INFO.txt SUPER_IMAGE is not numeric. Nothing was written." ;; esac
+SZIMG=$(unzip -l "$Z" super.img 2>/dev/null | awk '$4=="super.img" { print $1; exit }')
+[ -n "${SZIMG:-}" ] || abort "E1004: super.img is not in the zip. Nothing was written."
+[ "$fi_si" = "$SZIMG" ] || abort "E1004: FLASH-INFO.txt announces super.img $fi_si bytes, the zip has $SZIMG bytes. Nothing was written."
+say "FLASH-INFO: format $fi_format version $fi_version, super partition $fi_sp bytes, super.img $fi_si bytes"
+
+# ------------------------------------------------------------ 4. the backup
+# Everything goes to /sdcard/OriginOS7-backup. /tmp/OriginOS7-backup is used
+# only when /sdcard is not mounted.
 BK=/sdcard/OriginOS7-backup
+if ! awk '$2 == "/sdcard" { found=1 } END { exit found ? 0 : 1 }' /proc/mounts 2>/dev/null; then
+  BK=/tmp/OriginOS7-backup
+fi
 mkdir -p "$BK" 2>/dev/null || abort "E5000: cannot create $BK."
 say "backup of boot and dtbo to $BK"
-dd if=/dev/block/by-name/boot of=/sdcard/OriginOS7-backup/boot.img bs=1048576 2>>"$LOG" || abort "E5001: boot backup failed. Nothing was written."
-dd if=/dev/block/by-name/dtbo of=/sdcard/OriginOS7-backup/dtbo.img bs=1048576 2>>"$LOG" || abort "E5002: dtbo backup failed. Nothing was written."
+dd if=/dev/block/by-name/boot of="$BK/boot.img" bs=1048576 2>>"$LOG" || abort "E5001: boot backup failed. Nothing was written."
+dd if=/dev/block/by-name/dtbo of="$BK/dtbo.img" bs=1048576 2>>"$LOG" || abort "E5002: dtbo backup failed. Nothing was written."
 say "backup done"
 
-# --------------------------------------------- 4. the size of super, first
+# --------------------------------------------- 5. the size of super, first
 unzip -p "$Z" check-super.sh > /tmp/check-super.sh 2>>"$LOG" || abort "E1002: check-super.sh is not in the zip. Nothing was written."
 chmod 0755 /tmp/check-super.sh
 say "running check-super.sh"
-sh /tmp/check-super.sh >>"$LOG" 2>&1 || abort "E1002: the super partition is too small for this image, or its size cannot be read. Nothing was written."
+sh /tmp/check-super.sh >>"$LOG" 2>&1 || abort "E1002: check-super.sh refused the zip (FLASH-INFO version or size mismatch, or super partition unreadable). Nothing was written."
 tail -2 "$LOG" | sed 's/^/  /'
 
-# ------------------------------------------ 5. five checks, one write of super
+# ------------------------------------------ 6. five checks, one write of super
 unzip -p "$Z" install-logical.sh > /tmp/install-logical.sh 2>>"$LOG" || abort "E1100: install-logical.sh is not in the zip. Nothing was written."
 chmod 0755 /tmp/install-logical.sh
 say "running install-logical.sh (its own log: /tmp/install-logical.log)"
@@ -89,7 +116,7 @@ rc=$?
 [ "$rc" = 0 ] || die "$rc" "E1100: install refused or incomplete (code $rc). Read /tmp/install-logical.log. boot and dtbo are backed up; nothing was written after the refusal."
 say "super written and read back"
 
-# --------------------------------------------------------- 6. boot and dtbo
+# --------------------------------------------------------- 7. boot and dtbo
 BSZ=$(unzip -l "$Z" boot.img 2>/dev/null | awk '$4=="boot.img"{print $1; exit}')
 DSZ=$(unzip -l "$Z" dtbo.img 2>/dev/null | awk '$4=="dtbo.img"{print $1; exit}')
 [ -n "${BSZ:-}" ] && [ "${BSZ:-0}" -gt 0 ] || abort "E1001: boot.img is not in the zip."

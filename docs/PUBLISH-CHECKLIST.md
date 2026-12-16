@@ -140,6 +140,103 @@ Expected:
 - one line of the form `LINKS: <N> Markdown file(s), <M> local link(s), 0 broken`;
 - no `broken:` line.
 
+## 2.1 FLASH-INFO.txt, the installer contract
+
+`FLASH-INFO.txt` in the zip is not only a text for the user. Its first lines
+are the machine-readable source of the expected sizes and of the release
+version. `ci/build12.sh` writes them from the measured build; `ROM_VERSION`
+(the workflow passes the release tag) sets `VERSION`.
+
+```text
+FORMAT=1
+VERSION=<release version>
+SUPER_PARTITION=9437184000
+SUPER_IMAGE=<measured size of super.img>
+GROUP_NAME=group_basic
+GROUP_MAX=<group maximum: 9,432,989,696 on the S20 = SUPER_PARTITION - 4 MiB>
+PARTITION_COUNT=5
+PARTITION system <bytes>
+PARTITION system_ext <bytes>
+PARTITION product <bytes>
+PARTITION vendor <bytes>
+PARTITION odm <bytes>
+```
+
+The `PARTITION` sizes are the rounded sizes read back from the liblp table of
+`super.img`. The five names are the five real logical partitions of the phone
+(`tools/audit/devices.conf` line 17, `hw/partitions/device-layout.tsv`);
+`vendor_dlkm` is not part of this table. The human-readable text follows the
+machine block in the same file.
+
+Who reads it, and when:
+
+- `update-binary` reads `FLASH-INFO.txt` before the backup and before any write.
+  It refuses the zip if `FORMAT` is not `1`, if `VERSION` is absent or invalid,
+  if `SUPER_PARTITION` or `SUPER_IMAGE` is not numeric, or if `SUPER_IMAGE` is
+  not the real size of `super.img` in the zip (`E1004`, nothing written).
+- `check-super.sh` reads `FLASH-INFO.txt` and compares it with the phone and
+  with the liblp table of `super.img`: `SUPER_PARTITION` must equal the real
+  size of `/dev/block/by-name/super`; `SUPER_IMAGE` must equal the `EXPECTED`
+  value filled by `ci/build12.sh`, the size of `super.img` in the zip, and the
+  value announced in the text; `GROUP_NAME` must be `group_basic`;
+  `GROUP_MAX` must equal the group maximum in the table; the liblp device
+  `super` must be `SUPER_PARTITION`; the table must list exactly five
+  partitions with the same names and byte sizes as the `PARTITION` lines, and
+  their sum must not exceed `GROUP_MAX`.
+- `install-logical.sh` validates the same fields again before the write of
+  `super.img` and refuses if any value differs from the real super partition,
+  the zip entry or the liblp table.
+
+A missing or duplicate field, an unknown `FORMAT`, an absent or invalid
+`VERSION`, a missing or extra partition name, a non-numeric or zero size, a sum
+above `GROUP_MAX`, or any size that does not match the real phone or table
+stops the installation before any write. Exit codes: `check-super.sh` uses
+`13` (FLASH-INFO absent/invalid/unsupported), `14` (size differs from the real
+super partition, the zip or the built image) and `15` (liblp table cannot be
+read or differs from FLASH-INFO); `install-logical.sh` uses `47`, `48` and `49`
+for the same three cases. `update-binary` also keeps `check-super.sh` exit code
+`10` for a partition smaller than the image, `11` for no super partition and
+`12` for an unreadable size.
+
+The backup folder is unified: boot and dtbo are saved in
+`/sdcard/OriginOS7-backup/`. `/tmp/OriginOS7-backup/` is used only when
+`/sdcard` is not mounted (no `/sdcard` entry in `/proc/mounts`). The same rule
+applies in `update-binary` and `install-logical.sh`.
+
+The dry-run of the super builder prints the five-partition table without
+writing a file and without calling `lpmake` (it still refuses when the five
+rounded images do not fit the limit):
+
+```sh
+bash ci/make-super.sh --dry-run
+```
+
+Expected shape (the partition sizes are the 1 MiB-rounded sizes of the five
+images in `out/`):
+
+```text
+DRY-RUN: no file written, no lpmake call
+device super 9437184000 bytes
+group group_basic maximum <bytes> bytes        # 9,432,989,696 on the S20
+partitions 5
+  system <bytes> bytes group group_basic
+  system_ext <bytes> bytes group group_basic
+  product <bytes> bytes group group_basic
+  vendor <bytes> bytes group group_basic
+  odm <bytes> bytes group group_basic
+sum <bytes> bytes, limit 9382658048 bytes, free <bytes> bytes
+```
+
+Compare the five printed names with `hw/partitions/device-layout.tsv`: the
+table must never list `vendor_dlkm`. For the real build, `ci/make-super.sh`
+looks for `lpmake` first in the repository (`ci/rehearse/bin/lpmake`, then
+`assets/lpmake`) before `PATH`, and for `lpdump`/`lpdumps` in the repository
+before `PATH`. The workflow sets `LPM=/usr/local/bin/lpmake` and
+`LPD=/usr/local/bin/lpdumps` so the real release uses the installed liblp
+tools; the tool and table reader actually used are printed and written to the
+report. When no lpdump tool is found, the table is still checked with
+`tools/super/lp-read.py`.
+
 ## 3. Zip identity
 
 ```sh

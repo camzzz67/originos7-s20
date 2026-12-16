@@ -88,7 +88,7 @@ sb() { # sb <dir>
 t_size() {
   local S="$ROOT/t1" rc
   sb "$S"
-  for p in system system_ext product vendor odm vendor_dlkm; do
+  for p in system system_ext product vendor odm; do
     dd if=/dev/zero of="$S/out/$p.img" bs=1k count=4 status=none
   done
   # The stage needs what every earlier stage writes: a boot image and a dtbo.

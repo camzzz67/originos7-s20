@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage 12a: build ONE super.img from the six images of out/.
+# Stage 12a: build ONE super.img from the five images of out/.
 #
 # The old installer wrote each image into a logical partition of the table the
 # phone already had (hw/partitions/device-layout.tsv). Two images have grown
@@ -8,27 +8,44 @@
 # installer writes the whole super partition in one pass.
 #
 # The numbers, all written out here:
-#   device   9 437 184 000 bytes  the super partition of the S20
-#   margin      52 MiB            kept free at the end of the image
-#   partition   each image size, rounded up to 1 MiB
-#   group     main                one group, maximum = device - 2 MiB
-#   metadata  65 536 bytes, 2 slots
+#   device     9 437 184 000 bytes  the super partition of the S20
+#   margin        52 MiB            kept free at the end of the image
+#   group      group_basic          maximum device - 4 MiB (GROUP_MAX)
+#   partitions five, rounded up to 1 MiB:
+#              system, system_ext, product, vendor, odm
+#   metadata   65 536 bytes, 2 slots
 #
 # lpmake reads exactly partition_size bytes from each image, so a padded copy is
 # made in work/super/ when the image is smaller than its rounded size. The
 # copies are removed after the run; the image in out/ is never modified.
 #
-# Usage: bash ci/make-super.sh
-# Environment: SUPER_DEVICE (the 64 MiB bench of ci/super-selftest.sh sets it),
-#              OUT, WORK, REPORT, LPM (lpmake binary name).
+# Tools: an absolute path in LPM or LPD is used as given. Otherwise lpmake is
+# looked for first in the repository (ci/rehearse/bin/lpmake, then
+# assets/lpmake), before PATH. lpdump/lpdumps is looked for in the repository
+# first too, then PATH; when no lpdump tool is present the table is still read
+# with tools/super/lp-read.py. The tool actually used is printed and recorded.
 #
-# Exit: 0 image written, table read back, six partitions at the expected sizes
-#       3  no lpmake on PATH (install it, or run the bench of ci/super-selftest.sh)
+# Usage: bash ci/make-super.sh [--dry-run]
+#        --dry-run prints the five-partition table and writes nothing.
+# Environment: SUPER_DEVICE (the 64 MiB bench of ci/super-selftest.sh sets it),
+#              SUPER_GROUP (default: device - 4 MiB on the S20),
+#              OUT, WORK, REPORT, LPM, LPD.
+#
+# Exit: 0 image written, table read back, five partitions at the expected sizes
+#       2  bad usage
+#       3  no lpmake tool found (or LPM does not name one)
 #       4  an image is missing or empty, or system_ext cannot be rebuilt
 #       5  lpmake failed
-#       6  the table does not list the six partitions at the expected sizes
+#       6  the table does not list the five partitions in group_basic at the
+#          expected sizes, or its group maximum or device size is wrong
 #       7  the partitions plus the margin do not fit the super partition
 set -uo pipefail
+DRY_RUN=0
+case "${1:-}" in
+  --dry-run) DRY_RUN=1 ;;
+  "") ;;
+  *) echo "usage: bash ci/make-super.sh [--dry-run]" >&2; exit 2 ;;
+esac
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 O="${OUT:-$PWD/out}"
 W="${WORK:-$PWD/work}"
@@ -37,25 +54,56 @@ DEVICE="${SUPER_DEVICE:-9437184000}"
 MARGIN="${SUPER_MARGIN:-$(( 52 * 1024 * 1024 ))}"
 LIMIT=$(( DEVICE - MARGIN ))
 ROUND=$(( 1024 * 1024 ))
-LPM="${LPM:-lpmake}"
-LPD="${LPD:-lpdumps}"
-PARTS="system system_ext product vendor odm vendor_dlkm"
+GROUP_NAME="group_basic"
+GROUP_MAX="${SUPER_GROUP:-$(( DEVICE - 4 * ROUND ))}"
+PARTS="system system_ext product vendor odm"
 
 say() { echo "$*"; }
-note() { [ "$R" = "-" ] || echo "$*" >> "$R"; }
-die() { echo "ERROR: $2"; note "- ECHEC: $2"; exit "$1"; }
+note() { [ "$DRY_RUN" = 1 ] || [ "$R" = "-" ] || echo "$*" >> "$R"; }
+die() { echo "ERROR: $2"; [ "$DRY_RUN" = 1 ] || note "- ECHEC: $2"; exit "$1"; }
 
-command -v "$LPM" >/dev/null 2>&1 \
-  || die 3 "no $LPM on PATH. Install lpmake (tools step of .github/workflows/build.yml), or run bash ci/super-selftest.sh for the bench."
+# Search the repository before PATH. An explicit absolute override is kept.
+choose_tool() { # override tool-name repo-candidates...
+  local override=$1 name=$2 c
+  shift 2
+  if [ -n "$override" ]; then
+    case "$override" in
+      */*)
+        [ -x "$override" ] && { printf '%s\n' "$override"; return 0; }
+        return 1
+        ;;
+      *)
+        for c in "$HERE/ci/rehearse/bin/$override" "$HERE/assets/$override"; do
+          [ -x "$c" ] && { printf '%s\n' "$c"; return 0; }
+        done
+        command -v "$override" 2>/dev/null && return 0
+        return 1
+        ;;
+    esac
+  fi
+  for c in "$@"; do
+    [ -x "$HERE/$c" ] && { printf '%s\n' "$HERE/$c"; return 0; }
+  done
+  command -v "$name" 2>/dev/null
+}
+
+LPM_BIN=$(choose_tool "${LPM:-}" lpmake ci/rehearse/bin/lpmake assets/lpmake || true)
+LPD_BIN=$(choose_tool "${LPD:-}" lpdumps ci/rehearse/bin/lpdumps ci/rehearse/bin/lpdump assets/lpdumps assets/lpdump || true)
+if [ -z "${LPD_BIN:-}" ]; then
+  LPD_BIN=$(choose_tool "" lpdump ci/rehearse/bin/lpdump assets/lpdump || true)
+fi
+
 [ -d "$O" ] || die 4 "no out/ folder: nothing to pack"
-mkdir -p "$W/super" || die 4 "cannot create $W/super"
+if [ "$DRY_RUN" = 0 ]; then
+  mkdir -p "$W/super" || die 4 "cannot create $W/super"
+fi
 
 # system_ext.img: always rebuilt from the OTA tree, never copied from the stock
 # image. The stock image of the OTA is 5.4-format EROFS (feature_incompat 0x1,
 # 701 inodes in data layout 3) and the 4.19 kernel of the boot image cannot
 # mount it: the EROFS guard of ci/images-fit.sh refused it on run 49445983454
 # (docs/IMAGES.md section 10). The tree is extracted by ci/build2.sh.
-if [ ! -f "$O/system_ext.img" ]; then
+if [ ! -f "$O/system_ext.img" ] && [ "$DRY_RUN" = 0 ]; then
   T="$W/vivo/root/system_ext"; [ -d "$T/system_ext" ] && T="$T/system_ext"
   [ -d "$T/app" ] || [ -d "$T/priv-app" ] || [ -d "$T/etc" ] \
     || die 4 "system_ext tree absent ($T): the stock OTA image is 5.4-format EROFS and cannot be packed"
@@ -105,31 +153,6 @@ if [ ! -f "$O/system_ext.img" ]; then
   note "- system_ext rebuilt from tree $T ($(sudo du -sm "$T" | cut -f1) MiB), with labels"
 fi
 
-# vendor_dlkm.img: the sixth logical partition. The gate of the zip
-# (tools/verify/check-zip.sh, check-super.sh) requires it, and the ramdisk
-# fstab mounts /vendor_dlkm. The vivo tree has /system/vendor_dlkm as an empty
-# mount point and the 4.19 kernel of the S20 loads no module from it, so when
-# the tree has no file the image is an EROFS with one empty etc/ directory.
-if [ ! -f "$O/vendor_dlkm.img" ]; then
-  T="$W/vivo/root/system/vendor_dlkm"; [ -d "$T/vendor_dlkm" ] && T="$T/vendor_dlkm"
-  if [ ! -d "$T" ] || [ -z "$(ls -A "$T" 2>/dev/null)" ]; then
-    T="$W/vendor_dlkm_tree"; rm -rf "$T"; mkdir -p "$T/etc" || die 4 "cannot create $T"
-    note "- vendor_dlkm: no file in the vivo tree, empty tree $T"
-  fi
-  FC=""
-  for c in "$T/etc/selinux/vendor_dlkm_file_contexts" "$W/vivo/root/system/vendor_dlkm/etc/selinux/vendor_dlkm_file_contexts"; do
-    [ -s "$c" ] && { FC="$c"; break; }
-  done
-  if [ -n "$FC" ]; then
-    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/vendor_dlkm --file-contexts="$FC" \
-      "$O/vendor_dlkm.img" "$T" 2>>"$R" || die 4 "vendor_dlkm.img build failed"
-  else
-    sudo mkfs.erofs -zlz4hc -E legacy-compress --mount-point=/vendor_dlkm \
-      "$O/vendor_dlkm.img" "$T" 2>>"$R" || die 4 "vendor_dlkm.img build failed"
-  fi
-  note "- vendor_dlkm rebuilt from tree $T, mount point /vendor_dlkm"
-fi
-
 note ""
 note "## 16b. One super image, sizes taken from the images"
 note ""
@@ -144,32 +167,53 @@ for p in $PARTS; do
   sz=$(stat -c%s "$f")
   part=$(( (sz + ROUND - 1) / ROUND * ROUND ))
   SUM=$(( SUM + part ))
-  if [ "$sz" -lt "$part" ]; then
+  src="$f"
+  if [ "$DRY_RUN" = 0 ] && [ "$sz" -lt "$part" ]; then
     cp -f "$f" "$W/super/$p.img" || die 4 "cannot copy $p.img to $W/super"
     truncate -s "$part" "$W/super/$p.img" || die 4 "cannot pad $p.img to $part bytes"
     src="$W/super/$p.img"
-  else
-    src="$f"
   fi
-  ARGS="$ARGS --partition $p:readonly:$part:main --image $p=$src"
+  if [ "$DRY_RUN" = 0 ]; then
+    ARGS="$ARGS --partition $p:readonly:$part:$GROUP_NAME --image $p=$src"
+  fi
   IMGS="$IMGS $p.img"
   EXPECT="$EXPECT $p=$part"
   note "- $p: image $sz bytes, partition $part bytes (rounded up to 1 MiB)"
 done
 
-note "- sum of the six partitions: $SUM bytes"
+if [ "$DRY_RUN" = 1 ]; then
+  say "DRY-RUN: no file written, no lpmake call"
+  say "device super $DEVICE bytes"
+  say "group $GROUP_NAME maximum $GROUP_MAX bytes"
+  say "partitions 5"
+  for e in $EXPECT; do
+    p=${e%%=*}; v=${e#*=}
+    say "  $p $v bytes group $GROUP_NAME"
+  done
+  say "sum $SUM bytes, limit $LIMIT bytes, free $(( LIMIT - SUM )) bytes"
+  [ "$SUM" -le "$LIMIT" ] \
+    || die 7 "the five partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
+  exit 0
+fi
+
+[ -n "${LPM_BIN:-}" ] \
+  || die 3 "no lpmake tool: checked ci/rehearse/bin/lpmake, assets/lpmake and PATH. Set LPM to a path, or run bash ci/super-selftest.sh for the bench."
+
+note "- sum of the five partitions: $SUM bytes"
 if [ "$SUM" -gt "$LIMIT" ]; then
-  die 7 "the six partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
+  die 7 "the five partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
 fi
 note "- image limit: $LIMIT bytes (device $DEVICE less margin $MARGIN), $(( LIMIT - SUM )) bytes stay free"
+note "- lpmake tool: $LPM_BIN"
 
 rm -f "$O/super.img"
-say "lpmake: device $DEVICE, 6 partitions, $SUM bytes of data"
+say "lpmake tool: $LPM_BIN"
+say "lpmake: device $DEVICE, group $GROUP_NAME, 5 partitions, $SUM bytes of data"
 # shellcheck disable=SC2086
-"$LPM" --device "super:$DEVICE" --metadata-size 65536 --super-name super \
-  --metadata-slots 2 --group "main:$(( DEVICE - 2 * ROUND ))" \
+"$LPM_BIN" --device "super:$DEVICE" --metadata-size 65536 --super-name super \
+  --metadata-slots 2 --group "$GROUP_NAME:$GROUP_MAX" \
   $ARGS --output "$O/super.img" >>"$R" 2>&1 \
-  || die 5 "$LPM failed, see $R"
+  || die 5 "$LPM_BIN failed, see $R"
 
 [ -s "$O/super.img" ] || die 5 "lpmake wrote no super.img"
 FULL=$(stat -c%s "$O/super.img")
@@ -189,25 +233,35 @@ MAGIC=$(od -An -tx1 -j 4096 -N4 "$O/super.img" | tr -d ' \n')
 SPARSE=$(od -An -tx1 -N4 "$O/super.img" | tr -d ' \n')
 [ "$SPARSE" != "3aff26ed" ] || die 6 "super.img is sparse, it must be raw to be written with dd"
 
-# The table, read back. lpdumps when it is installed, and always the reader of
-# this repository, which computes each partition size from its extents and
-# compares it with the size lpmake was asked for.
+# The table, read back. lpdumps/lpdump when one is present, and always the
+# reader of this repository, which computes each partition size from its
+# extents and compares it with the size lpmake was asked for.
 : > "$W/super/table.txt"
-if command -v "$LPD" >/dev/null 2>&1; then
-  "$LPD" "$O/super.img" >> "$W/super/table.txt" 2>&1 \
-    || die 6 "$LPD cannot read the table of super.img"
-  say "table read with $LPD"
+if [ -n "${LPD_BIN:-}" ]; then
+  "$LPD_BIN" "$O/super.img" >> "$W/super/table.txt" 2>&1 \
+    || die 6 "$LPD_BIN cannot read the table of super.img"
+  say "table read with $LPD_BIN"
+  note "- table read with $LPD_BIN"
+else
+  say "table reader: no lpdump tool in ci/rehearse/bin, assets/ or PATH; using tools/super/lp-read.py"
+  note "- table reader: tools/super/lp-read.py (no lpdump tool found)"
 fi
 python3 "$HERE/tools/super/lp-read.py" "$O/super.img" $EXPECT > "$W/super/sizes.txt" 2>&1 \
-  || { cat "$W/super/sizes.txt" >&2; die 6 "the table does not list the six partitions at the expected sizes"; }
+  || { cat "$W/super/sizes.txt" >&2; die 6 "the table does not list the five partitions at the expected sizes"; }
 say "table checked with tools/super/lp-read.py"
 cat "$W/super/sizes.txt" >> "$W/super/table.txt"
+grep -q "^group $GROUP_NAME: flags [0-9]*, maximum $GROUP_MAX$" "$W/super/sizes.txt" \
+  || die 6 "the table has no group $GROUP_NAME with maximum $GROUP_MAX bytes"
+grep -q "^block device super: $DEVICE bytes" "$W/super/sizes.txt" \
+  || die 6 "the table device super is not $DEVICE bytes"
+COUNT=$(awk '$1 == "partition" { n++ } END { print n + 0 }' "$W/super/sizes.txt")
+[ "$COUNT" = 5 ] || die 6 "the table lists $COUNT partitions, want 5"
 for p in $PARTS; do
   want=""
   for e in $EXPECT; do [ "${e%%=*}" = "$p" ] && want=${e#*=}; done
   got=$(awk -v n="$p" '$1 == "partition" && $2 == n { print $3 }' "$W/super/sizes.txt")
   [ "$got" = "$want" ] || die 6 "$p is '${got:-absent}' in the table, lpmake was asked for $want bytes"
-  note "- in the table: $p $got bytes"
+  note "- in the table: $p $got bytes group $GROUP_NAME"
 done
 { echo ""; sed 's/^/  /' "$W/super/table.txt"; echo ""; } >> "$R"
 
