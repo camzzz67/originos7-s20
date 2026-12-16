@@ -81,10 +81,21 @@ def boot_img(ramdisk, kernel=None, tail=b''):
     page = 2048
     if kernel is None:
         kernel = b'FAKE-KERNEL-' * 300
-    hdr = b'ANDROID!'
-    hdr += struct.pack('<10I', len(kernel), 0x10008000, len(ramdisk), 0x11000000,
-                       0, 0, 0, page, 2, 0x200001a5)
-    hdr += b'\0' * (page - len(hdr))
+    hdr = bytearray(page)
+    hdr[0:8] = b'ANDROID!'
+    struct.pack_into('<10I', hdr, 8, len(kernel), 0x10008000, len(ramdisk),
+                     0x11000000, 0, 0, 0, page, 2, 0x200001a5)
+    struct.pack_into('<I', hdr, 1632, 0)          # recovery_dtbo_size
+    struct.pack_into('<Q', hdr, 1636, 0)          # recovery_dtbo_offset
+    struct.pack_into('<I', hdr, 1644, 1660)       # header_size
+    struct.pack_into('<I', hdr, 1648, 0)          # dtb_size
+    struct.pack_into('<Q', hdr, 1652, 0x10000000) # dtb_addr
+    sha = hashlib.sha1()
+    for blob in (kernel, ramdisk, b'', b'', b''):
+        sha.update(blob)
+        sha.update(struct.pack('<I', len(blob)))
+    hdr[576:608] = sha.digest() + b'\0' * 12
+    hdr = bytes(hdr)
 
     def pad(blob):
         return blob + b'\0' * ((page - len(blob) % page) % page)

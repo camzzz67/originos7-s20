@@ -19,6 +19,7 @@ Usage:
 
 import argparse
 import gzip
+import hashlib
 import os
 import struct
 import sys
@@ -30,7 +31,7 @@ import ramdisk_cpio  # noqa: E402
 
 MAGIC = b"ANDROID!"
 PAGE = 2048
-HEADER_V2 = 1124
+HEADER_V2 = 1660
 
 REF_ROWS = """\
 system\t/system\terofs\tro\twait,logical,first_stage_mount
@@ -96,11 +97,16 @@ def header(kernel, ram, second, dtb):
     struct.pack_into("<I", h, 40, 2)
     struct.pack_into("<I", h, 44, 0x1e0d0a06)
     h[48:48 + 8] = b"SRPS20\0\0"
-    struct.pack_into("<I", h, 1096, 0)          # recovery_dtbo_size
-    struct.pack_into("<Q", h, 1100, 0)          # recovery_dtbo_offset
-    struct.pack_into("<I", h, 1108, HEADER_V2)  # header_size
-    struct.pack_into("<I", h, 1112, len(dtb))
-    struct.pack_into("<Q", h, 1116, 0x10000000)
+    struct.pack_into("<I", h, 1632, 0)          # recovery_dtbo_size
+    struct.pack_into("<Q", h, 1636, 0)          # recovery_dtbo_offset
+    struct.pack_into("<I", h, 1644, HEADER_V2)  # header_size
+    struct.pack_into("<I", h, 1648, len(dtb))
+    struct.pack_into("<Q", h, 1652, 0x10000000)
+    sha = hashlib.sha1()
+    for blob in (kernel, ram, second, b"", dtb):
+        sha.update(blob)
+        sha.update(struct.pack("<I", len(blob)))
+    h[576:608] = sha.digest() + b"\0" * 12
     return bytes(h)
 
 
