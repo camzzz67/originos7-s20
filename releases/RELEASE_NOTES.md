@@ -8,10 +8,10 @@ The same release fields are on [docs/DOWNLOAD.md](../docs/DOWNLOAD.md). The chec
 
 - Version and tag: TO FILL
 - Release date: TO FILL
-- GoFile link: TO FILL
-- Total size: TO FILL bytes (TO FILL GiB)
-- SHA-256: TO FILL
-- MD5: TO FILL
+- GoFile link: <https://gofile.io/d/DSsJfaQ9>
+- Total size: 5 815 301 603 bytes (5.42 GiB)
+- SHA-256: `0a987a446790a620abcaef3c5cd241dc1e0a342a85e491b919fd11c19a65295a`
+- MD5: `7d8ed3f18b014fa31121940ad17159f6`
 
 The ROM is one zip named `OriginOS7-S20.zip`. A zip under 2 GiB is a release asset. A larger zip is served by the GoFile link and is not split into parts. The release also holds `sha256.txt`, `sizes.txt`, the look module when built, and the root packs (`boot-magisk-*.img`, `boot-apatch.img` and the manager APKs). Compare the SHA-256 with the line of `sha256.txt` that names `OriginOS7-S20.zip`. Root methods: [docs/ROOT.md](../docs/ROOT.md).
 

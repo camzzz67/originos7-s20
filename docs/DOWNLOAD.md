@@ -12,10 +12,10 @@ Repository: <https://github.com/camzzz67/originos7-s20>. Repository releases car
 
 `tools/release/update-docs.sh` rewrites the link, total size and SHA256 lines at build time. Fill the MD5 line from the same measured file. These fields describe the exact zip being published, not an earlier build.
 
-- Link : TO FILL (GoFile link, `https://gofile.io/d/...`)
-- Taille totale : TO FILL bytes (TO FILL GiB)
-- SHA256 : TO FILL
-- MD5 : TO FILL
+- Link : <https://gofile.io/d/DSsJfaQ9>
+- Taille totale : 5 815 301 603 bytes (5.42 GiB)
+- SHA256 : `0a987a446790a620abcaef3c5cd241dc1e0a342a85e491b919fd11c19a65295a`
+- MD5 : `7d8ed3f18b014fa31121940ad17159f6`
 
 ## 0c. Contents of the ROM
 
