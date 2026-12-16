@@ -129,7 +129,7 @@ After this step, stay in TWRP. Do not reboot yet.
 
 During the flash: do not lock the screen, do not unplug anything, and do not press any button.
 
-**If an error message appears**: only the steps after the failed step are missing. TWRP still responds and the backups are in `/sdcard/OriginOS7-backup` (or `/tmp/OriginOS7-backup`). The installer refuses before writing with codes `10`, `11`, `12` (super partition too small, missing or unreadable), `13`, `14`, `15` (FLASH-INFO or table mismatch), `47`, `48`, `49` (the same checks in `install-logical.sh`), `35` (a logical partition is too small), `36` (boot or dtbo write failed) and `39` (backup failed). Section 11 of `docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` gives the action for the code shown. Go to section 3, then section 4.
+**If an error message appears**: only the steps after the failed step are missing. TWRP still responds and the backups are in `/sdcard/OriginOS7-backup` (or `/tmp/OriginOS7-backup`). The installer refuses before writing with codes `10`, `11`, `12` (super partition too small, missing or unreadable), `13`, `14`, `15` (FLASH-INFO or table mismatch), `47`, `48`, `49` (the same checks in `install-logical.sh`), `35` (a logical partition is too small), `36` (boot or dtbo write failed) and `39` (backup failed). On the published v9, code `13` can also be the old `check-super.sh` comparing a byte size above 2^31 in 32-bit shell arithmetic: `system=7374635008` becomes negative and prints `super size check: FLASH-INFO PARTITION system is zero`; the old `install-logical.sh` has the same bug at code `47`. Section 6.1 of `docs/FLASH-PLAN.md` explains the cause and the TWRP workaround, which does not modify the zip or `images.sha256`. Section 11 of `docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` gives the action for the code shown. Go to section 3, then section 4.
 
 #### 2A.6 Reboot
 
@@ -340,6 +340,6 @@ cd originos7-s20 && sh tools/diag/diag.sh --wait 900
 
 On Windows, use Git Bash or WSL with `adb` installed.
 
-**Output**: `runs/diag-<date>.txt`, with the conclusion first: what worked, what failed, the first likely cause and the next action. It replaces your serial number, IMEI and address with `[MASQUE]`, so you can share it. `--wait 900` waits up to 15 minutes for the phone.
+**Output**: `runs/diag-<date>.txt`, with the conclusion first: what worked, what failed, the first likely cause and the next action. It replaces your serial number, IMEI and address with `[MASQUE]`, so you can share it. `--wait 900` waits for the 15 minutes the phone needs.
 
 If the report does not exist when the command finishes, the phone never answered. Read the message on screen.

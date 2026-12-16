@@ -519,7 +519,7 @@ if unzip -p "$ZIP" META-INF/com/google/android/updater-script > "$US" 2>/dev/nul
     for pat in 'by-name/super' 'lpmake' 'vbmeta' 'by-name/metadata' 'by-name/userdata'; do
       grep -q "$pat" "$TMP/il.clean" && bad "install-logical.sh names $pat: that is outside its job"
     done
-    if grep -q 'isz.*-le.*dsz' "$IL" || grep -q '\[ "\$isz" -le "\$dsz" \]' "$IL"; then
+    if grep -q 'isz.*-le.*dsz' "$IL" || grep -Fq 'num_le "$isz" "$dsz"' "$IL" || grep -q '\[ "\$isz" -le "\$dsz" \]' "$IL"; then
       ok "install-logical.sh compares every image with its partition before writing"
     else
       bad "install-logical.sh does not compare image size with partition size"
@@ -683,7 +683,7 @@ elif unzip -p "$ZIP" check-super.sh > "$CS" 2>/dev/null && [ -s "$CS" ]; then
   grep -q 'by-name/boot' "$CS" \
     && ok "check-super.sh also checks the boot partition" \
     || warn "check-super.sh checks super only: boot and dtbo have no size check"
-  if grep -q 'REAL.*-lt.*EXPECTED' "$CS"; then
+  if grep -q 'REAL.*-lt.*EXPECTED' "$CS" || grep -Fq 'num_lt "$REAL" "$EXPECTED"' "$CS"; then
     ok "check-super.sh refuses a partition smaller than the image"
   else
     bad "check-super.sh does not compare the real partition size with the image"
