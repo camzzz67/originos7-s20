@@ -61,8 +61,12 @@ input.
    - all XML under `vendor/etc/vintf`;
    - `libc.so`, `libdl.so`, `libm.so` for arm64 and arm from `system`
      (falling back to `/lib{64}/bootstrap/` if the top-level file is a
-     symlink), plus only the system leaf libraries needed to resolve the
-     `DT_NEEDED` names of the extracted vendor files.
+     symlink), plus the system leaf libraries needed to resolve the
+     `DT_NEEDED` names of the extracted vendor files. Leaves are searched in
+     every real system library root (including `vndk*` subdirectories and,
+     in full-image mode, the whole extracted tree). Optional legacy leaves
+     absent from the system image are reported as an info line; the HIDL
+     closure and `wpa_supplicant` checks still fail on any unresolved name.
 4. **HIDL closure.** `tools/audit/hidl-closure.sh` runs on the real extracted
    files. The verifier requires 48/48 manifest rows, 24/24 vendor executables
    with every `NEEDED` resolved, ABI/SONAME 48/48, interface versions and
