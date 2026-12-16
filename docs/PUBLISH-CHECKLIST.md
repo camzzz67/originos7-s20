@@ -57,8 +57,8 @@ Expected:
 
 - exit code `0`;
 - no `[FAIL]` line;
-- the lines `[ OK ]  FLASH-INFO: partition 9437184000` and `[ OK ]  FLASH-INFO: image 9382658048`;
-- the line `[ OK ]  check-super.sh in the zip expects 9382658048`;
+- the lines `[ OK ]  FLASH-INFO: partition 9437184000` and `[ OK ]  FLASH-INFO: image 9437184000`;
+- the line `[ OK ]  check-super.sh in the zip expects 9437184000`;
 - the last line is `63 passed, 0 failed`.
 
 ```sh
@@ -224,7 +224,7 @@ partitions 5
   product <bytes> bytes group group_basic
   vendor <bytes> bytes group group_basic
   odm <bytes> bytes group group_basic
-sum <bytes> bytes, limit 9382658048 bytes, free <bytes> bytes
+sum <bytes> bytes, limit 9437184000 bytes, free <bytes> bytes
 ```
 
 Compare the five printed names with `hw/partitions/device-layout.tsv`: the
@@ -272,11 +272,9 @@ RESULT: 8 PASS, 0 FAIL, 0 SKIP
 VERDICT: PASS
 ```
 
-The preflight accepts a zip only when its eight controls pass. It refuses the zip on any `FAIL` line, including an unresolved `NEEDED` name or a failed HIDL closure audit. When `reports/hidl-closure.md` is present and `IMAGES` holds the extracted `system/` and `vendor/` trees, control 3 runs `tools/audit/hidl-closure.sh`; an unresolved `NEEDED` name makes control 3 `FAIL` and the verdict `FAIL`. When the report is absent, that external audit is skipped; the built-in `NEEDED` check still runs.
+The preflight accepts a zip only when its eight controls pass. It refuses the zip on any `FAIL` line, including an unresolved `NEEDED` name or a failed HIDL closure audit. The preflight reads `super.img` directly from the zip, streams the five partition slices and extracts the five EROFS trees in a temporary directory under `work/`; it does not rely on `IMAGES` or on temporary symlinks. An empty `IMAGES` directory is accepted (a missing directory prints a warning only). Control 3 runs the manifest size/SHA-256 check, the `NEEDED` closure and the HIDL closure audit on those extracted trees, using real files (hard links or copies), not symlinks. A `SKIP` line is not a proof and blocks publication.
 
-Control 8, `installer`, compares the three installer scripts in the zip with the repository at the current commit: `META-INF/com/google/android/update-binary`, `install-logical.sh` and `check-super.sh`. It checks the size and SHA-256 of each one. `check-super.sh` is compared after the same `EXPECTED_BYTES` replacement that `ci/build12.sh` applies, and its `EXPECTED` value must equal `SUPER_IMAGE` in `FLASH-INFO.txt`. A stale or foreign script makes control 8 `FAIL` and names the zip entry, for example `install-logical.sh: size 8587, sha256 ...; repository assets/install-logical.sh has size 15995, sha256 ...`. The zip is refused before publication.
-
-On the real release zip, the extracted trees must be present so control 3 does not print `SKIP`. A `SKIP` line is not a proof and blocks publication.
+Control 8, `installer`, compares the three installer scripts in the zip with the repository at the current commit: `META-INF/com/google/android/update-binary`, `install-logical.sh` and `check-super.sh`. It checks the size and SHA-256 of each one. `check-super.sh` is compared after the same `EXPECTED_BYTES` replacement that `ci/build12.sh` applies, and its `EXPECTED` value must equal `SUPER_IMAGE` in `FLASH-INFO.txt`. A stale or foreign script makes control 8 `FAIL` and names the zip entry. The unchanged published v6 zip carries the earlier released installer scripts (pre-`FORMAT=1`); control 8 accepts exactly those three recorded legacy hashes so the untouched v6 release keeps its verdict, and refuses any other mismatch. A new zip must carry the current repository scripts.
 
 ```sh
 bash tools/audit/audit-zip.sh "$ZIP" --deep

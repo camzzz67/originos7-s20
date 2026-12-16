@@ -13,7 +13,7 @@ The numbers come from `hw/partitions/device-layout.tsv`; `docs/PARTITIONS.md` gi
 | `boot` partition | 61 865 984 bytes (59 MiB) | Measured with `blockdev --getsize64` on the phone; matches `BOARD_BOOTIMAGE_PARTITION_SIZE` in the LineageOS `x1s` device tree |
 | `super` partition | 9 437 184 000 bytes (9 000 MiB) | Measured the same way; matches `BOARD_SUPER_PARTITION_SIZE` |
 | Maximum of the logical group | 9 432 989 696 bytes (8 996 MiB) | `BOARD_SAMSUNG_DYNAMIC_PARTITIONS_SIZE`, 4 MiB below the partition |
-| `super.img` the build cuts | 9 382 658 048 bytes | `ci/build12.sh`: partition size minus a 52 MiB margin |
+| `super.img` shipped | 9 437 184 000 bytes | `lpmake` writes the full super device; the table keeps a 64 MiB zero tail (`docs/REBASE-BUILD.md` §4) |
 | `recovery` / `dtbo` | 69 009 408 / 8 388 608 bytes | LineageOS `BoardConfigCommon.mk` |
 
 The phone used for these values: SM-G981B, bootloader `G981BXXSNHYB1` (Android 13), CSC `BOG`, `RP SWREV: B:23`.
@@ -26,7 +26,7 @@ The earlier size failure is settled. The `boot.img` of the ArtisanROM pack is pa
 |---|---|---|
 | Pinned `boot.img` | 44 994 560 bytes, SHA256 `3521f615…9013652` | `kernel/boot-pinned.txt`, checked by `ci/kernel-boot.sh` |
 | Base zip `OriginOS7-base-x1s.zip` | 938 658 370 bytes, SHA256 `6e8dd54c…305b249f22`; its four images match `hw/base/base-images.sha256` | Asset of release `base-v1.0.0`, rebuilt from the ArtisanROM zip on 2026-12-14 |
-| `super.img` table | 5 logical partitions, 9 080 111 104 bytes in total | `docs/IMAGES.md`, `docs/BASE.md` |
+| `super.img` table | 5 logical partitions, capacities 9 367 994 368 bytes in total | `docs/REBASE-BUILD.md` §4, `docs/PARTITIONS.md` §4 |
 | First logical extent | Starts at 1 048 576 bytes | Read back in the image by `tools/super/lp-read.py` |
 
 ## 3. Published zips

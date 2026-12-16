@@ -74,7 +74,11 @@ Table of the shipped image (release `rom-v1`, read from the liblp metadata; see 
 | `odm` | 540 672 |
 | sum | 9 080 111 104 |
 
-The shipped `super.img` is 9 382 658 048 bytes: partition 9 437 184 000 minus the 52 MiB margin the build keeps. The last extent ends at 9 082 257 408; after it, 300 400 640 bytes of the image are empty. The margin does not touch the metadata: the metadata still declare 9 437 184 000.
+The older `rom-v1` image was 9 382 658 048 bytes: partition 9 437 184 000 minus the 52 MiB margin the old build kept. The last extent ended at 9 082 257 408; after it, 300 400 640 bytes of the image were empty.
+
+The current rebase table (`docs/REBASE-BUILD.md` §4) ships `super.img` at the full **9 437 184 000 bytes**, written by `lpmake --device super:9437184000`: five capacities sum to 9 367 994 368 B, the `group_basic` maximum is 9 432 989 696 B (group margin 64 995 328 B), the last extent ends at 9 370 075 136 B and **67 108 864 B (64 MiB)** of zero tail remain before the super end. The metadata still declare 9 437 184 000.
+
+Measured rule of `lpmake` (android-15.0.0_r25): a partition size must be **4 KiB aligned** (the logical block size), not 1 MiB aligned. A request of 10 MiB + 16 KiB (10 502 144 B) was stored unchanged; requests between 4 KiB blocks were rounded up to 4 KiB. The current `vendor` capacity 1 235 238 912 B (10 MiB + 16 KiB modulo 1 MiB) is therefore valid. Extent starts stay 1 MiB aligned (lpmake default), and a group maximum need not be 1 MiB aligned.
 
 ## 5. What stays unknown
 

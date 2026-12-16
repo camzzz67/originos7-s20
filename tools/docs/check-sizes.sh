@@ -2,14 +2,14 @@
 # check-sizes.sh - one partition size, one image size, everywhere.
 #   9 437 184 000  the super partition of the S20 (SM-G981B, x1s)
 #    61 865 984  the boot partition of the same phone (59 MiB)
-#   9 382 658 048  super.img in the zip, so 54 525 952 bytes (52 MiB) stay free
+#   9 437 184 000  super.img in the zip: lpmake writes the whole super device
 # Fails when the old value 9 432 989 696 is given as the super partition, when a
-# code constant disagrees, when the build no longer cuts the image to
-# 9 382 658 048, when a document gives the image size as the partition size, or
-# when check-super.sh carries a written number. reports/ holds dated logs and is
-# not read. 9 432 989 696 is the maximum of the logical group, not a partition:
-# it may appear only in docs/PARTITIONS.md, hw/partitions/device-layout.tsv,
-# docs/STATE.md, tools/audit/devices.conf, docs/REBASE-BUILD.md and
+# code constant disagrees, when a document gives the old image size as the
+# partition size, or when check-super.sh carries a written size outside
+# EXPECTED. reports/ holds dated logs and is not read. 9 432 989 696 is the
+# maximum of the logical group, not a partition: it may appear only in
+# docs/PARTITIONS.md, hw/partitions/device-layout.tsv, docs/STATE.md,
+# tools/audit/devices.conf, docs/REBASE-BUILD.md and
 # docs/REBASE-BUILD-RECIPE.md, and only on a line that names it as the group.
 # Usage: sh tools/docs/check-sizes.sh [OriginOS7-S20.zip]
 set -u
@@ -18,8 +18,8 @@ REPO=$(CDPATH= cd -- "$HERE/../.." && pwd)
 cd "$REPO" || exit 2
 ZIP=${1:-}
 P=9437184000
-I=9382658048
-M=$(( 52 * 1024 * 1024 ))
+I=9437184000
+M=0
 OLD=9432989696
 B=61865984
 PASS=0
@@ -51,9 +51,9 @@ c() { # file sed-expr label want
   [ "$v" = "$4" ] && ok "$3 = $4 ($1)" || bad "$3 is '${v:-nothing}' in $1, want $4"
 }
 c ci/build12.sh 's/^BUDGET=\([0-9]*\)$/\1/p' BUDGET "$P"
-c ci/build12.sh 's/^MARGIN=\$(( \([0-9]*\) \* 1024 \* 1024 ))$/\1/p' "MARGIN MiB" 52
+c ci/build12.sh 's/^MARGIN=\$(( \([0-9]*\) \* 1024 \* 1024 ))$/\1/p' "MARGIN MiB" 0
 c ci/make-super.sh 's/^DEVICE="\${SUPER_DEVICE:-\([0-9]*\)}"$/\1/p' DEVICE "$P"
-c ci/make-super.sh 's/^MARGIN="\${SUPER_MARGIN:-\$(( \([0-9]*\) \* 1024 \* 1024 ))}"$/\1/p' "margin MiB" 52
+c ci/make-super.sh 's/^MARGIN="\${SUPER_MARGIN:-\$(( \([0-9]*\) \* 1024 \* 1024 ))}"$/\1/p' "margin MiB" 0
 c ci/measure.sh 's/^GROUP=\([0-9]*\).*$/\1/p' GROUP "$P"
 c ci/build2.sh 's/^SUPER_GROUP=\([0-9]*\)$/\1/p' SUPER_GROUP "$P"
 c ci/images-fit.sh 's/^DEVICE=\([0-9]*\)$/\1/p' DEVICE "$P"
@@ -127,9 +127,11 @@ else
   F=$(unzip -p "$ZIP" FLASH-INFO.txt 2>/dev/null)
   [ -z "$F" ] && bad "no FLASH-INFO.txt in $ZIP"
   if [ -n "$F" ]; then
-    printf '%s' "$F" | grep -q "holds $P octets" && ok "FLASH-INFO: partition $P" \
+    printf '%s' "$F" | grep -qE "super \(one image, table inside\)[[:space:]]+$P bytes" \
+      && ok "FLASH-INFO: partition $P" \
       || bad "FLASH-INFO does not give the partition size $P"
-    printf '%s' "$F" | grep -q "holds $I octets" && ok "FLASH-INFO: image $I" \
+    printf '%s' "$F" | grep -qE "super \(one image, table inside\)[[:space:]]+$I bytes" \
+      && ok "FLASH-INFO: image $I" \
       || bad "FLASH-INFO does not give the image size $I"
     printf '%s' "$F" | grep -q "$OLD" && bad "FLASH-INFO still says $OLD" \
       || ok "FLASH-INFO has no old value"
@@ -138,8 +140,10 @@ else
   E=$(printf '%s\n' "$S" | sed -n 's/^EXPECTED=\([0-9][0-9]*\)$/\1/p' | head -1)
   [ "$E" = "$I" ] && ok "check-super.sh in the zip expects $I" \
     || bad "check-super.sh in the zip expects '${E:-nothing}', want $I"
-  printf '%s\n' "$S" | grep -q "$P" && bad "check-super.sh in the zip writes the partition size" \
-    || ok "check-super.sh in the zip writes no partition size"
+  OTHER=$(printf '%s\n' "$S" | grep -v '^[[:space:]]*#' \
+    | grep -v '^EXPECTED=[0-9][0-9]*$' | grep "$P" 2>/dev/null)
+  [ -z "$OTHER" ] && ok "check-super.sh in the zip has no other written size" \
+    || bad "check-super.sh in the zip writes a partition size outside EXPECTED"
 fi
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
