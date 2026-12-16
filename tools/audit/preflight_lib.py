@@ -42,15 +42,6 @@ INSTALLER_SCRIPTS = (
     ("install-logical.sh", "assets/install-logical.sh", False),
     ("check-super.sh", "assets/check-super.sh", True),
 )
-# The unchanged published v6 zip was built before the FORMAT=1 installer chain
-# landed on main.  Control 8 accepts those exact three released scripts so the
-# untouched v6 release keeps its preflight verdict; any other mismatch fails.
-LEGACY_V6_INSTALLER_SHA256 = {
-    "META-INF/com/google/android/update-binary": "c5d21e025f58a715dd2ca24768bdd6d1af75c7c56997a226ebcd827243469bf9",
-    "install-logical.sh": "947f04c078277a0cf7312f3eb932217a37ee7a8cfae031a5e7421ad3bf42414c",
-    "check-super.sh": "c4c0498403f92e8ef64fee2b9e3ed97ecfd307ecfa7a59cfa06941c073b75a4f",
-}
-
 DOMAINS = (
     "hal_audio_default", "hal_authfw_default", "hal_blockchain_default",
     "hal_bluetooth_default", "hal_camera_default", "hal_cas_default",
