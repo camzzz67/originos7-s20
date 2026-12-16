@@ -57,7 +57,7 @@ DOMAINS = (
     "hal_configstore_default", "hal_ddar_default", "hal_drk_default",
     "hal_drm_default", "hal_dumpstate_default", "hal_engmode_default",
     "hal_face_default", "hal_fingerprint_default", "hal_gatekeeper_default",
-    "hal_geotrns_default", "hal_gnss_default",
+    "hal_geotrans_default", "hal_gnss_default",
     "hal_graphics_allocator_default", "hal_graphics_composer_default",
     "hal_hdcp_default", "hal_hdm_default", "hal_health_default",
     "hal_hqm_default", "hal_hyper_default", "hal_iccc_default",
@@ -603,5 +603,3 @@ def parse_manifest(path):
             rows.append({"name": name, "abi": abi, "dest": dest,
                          "size": isize, "sha256": sha.lower()})
     return rows
-
-
