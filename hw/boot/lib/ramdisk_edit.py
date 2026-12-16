@@ -8,7 +8,18 @@ the logical partitions rewritten, and a prop.default of 22 bytes.
   1. the logical partitions get the rows of the reference fstab:
      `system` twice (ext4 first, then erofs), `system_ext` in nofail, `product`
      in nofail, `vendor`, `odm`, and `vendor_dlkm`;
-  2. prop.default: ro.sf.lcd_density=600.
+  2. prop.default: ro.sf.lcd_density=600 (created when absent, as in the
+     reference port);
+  3. the first-stage init is patched to keep the ramdisk root (non-SAR boot):
+     the `bl SwitchRoot` call in TrySwitchSystemAsRoot is replaced by a NOP.
+     The vivo system image is packed flat (bin/init, etc/ at its root, no
+     /system directory and no /dev, /proc, /sys). Android 11 first-stage init
+     mounts it at /system and then SwitchRoot("/system") fails on the missing
+     /dev directory of the read-only EROFS image. Keeping the ramdisk root
+     leaves /system mounted at /system and execs /system/bin/init;
+  4. the root rc files of the vivo system image (init.environ.rc, init.vivo.rc,
+     init.vivo.common.rc, init.vivo.soc.rc) are added to the ramdisk root.
+     They were dropped when the build packed the inner system/system tree.
 
 Why system_ext and product matter: the ArtisanROM and Samsung ramdisks mount
 neither /system_ext nor, on some builds, /product. The vivo system keeps its
@@ -25,14 +36,18 @@ Every other cpio record is written back with its own header, so nothing else
 changes. The kernel, the second stage and the dtb are copied byte for byte.
 
 Proof: the script reads its own output back and compares its cpio records
-with the records of the source boot, one by one. Only fstab.exynos990 and
-prop.default may differ, and kernel, second and dtb must be byte for byte the
-same. Any other difference stops the script (exit 1), so a bad edit cannot be
-written into the build. --diff FILE writes that proof to a text file.
+with the records of the source boot, one by one. Only fstab.exynos990,
+prop.default and the four-byte init patch may differ, only prop.default and
+the root rc files may be added, and kernel, second and dtb must be byte for
+byte the same. Any other difference stops the script (exit 1), so a bad edit
+cannot be written into the build. --diff FILE writes that proof to a text file.
+
+The rehearsal fixture has a shell stand-in for init, not the real ELF. The
+init patch is skipped there; the root rc files are still added.
 
 Usage:
   ramdisk_edit.py --boot <boot.img> --ref <fstab of the reference> --out <file>
-                  [--diff <proof.txt>]
+                  [--diff <proof.txt>] [--rootfs <dir>]
 """
 
 import argparse
@@ -56,6 +71,20 @@ bootimg = load("bootimg_ramdisk")
 cpio = load("ramdisk_cpio")
 
 DENSITY = "ro.sf.lcd_density=600"
+
+# The Android 11 first-stage init of the kernel boot (sha256 cbc52ccc...).
+# TrySwitchSystemAsRoot calls SwitchRoot("/system") at vaddr 0x263888:
+#   bl 0x268c24 -> 0x940014e7 -> bytes e7 14 00 94
+# File offset = vaddr - 0x200000 = 0x63888. Replace the call by a NOP
+# (0xd503201f -> bytes 1f 20 03 d5) so the ramdisk root is kept.
+INIT_SHA256 = "cbc52cccb51c35e45936894192d6b8caf0802073b682331eb828c3f84db07032"
+INIT_PATCH_OFFSET = 0x63888
+INIT_BL = b"\xe7\x14\x00\x94"
+INIT_NOP = b"\x1f\x20\x03\xd5"
+
+# Root rc files of the vivo system image, added to the ramdisk root.
+ROOTFS_FILES = ("init.environ.rc", "init.vivo.rc", "init.vivo.common.rc",
+                "init.vivo.soc.rc")
 
 # The partitions the zip writes, in the order of the reference fstab.
 LOGICAL = ("/system", "/product", "/system_ext", "/vendor", "/odm")
@@ -148,12 +177,46 @@ def only_rows_changed(after, before, ref_text):
     return kept == got and DENSITY in new
 
 
+def patch_init(data):
+    """Patch the known first-stage init; return (new_data, patched)."""
+    if hashlib.sha256(data).hexdigest() != INIT_SHA256:
+        # The rehearsal fixture uses a shell stand-in, not an ELF.
+        if not data.startswith(b"\x7fELF"):
+            return data, False
+        raise SystemExit("ECHEC: init is not the known first-stage init "
+                         "(sha256 %s)" % hashlib.sha256(data).hexdigest())
+    if data[INIT_PATCH_OFFSET:INIT_PATCH_OFFSET + 4] != INIT_BL:
+        raise SystemExit("ECHEC: init has no bl SwitchRoot at 0x%x: %s"
+                         % (INIT_PATCH_OFFSET,
+                            data[INIT_PATCH_OFFSET:INIT_PATCH_OFFSET + 4].hex()))
+    out = bytearray(data)
+    out[INIT_PATCH_OFFSET:INIT_PATCH_OFFSET + 4] = INIT_NOP
+    return bytes(out), True
+
+
+def load_rootfs(rootfs_dir):
+    files = {}
+    for name in ROOTFS_FILES:
+        path = os.path.join(rootfs_dir, name)
+        if os.path.isfile(path):
+            with open(path, "rb") as fh:
+                files[name] = fh.read()
+            continue
+        gz = path + ".gz"
+        if not os.path.isfile(gz):
+            raise SystemExit("ECHEC: missing root rc file: %s (or %s)" % (path, gz))
+        with open(gz, "rb") as fh:
+            files[name] = gzip.decompress(fh.read())
+    return files
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--boot", required=True)
     ap.add_argument("--ref", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--diff", default="")
+    ap.add_argument("--rootfs", default=os.path.join(HERE, "..", "rootfs"))
     args = ap.parse_args()
 
     image = bootimg.read(args.boot)
@@ -184,7 +247,53 @@ def main():
         for src, fs, flags in rows(after).get(mp, []):
             print("  %-12s %-6s %s" % (mp, fs, flags))
 
-    # Keep prop.default untouched for this five-partition target.
+    next_ino = max(r.ino for r in records) + 1
+    prop = names.get("prop.default")
+    prop_added = False
+    prop_changed = False
+    if prop is None:
+        records.append(cpio.Record(ino=next_ino, mode=0o100644, uid=0, gid=0,
+                                   nlink=1, mtime=0,
+                                   data=(DENSITY + "\n").encode(), name="prop.default"))
+        next_ino += 1
+        prop_added = True
+        print("- prop.default: created, %s" % DENSITY)
+    else:
+        text = prop.data.decode("utf-8", "replace")
+        if DENSITY in text.splitlines():
+            print("- prop.default: %s already there" % DENSITY)
+        else:
+            keep = [ln for ln in text.splitlines() if not ln.startswith("ro.sf.lcd_density=")]
+            keep.append(DENSITY)
+            prop.data = ("\n".join(keep) + "\n").encode()
+            prop_changed = True
+            print("- prop.default: %s written" % DENSITY)
+
+    init_rec = names.get("init")
+    if init_rec is None:
+        init_patched = False
+        print("- init: no init entry (rehearsal fixture), SwitchRoot patch skipped")
+    else:
+        new_init, init_patched = patch_init(init_rec.data)
+        if init_patched:
+            init_rec.data = new_init
+            print("- init: bl SwitchRoot at 0x%x replaced by NOP (non-SAR boot)"
+                  % INIT_PATCH_OFFSET)
+        else:
+            print("- init: rehearsal stand-in, SwitchRoot patch skipped")
+
+    rootfs = load_rootfs(args.rootfs)
+    added_rc = []
+    for name in ROOTFS_FILES:
+        if name in names:
+            if names[name].data != rootfs[name]:
+                raise SystemExit("ECHEC: ramdisk already has a different %s" % name)
+            continue
+        records.append(cpio.Record(ino=next_ino, mode=0o100644, uid=0, gid=0,
+                                   nlink=1, mtime=0, data=rootfs[name], name=name))
+        next_ino += 1
+        added_rc.append(name)
+    print("- root rc files added: %s" % (", ".join(added_rc) or "none"))
 
     diff = []
     for line in after.splitlines():
@@ -216,11 +325,16 @@ def main():
     if back["ramdisk"] != new_gz:
         raise SystemExit("ECHEC: the ramdisk of the new image is not the one written")
     back_records = cpio.read(gzip.decompress(back["ramdisk"]))
-    extra = [r.name for r in back_records if r.name not in {b.name for b in before_records}]
-    gone = [r.name for r in before_records if r.name not in {r.name for r in back_records}]
-    if gone or extra:
-        raise SystemExit("ECHEC: entries of the ramdisk were removed (%s) or added (%s)"
-                         % (", ".join(gone) or "none", ", ".join(extra) or "none"))
+    before_names = {b.name for b in before_records}
+    back_names = {r.name for r in back_records}
+    extra = [r.name for r in back_records if r.name not in before_names]
+    gone = [r.name for r in before_records if r.name not in back_names]
+    expected_added = (["prop.default"] if prop_added else []) + \
+                     [n for n in ROOTFS_FILES if n not in before_names]
+    if gone or extra != expected_added:
+        raise SystemExit("ECHEC: entries of the ramdisk were removed (%s) or added (%s), expected added %s"
+                         % (", ".join(gone) or "none", ", ".join(extra) or "none",
+                            ", ".join(expected_added) or "none"))
     back_by_name = {r.name: r for r in back_records}
     changed = []
     same = 0
@@ -230,10 +344,35 @@ def main():
         else:
             changed.append(b.name)
     allowed = {fstab_name}
+    if init_patched:
+        allowed.add("init")
+    if prop_changed:
+        allowed.add("prop.default")
     wrong = [n for n in changed if n not in allowed]
     if wrong:
-        raise SystemExit("ECHEC: the edit changed more than the fstab: %s"
+        raise SystemExit("ECHEC: the edit changed more than the fstab and init: %s"
                          % ", ".join(wrong))
+    if init_patched:
+        old_init = next(b for b in before_records if b.name == "init").data
+        new_init = back_by_name["init"].data
+        if len(old_init) != len(new_init):
+            raise SystemExit("ECHEC: init length changed")
+        diffs = [i for i in range(len(old_init)) if old_init[i] != new_init[i]]
+        if diffs != list(range(INIT_PATCH_OFFSET, INIT_PATCH_OFFSET + 4)):
+            raise SystemExit("ECHEC: init changed outside the SwitchRoot call: %s"
+                             % diffs[:8])
+        if old_init[INIT_PATCH_OFFSET:INIT_PATCH_OFFSET + 4] != INIT_BL or \
+           new_init[INIT_PATCH_OFFSET:INIT_PATCH_OFFSET + 4] != INIT_NOP:
+            raise SystemExit("ECHEC: init patch bytes are wrong")
+    elif "init" in before_names:
+        if back_by_name["init"].raw() != next(b for b in before_records if b.name == "init").raw():
+            raise SystemExit("ECHEC: init changed without the known first-stage init")
+    for name in expected_added:
+        r = back_by_name[name]
+        want = (DENSITY + "\n").encode() if name == "prop.default" else rootfs[name]
+        if r.data != want or r.mode != 0o100644 or r.uid != 0 or r.gid != 0 \
+           or r.nlink != 1 or r.mtime != 0:
+            raise SystemExit("ECHEC: added %s does not match the expected file" % name)
     old_prop = names.get("prop.default")
     new_prop = back_by_name.get("prop.default")
     if new_prop is not None and (old_prop is None or old_prop.raw() != new_prop.raw()):
@@ -256,6 +395,11 @@ def main():
                   % (len(before_records), len(back_records), same))
     header.append("changed: %s" % (", ".join(changed) or "none"))
     header.append("added: %s; removed: none" % (", ".join(extra) or "none"))
+    if init_patched:
+        header.append("init: bl SwitchRoot at 0x%x replaced by NOP (non-SAR boot)" % INIT_PATCH_OFFSET)
+    else:
+        header.append("init: unchanged (rehearsal stand-in)")
+    header.append("root rc files: %s" % (", ".join(added_rc) or "none added"))
     header.append("fstab diff:")
     proof = "\n".join(header + ["  " + ln for ln in diff]) + "\n"
     if args.diff:

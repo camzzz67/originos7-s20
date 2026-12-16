@@ -13,12 +13,14 @@ of the chain, separately:
      one pinned in kernel/boot-source-pinned.txt;
   2. kernel, second, recovery_dtbo and dtb of the source and of the boot.img
      in the zip are byte for byte the same;
-  3. the ramdisk entries are the same, in the same order, except prop.default
-     which the edit may add or rewrite (one line, ro.sf.lcd_density=600). Every
-     other entry, fstab.exynos990 aside, is byte for byte the same, cpio
-     header included;
+  3. the ramdisk entries are the same, in the same order, except the four root
+     rc files added at the end (init.environ.rc, init.vivo.rc,
+     init.vivo.common.rc, init.vivo.soc.rc), the fstab and the four-byte init
+     patch. Every other entry is byte for byte the same, cpio header included;
   4. the only entry whose rows change is fstab.exynos990; the diff of its rows
-     is printed;
+     is printed. The init patch is exactly the bl SwitchRoot at 0x63888
+     replaced by a NOP (non-SAR boot), and the added root rc files are the
+     files of hw/boot/rootfs;
   5. the edit applied again to the source gives the same bytes and the same
      sha256 as the boot.img in the zip (same input, same boot).
 
@@ -40,6 +42,7 @@ sys.path.insert(0, os.path.join(ROOT, "hw", "boot", "lib"))
 
 import bootimg_ramdisk
 import ramdisk_cpio
+import ramdisk_edit
 
 
 def pin(path):
@@ -149,9 +152,12 @@ def main(argv):
         names_out = [r.name for r in recs_out]
         added = [n for n in names_out if n not in names_in]
         removed = [n for n in names_in if n not in names_out]
-        if removed or added not in ([], ["prop.default"]):
-            bad.append("ramdisk entries removed (%s) or added (%s)"
-                       % (", ".join(removed) or "none", ", ".join(added) or "none"))
+        want_added = [list(ramdisk_edit.ROOTFS_FILES),
+                      ["prop.default"] + list(ramdisk_edit.ROOTFS_FILES)]
+        if removed or added not in want_added:
+            bad.append("ramdisk entries removed (%s) or added (%s), expected added %s"
+                       % (", ".join(removed) or "none", ", ".join(added) or "none",
+                          " or ".join(", ".join(x) for x in want_added)))
         common_in = [n for n in names_in if n in names_out]
         common_out = [n for n in names_out if n in names_in]
         if common_in != common_out:
@@ -164,11 +170,37 @@ def main(argv):
         elif "first_stage_ramdisk/fstab.exynos990" in by_name_in:
             allowed.add("first_stage_ramdisk/fstab.exynos990")
         allowed.add("prop.default")
+        init_in = by_name_in.get("init")
+        init_out = by_name_out.get("init")
+        init_patched = False
+        if init_in is not None and init_out is not None:
+            if init_in.data.startswith(b"\x7fELF"):
+                if hashlib.sha256(init_in.data).hexdigest() != ramdisk_edit.INIT_SHA256:
+                    bad.append("the source init is not the known first-stage init")
+                else:
+                    init_patched = True
+                    allowed.add("init")
+                    off = ramdisk_edit.INIT_PATCH_OFFSET
+                    if len(init_in.data) != len(init_out.data):
+                        bad.append("init length changed")
+                    else:
+                        diffs = [i for i in range(len(init_in.data))
+                                 if init_in.data[i] != init_out.data[i]]
+                        if diffs != list(range(off, off + 4)):
+                            bad.append("init changed outside the SwitchRoot call")
+                        if init_in.data[off:off + 4] != ramdisk_edit.INIT_BL or \
+                           init_out.data[off:off + 4] != ramdisk_edit.INIT_NOP:
+                            bad.append("init patch bytes are wrong")
+            elif init_in.raw() != init_out.raw():
+                bad.append("the rehearsal init stand-in changed")
         changed = [n for n in common_in if by_name_in[n].raw() != by_name_out[n].raw()]
         unexpected = [n for n in changed if n not in allowed]
         if unexpected:
-            bad.append("ramdisk entries changed besides the fstab and prop.default: %s"
+            bad.append("ramdisk entries changed besides the fstab and init: %s"
                        % ", ".join(unexpected))
+        if init_patched:
+            print("  [ OK ]  init: bl SwitchRoot at 0x%x replaced by NOP (non-SAR boot)"
+                  % ramdisk_edit.INIT_PATCH_OFFSET)
         if "prop.default" in by_name_out:
             old = by_name_in.get("prop.default")
             old_text = "" if old is None else old.data.decode("utf-8", "replace")
@@ -179,6 +211,32 @@ def main(argv):
                    and not ln.startswith("ro.sf.lcd_density=")]
             if kept != got or "ro.sf.lcd_density=600" not in new_text.splitlines():
                 bad.append("prop.default changed by more than the density line")
+        if "prop.default" in added:
+            r = by_name_out["prop.default"]
+            if r.data != b"ro.sf.lcd_density=600\n" or r.mode != 0o100644 or \
+               r.uid != 0 or r.gid != 0 or r.nlink != 1 or r.mtime != 0:
+                bad.append("added prop.default is not ro.sf.lcd_density=600")
+            else:
+                print("  [ OK ]  prop.default: ro.sf.lcd_density=600")
+        rootfs_dir = os.path.join(ROOT, "hw", "boot", "rootfs")
+        try:
+            rootfs = ramdisk_edit.load_rootfs(rootfs_dir)
+        except SystemExit as exc:
+            bad.append(str(exc))
+            rootfs = {}
+        for name in ramdisk_edit.ROOTFS_FILES:
+            r = by_name_out.get(name)
+            if r is None:
+                bad.append("the ramdisk of the zip has no %s" % name)
+                continue
+            if name not in rootfs:
+                continue
+            if r.data != rootfs[name]:
+                bad.append("%s in the ramdisk is not hw/boot/rootfs/%s" % (name, name))
+            elif r.mode != 0o100644 or r.uid != 0 or r.gid != 0 or r.nlink != 1 or r.mtime != 0:
+                bad.append("%s has a wrong cpio header" % name)
+        if not bad:
+            print("  [ OK ]  root rc files: %s" % ", ".join(ramdisk_edit.ROOTFS_FILES))
         if "fstab.exynos990" not in by_name_out and "first_stage_ramdisk/fstab.exynos990" not in by_name_out:
             bad.append("the ramdisk of the zip has no fstab.exynos990")
         if not bad:
@@ -223,7 +281,7 @@ def main(argv):
                 print("  [FAIL]  " + b)
             print("REFUSED: the boot.img of the zip is not the proven ramdisk edit")
             return 1
-        print("BOOT EDIT: OK - the ramdisk edit changes the fstab and prop.default only")
+        print("BOOT EDIT: OK - the ramdisk edit changes the fstab and init, and adds the root rc files")
         return 0
     finally:
         try:

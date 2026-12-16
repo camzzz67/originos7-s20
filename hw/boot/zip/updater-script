@@ -1,0 +1,6 @@
+# The real work is in update-binary, a shell script. This file only needs to be
+# present and non-empty for recoveries that read updater-script before running
+# the package.
+#
+# This package writes the boot partition only. It does not touch dtbo, vbmeta,
+# super, system, product or any dynamic partition.
