@@ -116,8 +116,12 @@ grep -q 'blockdev --getsize64' assets/check-super.sh && ok "reads the real size 
   || bad "does not read the partition size"
 grep -q '/sys/class/block' assets/check-super.sh && ok "falls back to /sys/class/block" \
   || bad "no /sys/class/block fallback"
-grep -q '"\$REAL" -lt "\$EXPECTED"' assets/check-super.sh && ok "refuses partition < image" \
-  || bad "does not compare the partition with the image"
+if grep -Fq 'num_lt "$REAL" "$EXPECTED"' assets/check-super.sh || \
+   grep -q '"\$REAL" -lt "\$EXPECTED"' assets/check-super.sh; then
+  ok "refuses partition < image (awk 64-bit)"
+else
+  bad "does not compare the partition with the image"
+fi
 
 printf '\n6. The zip\n'
 if [ -z "$ZIP" ]; then

@@ -21,6 +21,16 @@ DEV="${SUPER_DEV:-/dev/block/by-name/super}"
 EXPECTED=EXPECTED_BYTES
 Z="${ZIPFILE:-${1:-}}"
 
+# TWRP's sh compares with 32-bit signed integers: a byte size above 2^31
+# becomes negative in a shell test against 0. Byte comparisons use awk (64-bit).
+is_num() {
+  case "$1" in ''|*[!0-9]*) return 1 ;; esac
+  return 0
+}
+num_gt() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 > b + 0) }'; }
+num_le() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 <= b + 0) }'; }
+num_lt() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 < b + 0) }'; }
+
 # Print group, device and partition sizes from the liblp metadata of super.img.
 lp_table() {
   unzip -p "$1" super.img 2>/dev/null \
@@ -111,14 +121,15 @@ if [ -z "$REAL" ]; then
   N=$(readlink -f "$DEV" 2>/dev/null)
   N=${N##*/}
   if [ -n "$N" ] && [ -r "/sys/class/block/$N/size" ]; then
-    REAL=$(( $(cat "/sys/class/block/$N/size") * 512 ))
+    REAL=$(awk -v s="$(cat "/sys/class/block/$N/size" 2>/dev/null)" \
+      'BEGIN { printf "%.0f\n", (s + 0) * 512 }')
   fi
 fi
 if [ -z "$REAL" ] && [ -f "$DEV" ]; then
   REAL=$(stat -c%s "$DEV" 2>/dev/null)
 fi
 
-if [ -z "$REAL" ] || [ "$REAL" -le 0 ]; then
+if [ -z "$REAL" ] || ! is_num "$REAL" || ! num_gt "$REAL" 0; then
   echo "super size check: cannot read the size of $DEV"
   exit 12
 fi
@@ -138,10 +149,6 @@ INFO=$(unzip -p "$Z" FLASH-INFO.txt 2>/dev/null) || {
 fi_get() {
   printf '%s\n' "$INFO" | awk -F= -v k="$1" \
     '$1 == k { n++; v = substr($0, length(k) + 2) } END { if (n != 1) exit 1; print v }'
-}
-is_num() {
-  case "$1" in ''|*[!0-9]*) return 1 ;; esac
-  return 0
 }
 fi_part_size() {
   printf '%s\n' "$FI_PARTS" | awk -F= -v p="$1" '$1 == p { print $2; exit }'
@@ -186,10 +193,10 @@ for p in system system_ext product vendor odm; do
     exit 13
   fi
   is_num "$v" || { echo "super size check: FLASH-INFO PARTITION $p is not numeric"; exit 13; }
-  [ "$v" -gt 0 ] || { echo "super size check: FLASH-INFO PARTITION $p is zero"; exit 13; }
+  num_gt "$v" 0 || { echo "super size check: FLASH-INFO PARTITION $p is zero"; exit 13; }
 done
 FI_SUM=$(printf '%s\n' "$FI_PARTS" | awk -F= '{ s += $2 } END { printf "%.0f\n", s }')
-[ "$FI_SUM" -le "$FI_GROUP_MAX" ] || {
+num_le "$FI_SUM" "$FI_GROUP_MAX" || {
   echo "super size check: FLASH-INFO partitions sum $FI_SUM > group maximum $FI_GROUP_MAX"
   exit 14
 }
@@ -214,7 +221,7 @@ fi
 
 echo "super size check: partition $REAL bytes, image $EXPECTED bytes, FLASH-INFO format $FI_FORMAT version $FI_VERSION"
 
-if [ "$REAL" -lt "$EXPECTED" ]; then
+if num_lt "$REAL" "$EXPECTED"; then
   echo "super size check: TOO SMALL, the image needs $EXPECTED bytes and the partition has $REAL"
   exit 10
 fi
@@ -247,5 +254,6 @@ for p in system system_ext product vendor odm; do
   fi
 done
 
-echo "super size check: ok, FLASH-INFO matches the table; $(( (REAL - EXPECTED) / 1048576 )) MiB stay free"
+FREE_MIB=$(awk -v r="$REAL" -v e="$EXPECTED" 'BEGIN { printf "%.0f\n", (r - e) / 1048576 }')
+echo "super size check: ok, FLASH-INFO matches the table; $FREE_MIB MiB stay free"
 exit 0

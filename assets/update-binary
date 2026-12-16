@@ -42,6 +42,14 @@ say() { echo "$*" | tee -a "$LOG"; }
 abort() { say "ABORT: $*"; say "REFUSED code 3"; exit 3; }
 die() { say "$2"; say "REFUSED code $1"; exit "$1"; }
 
+# TWRP's sh compares with 32-bit signed integers. Byte sizes use awk (64-bit).
+is_num() {
+  case "$1" in ''|*[!0-9]*) return 1 ;; esac
+  return 0
+}
+num_gt() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 > b + 0) }'; }
+blocks_mib() { awk -v n="$1" 'BEGIN { printf "%.0f\n", int((n + 0 + 1048575) / 1048576) }'; }
+
 say "Origin OS 7 for Samsung Galaxy S20 - shell installer"
 say "log: $LOG"
 
@@ -119,8 +127,8 @@ say "super written and read back"
 # --------------------------------------------------------- 7. boot and dtbo
 BSZ=$(unzip -l "$Z" boot.img 2>/dev/null | awk '$4=="boot.img"{print $1; exit}')
 DSZ=$(unzip -l "$Z" dtbo.img 2>/dev/null | awk '$4=="dtbo.img"{print $1; exit}')
-[ -n "${BSZ:-}" ] && [ "${BSZ:-0}" -gt 0 ] || abort "E1001: boot.img is not in the zip."
-[ -n "${DSZ:-}" ] && [ "${DSZ:-0}" -gt 0 ] || abort "E1001: dtbo.img is not in the zip."
+[ -n "${BSZ:-}" ] && is_num "$BSZ" && num_gt "$BSZ" 0 || abort "E1001: boot.img is not in the zip."
+[ -n "${DSZ:-}" ] && is_num "$DSZ" && num_gt "$DSZ" 0 || abort "E1001: dtbo.img is not in the zip."
 
 say "writing boot.img ($BSZ bytes)"
 unzip -p "$Z" boot.img | dd of=/dev/block/by-name/boot bs=4194304 conv=fsync,notrunc 2>>"$LOG" || exit 36
@@ -132,11 +140,13 @@ WANT_D=$(unzip -p "$Z" images.sha256 2>/dev/null | awk '$3=="dtbo.img"{print $1;
 [ -n "${WANT_B:-}" ] || die 41 "no fingerprint for boot.img in images.sha256 (code 41)"
 [ -n "${WANT_D:-}" ] || die 41 "no fingerprint for dtbo.img in images.sha256 (code 41)"
 
-GOT_B=$(dd if=/dev/block/by-name/boot bs=1048576 count=$(( (BSZ + 1048575) / 1048576 )) 2>/dev/null | head -c "$BSZ" | sha256sum | cut -d' ' -f1)
+B_BLOCKS=$(blocks_mib "$BSZ")
+GOT_B=$(dd if=/dev/block/by-name/boot bs=1048576 count="$B_BLOCKS" 2>/dev/null | head -c "$BSZ" | sha256sum | cut -d' ' -f1)
 [ "$GOT_B" = "$WANT_B" ] || die 37 "boot: read back $GOT_B, want $WANT_B (code 37)"
 say "read back ok: boot, $BSZ bytes, sha256 $GOT_B"
 
-GOT_D=$(dd if=/dev/block/by-name/dtbo bs=1048576 count=$(( (DSZ + 1048575) / 1048576 )) 2>/dev/null | head -c "$DSZ" | sha256sum | cut -d' ' -f1)
+D_BLOCKS=$(blocks_mib "$DSZ")
+GOT_D=$(dd if=/dev/block/by-name/dtbo bs=1048576 count="$D_BLOCKS" 2>/dev/null | head -c "$DSZ" | sha256sum | cut -d' ' -f1)
 [ "$GOT_D" = "$WANT_D" ] || die 37 "dtbo: read back $GOT_D, want $WANT_D (code 37)"
 say "read back ok: dtbo, $DSZ bytes, sha256 $GOT_D"
 
