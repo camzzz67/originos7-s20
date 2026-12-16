@@ -355,3 +355,100 @@ published; the fix is in the repository for the next build.
 
      If a read-back hash differs, stop and restore the `boot`/`dtbo` backup
      (section 5.1). After both hashes match, reboot to System as in section 4.
+
+## 7. Boot fix after v9 install (non-SAR init)
+
+The published v9 zip installs, but the phone dies at the first-stage root
+switch. The pstore log shows:
+
+```text
+init: [libfs_mgr]__mount(source=/dev/block/dm-0,target=/system,type=erofs)=0: Success
+init: Swapping root to '/system'
+init: Unable to move mount at '/dev': No such file or directory
+[init] trap before init(1) group exit, exit_code: 32512
+Kernel panic - not syncing: Attempted to kill init task group! exitcode=0x00007f00
+```
+
+### 7.1 Cause and proof
+
+- The v9 `boot.img` ramdisk (`d33f057d...`) carries the Android 11 first-stage
+  `init` (sha256 `cbc52ccc...`, API 30). It mounts the EROFS `system` at
+  `/system`, then `TrySwitchSystemAsRoot()` calls `SwitchRoot("/system")`.
+  `SwitchRoot` walks `/proc/mounts`, does `mkdir("/system" + path, 0755)` for
+  each mount point, then `mount(path, new_path, NULL, MS_MOVE, NULL)`. The
+  `mkdir` fails on the read-only EROFS image and its error is ignored; the
+  `MS_MOVE` then fails with `ENOENT` on `/dev`.
+- The v9 `system.img` EROFS root (NID 52) is flat: `apex app bin build.prop
+  custom data dyn etc fonts framework lib lib64 media priv-app product(symlink)
+  res ro.prop rw.prop system_ext(symlink) usr vendor(symlink) vgc-common xbin`.
+  It has **no** `dev`, `proc`, `sys`, `mnt`, `metadata`, `prism`, `optics`,
+  `misc`, no `system` directory, and no root `init.vivo.rc`,
+  `init.environ.rc`, `init.vivo.common.rc` or `init.vivo.soc.rc`. Even past
+  `/dev`, the other mount targets are missing, and after `chroot` the
+  `execv("/system/bin/init")` would fail because the image root has `bin/init`,
+  not `system/bin/init`.
+- The cause is in the build: `ci/build9.sh` and `.github/workflows/build.yml`
+  pack the inner `work/vivo/root/system/system` tree as the EROFS root instead
+  of the outer SAR root. The original vivo OTA `system.img` outer root (NID 65)
+  has `/dev`, `/proc`, `/sys`, `/system`, the root symlinks (`bin ->
+  /system/bin`, `etc -> /system/etc`, `init -> /system/bin/init`) and the four
+  root rc files (`init.environ.rc` 621 B, `init.vivo.rc` 122 732 B,
+  `init.vivo.common.rc` 10 115 B, `init.vivo.soc.rc` 5 999 B).
+- The vivo `system/bin/init` is Android 17 (API 37, sha256 `4de76423...`) and
+  reads `/system/etc/init/hw/init.rc`; it works with `/system` mounted at
+  `/system` (non-SAR). Missing imports are logged and do not stop init.
+
+### 7.2 Correction (boot.img only)
+
+The v9 zip, `super.img` and `images.sha256` are unchanged. Only `boot.img`
+changes:
+
+- the `bl SwitchRoot` call at file offset `0x63888` (vaddr `0x263888`) in the
+  first-stage `init` is replaced by a NOP (`e7 14 00 94` -> `1f 20 03 d5`), so
+  the ramdisk root is kept and `/system` stays mounted at `/system`;
+- the four root rc files of the vivo OTA outer root are added to the ramdisk
+  root: `init.environ.rc`, `init.vivo.rc`, `init.vivo.common.rc`,
+  `init.vivo.soc.rc`;
+- `prop.default` is added with `ro.sf.lcd_density=600`.
+
+Kernel, dtb and trailing bytes are byte for byte the v9 `boot.img`
+(`d33f057d...`). The patched image was checked statically (ELF/cpio/boot
+header, deterministic rebuild); it has not been tested on a phone here.
+
+| File | Size (bytes) | SHA-256 | Link |
+|---|---:|---|---|
+| `OriginOS7-boot-fix-v9.zip` | 20 606 299 | `6075fa351ff999a9b3bdc1dc5ecf8dc499bc287085a2ab14102e6e2823be81ca` | <https://gofile.io/d/P3PyqAAT> |
+| `boot.img` | 44 883 968 | `eff708af0fdbee47954f876b95f67e101b992b97ae17339820201add46e407ef` | <https://gofile.io/d/jodCXpEj> |
+
+Release page: <https://github.com/camzzz67/originos7-s20/releases/tag/boot-fix-v9>
+
+The repository build is fixed too: `hw/boot/lib/ramdisk_edit.py` applies the
+init patch and adds the root rc files, and `kernel/boot-pinned.txt` now pins
+the next build boot (`45 017 088` bytes, sha256
+`18b004de2b3ff967ed647a9ce266afd980846168b9aa6297bb43034504bb8609`).
+
+### 7.3 Flash on the phone (TWRP, no PC if the file is on `/sdcard`)
+
+1. Download `OriginOS7-boot-fix-v9.zip` on the phone (or `adb push` it from a
+   PC) and check its SHA-256:
+   `6075fa351ff999a9b3bdc1dc5ecf8dc499bc287085a2ab14102e6e2823be81ca`.
+2. Boot TWRP, tap **Install**, select `OriginOS7-boot-fix-v9.zip`, swipe to
+   confirm. The zip checks model `SM-G980F`/`SM-G981B`, device `x1s` and the
+   `boot.img` SHA-256, backs up the current boot to
+   `/sdcard/OriginOS7-backup/boot-before-bootfix.img`, writes `boot`, reads it
+   back and compares the hash. It writes nothing else.
+3. Tap **Reboot** > **System**.
+
+With `boot.img` alone: TWRP **Install** > **Install Image** > select
+`boot.img` > **Boot** > swipe. Or in TWRP terminal:
+
+```sh
+dd if=/sdcard/boot.img of=/dev/block/by-name/boot bs=1048576 conv=fsync
+head -c 44883968 /dev/block/by-name/boot | sha256sum
+```
+
+The read-back hash must be
+`eff708af0fdbee47954f876b95f67e101b992b97ae17339820201add46e407ef`.
+
+Undo: restore `/sdcard/OriginOS7-backup/boot-before-bootfix.img` with
+**Install Image** > **Boot**, or flash the v9 `boot.img` (`d33f057d...`).
