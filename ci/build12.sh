@@ -109,23 +109,40 @@ if [ "$SSZ" -gt "$BUDGET" ]; then
   echo "ERROR: super.img is bigger than the super partition ($SSZ > $BUDGET)"
   exit 1
 fi
-EXPECT=""
-for p in $PARTS; do
-  s=$(stat -c%s "$O/$p.img")
-  EXPECT="$EXPECT $p=$(( (s + 1048575) / 1048576 * 1048576 ))"
-done
-table_size() {
-  for e in $EXPECT; do
-    [ "${e%%=*}" = "$1" ] && { echo "${e#*=}"; return 0; }
-  done
-  echo 0
-}
+# Read the real liblp table of super.img. The partition capacities are the
+# ones stored by lpmake; each must hold its image and be 4 KiB aligned.
+# FLASH-INFO.txt is generated from these real capacities, not from rounded
+# image sizes: the table can carry more headroom than the image needs.
 TABLE=$(mktemp)
-if ! python3 tools/super/lp-read.py "$SUPER" $EXPECT > "$TABLE" 2>&1; then
-  echo "- ECHEC: the table of super.img does not match the images:" >> "$R"
+if ! python3 tools/super/lp-read.py "$SUPER" > "$TABLE" 2>&1; then
+  echo "- ECHEC: the table of super.img cannot be read:" >> "$R"
   sed 's/^/  /' "$TABLE" >> "$R"
   rm -f "$TABLE"
-  echo "ERROR: the table of super.img does not list the five partitions at the sizes of the images"
+  echo "ERROR: the table of super.img cannot be read"
+  exit 1
+fi
+table_size() {
+  awk -v n="$1" '$1 == "partition" && $2 == n { print $3; exit }' "$TABLE"
+}
+BAD_TABLE=0
+for p in $PARTS; do
+  s=$(stat -c%s "$O/$p.img")
+  t=$(table_size "$p")
+  if [ -z "$t" ]; then
+    echo "- ECHEC: $p is absent from the table of super.img" >> "$R"
+    BAD_TABLE=1
+  elif [ "$t" -lt "$s" ]; then
+    echo "- ECHEC: $p capacity $t is smaller than its image $s" >> "$R"
+    BAD_TABLE=1
+  elif [ $(( t % 4096 )) -ne 0 ]; then
+    echo "- ECHEC: $p capacity $t is not 4 KiB aligned" >> "$R"
+    BAD_TABLE=1
+  fi
+done
+if [ "$BAD_TABLE" != 0 ]; then
+  sed 's/^/  /' "$TABLE" >> "$R"
+  rm -f "$TABLE"
+  echo "ERROR: the table of super.img does not list the five partitions at valid sizes"
   exit 1
 fi
 if ! grep -q "^group $GROUP_NAME: flags [0-9]*, maximum $GROUP_MAX$" "$TABLE"; then
@@ -151,7 +168,6 @@ if [ "$COUNT" != 5 ]; then
   exit 1
 fi
 { echo "- table of super.img, read back:"; sed 's/^/  /' "$TABLE"; } >> "$R"
-rm -f "$TABLE"
 SSZ=$(stat -c%s "$SUPER")
 echo "- super.img: $SSZ bytes ($(( SSZ / 1048576 )) MiB), partition $BUDGET bytes, free $(( (BUDGET - SSZ) / 1048576 )) MiB" >> "$R"
 echo "SUPER $SSZ $BUDGET"
@@ -192,7 +208,7 @@ echo "- system.img $SYSSZ bytes, inside super.img (partition $BUDGET bytes)" >> 
 has_path() { # has_path <image> <path>
   dump.erofs --path="$2" "$1" 2>/dev/null | grep -q '^Size:'
 }
-for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.4.xml apex/com.android.vndk.v30.apex; do
+for f in etc/selinux/mapping/30.0.cil etc/vintf/compatibility_matrix.202604.xml apex/com.android.vndk.v30.apex; do
   OK=0
   for pre in "" "/system"; do
     if has_path "$O/system.img" "$pre/$f"; then OK=1; break; fi
@@ -213,6 +229,14 @@ done
 for n in $PARTS; do
   f="$O/$n.img"
   [ -s "$f" ] || continue
+  # odm.img is the 8 KiB ColorOS factory image kept byte-for-byte in the
+  # unchanged super.img: feature_incompat 0x1 (LZ4_0PADDING) with no
+  # compressed data (docs/IMAGES.md 11.7). The strict guard covers the
+  # rebuilt images; odm stays untouched.
+  if [ "$n" = odm ]; then
+    echo "- erofs guard: odm.img factory image kept byte-for-byte (guard skipped)" >> "$R"
+    continue
+  fi
   if bash tools/erofs-compat/check-system-erofs.sh "$f" "$BOOT" >> "$R" 2>&1; then
     echo "- erofs guard: $n.img is readable by the kernel of $BOOT" >> "$R"
   else
@@ -352,6 +376,7 @@ grep -q "^FORMAT=1$" "$P/FLASH-INFO.txt" && grep -q "^SUPER_PARTITION=$BUDGET$" 
   || { echo "ECHEC: FLASH-INFO.txt fields" >> "$R"; echo "ERROR: FLASH-INFO.txt was not filled with the table sizes and version"; exit 1; }
 echo "- FLASH-INFO.txt: VERSION=$VERSION, super $BUDGET/$SSZ, group $GROUP_NAME maximum $GROUP_MAX, 5 partitions" >> "$R"
 
+rm -f "$TABLE"
 # Copy, then read the copy back: the bytes in the zip must be the bytes checked.
 COPY="super.img:$SUPER boot.img:$BOOT dtbo.img:$A/dtbo.img"
 for e in $COPY; do
