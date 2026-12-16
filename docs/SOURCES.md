@@ -151,7 +151,7 @@ bash hw/base/from-artisan.sh          # work/base, then out/OriginOS7-base-x1s.z
 bash hw/base/from-artisan.sh --images-only
 ```
 
-The first `base-v1.0.0` zip was 938 658 219 bytes, SHA256 `64328c19…0383f4`. No copy is reachable: no release asset, workflow artifact or web archive; `florojidfj/originos7-s20` returns 404 (checked 2026-12-14). The asset above is a new build from the same four images. The images are identical; the zip container is 151 bytes larger (deflate output), so the zip SHA256 differs. `ci/build15.sh` pins the new size and SHA256 and reads only `vendor.img` and `odm.img`.
+The first `base-v1.0.0` zip was 938 658 219 bytes, SHA256 `64328c19…0383f4`. No copy is reachable: no release asset, workflow artifact or web archive; `camzzz67/originos7-s20` returns 404 (checked 2026-12-14). The asset above is a new build from the same four images. The images are identical; the zip container is 151 bytes larger (deflate output), so the zip SHA256 differs. `ci/build15.sh` pins the new size and SHA256 and reads only `vendor.img` and `odm.img`.
 
 `boot.img` in that base zip is the padded 67 108 864-byte ArtisanROM image. It is larger than the 61 865 984-byte `boot` partition, so `check-base.sh` stops before the first write (code 10), and `tools/audit/audit-zip.sh --deep` refuses the zip on that entry. The build does not ship it: `ci/kernel-boot.sh` puts the 44 994 560-byte `kernel-boot` release image in its place.
 
