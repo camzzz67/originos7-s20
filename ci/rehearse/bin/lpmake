@@ -6,4 +6,11 @@
 # backups, one group, one extent per partition, the image bytes at the extent).
 # tools/super/lp-read.py checks that table for real, so a stage that reads a
 # table gets a table, not a file with a magic number in it.
+# In the real GitHub Actions build the Tools step installs the liblp lpmake in
+# /usr/local/bin; make-super.sh searches this repository first, so the wrapper
+# hands the work to the real tool there. The bench and local tests keep using
+# the test double below.
+if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -x /usr/local/bin/lpmake ]; then
+  exec /usr/local/bin/lpmake "$@"
+fi
 exec python3 "$(dirname "$0")/../lp-write.py" "$@"
