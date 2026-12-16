@@ -2,9 +2,10 @@
 
 This page describes `hw/flash/`, a separate manual tool. The ROM zip
 `OriginOS7-S20.zip` does not use it: its installer writes `super.img` whole with
-its table, then `boot`, then `dtbo` (`assets/update-binary:98-101`,
-`assets/install-logical.sh:92-120`). `hw/flash/` writes each partition to its own
-device so the user can choose the images.
+its table, then `boot`, then `dtbo` (`assets/update-binary`, which also saves
+`boot` and `dtbo` to `/sdcard/OriginOS7-backup/`; `assets/install-logical.sh`,
+which writes `super.img` and reads it back). `hw/flash/` writes each partition to
+its own device so the user can choose the images.
 
 None of this ran on a real S20. The scripts ran only against ordinary files on
 the build machine.
@@ -29,7 +30,7 @@ The tool writes these partitions, each only when its image is present: `boot`
 (`by-name/boot`), then `system`, `vendor`, `odm`, `system_ext`, `product` through
 `mapper/<name>`, with `by-name/<name>` as fallback.
 
-The tool never writes or opens `super`, `vbmeta`, `dtbo`, the GPT table, the
+This tool never writes or opens `super`, `vbmeta`, `dtbo`, the GPT table, the
 bootloader, `recovery`, the modem, EFS, `metadata`, `persist`, `keydata`, `prism`
 or `optics`. A `*.img` outside the list (`dtbo.img`) is ignored and the tool says
 so.

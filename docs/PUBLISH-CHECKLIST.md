@@ -268,11 +268,13 @@ Expected:
 - the last lines are:
 
 ```text
-RESULT: 7 PASS, 0 FAIL, 0 SKIP
+RESULT: 8 PASS, 0 FAIL, 0 SKIP
 VERDICT: PASS
 ```
 
-The preflight accepts a zip only when its seven controls pass. It refuses the zip on any `FAIL` line, including an unresolved `NEEDED` name or a failed HIDL closure audit. When `reports/hidl-closure.md` is present and `IMAGES` holds the extracted `system/` and `vendor/` trees, control 3 runs `tools/audit/hidl-closure.sh`; an unresolved `NEEDED` name makes control 3 `FAIL` and the verdict `FAIL`. When the report is absent, that external audit is skipped; the built-in `NEEDED` check still runs.
+The preflight accepts a zip only when its eight controls pass. It refuses the zip on any `FAIL` line, including an unresolved `NEEDED` name or a failed HIDL closure audit. When `reports/hidl-closure.md` is present and `IMAGES` holds the extracted `system/` and `vendor/` trees, control 3 runs `tools/audit/hidl-closure.sh`; an unresolved `NEEDED` name makes control 3 `FAIL` and the verdict `FAIL`. When the report is absent, that external audit is skipped; the built-in `NEEDED` check still runs.
+
+Control 8, `installer`, compares the three installer scripts in the zip with the repository at the current commit: `META-INF/com/google/android/update-binary`, `install-logical.sh` and `check-super.sh`. It checks the size and SHA-256 of each one. `check-super.sh` is compared after the same `EXPECTED_BYTES` replacement that `ci/build12.sh` applies, and its `EXPECTED` value must equal `SUPER_IMAGE` in `FLASH-INFO.txt`. A stale or foreign script makes control 8 `FAIL` and names the zip entry, for example `install-logical.sh: size 8587, sha256 ...; repository assets/install-logical.sh has size 15995, sha256 ...`. The zip is refused before publication.
 
 On the real release zip, the extracted trees must be present so control 3 does not print `SKIP`. A `SKIP` line is not a proof and blocks publication.
 

@@ -78,6 +78,11 @@ ACCEPTED_BRAND_MARKERS = (
 )
 REQUIRED_PARTS = ("system", "system_ext", "product", "vendor", "odm")
 UPDATE_BINARY_FALLBACK_SHA = "e2feb4d788f130934cf5d7047976372b086a9715cc85f1eee7b0fbfe4d08cd36"
+INSTALLER_SCRIPTS = (
+    ("META-INF/com/google/android/update-binary", "assets/update-binary", False),
+    ("install-logical.sh", "assets/install-logical.sh", False),
+    ("check-super.sh", "assets/check-super.sh", True),
+)
 
 DOMAINS = (
     "hal_audio_default", "hal_authfw_default", "hal_blockchain_default",
@@ -1492,6 +1497,79 @@ def check_zip(zf, entries, dups):
         "; streaming through install-logical.sh; no image extracted in /tmp"
 
 
+def check_installer(zf, entries):
+    """Compare the three installer scripts in the zip with the repository.
+
+    update-binary and install-logical.sh are copied byte for byte by
+    ci/build12.sh. check-super.sh is copied too, but build12.sh replaces
+    EXPECTED_BYTES with the real size of super.img, so that one file is
+    compared after the same replacement. A stale script fails here with the
+    name of the zip entry, before the zip can be published.
+    """
+    problems = []
+    details = []
+    flash_super = None
+    if "FLASH-INFO.txt" in entries:
+        try:
+            fi_text = zf.read("FLASH-INFO.txt").decode("utf-8", "replace")
+            m = re.search(r"(?m)^SUPER_IMAGE=(\d+)$", fi_text)
+            if m:
+                flash_super = m.group(1)
+        except (OSError, zipfile.BadZipFile):
+            pass
+
+    for entry, repo_rel, allow_expected in INSTALLER_SCRIPTS:
+        if entry not in entries:
+            problems.append("%s is absent from the zip" % entry)
+            continue
+        repo_path = os.path.join(REPO, repo_rel)
+        if not os.path.isfile(repo_path):
+            problems.append("%s is absent from the repository" % repo_rel)
+            continue
+        try:
+            data = zf.read(entry)
+            with open(repo_path, "rb") as fh:
+                repo = fh.read()
+        except (OSError, zipfile.BadZipFile) as exc:
+            problems.append("%s cannot be read: %s" % (entry, exc))
+            continue
+
+        expected = repo
+        expected_note = ""
+        if allow_expected:
+            found = re.findall(rb"(?m)^EXPECTED=(\d+)$", data)
+            if len(found) > 1:
+                problems.append("%s has %d EXPECTED lines" % (entry, len(found)))
+                continue
+            if found:
+                if b"EXPECTED=EXPECTED_BYTES" not in repo:
+                    problems.append("%s: repository %s has no EXPECTED_BYTES placeholder" %
+                                    (entry, repo_rel))
+                    continue
+                expected = repo.replace(b"EXPECTED_BYTES", found[0])
+                expected_note = " with EXPECTED=%s" % found[0].decode("ascii")
+                if flash_super is not None and found[0].decode("ascii") != flash_super:
+                    problems.append("%s: EXPECTED=%s, FLASH-INFO SUPER_IMAGE=%s" %
+                                    (entry, found[0].decode("ascii"), flash_super))
+                    continue
+
+        got_size = len(data)
+        want_size = len(expected)
+        got_sha = sha256_bytes(data)
+        want_sha = sha256_bytes(expected)
+        if got_size != want_size or got_sha != want_sha:
+            problems.append("%s: size %d, sha256 %s; repository %s%s has size %d, sha256 %s" %
+                            (entry, got_size, got_sha, repo_rel, expected_note,
+                             want_size, want_sha))
+            continue
+        details.append("%s %d B %s%s" %
+                       (entry, got_size, got_sha[:12], expected_note))
+
+    if problems:
+        return "FAIL", "; ".join(problems)
+    return "PASS", "; ".join(details)
+
+
 def info_is_file(info):
     return not info.is_dir()
 
@@ -1511,6 +1589,7 @@ def main():
             results.append((5, "properties", check_properties()))
             results.append((6, "boot", check_boot(zf, entries)))
             results.append((7, "zip", check_zip(zf, entries, dups)))
+            results.append((8, "installer", check_installer(zf, entries)))
     except (OSError, zipfile.BadZipFile) as exc:
         print("FAIL  ZIP   cannot open %s: %s" % (ZIP, exc))
         print("")

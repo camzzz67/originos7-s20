@@ -10,23 +10,17 @@ Otros idiomas: [English](INSTALL.md) · [Français](INSTALL-FR.md).
 Vocabulario usado en toda la guía:
 
 - **una partición**: una zona del almacenamiento del teléfono. Cada zona tiene una función.
-- **`super`**: la zona grande que contiene el sistema. Está dividida en subzonas (`system`, `system_ext`, `product`, `vendor`, `odm`, `vendor_dlkm`). El zip la sustituye entera.
+- **`super`**: la zona grande que contiene el sistema. Está dividida en subzonas (`system`, `system_ext`, `product`, `vendor`, `odm`). El zip la sustituye entera.
 
 ---
 
 ## 0. Antes de todo: el archivo y el estado del teléfono
 
-El zip de la ROM se llama `OriginOS7-S20.zip`. La release **v4** se publicó el 15 de diciembre de 2026:
+El zip de la ROM se llama `OriginOS7-S20.zip`. El archivo publicado está en [`docs/ZIP.txt`](ZIP.txt): `size`, `sha256`, `url`, `date`. El zip publicado actual es la **v6** (SHA256 `0a987a44…`). Se construyó antes del instalador corregido, así que lleva el instalador antiguo. No flashes la v6 con esta guía. Usa un zip cuyo `FLASH-INFO.txt` empiece por `FORMAT=1` y tenga cinco líneas `PARTITION`; si no, párate.
 
-- Página de la release: <https://github.com/camzzz67/originos7-s20/releases/tag/v4>
-- Enlace directo (gofile): <https://gofile.io/d/Al1asg9Z>
-- Tamaño: **7 459 472 349 octetos** (6.95 GiB)
-- SHA256: `08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc`
-- MD5: `d57533ccc507f7793d268d3b59255720`
+El zip supera 2 GiB, así que no va adjunto a la release de GitHub. La página de la release lleva el enlace, el SHA256 y el MD5, y archivos pequeños (`sha256.txt`, `sizes.txt`, `boot-stock.img`, `boot-magisk-v31.1.img` y las apps de gestión).
 
-El zip supera 2 GiB, así que no va adjunto a la release de GitHub. La página de la release lleva el enlace, el SHA256 y el MD5, y ocho archivos pequeños: `sha256.txt`, `sizes.txt`, `boot-stock.img`, `boot-magisk-v31.1.img` (45 051 904 octetos) y cuatro apps de gestión (`Magisk-v31.1.apk`, `KernelSU_Next_v3.4.2_33355-release.apk`, `ReSukiSU_v4.2.0-rc3_35171-arm64-v8a-release.apk`, `APatch_11307_6ccd02f_HEAD-release-signed.apk`).
-
-El registro legible por máquina del zip publicado es [`docs/ZIP.txt`](ZIP.txt). `docs/DOWNLOAD.md` §0b repite las mismas líneas y lo reescribe el build. Si una página y `ZIP.txt` difieren, manda `ZIP.txt`. Lo que contiene el zip y lo que se comprobó está en [`RELEASE-V4.md`](RELEASE-V4.md).
+El registro legible por máquina del zip publicado es [`docs/ZIP.txt`](ZIP.txt). `docs/DOWNLOAD.md` §0b repite las mismas líneas y lo reescribe el build. Si una página y `ZIP.txt` difieren, manda `ZIP.txt`. Lo que contiene el zip y lo que se comprobó está en la página de la release y en `FLASH-INFO.txt`.
 
 **El teléfono parte del estado que dejaron las pruebas: datos formateados, TWRP de ArtisanROM instalado y nada más.** No hay un sistema Android de respaldo en el teléfono, y Evolution X no está instalado.
 
@@ -60,12 +54,12 @@ El resultado tiene que ser exactamente la línea `sha256` de `docs/ZIP.txt`. Si 
 **Se borra o se reescribe:**
 
 - Todo el almacenamiento interno: archivos, fotos, apps y ajustes. `Format Data` lo borra.
-- La partición `super`: el zip escribe `super.img` encima, de una sola pasada, tabla incluida. La imagen mide **9 382 658 048 octetos** y contiene **seis** particiones lógicas: `system` (6 886 363 136 octetos), `system_ext` (351 412 224), `product` (588 525 568), `vendor` (1 072 431 104), `odm` (540 672) y `vendor_dlkm` (4 096). La partición `super` mide **9 437 184 000 octetos**: quedan **52 MiB** (54 525 952 octetos) libres al final.
-- La partición `boot`: la imagen del zip mide **44 994 560 octetos**, SHA256 `a2b42d10a308cd720b14b54949575ddb5e9dd786a05e38f81a873e28bf1e24ff`.
-- La partición `dtbo`: la imagen del zip mide **8 388 608 octetos**, SHA256 `fe86294dc505eacafa5d5a8d372f7c68853c965ab91a48896e7da2b4f3ac4699`.
+- La partición `super`: el zip escribe `super.img` encima, de una sola pasada, tabla incluida. La imagen contiene **cinco** particiones lógicas: `system`, `system_ext`, `product`, `vendor` y `odm`, todas en `group_basic`. Los tamaños exactos están en `FLASH-INFO.txt` y `images.sha256`; no uses un tamaño de una guía anterior. La partición `super` mide **9 437 184 000 octetos**, y el máximo del grupo es **9,432,989,696 octetos**.
+- La partición `boot`: la imagen del zip se escribe después de `super`; su tamaño y SHA256 están en `FLASH-INFO.txt` y `images.sha256`.
+- La partición `dtbo`: la imagen del zip se escribe después de `boot`; su tamaño y SHA256 están en `FLASH-INFO.txt` y `images.sha256`.
 - El root actual: `boot` se reescribe, así que el root desaparece (sección 5).
 
-El orden de escritura es: `super`, luego `boot`, luego `dtbo`.
+El instalador guarda primero `boot` y `dtbo`, luego escribe `super`, luego `boot`, luego `dtbo`.
 
 **No se borra:**
 
@@ -126,17 +120,17 @@ Después de este paso, quédate en TWRP. No reinicies todavía.
 
 1. Un logo escrito en caracteres y luego líneas de texto.
 2. La comprobación del modelo: `SM-G980F` o `SM-G981B` aceptado. Otro modelo lo para todo antes de escribir nada.
-3. `backup of boot and dtbo to /sdcard/OriginOS7-backup`, y luego `backup done`. Es la copia de `boot` y `dtbo` del instalador. También va una copia a la tarjeta microSD cuando hay una montada.
-4. `running check-super.sh`, y luego la comprobación de tamaño de `super`: `super size check: partition 9437184000 bytes, image 9382658048 bytes`, y `super size check: ok, 52 MiB stay free`.
-5. `running install-logical.sh`, y luego la escritura y la relectura de `super.img`: `writing super.img to /dev/block/by-name/super`, `read back ok: super, 9382658048 bytes`. La imagen contiene las seis particiones lógicas de la tabla de la sección 1.
-6. `writing boot.img (44994560 bytes)`, `writing dtbo.img (8388608 bytes)`, y luego `read back ok: boot, 44994560 bytes, sha256 …` y `read back ok: dtbo, 8388608 bytes, sha256 …`.
+3. `backup of boot and dtbo to /sdcard/OriginOS7-backup`, y luego `backup done`. Es la copia de `boot` y `dtbo` del instalador. El instalador escribe solo en `/sdcard/OriginOS7-backup`; si `/sdcard` no está montado, usa `/tmp/OriginOS7-backup`. No copia a la tarjeta microSD.
+4. `running check-super.sh`, y luego `super size check: partition <real> bytes, image <zip> bytes`, y `super size check: ok, <n> MiB stay free`.
+5. `running install-logical.sh`, y luego la escritura y la relectura de `super.img`: `writing super.img to /dev/block/by-name/super`, `read back ok: super, <zip> bytes`. La imagen contiene las cinco particiones lógicas de la tabla de la sección 1.
+6. `writing boot.img (<bytes> bytes)`, `writing dtbo.img (<bytes> bytes)`, y luego `read back ok: boot, <bytes> bytes, sha256 …` y `read back ok: dtbo, <bytes> bytes, sha256 …`.
 7. `done: super, boot and dtbo are written and read back`. El flash tarda de 10 a 20 minutos.
 
 `FLASH-INFO.txt`, dentro del zip, también da el tamaño de la partición y las huellas de tu zip exacto.
 
 Durante el flash: no bloquees la pantalla, no desconectes nada y no pulses ningún botón.
 
-**Si aparece un mensaje de error**: solo falta lo que viene después del paso que falló. TWRP responde y las copias están en la tarjeta. El capítulo 11 de `docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` da el código que se muestra y el gesto que hay que hacer. Pasa a la sección 3, y luego a la sección 4.
+**Si aparece un mensaje de error**: solo falta lo que viene después del paso que falló. TWRP responde y las copias están en `/sdcard/OriginOS7-backup` (o `/tmp/OriginOS7-backup`). El instalador se niega antes de escribir con los códigos `10`, `11`, `12` (partición `super` demasiado pequeña, ausente o ilegible), `13`, `14`, `15` (FLASH-INFO o tabla no coinciden), `47`, `48`, `49` (las mismas comprobaciones en `install-logical.sh`), `35` (una partición lógica es demasiado pequeña), `36` (falló la escritura de `boot` o `dtbo`) y `39` (falló la copia). El capítulo 11 de `docs/QUE-FAIRE-SI-CA-NE-DEMARRE-PAS.md` da el gesto para el código que se muestra. Pasa a la sección 3, y luego a la sección 4.
 
 #### 2A.6 Reiniciar
 
@@ -178,7 +172,7 @@ TWRP > `Advanced` > `Terminal`:
 sha256sum /sdcard/OriginOS7-S20.zip
 ```
 
-**Tienes que ver**: el SHA256 de `docs/ZIP.txt` (`08ff3bd76917cf9ba0632281da4271fbec96dd0b0ce625bb9a0242cec35283cc` para la v4). Si es distinto, vuelve a copiar el archivo.
+**Tienes que ver**: el SHA256 de `docs/ZIP.txt`. Si es distinto, vuelve a copiar el archivo.
 
 #### 2B.4 Guardar `boot` y `dtbo`, y sacar la copia al PC
 
@@ -223,7 +217,7 @@ Después:
 
 `Install` > elige `OriginOS7-S20.zip` en `/sdcard/` > desliza para confirmar.
 
-**Tienes que ver**: los mismos mensajes que en 2A.5, en el mismo orden. El orden de escritura es: `super`, luego `boot`, luego `dtbo`.
+**Tienes que ver**: los mismos mensajes que en 2A.5, en el mismo orden. El instalador guarda primero `boot` y `dtbo`, luego escribe `super`, luego `boot`, luego `dtbo`.
 
 La copia del instalador queda en `/sdcard/OriginOS7-backup/` (`boot.img` y `dtbo.img`). Cópiala al PC antes de salir de TWRP si quieres una copia fuera del teléfono.
 
@@ -310,18 +304,18 @@ El teléfono reinicia con el firmware de fábrica. El primer arranque tarda vari
 
 El zip no contiene root. No mezcles dos métodos de root.
 
-La release v4 adjunta `boot-magisk-v31.1.img` (45 051 904 octetos, SHA256 `6bd7d705b85e629329bbc0f72f793ca2eaa9f54253b3110b5fe0fe2bf588b4b4`) y `Magisk-v31.1.apk`. Para instalar Magisk: después de un primer arranque de la ROM, reinicia en TWRP > `Install` > `Install Image` > `boot-magisk-v31.1.img` > destino `Boot`, y luego instala `Magisk-v31.1.apk`. También puedes dejar que la app Magisk parchee el `boot.img` que va dentro del zip de la ROM y flashear el archivo parcheado en `Boot`.
+La página de la release adjunta `boot-magisk-v31.1.img` (45 051 904 octetos) y `Magisk-v31.1.apk`. Para instalar Magisk: después de un primer arranque de la ROM, reinicia en TWRP > `Install` > `Install Image` > `boot-magisk-v31.1.img` > destino `Boot`, y luego instala `Magisk-v31.1.apk`. También puedes dejar que la app Magisk parchee el `boot.img` que va dentro del zip de la ROM y flashear el archivo parcheado en `Boot`.
 
 Las imágenes de root corresponden al build exacto de la ROM. No reutilices un archivo hecho para otra versión. Guarda una copia del zip de la ROM en el teléfono o el PC: su `boot.img` es la vuelta atrás. `boot-stock.img` en la página de la release es otra copia de la imagen original.
 
-KernelSU-Next y ReSukiSU necesitan un kernel compilado con su controlador (`ROOT_DRIVER=ksunext` o `ROOT_DRIVER=resukisu`). Las imágenes `boot` publicadas en la v4 son el build sin root y el build Magisk. Ver [ROOT.md](ROOT.md).
+KernelSU-Next y ReSukiSU necesitan un kernel compilado con su controlador (`ROOT_DRIVER=ksunext` o `ROOT_DRIVER=resukisu`). Las imágenes `boot` publicadas son el build sin root y el build Magisk. Ver [ROOT.md](ROOT.md).
 
 ---
 
 ## 6. Qué es la ROM
 
 - Es un port: el sistema vivo X500 sobre la capa de hardware Samsung `x1s` de ArtisanROM, no una versión de Samsung de fábrica.
-- El zip escribe `super.img` (9 382 658 048 octetos, seis particiones lógicas), `boot.img` (44 994 560 octetos) y `dtbo.img` (8 388 608 octetos). No escribe `vbmeta`, ni el bootloader, ni la recovery, ni el módem, ni EFS.
+- El zip escribe `super.img` (cinco particiones lógicas en `group_basic`), `boot.img` y `dtbo.img`. Los tamaños exactos y los SHA256 están en `FLASH-INFO.txt` y `images.sha256`. No escribe `vbmeta`, ni el bootloader, ni la recovery, ni el módem, ni EFS.
 - El instalador comprueba el modelo, comprueba el tamaño de `super` antes de la primera escritura y vuelve a leer el SHA256 de `super`, `boot` y `dtbo` después de escribir.
 - Play Store se coloca en `product` durante el build. No se puede añadir limpio después del primer arranque.
 - La cámara es **Open Camera 1.57** en `system/priv-app/OpenCamera`.
