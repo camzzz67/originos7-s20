@@ -413,8 +413,13 @@ Log`.
 | `E3004` | model or device is not `SM-G980F`, `SM-G981B` or `x1s` | nothing written; check model (section 8.3) |
 | `E5001`, `E5002` | backup of `boot` or `dtbo` failed | nothing written; check `/sdcard`, then retry |
 | `E1100` | logical installer refused or did not finish | read `/tmp/install-logical.log` and section 11.2; `boot` and `dtbo` are backed up, nothing written after refusal |
-| `E1002` | `super` partition too small for the image, or unreadable | nothing written; check zip and `super` table; restore base or stock (section 8) |
+| `E1002` | `super` partition too small for the image, unreadable, or `check-super.sh` refused `FLASH-INFO.txt`/the liblp table. On published v9, code 13 can also be the old 32-bit shell comparison: `system=7374635008` becomes negative and the script prints `super size check: FLASH-INFO PARTITION system is zero`. | nothing written; check zip and `super` table. For the v9 32-bit refusal, wait for the next build or use the TWRP workaround in section 6.1 of [FLASH-PLAN.md](FLASH-PLAN.md) (it does not modify the zip or `images.sha256`); otherwise restore base or stock (section 8) |
 | `E1001` | writing `boot` or `dtbo` failed | five partitions are written; flash `boot` and `dtbo` again (section 7) |
+
+On the published v9, the old `install-logical.sh` has the same 32-bit overflow
+and can print `FLASH-INFO PARTITION system is zero (code 47)`. The cause is the
+same as code 13 above; section 6.1 of [FLASH-PLAN.md](FLASH-PLAN.md) gives the
+TWRP workaround, which does not change the zip or `images.sha256`.
 
 ### 11.2 Internal codes 30 and 32 to 46
 

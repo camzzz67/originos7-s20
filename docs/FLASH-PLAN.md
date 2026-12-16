@@ -264,16 +264,94 @@ with no `REFUSED` line.
 | `3` + `E3004` | Not `SM-G980F`, `SM-G981B`, or `x1s`. | No partition written. Stop: wrong phone. |
 | `3` + `E3003`, `E3005`, `E1004` | Zip unreadable, recovery tool missing, or `FLASH-INFO.txt` absent/invalid or `super.img` missing or size mismatch. | No partition written. Use v9, check the SHA-256 again, and install in TWRP. |
 | `3` + `E5000`, `E5001`, `E5002` | Backup folder cannot be created, or backup of `boot`/`dtbo` failed. | No partition written. Mount Internal Storage, free space in `/sdcard`, then retry. |
-| `3` + `E1002` (`check-super.sh` exits `10` to `15`) | `check-super.sh` missing or refused: `super` partition missing, too small or unreadable; or `FLASH-INFO.txt`/liblp table mismatch. | No partition written. Check the zip SHA-256. If the `super` partition or table is wrong, use Odin stock (section 5.2). |
+| `3` + `E1002` (`check-super.sh` exits `10` to `15`) | `check-super.sh` missing or refused: `super` partition missing, too small or unreadable; or `FLASH-INFO.txt`/liblp table mismatch. Code `13` in the published v9 can also be a false `is zero` refusal caused by 32-bit shell arithmetic on a partition size above 2^31 (`system=7374635008`); see section 6.1. | No partition written. Check the zip SHA-256. If the `super` partition or table is wrong, use Odin stock (section 5.2). For the v9 overflow refusal, wait for the next build or use the workaround in section 6.1. |
 | `3` + `E1001` | `boot.img` or `dtbo.img` is absent from the zip, after `super` was written. | Do not reboot. Use a verified v9 zip; if unavailable, restore the backup or use stock. |
 | `36`, `37` | Write of `boot`/`dtbo` failed (`36`), or their read-back hash differs (`37`). | `super` is already written. Do not reboot. Run the zip again once; if it fails again, use stock. |
 | `39`, `40`, `41` | Backup failed (`39`), zip unreadable (`40`), or a line is missing from `images.sha256` (`41`). | For `39`/`40`, no partition written: check `/sdcard` and install through TWRP. For `41`, use a verified v9 zip; if `boot`/`dtbo` were already written, restore the backup or use stock. |
 | `42`, `43`, `44` | No `super` block device, `super` size unreadable, or `super.img` larger than the partition. | No partition written. Wrong phone/firmware or partition problem; use Odin stock. |
 | `45`, `46` | Write of `super.img` failed (`45`), or `super` read-back differs (`46`). | `boot`/`dtbo` not written. Read `/tmp/install-logical.log`; run the zip again once; if it fails again, use stock. |
-| `47`, `48`, `49` | `FLASH-INFO.txt` invalid, sizes differ, or liblp table mismatch. | No partition written. Wrong or corrupt zip, or wrong phone. Verify the SHA-256 and use v9; do not force. |
+| `47`, `48`, `49` | `FLASH-INFO.txt` invalid, sizes differ, or liblp table mismatch. In published v9, code `47` can also be the same 32-bit overflow in the old `install-logical.sh` (`FLASH-INFO PARTITION system is zero (code 47)`); see section 6.1. | No partition written. Wrong or corrupt zip, or wrong phone. Verify the SHA-256 and use v9; do not force. For the v9 overflow refusal, wait for the next build or use the workaround in section 6.1. |
 
 `E1100` means `install-logical.sh` is missing from the zip, or it stopped. If
 it is missing, the screen prints `REFUSED code 3`. If it stopped, the same
 screen prints `REFUSED code N`, where `N` is `39` to `49` in this table. Codes
 `30` to `35` and `38` belong to the per-image fallback; v9 carries `super.img`,
 so it does not enter that path.
+
+### 6.1 Published v9 and sizes above 2 GiB (code 13)
+
+Published release **v9** was built before the 32-bit overflow fix. Its
+`check-super.sh` and `install-logical.sh` compare byte sizes with a shell test
+such as `[ "$v" -gt 0 ]`. TWRP's `/sbin/sh` uses 32-bit signed arithmetic, so
+`system=7374635008` (7.37 GB in v9 `FLASH-INFO.txt`) becomes negative. The test
+fails and v9 stops before writing anything with:
+
+```text
+super size check: FLASH-INFO PARTITION system is zero
+```
+
+followed by `E1002: check-super.sh refused the zip (...)` and `REFUSED code 3`;
+`check-super.sh` itself exits with code 13. This is a false refusal: a 7 GB
+`system` partition is normal. The old
+`install-logical.sh` inside v9 has the same bug and would refuse with code 47
+and the same message. The corrected scripts in this repository compare byte
+sizes with 64-bit `awk`.
+
+The published `OriginOS7-S20.zip` was not rebuilt and is unchanged: size
+`5815308933`, SHA-256
+`000a4b75645783ced8c206dfe30ec6e2cc4a3f3a6c55a872f47552ac90de35aa`, MD5
+`5de04a10b0489b42bfe3e1628f861a2f`, and its `images.sha256` are unchanged. Do
+not edit the zip or `images.sha256`. The release page still describes v9 as
+published; the fix is in the repository for the next build.
+
+- **Wait for the next build:** the safest option. Do not retry v9 on a phone
+  where it stops with this message.
+- **TWRP workaround with the corrected scripts from this repository:** this is
+  a manual workaround, not a new release. Replace the `/tmp` copies before
+  launching the scripts by hand. Do **not** press **Install** again after
+  replacing them: v9's `update-binary` re-extracts the old `check-super.sh`
+  and `install-logical.sh` from the zip and overwrites `/tmp` on every
+  **Install**. It does not change the zip or `images.sha256`.
+
+  1. On the PC, render the corrected `assets/check-super.sh` with v9's
+     `SUPER_IMAGE=9437184000` (the repository file carries the
+     `EXPECTED_BYTES` build placeholder), then push both corrected scripts
+     over the `/tmp` copies:
+
+     ```sh
+     sed 's/^EXPECTED=EXPECTED_BYTES$/EXPECTED=9437184000/' \
+       assets/check-super.sh > check-super.v9.sh
+     adb push check-super.v9.sh /tmp/check-super.sh
+     adb push assets/install-logical.sh /tmp/install-logical.sh
+     adb shell chmod 0755 /tmp/check-super.sh /tmp/install-logical.sh
+     ```
+
+  2. In TWRP > Advanced > Terminal, run the corrected pre-write check, then
+     the corrected installer. `install-logical.sh` backs up `boot` and `dtbo`
+     to `/sdcard/OriginOS7-backup/`, writes `super` in one pass and reads it
+     back; it does not write `boot` or `dtbo`:
+
+     ```sh
+     export ZIPFILE=/sdcard/OriginOS7-S20.zip
+     sh /tmp/check-super.sh
+     sh /tmp/install-logical.sh
+     ```
+
+     Wait for `super size check: ok, FLASH-INFO matches the table; 0 MiB stay
+     free` and `done: super written in one pass, the five partitions are in
+     its table`. Stop on any refusal; nothing was written before the check.
+
+  3. Write and read back `boot` and `dtbo` from the verified v9 zip, then
+     compare both hashes with the `boot.img` and `dtbo.img` lines of
+     `images.sha256` in the zip:
+
+     ```sh
+     unzip -p "$ZIPFILE" boot.img | dd of=/dev/block/by-name/boot bs=4194304 conv=fsync,notrunc
+     unzip -p "$ZIPFILE" dtbo.img | dd of=/dev/block/by-name/dtbo bs=4194304 conv=fsync,notrunc
+     head -c 44861440 /dev/block/by-name/boot | sha256sum
+     head -c 1115448 /dev/block/by-name/dtbo | sha256sum
+     unzip -p "$ZIPFILE" images.sha256
+     ```
+
+     If a read-back hash differs, stop and restore the `boot`/`dtbo` backup
+     (section 5.1). After both hashes match, reboot to System as in section 4.
