@@ -1,22 +1,21 @@
 #!/sbin/sh
-# update-binary for the OriginOS 7 v9 boot fix zip.
+# update-binary for the OriginOS 7 boot fix zip.
 #
 # It writes the boot partition and nothing else. Before writing it checks the
 # model, the device name and the SHA256 of boot.img, then it saves the current
 # boot to /sdcard/OriginOS7-backup/. After writing it reads the partition back
 # and compares the hash. A failed read-back stops with an error.
 #
-# TWRP runs a shell update-binary directly. No edify is used.
+# TWRP runs a shell update-binary directly. No edify is used. The screen lines
+# use plain stdout plus tee to a log file, the same mechanism as the main
+# OriginOS7-S20.zip installer. It does not redirect to a numeric file
+# descriptor or build shell commands dynamically: TWRP's shell (mksh) rejects
+# the old form with "illegal file descriptor name".
 
-OUTFD=${2:-}
-ui_print() {
-    if [ -n "$OUTFD" ]; then
-        eval "echo \"ui_print $1\" >&$OUTFD"
-        eval "echo \"ui_print\" >&$OUTFD"
-    else
-        echo "$1"
-    fi
-}
+LOG=/tmp/update-binary.log
+: > "$LOG" 2>/dev/null || true
+say() { echo "$*" | tee -a "$LOG"; }
+ui_print() { say "$*"; }
 abort() {
     ui_print "! $1"
     exit 1
@@ -27,8 +26,9 @@ cd "$(dirname "$0")" 2>/dev/null || abort "cannot enter the package directory"
 MODEL=$(getprop ro.boot.em.model)
 DEVICE=$(getprop ro.product.device)
 [ -n "$DEVICE" ] || DEVICE=$(getprop ro.build.product)
-ui_print "OriginOS 7 - v9 boot fix (non-SAR init)"
+ui_print "OriginOS 7 - v10 boot fix (non-SAR init, rebuilt header)"
 ui_print "model: ${MODEL:-unknown}, device: ${DEVICE:-unknown}"
+ui_print "log: $LOG"
 
 case "$MODEL" in
     SM-G980F|SM-G981B) ;;

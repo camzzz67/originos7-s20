@@ -34,6 +34,8 @@ ramdisk already has a row for it, and added otherwise (VENDOR_DLKM).
 
 Every other cpio record is written back with its own header, so nothing else
 changes. The kernel, the second stage and the dtb are copied byte for byte.
+The boot header is rebuilt for header v2 with the canonical page layout and
+its mkbootimg SHA-1 id recomputed over the five sections.
 
 Proof: the script reads its own output back and compares its cpio records
 with the records of the source boot, one by one. Only fstab.exynos990,
@@ -391,6 +393,7 @@ def main():
     header.append("result: %s (%d bytes, sha256 %s)"
                   % (args.out, len(out), hashlib.sha256(out).hexdigest()))
     header.append("sections: kernel, second, recovery_dtbo, dtb byte for byte identical")
+    header.append("header: v2 rebuilt, ramdisk_size and mkbootimg SHA-1 id recomputed")
     header.append("ramdisk entries: %d before, %d after; %d byte for byte identical"
                   % (len(before_records), len(back_records), same))
     header.append("changed: %s" % (", ".join(changed) or "none"))

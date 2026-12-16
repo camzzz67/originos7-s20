@@ -4,7 +4,7 @@
 #
 # Usage:
 #   bash hw/boot/build-boot-fix.sh --boot <patched boot.img> --out <dir>
-#        [--zip-name OriginOS7-boot-fix-v9.zip] [--expect-sha256 H]
+#        [--zip-name OriginOS7-boot-fix-v10.zip] [--expect-sha256 H]
 #
 # The zip holds boot.img, boot.sha256, META-INF/com/google/android/update-binary
 # and updater-script. update-binary checks the model (SM-G980F / SM-G981B), the
@@ -22,7 +22,7 @@ BOOT_MAX=61865984
 
 BOOT=""
 OUT=""
-ZIP_NAME="OriginOS7-boot-fix-v9.zip"
+ZIP_NAME="OriginOS7-boot-fix-v10.zip"
 EXPECT=""
 
 die() { printf 'build-boot-fix: %s\n' "$1" >&2; exit "${2:-1}"; }
