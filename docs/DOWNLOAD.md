@@ -10,7 +10,7 @@ Repository: <https://github.com/camzzz67/originos7-s20>. Repository releases car
 
 ## 0b. Published release fields (v9)
 
-`tools/release/update-docs.sh` rewrites the link, total size and SHA256 lines at build time. The MD5 line is filled from the same measured file. These fields describe the exact zip published as v9, not an earlier build. The older v6, v7 and v8 releases are kept unchanged; do not flash v6.
+`tools/release/update-docs.sh` rewrites the link, total size and SHA256 lines at build time. The MD5 line is filled from the same measured file. These fields describe the exact zip published as v9, not an earlier build. The older v6, v7 and v8 releases are kept unchanged; do not flash v6. The v8 zip is replaced because its `sk_dup` shim was attached to `libucsengine.so`; v9 attaches the shim directly to `wpa_supplicant`.
 
 - Link : <https://gofile.io/d/jbwyfjgu>
 - Taille totale : 5 815 308 933 octets (5.42 GiB)

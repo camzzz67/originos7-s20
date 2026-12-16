@@ -1,6 +1,6 @@
 # Origin OS 7 for S20 — v9 release notes
 
-**State: published as v9.** All values come from the measured build output, `FLASH-INFO.txt` and the publication report. The older `v6`, `v7` and `v8` tags and releases are unchanged; v6 carries the old installer and must not be flashed with this guide.
+**State: published as v9.** All values come from the measured build output, `FLASH-INFO.txt` and the publication report. The older `v6`, `v7` and `v8` tags and releases are unchanged and are not deleted; v6 carries the old installer and must not be flashed with this guide. **v9 replaces the v8 zip: v8 attached the `sk_dup` shim to the wrong object (`libucsengine.so`); v9 attaches it directly to `wpa_supplicant` and restores `libucsengine.so` to its original bytes.**
 
 The same release fields are on [docs/DOWNLOAD.md](../docs/DOWNLOAD.md). The checks to run before publication are in [docs/PUBLISH-CHECKLIST.md](../docs/PUBLISH-CHECKLIST.md).
 
