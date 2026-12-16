@@ -33,7 +33,7 @@ die() { printf 'run.sh: %s\n' "$*" >&2; exit 2; }
 [ -f "$SCRIPT" ] || die "no installer at $SCRIPT"
 REAL_DD=$(command -v dd 2>/dev/null || true)
 [ -n "$REAL_DD" ] || die "dd not found in PATH"
-for t in unzip zip sha256sum od find mktemp tr head cut awk grep sed; do
+for t in unzip zip sha256sum od find mktemp tr head cut awk grep sed python3; do
   command -v "$t" >/dev/null 2>&1 || die "$t not found in PATH"
 done
 
@@ -166,13 +166,27 @@ mkimg "$SRC/system_ext.img" system_ext 180
 mkimg "$SRC/product.img" product 200
 mkimg "$SRC/vendor.img" vendor 260
 mkimg "$SRC/odm.img" odm 1
+cat > "$SRC/FLASH-INFO.txt" <<'FI'
+FORMAT=1
+VERSION=v9-bench
+SUPER_PARTITION=268435456
+SUPER_IMAGE=268435456
+GROUP_NAME=group_basic
+GROUP_MAX=2000000
+PARTITION_COUNT=5
+PARTITION system 307200
+PARTITION system_ext 184320
+PARTITION product 204800
+PARTITION vendor 266240
+PARTITION odm 1024
+FI
 ( cd "$SRC" && sha256sum system.img system_ext.img product.img vendor.img odm.img \
     > images.sha256 )
 
 build_zip() { # out members...
   _out=$1
   shift
-  ( cd "$SRC" && rm -f "$_out" && zip -q -X -0 "$_out" "$@" )
+  ( cd "$SRC" && rm -f "$_out" && zip -q -X -0 "$_out" "$@" FLASH-INFO.txt )
 }
 
 ZIP_OK=$WORK/zip-ok.zip
@@ -347,6 +361,20 @@ else
   ok "static: no lpmake, no by-name node of a logical partition, no vbmeta, metadata or userdata"
 fi
 
+begin 'static: byte sizes use awk, not shell arithmetic'
+left=""
+for s in assets/check-super.sh assets/install-logical.sh assets/update-binary; do
+  code=$(sed 's/#.*//' "$REPO/$s")
+  if printf '%s\n' "$code" | grep -qE '\$\(\(|(\[|test)[^]]*-(gt|ge|lt|le)([^A-Za-z_]|$)'; then
+    left="$left $s"
+  fi
+done
+if [ -z "$left" ]; then
+  ok 'static: no shell arithmetic comparison on byte sizes in the three installer scripts'
+else
+  bad "static: shell arithmetic comparison remains in:$left"
+fi
+
 # ------------------------------------------------------------------- cases
 begin 'zip unset ($ZIPFILE empty)'
 run_install 'ZIPFILE='
@@ -416,6 +444,126 @@ if [ "$RC" = 38 ] && grep -q 'notrunc' "$LOG" 2>/dev/null; then
   printf 'NOTE  notrunc is a conv= flag. The five partitions were written before the refusal.\n'
 fi
 expect_written 'happy path'
+
+# ------------------------------------------- check-super: size above 2^31
+# Run the real check-super.sh on a liblp fixture whose system partition is
+# 7,374,635,008 bytes (v9), above 2^31: it must pass, not say "is zero".
+printf '\n-- check-super.sh: partition size above 2^31 (system=7374635008)\n'
+CS=$WORK/check-super-case
+mkdir -p "$CS/bin"
+CS_SUPER_PART=9437184000
+CS_SUPER_IMG=9437184000
+CS_GROUP_MAX=$(awk 'BEGIN { printf "%.0f\n", 9437184000 - 4 * 1048576 }')
+cat > "$CS/FLASH-INFO.txt" <<FI
+FORMAT=1
+VERSION=v9-bench
+SUPER_PARTITION=9437184000
+SUPER_IMAGE=9437184000
+GROUP_NAME=group_basic
+GROUP_MAX=$CS_GROUP_MAX
+PARTITION_COUNT=5
+PARTITION system 7374635008
+PARTITION system_ext 357564416
+PARTITION product 399507456
+PARTITION vendor 1235238912
+PARTITION odm 1048576
+FI
+python3 - "$CS/super.img" <<'PY'
+import struct, sys
+parts = [("system", 7374635008), ("system_ext", 357564416),
+         ("product", 399507456), ("vendor", 1235238912), ("odm", 1048576)]
+device = 9437184000
+group_max = device - 4 * 1048576
+sector_size = 512
+align = 1048576
+geom_size = 4096
+reserved = 4096
+max_meta = 65536
+start = align // sector_size
+p_tab = b""
+e_tab = b""
+sector = start
+for k, (name, size) in enumerate(parts):
+    if size % sector_size:
+        raise SystemExit("partition size not sector aligned: " + name)
+    p_tab += struct.pack("<36sIIII", name.encode(), 1, k, 1, 1)
+    e_tab += struct.pack("<QIQI", size // sector_size, 0, sector, 0)
+    sector += size // sector_size
+g_tab = (struct.pack("<36sIQ", b"default", 0, 0) +
+         struct.pack("<36sIQ", b"group_basic", 0, group_max))
+b_tab = struct.pack("<QIIQ36sI", start, align, 0, device, b"super", 0)
+tables = p_tab + e_tab + g_tab + b_tab
+header = (struct.pack("<IHHI", 0x414c5030, 10, 0, 128) + b"\0" * 32 +
+          struct.pack("<I", len(tables)) + b"\0" * 32)
+header += struct.pack("<III", 0, len(parts), 52)
+header += struct.pack("<III", len(p_tab), len(parts), 24)
+header += struct.pack("<III", len(p_tab) + len(e_tab), 2, 48)
+header += struct.pack("<III", len(p_tab) + len(e_tab) + len(g_tab), 1, 64)
+assert len(header) == 128
+geom = (struct.pack("<II", 0x616c4467, 52) + b"\0" * 32 +
+        struct.pack("<III", max_meta, 2, 4096))
+geom += b"\0" * (geom_size - len(geom))
+raw = bytearray(81920)
+raw[reserved:reserved + geom_size] = geom
+raw[reserved + geom_size:reserved + 2 * geom_size] = geom
+at = reserved + 2 * geom_size
+raw[at:at + len(header) + len(tables)] = header + tables
+with open(sys.argv[1], "wb") as f:
+    f.write(raw)
+PY
+cat > "$CS/bin/unzip" <<'FAKE'
+#!/bin/sh
+case "${1:-}" in
+  -p)
+    shift
+    case "${2:-}" in
+      FLASH-INFO.txt) cat "$CS_FIX/FLASH-INFO.txt" ;;
+      super.img) head -c 81920 "$CS_FIX/super.img" ;;
+      *) exit 1 ;;
+    esac ;;
+  -l)
+    shift
+    name=${2:-}
+    printf 'Archive:  %s\n' "$1"
+    printf '  Length      Date    Time    Name\n'
+    printf '%s\n' '---------  ---------- -----   ----'
+    if [ -z "$name" ] || [ "$name" = super.img ]; then
+      printf '%s  2026-12-16 00:00   super.img\n' "$CS_SUPER_IMG"
+    fi ;;
+  *) exit 1 ;;
+esac
+FAKE
+cat > "$CS/bin/blockdev" <<'FAKE'
+#!/bin/sh
+[ "${1:-}" = "--getsize64" ] || exit 1
+printf '%s\n' "${CS_DEV_SIZE:?}"
+FAKE
+chmod +x "$CS/bin/unzip" "$CS/bin/blockdev"
+: > "$CS/super.dev"
+: > "$CS/fake.zip"
+sed "s/^EXPECTED=EXPECTED_BYTES\$/EXPECTED=$CS_SUPER_IMG/" "$REPO/assets/check-super.sh" \
+  > "$CS/check-super.sh"
+env PATH="$CS/bin:$REAL_PATH" CS_FIX="$CS" CS_SUPER_IMG="$CS_SUPER_IMG" \
+  CS_DEV_SIZE="$CS_SUPER_PART" ZIPFILE="$CS/fake.zip" SUPER_DEV="$CS/super.dev" \
+  sh "$CS/check-super.sh" > "$CS/out.log" 2>&1
+CS_RC=$?
+if [ "$CS_RC" = 0 ]; then
+  ok 'check-super > 2^31: exit 0'
+else
+  bad "check-super > 2^31: exit $CS_RC, want 0"
+  sed 's/^/  | /' "$CS/out.log"
+fi
+if grep -Fq 'super size check: ok, FLASH-INFO matches the table; 0 MiB stay free' "$CS/out.log"; then
+  ok 'check-super > 2^31: table and partition sizes pass'
+else
+  bad 'check-super > 2^31: missing success line'
+  sed 's/^/  | /' "$CS/out.log"
+fi
+if grep -Fq 'FLASH-INFO PARTITION system is zero' "$CS/out.log"; then
+  bad 'check-super > 2^31: system=7374635008 was declared zero'
+else
+  ok 'check-super > 2^31: system=7374635008 is not declared zero'
+fi
 
 # ------------------------------------------------------------------ verdict
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"

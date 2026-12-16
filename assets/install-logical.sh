@@ -52,6 +52,16 @@ die() { say "$2"; say "REFUSED code $1"; exit "$1"; }
 [ -n "${ZIPFILE:-}" ] && [ -r "$ZIPFILE" ] || die 40 "no readable zip in \$ZIPFILE (code 40)"
 Z="$ZIPFILE"
 
+# TWRP's sh compares with 32-bit signed integers: a byte size above 2^31
+# becomes negative in a shell test against 0. Byte comparisons use awk (64-bit).
+is_num() {
+  case "$1" in ''|*[!0-9]*) return 1 ;; esac
+  return 0
+}
+num_gt() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 > b + 0) }'; }
+num_le() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a + 0 <= b + 0) }'; }
+blocks_mib() { awk -v n="$1" 'BEGIN { printf "%.0f\n", int((n + 0 + 1048575) / 1048576) }'; }
+
 # size of an entry inside the zip, from its central directory
 img_size() {
   unzip -l "$Z" "$1" 2>/dev/null | awk -v f="$1" '$4==f {print $1; exit}'
@@ -147,10 +157,6 @@ fi_get() {
   printf '%s\n' "$INFO" | awk -F= -v k="$1" \
     '$1 == k { n++; v = substr($0, length(k) + 2) } END { if (n != 1) exit 1; print v }'
 }
-is_num() {
-  case "$1" in ''|*[!0-9]*) return 1 ;; esac
-  return 0
-}
 fi_part_size() {
   printf '%s\n' "$FI_PARTS" | awk -F= -v p="$1" '$1 == p { print $2; exit }'
 }
@@ -183,10 +189,10 @@ for p in system system_ext product vendor odm; do
   v=$(fi_part_size "$p")
   [ -n "$v" ] || die 47 "FLASH-INFO has no PARTITION $p (code 47)"
   is_num "$v" || die 47 "FLASH-INFO PARTITION $p is not numeric (code 47)"
-  [ "$v" -gt 0 ] || die 47 "FLASH-INFO PARTITION $p is zero (code 47)"
+  num_gt "$v" 0 || die 47 "FLASH-INFO PARTITION $p is zero (code 47)"
 done
 FI_SUM=$(printf '%s\n' "$FI_PARTS" | awk -F= '{ s += $2 } END { printf "%.0f\n", s }')
-[ "$FI_SUM" -le "$FI_GROUP_MAX" ] \
+num_le "$FI_SUM" "$FI_GROUP_MAX" \
   || die 47 "FLASH-INFO partitions sum $FI_SUM > group maximum $FI_GROUP_MAX (code 47)"
 
 # size in bytes of a block device, whatever TWRP provides
@@ -195,12 +201,13 @@ dev_size() {
   if [ -z "${dsz:-}" ]; then
     nm=$(readlink -f "$1" 2>/dev/null); nm=${nm##*/}
     [ -n "$nm" ] && [ -r "/sys/class/block/$nm/size" ] \
-      && dsz=$(( $(cat "/sys/class/block/$nm/size") * 512 ))
+      && dsz=$(awk -v s="$(cat "/sys/class/block/$nm/size" 2>/dev/null)" \
+        'BEGIN { printf "%.0f\n", (s + 0) * 512 }')
   fi
   # No fallback on a regular file: the caller has already required a block
   # device, and stat reports 0 for one. When the two probes above give
   # nothing, the size stays unknown and the caller refuses with code 33.
-  [ -n "${dsz:-}" ] && [ "$dsz" -gt 0 ] && echo "$dsz"
+  [ -n "${dsz:-}" ] && is_num "$dsz" && num_gt "$dsz" 0 && echo "$dsz"
 }
 
 # ---------------------------------------------------------------- 1. backup
@@ -226,7 +233,7 @@ say "backup folder: $BK"
 
 # ------------------------------------------------------- 2. the super route
 SSZ=$(img_size super.img)
-if [ -n "${SSZ:-}" ] && [ "$SSZ" -gt 0 ]; then
+if [ -n "${SSZ:-}" ] && is_num "$SSZ" && num_gt "$SSZ" 0; then
   DEV="${SUPER_DEV:-/dev/block/by-name/super}"
   [ -e "$DEV" ] || die 42 "this zip carries super.img but $DEV does not exist (code 42)"
   REAL=$(readlink -f "$DEV" 2>/dev/null)
@@ -237,8 +244,10 @@ if [ -n "${SSZ:-}" ] && [ "$SSZ" -gt 0 ]; then
     || die 48 "FLASH-INFO SUPER_PARTITION is $FI_SUPER_PARTITION bytes, the real super partition is $DSZ bytes (code 48)"
   [ "$FI_SUPER_IMAGE" = "$SSZ" ] \
     || die 48 "FLASH-INFO SUPER_IMAGE is $FI_SUPER_IMAGE bytes, super.img in the zip is $SSZ bytes (code 48)"
-  [ "$SSZ" -le "$DSZ" ] \
-    || die 44 "super.img is $SSZ bytes, the super partition is $DSZ bytes: $(( SSZ - DSZ )) too many (code 44)"
+  if ! num_le "$SSZ" "$DSZ"; then
+    EXCESS=$(awk -v s="$SSZ" -v d="$DSZ" 'BEGIN { printf "%.0f\n", s - d }')
+    die 44 "super.img is $SSZ bytes, the super partition is $DSZ bytes: $EXCESS too many (code 44)"
+  fi
   TABLE=$(lp_table "$Z") || die 49 "cannot read the liblp table of super.img (code 49)"
   T_DEV=$(printf '%s\n' "$TABLE" | awk '$1 == "device" && $2 == "super" { print $3; exit }')
   T_GMAX=$(printf '%s\n' "$TABLE" | awk -v g="$FI_GROUP" '$1 == "group" && $2 == g { print $3; exit }')
@@ -320,8 +329,8 @@ for p in $PARTITIONS; do
   [ -n "${dsz:-}" ] || die 33 "$p: cannot read the size of $real (code 33)"
 
   isz=$(img_size "$p.img")
-  [ -n "${isz:-}" ] && [ "$isz" -gt 0 ] || die 34 "$p: $p.img missing from the zip or empty (code 34)"
-  [ "$isz" -le "$dsz" ] || die 35 "$p: image $isz > partition $dsz (code 35)"
+  [ -n "${isz:-}" ] && is_num "$isz" && num_gt "$isz" 0 || die 34 "$p: $p.img missing from the zip or empty (code 34)"
+  num_le "$isz" "$dsz" || die 35 "$p: image $isz > partition $dsz (code 35)"
 
   want=$(want_sha "$p.img")
   [ -n "${want:-}" ] || die 41 "$p: no fingerprint for $p.img in images.sha256 (code 41)"
@@ -348,7 +357,7 @@ for p in $PARTITIONS; do
   dev=""
   for e in $DEVS; do [ "${e%%=*}" = "$p" ] && dev=${e#*=}; done
   eval "isz=\$SZ_$p; want=\$SHA_$p"
-  blocks=$(( (isz + 1048575) / 1048576 ))
+  blocks=$(blocks_mib "$isz")
   got=$(dd if="$dev" bs=1048576 count="$blocks" 2>/dev/null \
         | head -c "$isz" | sha256sum | cut -d' ' -f1)
   [ "$got" = "$want" ] || die 37 "$p: read back $got, want $want (code 37)"
@@ -362,11 +371,12 @@ for p in vendor odm; do
   dev=""
   for e in $DEVS; do [ "${e%%=*}" = "$p" ] && dev=${e#*=}; done
   eval "isz=\$SZ_$p; dsz=\$DSZ_$p"
-  rest=$(( dsz - isz ))
-  [ "$rest" -gt 0 ] || { say "$p: no tail"; continue; }
+  rest=$(awk -v d="$dsz" -v i="$isz" 'BEGIN { printf "%.0f\n", d - i }')
+  num_gt "$rest" 0 || { say "$p: no tail"; continue; }
+  count=$(awk -v r="$rest" 'BEGIN { printf "%.0f\n", int(r / 4096) }')
   say "zeroing $rest bytes after $p.img"
   dd if=/dev/zero of="$dev" bs=4096 seek="$isz" oflag=seek_bytes conv=notrunc \
-     count=$(( rest / 4096 )) 2>>"$LOG" \
+     count="$count" 2>>"$LOG" \
     || die 38 "$p: cannot zero the tail (code 38)"
 done
 
