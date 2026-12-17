@@ -480,4 +480,4 @@ header fields other than `ramdisk_size`/`id` are unchanged.
   [reports/BOOT-REVIEW-v11.md](../reports/BOOT-REVIEW-v11.md).
 - The full 5.8 GiB zip was not rebuilt (disk too small). v11 is boot-only and
   applies over v10; a future full rebuild must pack this v11 `boot.img`.
-- Revised full-boot probability: **10–25 %**.
+- Revised full-boot probability: **15–25 %** after the five-point static review of the remaining risks (`reports/BOOT-REVIEW-v11.md` §7–10); no new static hard point on the documented `Format Data` path.
