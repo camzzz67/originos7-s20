@@ -26,7 +26,7 @@ cd "$(dirname "$0")" 2>/dev/null || abort "cannot enter the package directory"
 MODEL=$(getprop ro.boot.em.model)
 DEVICE=$(getprop ro.product.device)
 [ -n "$DEVICE" ] || DEVICE=$(getprop ro.build.product)
-ui_print "OriginOS 7 - v10 boot fix (non-SAR init, rebuilt header)"
+ui_print "OriginOS 7 - v11 boot fix (ramdisk root dirs, non-SAR init, rebuilt header)"
 ui_print "model: ${MODEL:-unknown}, device: ${DEVICE:-unknown}"
 ui_print "log: $LOG"
 

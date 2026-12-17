@@ -35,6 +35,12 @@ installer backs up `boot` and `dtbo` before the first write.
 Check the zip SHA256 against [`docs/DOWNLOAD.md`](docs/DOWNLOAD.md). Links,
 sizes and hashes of the current build are on that page.
 
+The published v10 ROM needs the boot-only fix `OriginOS7-boot-fix-v11.zip` for
+the AOSP 17 ramdisk root directories (`/apex`, `/bootstrap-apex`,
+`/linkerconfig`, `/tmp`). It applies over v10 in TWRP and writes `boot` only.
+The link, size and SHA-256 are in [`docs/DOWNLOAD.md`](docs/DOWNLOAD.md)
+section 0b-bis. The full 5.8 GiB zip was not rebuilt.
+
 To roll back `boot`, restore the backup images in TWRP. To restore the `super`
 table, use `OriginOS7-restore-super-x1s.zip`. Without a PC, follow
 [`RECOVERY.md`](RECOVERY.md). For a failed boot, use

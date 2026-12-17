@@ -19,6 +19,17 @@ Repository: <https://github.com/camzzz67/originos7-s20>. Repository releases car
 
 The v10 zip was built in streaming from the v9 zip on GoFile: unchanged entries (`super.img`, `dtbo.img`, `updater-script` and the directories) were copied with their compressed bytes, CRC and SHA-256 intact; the replaced entries were compressed from the repository and the rebuilt boot. `super.img` is unchanged from v9 (SHA-256 `c56e22a08fd8a11167aeffc6d6c286bc874ab97faf85ba924b9dcb5eb76dbd8d`). `boot.img` is rebuilt to 44 883 968 bytes, SHA-256 `89fbedd6959af25f6e2fd2eaeeccac913ccda44eaf50163420fe117bd4ef202a`; it adds the root rc files, `prop.default` `ro.sf.lcd_density=600`, logical fstab rows and the four-byte non-SAR `init` patch, and writes the recomputed mkbootimg `id` `ae77aa00...`. The installer scripts in the zip are `assets/update-binary` (8 735 B), `assets/install-logical.sh` (16 675 B) and `assets/check-super.sh` with `EXPECTED=9437184000` (10 709 B). `images.sha256` has the new `boot.img` line; `FLASH-INFO.txt` is `FORMAT=1`, `VERSION=v10`, boot size `44883968`.
 
+## 0b-bis. Boot fix v11 (boot-only, applies over v10)
+
+The v10 ramdisk root has no `/apex`, `/bootstrap-apex`, `/linkerconfig` or `/tmp` directory. AOSP 17 second-stage `init` calls `MountExtraFilesystems()`, which fatally mounts tmpfs on `/apex`, `/bootstrap-apex` (when `NeedsTwoMountNamespaces()` is true) and `/linkerconfig` before `apexd` and `zygote`; `init.rc` early-init also mounts tmpfs on `/tmp` before `apexd-bootstrap`. The v11 `boot.img` adds those four root directories (mode 0755, root owner) and changes nothing else: all 17 v10 cpio entries, the kernel, the dtb and the header fields other than `ramdisk_size`/`id` are unchanged. The v10 full zip remains the ROM; v11 is boot-only and applies over v10. The full 5.8 GiB zip was not rebuilt (disk too small).
+
+- TWRP zip: `OriginOS7-boot-fix-v11.zip` — 20 607 113 bytes, SHA-256 `1922d68d3d794f06f74f067b0faaf61b47da757cc5cfb7905e7c2f70f5fdc68e`, MD5 `87b741c7c80cba68d8c727912bc621b4` — <https://gofile.io/d/xgtdXPhq>
+- `boot.img` alone: 44 883 968 bytes, SHA-256 `8174b3d539e877defeb94b1dca3b8ca67012abe938bd8f05ac7df3d02647a591` — <https://gofile.io/d/LVHHd241>
+- Release/tag: `boot-fix-v11` on `main`; v10 and its release stay visible.
+- Zip contents: `boot.img`, `boot.sha256`, `images.sha256`, `FLASH-INFO.txt`, `META-INF/com/google/android/update-binary` and `updater-script`. No `super.img`, no `dtbo.img`.
+- Install: in TWRP, install `OriginOS7-boot-fix-v11.zip` over v10. The installer checks model `SM-G980F`/`SM-G981B`, device `x1s` and the `boot.img` SHA-256, backs up the current boot to `/sdcard/OriginOS7-backup/boot-before-bootfix.img`, writes `boot` only, reads it back and compares the hash.
+- Static checks: `check_boot` PASS, `check-boot-fstab.py` PASS, `check-sizes.sh` 58 passed / 0 failed, `check-route.sh` OK; see `reports/BOOT-REVIEW-v11.md`. The revised full-boot probability is **10–25 %**; the remaining gates are the device `secilc` compile and policy load, `/data` FBE/keymaster/keystore, HAL registration, VINTF/framework compatibility and the bootloader accepting the recomputed `id`.
+
 ## 0c. Contents of the ROM
 
 - Version and tag: **v10**, `FORMAT=1`

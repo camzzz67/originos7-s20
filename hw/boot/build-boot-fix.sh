@@ -4,13 +4,13 @@
 #
 # Usage:
 #   bash hw/boot/build-boot-fix.sh --boot <patched boot.img> --out <dir>
-#        [--zip-name OriginOS7-boot-fix-v10.zip] [--expect-sha256 H]
+#        [--zip-name OriginOS7-boot-fix-v11.zip] [--expect-sha256 H]
 #
-# The zip holds boot.img, boot.sha256, META-INF/com/google/android/update-binary
-# and updater-script. update-binary checks the model (SM-G980F / SM-G981B), the
-# device (x1s), the boot.img sha256, backs up the current boot to
-# /sdcard/OriginOS7-backup/, writes boot, then reads it back and compares the
-# hash. It writes nothing else.
+# The zip holds boot.img, boot.sha256, images.sha256, FLASH-INFO.txt,
+# META-INF/com/google/android/update-binary and updater-script. update-binary
+# checks the model (SM-G980F / SM-G981B), the device (x1s), the boot.img sha256,
+# backs up the current boot to /sdcard/OriginOS7-backup/, writes boot, then
+# reads it back and compares the hash. It writes nothing else.
 #
 # Exit: 0 ok, 2 usage or missing file, 3 bad boot hash or size, 4 missing tool.
 set -euo pipefail
@@ -22,7 +22,7 @@ BOOT_MAX=61865984
 
 BOOT=""
 OUT=""
-ZIP_NAME="OriginOS7-boot-fix-v10.zip"
+ZIP_NAME="OriginOS7-boot-fix-v11.zip"
 EXPECT=""
 
 die() { printf 'build-boot-fix: %s\n' "$1" >&2; exit "${2:-1}"; }
@@ -60,13 +60,26 @@ trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/META-INF/com/google/android"
 cp -f "$BOOT" "$W/boot.img"
 printf '%s  boot.img\n' "$SHA" > "$W/boot.sha256"
+printf '%s  %d  boot.img\n' "$SHA" "$SIZE" > "$W/images.sha256"
+cat > "$W/FLASH-INFO.txt" <<EOF
+FORMAT=1
+VERSION=v11
+PACKAGE=OriginOS7-boot-fix-v11
+BOOT_PARTITION=61865984
+BOOT_IMAGE=$SIZE
+BOOT_SHA256=$SHA
+boot.img $SIZE bytes, sha256 $SHA
+NOTE=boot-only fix; no super.img and no dtbo.img. Apply over v10. Writes boot only.
+EOF
 cp -f "$HERE/zip/update-binary" "$W/META-INF/com/google/android/update-binary"
 cp -f "$HERE/zip/updater-script" "$W/META-INF/com/google/android/updater-script"
 chmod 0755 "$W/META-INF/com/google/android/update-binary"
 
-( cd "$W" && zip -q -X -r "$OUT/$ZIP_NAME" boot.img boot.sha256 META-INF )
+( cd "$W" && zip -q -X -r "$OUT/$ZIP_NAME" boot.img boot.sha256 images.sha256 FLASH-INFO.txt META-INF )
 cp -f "$BOOT" "$OUT/boot.img"
 printf '%s  boot.img\n' "$SHA" > "$OUT/boot.img.sha256"
+cp -f "$W/images.sha256" "$OUT/images.sha256"
+cp -f "$W/FLASH-INFO.txt" "$OUT/FLASH-INFO.txt"
 ZSHA=$(sha256sum "$OUT/$ZIP_NAME" | awk '{print $1}')
 printf '%s  %s\n' "$ZSHA" "$ZIP_NAME" > "$OUT/$ZIP_NAME.sha256"
 

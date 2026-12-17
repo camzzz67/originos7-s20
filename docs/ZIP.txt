@@ -18,3 +18,13 @@ size: 5815333069
 sha256: 5c5a87a3ca8431f9f1435e6a07fc7cafe361c4a3be690dd72a78047fa712825a
 url: https://gofile.io/d/HnabzqPZ
 date: 2026-12-16T20:22:46+00:00
+
+# Boot-only fix v11 (not the full ROM zip; applies over v10).
+# The full ROM fields above stay v10.
+bootfix_v11_size: 20607113
+bootfix_v11_sha256: 1922d68d3d794f06f74f067b0faaf61b47da757cc5cfb7905e7c2f70f5fdc68e
+bootfix_v11_md5: 87b741c7c80cba68d8c727912bc621b4
+bootfix_v11_url: https://gofile.io/d/xgtdXPhq
+bootfix_v11_boot_size: 44883968
+bootfix_v11_boot_sha256: 8174b3d539e877defeb94b1dca3b8ca67012abe938bd8f05ac7df3d02647a591
+bootfix_v11_boot_url: https://gofile.io/d/LVHHd241

@@ -456,3 +456,28 @@ Still unproven after flashing v10:
 
 A flash is not requested here; record each result in [TESTING.md](TESTING.md)
 only after it is observed on the phone.
+
+### 7.6 v11 boot fix (2026-12-17)
+
+The v10 ramdisk root lacks `/apex`, `/bootstrap-apex`, `/linkerconfig` and
+`/tmp`. AOSP 17 second-stage `init` calls `MountExtraFilesystems()`, which
+fatally mounts tmpfs on `/apex`, `/bootstrap-apex` (when
+`NeedsTwoMountNamespaces()` is true) and `/linkerconfig` before `apexd` and
+`zygote`; `init.rc` early-init mounts tmpfs on `/tmp` before `apexd-bootstrap`.
+The v11 `boot.img` adds those four root directories (mode 0755, root owner) and
+changes nothing else: all 17 v10 cpio entries, the kernel, the dtb and the
+header fields other than `ramdisk_size`/`id` are unchanged.
+
+- `boot.img`: 44 883 968 bytes, SHA-256
+  `8174b3d539e877defeb94b1dca3b8ca67012abe938bd8f05ac7df3d02647a591`,
+  header `id` `965d7a5d3a7bac668ba60f9dc5d579199206b710` — <https://gofile.io/d/LVHHd241>
+- `OriginOS7-boot-fix-v11.zip`: 20 607 113 bytes, SHA-256
+  `1922d68d3d794f06f74f067b0faaf61b47da757cc5cfb7905e7c2f70f5fdc68e`,
+  MD5 `87b741c7c80cba68d8c727912bc621b4` — <https://gofile.io/d/xgtdXPhq>
+- Release/tag `boot-fix-v11`; the v10 release and tag stay visible.
+- Checks: `check_boot` PASS, `check-boot-fstab.py` PASS, `check-sizes.sh`
+  58 passed / 0 failed, `check-route.sh` OK. See
+  [reports/BOOT-REVIEW-v11.md](../reports/BOOT-REVIEW-v11.md).
+- The full 5.8 GiB zip was not rebuilt (disk too small). v11 is boot-only and
+  applies over v10; a future full rebuild must pack this v11 `boot.img`.
+- Revised full-boot probability: **10–25 %**.
