@@ -15,12 +15,20 @@ sh tools/audit/verify-release.sh SOURCE \
 
 - `SOURCE` is a local file, an `https://` link to a zip/tar/raw image, or a
   GoFile link (`https://gofile.io/d/ID`). Remote zip reading uses HTTP Range
-  requests; it needs a server that supports them. GoFile is resolved through
-  the GoFile API; when the API is unreachable or refuses the request, the
-  script automatically falls back to the CDN URL built from the local publish
-  descriptor (`work/out/publish/gofile-*.json`, `releases/gofile*.json`, or
-  `GOFILE_METADATA`), using `GOFILE_CDN_BASE` when set. No manual relay is
-  needed. `GOFILE_API_BASE` and `GOFILE_API_TIMEOUT` exist for the bench.
+  requests; it needs a server that supports them. GoFile links are resolved by
+  `tools/audit/gofile.py`, shared by `verify-release.py` and
+  `stream-verify.py`: it mints a guest account with `POST /accounts`, fetches
+  `https://gofile.io/js/wt.obf.js`, evaluates `generateWT(token)` with Node.js
+  to build the required `X-Website-Token` header, then reads
+  `/contents/<ID>` with `Authorization: Bearer <token>`, `X-Website-Token`
+  and `X-BL: en-US`. When the API or wt script is unreachable, the resolver
+  falls back to the CDN URL built from the local publish descriptor
+  (`work/out/publish/gofile-*.json`, `releases/gofile*.json`, or
+  `GOFILE_METADATA`), using `GOFILE_CDN_BASE` when set. `GOFILE_API_BASE`,
+  `GOFILE_SITE_BASE`, `GOFILE_WT` and `GOFILE_API_TIMEOUT` exist for the bench
+  and offline runs. `python3 tools/audit/gofile.py URL --probe-size` resolves a
+  link and checks the size with one `Range: bytes=0-0` request on the direct
+  link.
 - `--size` and `--sha256` are the expected size and SHA-256 of `super.img`
   inside the source, not of the archive.
 - `--manifest FILE` changes the library manifest (default:
@@ -40,7 +48,8 @@ sh tools/audit/verify-release.sh SOURCE \
   legacy-compress images.
 
 Exit codes: `0` PASS, `1` FAIL, `2` bad usage, missing tool or unreadable
-input.
+input. In streaming mode (`--streaming`), a run whose streaming checks all pass
+exits `3` (PARTIAL), never `0`.
 
 ## What is checked
 
@@ -92,6 +101,75 @@ input.
 
 The output ends with one verdict line: `VERDICT: PASS` or `VERDICT: FAIL`.
 
+## Streaming mode (no local zip, no fsck.erofs)
+
+`tools/audit/stream-verify.py` verifies a release zip without writing it to
+disk and without `fsck.erofs`. It accepts a local zip, any HTTP(S) URL with
+Range support, or a GoFile page link, and is exposed by all four audit
+scripts:
+
+```sh
+# super.img expectations
+sh tools/audit/verify-release.sh https://gofile.io/d/HnabzqPZ \
+  --size 9437184000 --sha256 <super-sha256> --streaming
+
+# announcement from docs/ZIP.txt; URL defaults to its url: line
+bash tools/release/verify-zip.sh --streaming https://gofile.io/d/HnabzqPZ
+
+# device limits from devices.conf
+bash tools/audit/audit-zip.sh <zip-or-url> --device S20 --streaming
+
+# same device limits and pin note; legacy boot pin is not enforced
+bash tools/verify/check-zip.sh <zip-or-url> --streaming
+```
+
+`stream-verify.py` reads the archive sequentially in one pass, with only small
+in-memory buffers (4 MiB super.img prefix, capped boot/text buffers). It checks:
+
+1. archive size, SHA-256 and MD5 against the announced values and, for GoFile,
+   the metadata returned by the API;
+2. the zip central directory, local headers, names, compression method and
+   CRC-32, decompressed size and SHA-256 of every entry;
+3. `super.img`: liblp geometry, metadata header and tables checksums, five
+   logical partitions in `group_basic`, group maximum, linear extent bounds
+   and overlap, tail margins, last non-zero byte and optional expected size and
+   SHA-256;
+4. `boot.img`: Android header, kernel/ramdisk bounds, fstab rules and kernel
+   `erofs` marker; `dtbo.img` size against the device limit;
+5. `FLASH-INFO.txt` (`FORMAT=1`) against the liblp table, device limits and
+   entry sizes;
+6. `images.sha256` (`sha256  size  name`) against the images in the zip;
+7. the installer scripts (`update-binary`, `install-logical.sh`,
+   `check-super.sh`, `updater-script`): repository comparison, internal size
+   cross-checks and `sh -n` syntax.
+
+It also prints an explicit `CHECKS SKIPPED` list. Without `fsck.erofs` and
+local extraction it cannot verify:
+
+- the EROFS tree contents inside `super.img` (system, system_ext, product,
+  vendor, odm);
+- preflight `check_content`;
+- preflight `check_libraries` (48 HIDL/AIDL libraries against the manifest);
+- preflight `check_properties` (build.prop, branding, signed overlays);
+- preflight `check_selinux`, VINTF files and `hidl-closure`;
+- phone boot, flash or bootloader behavior.
+
+The verdict is `VERDICT: PARTIAL` and the exit code is `3` when every
+streaming check passes. A failed streaming check gives `VERDICT: FAIL` and
+exit code `1`. The wrapper scripts keep exit code `2` for bad usage or
+unreadable input. `verify-release.py` and the local modes of the other scripts
+are unchanged and still exit `0` on PASS.
+
+Gofile/resolver and streaming tests run offline against
+`tools/audit/fixtures/gofile-bench-server.py` (sample `/accounts`,
+`/js/wt.obf.js` and `/api/contents/<id>` responses plus a Range CDN) and
+`tools/audit/fixtures/stream-bench.py` (a tiny v10-shaped zip):
+
+```sh
+sh tools/audit/selftest-verify-release.sh
+sh tools/audit/selftest-stream.sh
+```
+
 ## Synthetic bench
 
 `tools/audit/selftest-verify-release.sh` builds two tiny fake archives with the
@@ -103,8 +181,9 @@ test doubles in `ci/rehearse/bin` and `ci/rehearse/lp-write.py`:
   `--path` capable fsck double and a 1.8.1 no-`--path` full-extraction double;
 - bad: one manifest library missing and another one corrupted (size and
   SHA-256 differ from the manifest); expected FAIL with cleanup;
-- GoFile: a local API/CDN double proves both API resolution and automatic
-  CDN fallback when the API is unreachable.
+- GoFile: a local API/CDN double proves current-API resolution (guest account,
+  `/js/wt.obf.js`, `X-Website-Token`) and automatic CDN fallback when the API
+  is unreachable.
 
 ```sh
 sh tools/audit/selftest-verify-release.sh
