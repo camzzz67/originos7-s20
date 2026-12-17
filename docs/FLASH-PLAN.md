@@ -480,4 +480,4 @@ header fields other than `ramdisk_size`/`id` are unchanged.
   [reports/BOOT-REVIEW-v11.md](../reports/BOOT-REVIEW-v11.md).
 - The full 5.8 GiB zip was not rebuilt (disk too small). v11 is boot-only and
   applies over v10; a future full rebuild must pack this v11 `boot.img`.
-- Revised full-boot probability: **15–25 %** after the five-point static review of the remaining risks (`reports/BOOT-REVIEW-v11.md` §7–10); no new static hard point on the documented `Format Data` path.
+- Revised full-boot probability: **10–20 %** after the 2026-12-17 follow-up (`reports/BOOT-REVIEW-v11.md` §12): v10 keeps the ungated `vspflinger.rc` active and the `health` path is still conditional; both fixes are prepared for the next rebuild (`hw/health/health_fix.py`, `hw/vivo/display-services-off.sh`), not in the boot-only v11 zip. No static hard point is proven on the documented `Format Data` path.
