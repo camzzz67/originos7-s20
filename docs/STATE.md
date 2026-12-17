@@ -49,6 +49,29 @@ On 2026-12-17 a static boot review of v10 was added in `reports/BOOT-REVIEW-v10.
 
 On 2026-12-17 the v11 boot fix was built and published as `OriginOS7-boot-fix-v11.zip` (20 607 113 bytes, SHA-256 `1922d68d...f5fdc68e`, GoFile <https://gofile.io/d/xgtdXPhq>; release/tag `boot-fix-v11`). It adds `/apex`, `/bootstrap-apex`, `/linkerconfig` and `/tmp` to the v10 ramdisk root (mode 0755, root owner); all 17 v10 cpio entries, the kernel, the dtb and the header fields other than `ramdisk_size`/`id` are unchanged. The v11 `boot.img` is 44 883 968 bytes, SHA-256 `8174b3d5...647a591`, header `id` `965d7a5d...b710`. The SELinux policy version is compatible: AOSP 17 `init` uses `SEPOLICY_VERSION=30`, and the v11 kernel accepts policy versions 15–31. A second static pass on the five remaining risks (bootloader acceptance, SELinux v30, `/data` FBE, HAL/VINTF/VNDK, early stops) found no new static hard point on the documented `Format Data` path; blank `/data` without `Format Data` is a deterministic mount stop, and device `secilc`, FBE/keymaster/keystore2, HAL registration (including `health`) and the bootloader `id` remain unproven. On 2026-12-17 a follow-up static pass on the two remaining conditional stops (`health` and `vspflinger`/`vsp_service`) found that the v10 build record does not neutralise `/system/etc/init/*.rc`: `vspflinger.rc` (no property gate) and `vspr.rc` remain active in the v10 source tree, which adds a concrete display risk; the standard SurfaceFlinger + Samsung HIDL composer chain does not need them. `health` remains conditional (the vivo HIDL client jar and `services.jar` references are not measured) and is a real `system_server` loop only if neither HIDL nor AIDL `IHealth` answers. Both fixes are prepared for the next rebuild, not applied to the boot-only v11 zip: `hw/health/health_fix.py` (+ vendor rc/VINTF templates and `--health-jar`) and `hw/vivo/display-services-off.sh`. The revised full-boot probability is **10–20 %** (from 15–25 %). The remaining gates are the device `secilc` compile and policy load, `/data` FBE/keymaster/keystore, HAL registration (including `health`), VINTF/framework compatibility, the bootloader accepting the recomputed `id`, and the runtime effect of the active vivo services. The v10 full zip remains the ROM; v11 is boot-only and applies over v10. The full 5.8 GiB zip was not rebuilt (disk too small). See `reports/BOOT-REVIEW-v11.md` §12.
 
+### 3.1 v11 rebuild plan
+
+The full v11 ROM zip does not exist yet: release v10 is the ROM and `boot-fix-v11` is boot-only. The next full rebuild uses the v11 `boot.img` and the two fixes below.
+
+Fixes on the v10 build tree (`<tree>` is the build root that holds `system/` and `vendor/`):
+
+- vivo services: `bash hw/vivo/neutralize-boot-services.sh --tree <tree> --check`, then `--apply`. The 22 vivo services of `hw/vivo/targets/services-off.tsv` become `.rc.off`, including `vspflinger.rc` and `vspr.rc`; `--revert` puts them back.
+- health: before applying, check the v10 `system` image for `/system/framework/android.hardware.health-V2.0-java.jar` (or any `*health*.jar`) and check `services.jar` for `HealthServiceWrapperHidl`; `python3 hw/health/health_fix.py --tree <tree> --check` reports both. Then `python3 hw/health/health_fix.py --tree <tree> --apply --health-jar <path>/android.hardware.health-V2.0-java.jar` writes the vendor rc/VINTF fragment from `hw/health/templates/` and installs the HIDL jar `android.hardware.health-V2.0-java.jar` in `system/framework/`; rebuild `vendor.img` and `system.img`. If `services.jar` does not name `HealthServiceWrapperHidl`, the jar is not enough: the documented alternative is an AIDL health service in `system_ext` (`docs/BOOT-DIAG.md` §17.4). `--revert` removes only what `--apply` created, after a hash check. See `hw/health/README.md` and `reports/BOOT-REVIEW-v11.md` §12.
+
+Boot: use the v11 `boot.img`, 44 883 968 bytes, SHA-256 `8174b3d539e877defeb94b1dca3b8ca67012abe938bd8f05ac7df3d02647a591` (`out/boot-v11.img`). Do not embed the v10 boot (`89fbedd6…`).
+
+Rebuild:
+
+1. EROFS utils 1.8.1 with `-E legacy-compress`: `bash ci/erofs-pin.sh` pins 1.8.1 with `--file-contexts`, and the rebuilt images keep layout 1 (`feature_incompat 0`) for the 4.19 kernel.
+2. `bash ci/make-super.sh` builds `system_ext.img` when absent and `out/super.img` (five partitions in `group_basic`, 9 437 184 000 bytes).
+3. `KERNEL_BOOT=out/boot-v11.img bash ci/build12.sh` packs `out/OriginOS7-S20.zip` and runs the EROFS guard against that boot image.
+4. `bash ci/images-fit.sh` checks that `out/super.img` fits the super partition.
+5. Audit and verification: `bash tools/audit/audit-zip.sh --deep out/OriginOS7-S20.zip`, `sh tools/docs/check-sizes.sh out/OriginOS7-S20.zip`, `bash tools/preflight/preflight.sh out/OriginOS7-S20.zip --tree <tree>`, then streaming verification of the uploaded copy: `bash tools/release/verify-zip.sh --streaming <GoFile link>` (or `bash tools/audit/audit-zip.sh <url> --device S20 --streaming`). A full streaming pass ends with `VERDICT: PARTIAL`, exit code `3`.
+
+Disk space: about 12 GiB free is needed (allocated `super` about 8.4 GiB plus 2 GiB of margin). The project cloud disk does not hold that reliably; run the rebuild on a larger disk (Matt's PC).
+
+Files to produce and publish: the five images in `out/` (`system.img`, `system_ext.img`, `product.img`, `vendor.img`, `odm.img`), `out/super.img`, `out/boot-v11.img`, `out/OriginOS7-S20.zip`, `reports/VERIFY-v11.md`, and updates to `docs/ZIP.txt`, `docs/DOWNLOAD.md` and `releases/RELEASE_NOTES.md`. Then upload `OriginOS7-S20.zip` to GoFile (one file, not split) and publish release/tag `v11`; keep v10 and `boot-fix-v11` unchanged.
+
 ## 4. Unknown
 
 - No factory PIT dump for the SM-G981B is public. The sizes above rest on the phone measurement and two public device trees, not on a factory table.
