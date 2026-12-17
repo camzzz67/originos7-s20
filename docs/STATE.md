@@ -35,10 +35,11 @@ No GitHub release carries the ROM zip; the zips are on gofile. Repository releas
 
 | Version | Bytes | SHA256 | `boot.img` inside |
 |---|---|---|---|
-| v3, current | 9 436 060 681 | `1778061b…a500b5a08` | 44 994 560 bytes, fits |
+| v10, current | 5 815 333 069 | `5c5a87a3…a712825a` | 44 883 968 bytes, fits |
+| v3 | 9 436 060 681 | `1778061b…a500b5a08` | 44 994 560 bytes, fits |
 | v2 | 9 458 174 874 | `4ad34409…09fadf654` | 67 108 864 bytes, refused by the installer with code 35 |
 
-`docs/RELEASE-V3.md` gives the entry-by-entry table and the gofile link. No phone was used to produce it.
+`docs/DOWNLOAD.md`, `docs/ZIP.txt`, `releases/RELEASE_NOTES.md` and `reports/VERIFY-v10.md` give the v10 fields and checks. `docs/RELEASE-V3.md` gives the entry-by-entry table of v3. No phone was used to produce v10.
 
 ## 4. Unknown
 
@@ -106,4 +107,4 @@ The kernel, boot packer, super builder and installer are in the repository.
 | Content of each image | `docs/IMAGES.md` |
 | Installation in French, English and Spanish | `docs/INSTALL-FR.md`, `docs/INSTALL.md`, `docs/INSTALL-ES.md` |
 | Flash route and way back | `docs/INSTALL.md`, `docs/RESTORE-PARTITIONS.md` |
-| Published zip, checks and warnings | `docs/RELEASE-V3.md` |
+| Published zip, checks and warnings | `docs/DOWNLOAD.md`, `docs/RELEASE-V3.md`, `reports/VERIFY-v10.md` |
