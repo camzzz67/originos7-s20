@@ -43,11 +43,13 @@ no partition write. This report does not claim that the ROM boots.
   unproven (device `secilc` and policy load, `/data` FBE/keymaster/keystore2,
   HAL registration including `health`, framework compatibility, bootloader
   accepting the recomputed `id`).
-- **Revised full-boot probability: 15–25 %** (from 10–25 %). No deterministic
-  stop remains after the v11 ramdisk-root fix and the five-point review found
-  no new static blocker; the range is not higher because no runtime step is
-  observed. The vivo `system/bin/init` binary was not disassembled; the AOSP 17
-  default `SEPOLICY_VERSION=30` is the evidence used here.
+- **Revised full-boot probability: 10–20 %** (15–25 % after the five-point
+  review, lowered by the 2026-12-17 follow-up in §12). No deterministic stop
+  is proven, but the v10 build record does not cut the vivo `.rc` set:
+  `vspflinger` (no property gate) and `dcdiming` are still active, a concrete
+  display risk; `health` remains a conditional `system_server` loop and its
+  fix is prepared. The vivo `system/bin/init` binary was not disassembled; the
+  AOSP 17 default `SEPOLICY_VERSION=30` is the evidence used here.
 
 ## 2. Files and measurements
 
@@ -397,12 +399,17 @@ remain unknown until the phone runs.**
   `/system/system_ext/bin/hwservicemanager` through the vivo symlink; the
   `system_ext` row mounts it in first stage. No static missing binary is
   visible in the repository.
-- **Vivo display services.** `docs/VIVO-BOOT-MIN.md` §2.2 lists
-  `vspflinger`/`vsp_service` as an unproven display risk (a Binder wait if
-  the vivo framework waits for them, or a competing flinger if they stay).
-  `docs/REBASE-BUILD.md` does not record a neutralisation of these vivo rc
-  files in the v10 tree. This is not a proven static stop; it is a runtime
-  display risk to check with `lshal`/`logcat`.
+- **Vivo display services.** `docs/REBASE-BUILD.md` §2–3 cuts only the 92
+  bloat paths, three media files and fonts; it records no
+  `neutralize-boot-services.sh` run and no `/system/etc/init/*.rc` removal.
+  The v10 source tree therefore keeps `vspflinger.rc` (class `main`, no
+  property gate) and `vspr.rc` (class `main`, gate
+  `persist.vivo.vspservice=1`) active. `vspflinger` is the second vivo display
+  flinger; `docs/VIVO-SERVICES.md` §4 expects a black screen or flicker when
+  it runs on the Samsung composer. `vspr` (`vsp_service`, vivo VSP renderer)
+  is gated off unless the property is `1`; no measured property sets it
+  (`docs/VIVO-BOOT-MIN.md` §7). Details and the prepared cut are in §12.2.
+  This is a runtime display risk, not a proven static stop.
 
 ## 8. Proven / probable / unproven matrix
 
@@ -411,8 +418,8 @@ remain unknown until the phone runs.**
 | 1. Bootloader accepts v11 | v11 header v2/page 2048/header_size 1660, sections, size 44,883,968 B, `id` matches mkbootimg SHA-1, no AVB footer; v9 pstore shows kernel + first-stage init ran; ArtisanROM DTB alignment boots | v11 starts on the same bootloader; recomputed `id` is not a gate; fit and layout match v9/v10 | v10/v11 flash observation in repo; bootloader's treatment of `id`; red fastboot screen | None proven |
 | 2. SELinux v30 | No policy/`secilc` in v11 zip; `/system/bin/secilc` in system; CIL/mapping/60 permissive in v10; kernel accepts 15–31 (bytes at kernel `0x4a53ec`); AOSP 17 sets `SEPOLICY_VERSION=30`; host rows B/D/F exit 0, no missing type/attribute; platform domains not in permissive list; genfs conflict only with absent `genfs_labels_version.txt` | device `secilc` compiles the policy at version 30; no fatal compile conflict; enforcing platform default | vivo init constant not disassembled; device compile/load; runtime `avc: denied`; combined row D + permissive not run | None proven |
 | 3. `/data` FBE | fstab `/data` f2fs `latemount`, no `formattable`/`fileencryption`; `/metadata` ext4 `formattable`; zips do not write userdata; vendor keymaster 4.0/gatekeeper 1.0 declared; km_compat note | formatted f2fs `/data` mounts; keymaster/keystore2 answer; ColorOS base boots with same row | filesystem type produced by TWRP Format Data; actual FBE state; runtime keymaster/keystore2 | None on the documented Format Data path; **blank userdata without Format Data is a stop** |
-| 4. HAL / VINTF / VNDK | ColorOS vendor manifest 48/44 entries, target-level 4; matrices 7/8/202404/202504/202604; accepted HIDL versions for audio/camera/composer/RIL/sensors/Wi-Fi/keymaster/gatekeeper; 48 libs closure 24/24; VNDK 30 APEX; hwservicemanager + libhidlbase/libhwbinder; health HIDL fallback code path | HALs register and link; display/audio/camera/sensors/Wi-Fi have an accepted path; VINTF level is not a boot gate; health succeeds if HIDL `IHealth` answers | vivo `android.hardware.health-V2.0-java` jar; HAL runtime start and registration; composer/SurfaceFlinger; Wi-Fi supplicant conflict; framework compatibility; `checkvintf` failure | None proven; **health can loop `system_server` if no IHealth answers** |
-| 5. Other early stops | v11 root dirs present (21 entries); logical fstab rows match super; init NOP; root rc files; 89 vendor rc commands supported; 15 property refusals non-fatal; AVB fstab mismatch not used; APEX order; hwservicemanager path present | first stage reaches Android 17 init, APEX and zygote; rc/props do not stop boot | ColorOS vendor rc re-extraction; vivo-specific init behavior; `vspflinger`/`vsp_service`; runtime denials; `bpfloader` | None proven |
+| 4. HAL / VINTF / VNDK | ColorOS vendor manifest 48/44 entries, target-level 4; matrices 7/8/202404/202504/202604; accepted HIDL versions for audio/camera/composer/RIL/sensors/Wi-Fi/keymaster/gatekeeper; 48 libs closure 24/24; VNDK 30 APEX; hwservicemanager + libhidlbase/libhwbinder; health HIDL fallback code path; ColorOS vendor health binary present with closure (`reports/hidl-closure.md` §1) | HALs register and link; display/audio/camera/sensors/Wi-Fi have an accepted path; VINTF level is not a boot gate; health succeeds if HIDL `IHealth` answers and the system HIDL jar exists | vivo `android.hardware.health-V2.0-java` jar and `services.jar` health-client references; ColorOS vendor rc/VINTF health text; HAL runtime start and registration; composer/SurfaceFlinger; Wi-Fi supplicant conflict; framework compatibility; `checkvintf` failure | None proven; **health can loop `system_server` if no IHealth answers**; fix prepared in §12.1 |
+| 5. Other early stops | v11 root dirs present (21 entries); logical fstab rows match super; init NOP; root rc files; 89 vendor rc commands supported; 15 property refusals non-fatal; AVB fstab mismatch not used; APEX order; hwservicemanager path present; v10 build record does not neutralise `/system/etc/init/*.rc` (`docs/REBASE-BUILD.md` §2–3) | first stage reaches Android 17 init, APEX and zygote; rc/props do not stop boot; display chain uses SurfaceFlinger + Samsung HIDL composer 2.3 independently of the vivo display services | ColorOS vendor rc re-extraction; vivo-specific init behavior; runtime denials; `bpfloader`; actual behaviour of active `vspflinger`, `vspr` and `dcdiming` on the phone | None proven; **`vspflinger.rc` stays active in v10** and is an expected display risk |
 
 ## 9. Hard points and corrections
 
@@ -428,12 +435,21 @@ remain unknown until the phone runs.**
      lacks the HIDL Java client (`android.hardware.health-V2.0-java`) and no
      AIDL health service answers, `BatteryService` throws and `system_server`
      loops (`docs/BOOT-DIAG.md` §17.3). No repository file measures that jar.
+     Minimal fix prepared: `hw/health/health_fix.py` with vendor rc/VINTF
+     templates and `--health-jar` (§12.1); the vendor HIDL service already
+     exists in the ColorOS vendor image.
   3. **Device `secilc` failure or policy refusal**: host compile succeeds and
      the kernel range accepts 30, but the vivo `secilc` was not run and the
      vivo `init` binary was not disassembled.
   4. **Bootloader refusal of the recomputed `id`**: no file shows the
      bootloader validates `id`; v9 passed with a stale id. This is unlikely
      but not observed for v11.
+  5. **Active vivo display services in the v10 system tree**: the v10 build
+     record does not cut `/system/etc/init/*.rc`; `vspflinger` starts at boot
+     without a property gate and is expected to interfere with the Samsung
+     display stack, while `vspr` is property-gated and `dcdiming` waits on
+     SurfaceFlinger (`docs/VIVO-SERVICES.md` §3–4). This is a runtime risk,
+     not a deterministic init stop; the reversible cut is prepared in §12.2.
 - Documentation inconsistencies found during the pass (not blockers):
   `docs/BOOT-PATH.md` R5 still describes `-c 33` as the option in `init`
   (host test choice); the README/credits say "factory vendor" while v10 uses
@@ -444,19 +460,21 @@ remain unknown until the phone runs.**
 
 ## 10. Revised probability
 
-**Full boot of v10 + `OriginOS7-boot-fix-v11.zip` on `x1s`: 15–25 %.**
+**Full boot of v10 + `OriginOS7-boot-fix-v11.zip` on `x1s`: 10–20 %.**
 
-This replaces the 10–25 % of the first v11 review. The deterministic
-`/apex` stop is removed and the five-point review adds no new static hard
-point: the bootloader path is backed by the v9 kernel start, the kernel
-version range and AOSP 17 policy version agree, the ColorOS vendor CIL
-compiles with the vivo platform policy on the host, the vendor executable
-closure is fully resolved, VNDK 30 is present, and the six requested HAL
-families have an accepted HIDL path or a documented fallback. The range is
-still low because no runtime step is observed: device `secilc` compile and
+This replaces the 15–25 % of the five-point review. No deterministic static
+stop is proven: the `/apex` stop is fixed in v11, the host policy compile and
+vendor closure pass, and the HAL families have an accepted path. The range
+is lowered because the 2026-12-17 follow-up (§12) shows the v10 build record
+never ran `neutralize-boot-services.sh`: the vivo `/system/etc/init` set is
+still active, including the ungated second display flinger `vspflinger` and
+`dcdiming`; the health HAL path also remains conditional. The upper bound
+stays low because no runtime step is observed: device `secilc` compile and
 policy load, `/data` FBE/keymaster/keystore2, HAL registration (especially
-`health`), framework compatibility and the bootloader accepting the
-recomputed `id` remain phone-only facts.
+`health`), framework compatibility, the bootloader accepting the recomputed
+`id`, and the actual effect of the active vivo services remain phone-only
+facts. The fixes for both follow-up points are prepared but not applied to
+the boot-only v11 zip.
 
 ## 11. What a phone must still settle
 
@@ -468,4 +486,126 @@ recomputed `id` remain phone-only facts.
 - Registration and start of the composer, audio, camera, sensors, Wi-Fi and
   RIL services; then `surfaceflinger`, `zygote`, `system_server` and
   `sys.boot_completed=1`.
-- Behaviour of `vspflinger`/`vsp_service` on the Samsung display stack.
+- Whether `/system/framework` has `android.hardware.health-V2.0-java.jar` and
+  whether `services.jar` names `HealthServiceWrapperHidl`; then `lshal | grep
+  health` and `getprop init.svc.vendor.health`.
+- Actual behaviour of the active vivo display services (`vspflinger`, `vspr`,
+  `dcdiming`) on the Samsung display stack (`lshal`, `logcat`, `init.svc.*`).
+
+## 12. Follow-up 2026-12-17: `health` and vivo display services
+
+Static only: no phone, no flash, no image rebuilt. The 5.8 GiB images and the
+vivo jars are not on the project disk, so the new checks were not run on the
+v10 tree this pass; they run on the next extracted tree or through
+`tools/device/read-images.sh` on the phone image.
+
+### 12.1 `health`: real condition, not proven; minimal fix prepared
+
+What the files prove:
+
+- Android 17 `BatteryService.onStart()` calls `HealthServiceWrapper.create`.
+  It tries AIDL `IHealth` first, then HIDL
+  `android.hardware.health.V2_0.IHealth.getService("default", true)` through
+  `HealthServiceWrapperHidl`. Only when neither answers does it throw and
+  `system_server` restart in a loop (`docs/BOOT-DIAG.md` §17.3, §17.6). A
+  working HIDL 2.x service is sufficient; an AIDL service is not required.
+- Vendor side: the ColorOS 16.0.5 `vendor` image has
+  `bin/hw/android.hardware.health@2.1-service-samsung` with resolved closure
+  (`reports/hidl-closure.md` §1, `docs/REBASE-BUILD.md` §3.3). The Android 11
+  factory vendor declares `android.hardware.health` HIDL 2.0 and the
+  `@2.1::IHealth/default` fragment, and has the 194-byte unit
+  `android.hardware.health@2.1-service-samsung.rc` (`docs/VENDOR-LEVEL.md`
+  §2–3, `docs/VENDOR-INIT.md` line 64; run check name `init.svc.vendor.health`
+  in `docs/FIRST-BOOT-CHECK.md` #12). The ColorOS vendor's own rc and manifest
+  text were not re-extracted into the repository; only its binary and closure
+  are recorded.
+- System side: no repository file measures whether the vivo framework has
+  `/system/framework/android.hardware.health-V2.0-java.jar` or whether its
+  `services.jar` names `HealthServiceWrapperHidl`. The earlier
+  `docs/VENDOR-GAPS.md` §10.1 row only reflects a matrix without a HIDL health
+  client; it does not measure the jar. `tools/device/read-images.sh` already
+  prints this jar, the vendor binary and the rc when run on an image.
+
+What is not proved: that the jar is absent (the loop condition), that the
+ColorOS vendor unit starts on this kernel, and whether the vivo framework
+uses an AIDL health service instead. **Verdict: conditional risk, real if
+and only if neither HIDL nor AIDL `IHealth` answers; fix ready, not applied.**
+
+Minimal fix prepared:
+
+- `hw/health/health_fix.py` (`--check` / `--apply` / `--revert`) on the next
+  build tree, with `hw/health/templates/`:
+  - vendor unit `vendor/etc/init/android.hardware.health@2.1-service-samsung.rc`
+    (`service vendor.health /vendor/bin/hw/android.hardware.health@2.1-service-samsung`,
+    `class hal`, `user system`, `group system`), and VINTF fragment
+    `vendor/etc/vintf/manifest/android.hardware.health@2.1-samsung.xml` (HIDL
+    2.0/2.1, `@2.1::IHealth/default`); both are `vendor.img` files and are
+    copied only when the vendor binary is present and the entry is missing;
+  - system client `system/framework/android.hardware.health-V2.0-java.jar`
+    from `--health-jar`, verified to contain the V2_0 or V2_1 `IHealth` class
+    in `classes*.dex`; a `system.img` file. The intended source is the Samsung
+    `G981BXXSNHYB1` system image or an AOSP 17 prebuilt; its presence there
+    was not measured here.
+- If `services.jar` does not name `HealthServiceWrapperHidl`, the tool prints
+  a note; then adding the jar is not enough and the alternative is the AIDL
+  `android.hardware.health-service.example` in `system_ext`
+  (`docs/BOOT-DIAG.md` §17.4), whose binary is not in the repository.
+- The tool was tested on a synthetic tree (vendor binary present, rc/VINTF/jar
+  absent; apply then revert), not on the vivo jars.
+
+### 12.2 `vspflinger` / `vsp_service`: what they are, effect, and cut
+
+| Service (rc) | Role | Start condition | If it does not start |
+|---|---|---|---|
+| `vspflinger` (`vspflinger.rc`) | Second vivo display flinger; Samsung `surfaceflinger` + HIDL composer already drive the S20 panel | class `main`, **no property gate**; active in the v10 source tree | The standard display chain is unaffected: panel/DDIC → `hwcomposer.exynos990` → composer HIDL 2.3 → `SurfaceFlinger` (vivo) → `DisplayManager` (`docs/DISPLAY.md` §1, `docs/AFFICHAGE-HIDL.md`: AOSP 17 accepts HIDL composer 2.2–2.4; no `composer3` is declared). If present, `docs/VIVO-SERVICES.md` §4 expects a black screen or flicker |
+| `vsp_service` (`vspr.rc`) | vivo VSP render engine, no vivo pipeline on Samsung | class `main`, `persist.vivo.vspservice=1` only | Expected failure with logs, not a display dependency; the property is not found in measured props (`docs/VIVO-BOOT-MIN.md` §7) |
+
+The vivo framework calls some vivo display HALs (`IVivoDispColorAdapter` is
+listed from `services.jar` strings, `docs/VIVO-SERVICES.md` §4), but no file
+shows that `vspflinger` or `vsp_service` implements them. A missing
+`getService` logs and continues; only `addService` of an undeclared name is
+fatal for `servicemanager` (`docs/VIVO-BOOT-MIN.md` §3), and the four
+measured undeclared AIDL services are `aisealhostservice`, `customcenter`,
+`hidservice` and `virtual_camera`, not `vspflinger`. **Verdict: conditional
+runtime risk, but the active state in v10 makes it concrete; display can work
+without them, and the cut is ready.**
+
+Build state: `docs/REBASE-BUILD.md` §2 cuts exactly 92 bloat paths (apps,
+media, fonts) and §3–4 applies libraries, permissive policy and branding; no
+step runs `hw/vivo/neutralize-boot-services.sh` or removes
+`/system/etc/init/*.rc`. The old `reports/stage-1.log` lines 22–23 are an
+earlier CI run, not the v10 recipe; the reference port (`docs/REFERENCE-IMAGE.md`
+§5) already lacks `vspflinger.rc` and keeps `vspr.rc` gated. Therefore the
+v10 `system` tree carries both `.rc` active, and the rest of
+`hw/vivo/targets/services-off.tsv` (including `dcdiming`, which waits for
+`surfaceflinger` and restarts on its changes) also remains active unless the
+tree was changed outside the documented recipe.
+
+Minimal cut prepared for the next `system`/`super` rebuild (not possible from
+the boot-only v11 zip):
+
+```sh
+bash hw/vivo/display-services-off.sh --tree work/rebuild/system --check
+bash hw/vivo/display-services-off.sh --tree work/rebuild/system --apply
+# exact rollback: --revert
+```
+
+It renames only `vspflinger.rc` and `vspr.rc` to `.rc.off` in
+`system/etc/init` (init ignores `.off`, reversible, absent file tolerated for
+ports that already removed it) and refuses a non-vivo tree. `vspr` would also
+stay off through the absent `persist.vivo.vspservice=1`; `vspflinger` has no
+property gate, so renaming its rc is the only simple disable. For a complete
+cut, the existing `bash hw/vivo/neutralize-boot-services.sh --tree <tree>
+--apply` applies the 22-row list; the two-service script is the minimal
+display-specific fix. Both scripts were tested on a synthetic vivo-marked
+tree only.
+
+### 12.3 Files prepared in this pass
+
+| File | Use |
+|---|---|
+| `hw/health/health_fix.py` | check/apply/revert health vendor rc/VINTF and system HIDL jar; test on next tree |
+| `hw/health/templates/vendor/etc/init/android.hardware.health@2.1-service-samsung.rc` | minimal HIDL health unit |
+| `hw/health/templates/vendor/etc/vintf/manifest/android.hardware.health@2.1-samsung.xml` | minimal HIDL 2.0/2.1 VINTF declaration |
+| `hw/health/README.md` | evidence, limits and exact commands |
+| `hw/vivo/display-services-off.sh` | check/apply/revert the two display `.rc` files |
