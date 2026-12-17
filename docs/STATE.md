@@ -43,6 +43,8 @@ No GitHub release carries the ROM zip; the zips are on gofile. Repository releas
 
 On 2026-12-17 a streaming pass checked v10 from the GoFile page with no local zip, no `fsck.erofs` and no temporary files (`tools/release/verify-zip.sh https://gofile.io/d/HnabzqPZ --streaming`, 53 streaming checks passed, exit code `3`, `VERDICT: PARTIAL`). It matched the archive size, SHA-256 and MD5, all 13 zip entries (CRC-32 and decompressed SHA-256), `super.img` (9 437 184 000 bytes, liblp table, extents and last non-zero byte), `boot.img`, `dtbo.img`, `images.sha256`, `FLASH-INFO.txt` and the installer scripts. The EROFS trees, `check_content`, `check_libraries` and `check_properties` remain skipped and unverified without `fsck.erofs` and local extraction. The GoFile resolver (`tools/audit/gofile.py`) implements the current API (`POST /accounts`, `/js/wt.obf.js` with Node.js for `X-Website-Token`, `X-BL`, `Authorization`); `api.gofile.io` timed out from the test VM, so the real link used the CDN metadata fallback (direct link plus `Range: bytes=0-0` size 5 815 333 069 confirmed), while the current API responses are covered offline by `selftest-verify-release.sh` and `selftest-stream.sh`. See `reports/VERIFY-v10.md` section 6.
 
+On 2026-12-17 a static boot review of v10 was added in `reports/BOOT-REVIEW-v10.md`. The v10 `boot.img` (`89fbedd6...`) fixes the v9 first-stage `SwitchRoot` panic by replacing `bl SwitchRoot` at `0x63888` with a NOP, but the v10 ramdisk root has no `/apex` or `/linkerconfig` directory. AOSP Android 17 second-stage `init` calls `MountExtraFilesystems()`, which fatally mounts tmpfs on both paths before `apexd` and `zygote`; on the AOSP path this is a static blocker and the revised full-boot probability is 0–2 %. The v10 `super.img` was not re-extracted in that pass; its frozen hash equals v9. No zip was rebuilt and release v10 was not changed.
+
 ## 4. Unknown
 
 - No factory PIT dump for the SM-G981B is public. The sizes above rest on the phone measurement and two public device trees, not on a factory table.
@@ -112,3 +114,4 @@ The kernel, boot packer, super builder and installer are in the repository.
 | Installation in French, English and Spanish | `docs/INSTALL-FR.md`, `docs/INSTALL.md`, `docs/INSTALL-ES.md` |
 | Flash route and way back | `docs/INSTALL.md`, `docs/RESTORE-PARTITIONS.md` |
 | Published zip, checks and warnings | `docs/DOWNLOAD.md`, `docs/RELEASE-V3.md`, `reports/VERIFY-v10.md` |
+| Static boot review of v10 and the `/apex` blocker | `reports/BOOT-REVIEW-v10.md` |
