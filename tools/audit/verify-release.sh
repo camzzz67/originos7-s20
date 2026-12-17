@@ -33,7 +33,17 @@
 # --min-free defaults to 12 GiB of free space kept during the run.  Use 0 only
 # on a small synthetic bench, never for a real release.
 #
-# Exit code: 0 PASS, 1 FAIL, 2 bad usage, missing tool or unreadable input.
+# Streaming mode (no local zip, no fsck.erofs):
+#   sh tools/audit/verify-release.sh SOURCE --size BYTES --sha256 HEX --streaming
+#   It reads SOURCE (local zip or HTTP/GoFile link) in one sequential stream,
+#   checks zip entries, CRC, decompressed SHA-256, super.img and boot.img in
+#   streaming, FLASH-INFO.txt and the installer scripts, and clearly lists the
+#   EROFS checks it cannot run (EROFS trees, check_content, check_libraries,
+#   check_properties).  It writes nothing to disk.
+#
+# Exit code: 0 PASS, 1 FAIL, 2 bad usage, missing tool or unreadable input,
+#            3 PARTIAL (streaming mode: all streaming checks passed; EROFS
+#            checks skipped).
 
 set -u
 
@@ -47,6 +57,37 @@ cleanup() {
     if [ -n "$TMP" ] && [ -d "$TMP" ]; then rm -rf "$TMP"; fi
 }
 trap cleanup EXIT HUP INT TERM
+
+STREAM=0
+for arg in "$@"; do
+    [ "$arg" = "--streaming" ] && STREAM=1
+done
+
+if [ "$STREAM" = 1 ]; then
+    SRC=""
+    SIZE=""
+    SHA=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --streaming) shift ;;
+            --size) SIZE=${2:-}; shift 2 || exit 2 ;;
+            --sha256) SHA=${2:-}; shift 2 || exit 2 ;;
+            --manifest) shift 2 || exit 2 ;;
+            --min-free) shift 2 || exit 2 ;;
+            -*) echo "verify-release: unknown streaming option: $1" >&2; exit 2 ;;
+            *) if [ -z "$SRC" ]; then SRC=$1; shift; else
+                   echo "verify-release: unexpected argument: $1" >&2; exit 2
+               fi ;;
+        esac
+    done
+    [ -n "$SRC" ] || { echo "verify-release: streaming mode needs a source" >&2; exit 2; }
+    set -- "$SRC" --device "${STREAM_DEVICE:-S20}" \
+        --conf "${STREAM_CONF:-$ROOT/tools/audit/devices.conf}" --repo-dir "$ROOT"
+    [ -n "$SIZE" ] && set -- "$@" --super-size "$SIZE"
+    [ -n "$SHA" ] && set -- "$@" --super-sha256 "$SHA"
+    python3 "$ROOT/tools/audit/stream-verify.py" "$@"
+    exit $?
+fi
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/verify-release.XXXXXX") || {
     echo "verify-release: cannot create a temporary directory" >&2
