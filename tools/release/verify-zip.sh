@@ -8,36 +8,76 @@
 #   tools/release/verify-zip.sh out/OriginOS7-S20.zip
 #   tools/release/verify-zip.sh out/OriginOS7-S20.zip --announced-size 7607892514
 #   tools/release/verify-zip.sh out/OriginOS7-S20.zip --announced-sha256 <hex>
+#   bash tools/release/verify-zip.sh --streaming [ZIP_OR_URL]
 #
 # The announcement is --announced-size / --announced-sha256 when given, else
 # the numbers in docs/ZIP.txt, the file the build writes. The zip must match
 # them exactly. No recorded number means no publication: pass the two options
 # for a fresh build.
 #
-# Exit code: 0 PASS, 1 REFUS, 2 bad usage.
+# Streaming mode: add --streaming [ZIP_OR_URL] to check the zip over HTTP Range
+# or a local file with no fsck.erofs, using tools/audit/stream-verify.py. The
+# announcement comes from --announced-size/--announced-sha256, else docs/ZIP.txt;
+# when no zip is given, the url: line of docs/ZIP.txt is used. It writes nothing
+# to disk and exits 3 PARTIAL (EROFS trees, check_content, check_libraries and
+# check_properties are skipped).
+#
+# Exit code: 0 PASS, 1 REFUS, 2 bad usage, 3 PARTIAL (streaming mode).
 
 set -uo pipefail
 
 ZIP=""
 ASIZE=""
 ASHA=""
+AMDS=""
+STREAM=0
 ENV_OUT="out/verify.env"
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
-usage() { sed -n '2,18p' "$0"; }
+usage() { sed -n '2,26p' "$0"; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --announced-size)   ASIZE=${2:-}; shift 2 ;;
     --announced-sha256) ASHA=${2:-}; shift 2 ;;
+    --announced-md5)    AMDS=${2:-}; shift 2 ;;
     --env-out)          ENV_OUT=${2:-}; shift 2 ;;
     --root)             ROOT=${2:-}; shift 2 ;;
+    --streaming)        STREAM=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) if [ -z "$ZIP" ]; then ZIP=$1; shift; else
          echo "verify-zip.sh: unexpected argument: $1"; usage; exit 2
        fi ;;
   esac
 done
+
+if [ "$STREAM" = 1 ]; then
+  DOC_SIZE="" DOC_SHA="" DOC_MD5="" DOC_URL=""
+  DOC_OVERRIDE=0
+  [ -n "$ASIZE" ] || [ -n "$ASHA" ] && DOC_OVERRIDE=1
+  ZIPTXT=$ROOT/docs/ZIP.txt
+  if [ -f "$ZIPTXT" ]; then
+    DOC_SIZE=$(awk '/^size:[[:space:]]*[0-9]+$/ {print $2; exit}' "$ZIPTXT")
+    DOC_SHA=$(awk '/^sha256:[[:space:]]*[0-9a-f]+$/ {print $2; exit}' "$ZIPTXT")
+    DOC_MD5=$(awk '/^md5:[[:space:]]*[0-9a-f]+$/ {print $2; exit}' "$ZIPTXT")
+    DOC_URL=$(awk '/^url:[[:space:]]*http/ {print $2; exit}' "$ZIPTXT")
+  fi
+  [ -n "$ASIZE" ] || ASIZE=$DOC_SIZE
+  [ -n "$ASHA" ] || ASHA=$DOC_SHA
+  [ -n "$AMDS" ] || [ "$DOC_OVERRIDE" = 1 ] || AMDS=$DOC_MD5
+  [ -z "$ZIP" ] && ZIP=$DOC_URL
+  if [ -z "$ZIP" ]; then
+    echo "verify-zip.sh: streaming mode needs a zip, a URL, or a url: line in docs/ZIP.txt" >&2
+    exit 2
+  fi
+  ARGS=("$ZIP" --device "${STREAM_DEVICE:-S20}"
+        --conf "${STREAM_CONF:-$ROOT/tools/audit/devices.conf}" --repo-dir "$ROOT")
+  [ -n "$ASIZE" ] && ARGS+=(--size "$ASIZE")
+  [ -n "$ASHA" ] && ARGS+=(--sha256 "$ASHA")
+  [ -n "$AMDS" ] && ARGS+=(--md5 "$AMDS")
+  python3 "$ROOT/tools/audit/stream-verify.py" "${ARGS[@]}"
+  exit $?
+fi
 
 [ -n "$ZIP" ] || { usage; exit 2; }
 [ -f "$ZIP" ] || { echo "verify-zip.sh: no such file: $ZIP"; exit 2; }

@@ -4,8 +4,9 @@
 #     its temporary directory in both cases;
 #   - it works with an fsck.erofs that supports --path and with an fsck.erofs
 #     without --path (full-image extraction, version 1.8.1);
-#   - GoFile resolution works through the API and falls back to the CDN when
-#     the API is unreachable, without manual intervention;
+#   - GoFile resolution works through the current API (guest account,
+#     X-Website-Token from /js/wt.obf.js) and falls back to the CDN when the
+#     API is unreachable, without manual intervention;
 #   - NEEDED names present under vendor/lib64/vndk resolve.
 #
 # The bench uses the tiny EROFS and super.img doubles in ci/rehearse/bin and
@@ -200,11 +201,13 @@ if [ -z "$GPORT" ]; then
 fi
 GOFILE_URL="https://gofile.io/d/$GOFILE_CODE"
 
-# 6a. API reachable: the resolver must use the link returned by /contents.
+# 6a. API reachable: the resolver must mint an account, fetch wt.obf.js,
+#     send X-Website-Token and use the link returned by /contents.
 : > "$GOFILE_REQ"
 run_verify "$BENCH/good/run-gofile-api.log" "$BENCH/tmp-gofile-api" \
     "$FSCK_PATH" "$GOFILE_URL" "$GOOD_MANIFEST" \
-    "GOFILE_API_BASE=http://127.0.0.1:$GPORT/api" "GOFILE_API_TIMEOUT=2" \
+    "GOFILE_API_BASE=http://127.0.0.1:$GPORT/api" \
+    "GOFILE_SITE_BASE=http://127.0.0.1:$GPORT" "GOFILE_API_TIMEOUT=2" \
     "GOFILE_METADATA=$BENCH/no-such-metadata.json"
 cat "$BENCH/good/run-gofile-api.log" | sed -n '1,12p'
 [ "$(cat "$BENCH/good/run-gofile-api.log.rc")" = 0 ] \
@@ -216,6 +219,10 @@ grep -q 'GoFile resolved:' "$BENCH/good/run-gofile-api.log" \
     && pass "GoFile API path: link resolved" || fail "GoFile API path: not resolved"
 grep -q '/api/contents/benchcid' "$GOFILE_REQ" \
     && pass "GoFile API path: API endpoint called" || fail "GoFile API endpoint not called"
+grep -q '/js/wt.obf.js' "$GOFILE_REQ" \
+    && pass "GoFile API path: wt.obf.js fetched" || fail "GoFile wt.obf.js not fetched"
+grep -q 'X-Website-Token\|wt=bench-wt-benchtoken' "$GOFILE_REQ" \
+    && pass "GoFile API path: X-Website-Token accepted" || fail "GoFile API path: website token missing"
 grep -q '/download/web/' "$GOFILE_REQ" \
     && pass "GoFile API path: CDN link fetched" || fail "GoFile CDN not fetched"
 [ "$(cat "$BENCH/good/run-gofile-api.log.clean")" = clean ] \

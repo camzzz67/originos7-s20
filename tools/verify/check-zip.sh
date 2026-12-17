@@ -8,6 +8,7 @@
 #
 # Usage:
 #   bash tools/verify/check-zip.sh ROM.zip [WORKDIR] [--system-img FILE]
+#   bash tools/verify/check-zip.sh --streaming ROM.zip-or-URL
 #
 # Arguments:
 #   ROM.zip        the finished package. It is never written, never flashed.
@@ -58,7 +59,13 @@
 # Environment: DEVICE (default S20), DEVICES_CONF, BOOT_PIN_FILE, MAPPING_DIR,
 # VNDK_APEX, KEEP. Each one replaces the default, for a test.
 #
-# Written to be read on a small terminal: one line per check, no colour.
+# Streaming mode (--streaming) delegates to tools/audit/stream-verify.py: no
+# local zip, no extraction, no fsck.erofs. It checks the zip entries, super.img,
+# boot.img, FLASH-INFO.txt, images.sha256 and the installer scripts over HTTP
+# Range or a local stream, and exits 3 PARTIAL because the EROFS tree checks
+# (EROFS contents, check_content, check_libraries, check_properties) are
+# skipped.  The legacy kernel/boot-pinned.txt pin is not enforced in streaming
+# mode; the local mode still checks it.
 
 set -uo pipefail
 
@@ -75,6 +82,7 @@ KEEP=${KEEP:-0}
 ZIP=""
 WORK=""
 SYSIMG=""
+STREAM=0
 
 usage() { sed -n '5,20p' "$0" | sed 's/^# \{0,1\}//'; }
 
@@ -82,6 +90,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --system-img) SYSIMG=${2:-}; shift 2 || { usage >&2; exit 1; } ;;
     --boot-base) BASE=${2:-}; shift 2 || { usage >&2; exit 1; } ;;
+    --streaming) STREAM=1; shift ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "check-zip.sh: unknown option: $1" >&2; usage >&2; exit 1 ;;
     *) if [ -z "$ZIP" ]; then ZIP=$1; shift
@@ -92,6 +101,12 @@ while [ $# -gt 0 ]; do
 done
 
 if [ -z "$ZIP" ]; then usage >&2; exit 1; fi
+if [ "$STREAM" = 1 ]; then
+  echo "streaming mode: kernel/boot-pinned.txt pin not enforced; local mode checks it"
+  python3 "$REPO/tools/audit/stream-verify.py" "$ZIP" --device "$DEVICE" \
+    --conf "$CONF" --repo-dir "$REPO"
+  exit $?
+fi
 if [ ! -f "$ZIP" ]; then echo "check-zip.sh: no such zip: $ZIP" >&2; exit 1; fi
 command -v unzip >/dev/null 2>&1 || { echo "check-zip.sh: unzip is not in PATH" >&2; exit 1; }
 if [ ! -f "$CONF" ]; then echo "check-zip.sh: no $CONF" >&2; exit 1; fi
