@@ -28,7 +28,7 @@ The v10 ramdisk root has no `/apex`, `/bootstrap-apex`, `/linkerconfig` or `/tmp
 - Release/tag: `boot-fix-v11` on `main`; v10 and its release stay visible.
 - Zip contents: `boot.img`, `boot.sha256`, `images.sha256`, `FLASH-INFO.txt`, `META-INF/com/google/android/update-binary` and `updater-script`. No `super.img`, no `dtbo.img`.
 - Install: in TWRP, install `OriginOS7-boot-fix-v11.zip` over v10. The installer checks model `SM-G980F`/`SM-G981B`, device `x1s` and the `boot.img` SHA-256, backs up the current boot to `/sdcard/OriginOS7-backup/boot-before-bootfix.img`, writes `boot` only, reads it back and compares the hash.
-- Static checks: `check_boot` PASS, `check-boot-fstab.py` PASS, `check-sizes.sh` 58 passed / 0 failed, `check-route.sh` OK; see `reports/BOOT-REVIEW-v11.md`. The revised full-boot probability is **10–25 %**; the remaining gates are the device `secilc` compile and policy load, `/data` FBE/keymaster/keystore, HAL registration, VINTF/framework compatibility and the bootloader accepting the recomputed `id`.
+- Static checks: `check_boot` PASS, `check-boot-fstab.py` PASS, `check-sizes.sh` 58 passed / 0 failed, `check-route.sh` OK; see `reports/BOOT-REVIEW-v11.md`. A second static pass on the five remaining risks (bootloader, SELinux v30, `/data` FBE, HAL/VINTF/VNDK, early stops) found no new static hard point on the documented `Format Data` path; blank `/data` without `Format Data` stops the mount, and device `secilc`, FBE/keymaster/keystore2, HAL registration (including `health`) and the bootloader `id` remain unproven. The revised full-boot probability is **15–25 %**.
 
 ## 0c. Contents of the ROM
 
