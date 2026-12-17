@@ -229,13 +229,13 @@ sum <bytes> bytes, limit 9437184000 bytes, free <bytes> bytes
 
 Compare the five printed names with `hw/partitions/device-layout.tsv`: the
 table must never list `vendor_dlkm`. For the real build, `ci/make-super.sh`
-looks for `lpmake` first in the repository (`ci/rehearse/bin/lpmake`, then
-`assets/lpmake`) before `PATH`, and for `lpdump`/`lpdumps` in the repository
-before `PATH`. The workflow sets `LPM=/usr/local/bin/lpmake` and
-`LPD=/usr/local/bin/lpdumps` so the real release uses the installed liblp
-tools; the tool and table reader actually used are printed and written to the
-report. When no lpdump tool is found, the table is still checked with
-`tools/super/lp-read.py`.
+looks for `lpmake` first in `PATH`, then `assets/lpmake`, then the test double
+`ci/rehearse/bin/lpmake`; a machine with the real tool in `PATH` never packs a
+bench image. `lpdump`/`lpdumps` is looked for in the repository before `PATH`.
+The workflow sets `LPM=/usr/local/bin/lpmake` and `LPD=/usr/local/bin/lpdumps`
+so the real release uses the installed liblp tools; the tool and table reader
+actually used are printed and written to the report. When no lpdump tool is
+found, the table is still checked with `tools/super/lp-read.py`.
 
 ## 3. Zip identity
 

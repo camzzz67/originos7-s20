@@ -60,15 +60,24 @@ Fixes on the v10 build tree (`<tree>` is the build root that holds `system/` and
 
 Boot: use the v11 `boot.img`, 44 883 968 bytes, SHA-256 `8174b3d539e877defeb94b1dca3b8ca67012abe938bd8f05ac7df3d02647a591` (`out/boot-v11.img`). Do not embed the v10 boot (`89fbedd6…`).
 
-Rebuild:
+Rebuild (full commands, expected outputs, disk per step and pitfalls: `docs/PC-REBUILD-v11.md`):
 
-1. EROFS utils 1.8.1 with `-E legacy-compress`: `bash ci/erofs-pin.sh` pins 1.8.1 with `--file-contexts`, and the rebuilt images keep layout 1 (`feature_incompat 0`) for the 4.19 kernel.
-2. `bash ci/make-super.sh` builds `system_ext.img` when absent and `out/super.img` (five partitions in `group_basic`, 9 437 184 000 bytes).
-3. `KERNEL_BOOT=out/boot-v11.img bash ci/build12.sh` packs `out/OriginOS7-S20.zip` and runs the EROFS guard against that boot image.
-4. `bash ci/images-fit.sh` checks that `out/super.img` fits the super partition.
-5. Audit and verification: `bash tools/audit/audit-zip.sh --deep out/OriginOS7-S20.zip`, `sh tools/docs/check-sizes.sh out/OriginOS7-S20.zip`, `bash tools/preflight/preflight.sh out/OriginOS7-S20.zip --tree <tree>`, then streaming verification of the uploaded copy: `bash tools/release/verify-zip.sh --streaming <GoFile link>` (or `bash tools/audit/audit-zip.sh <url> --device S20 --streaming`). A full streaming pass ends with `VERDICT: PARTIAL`, exit code `3`.
+1. EROFS utils 1.8.1 with `-E legacy-compress`: `bash ci/erofs-pin.sh` pins 1.8.1 with `--file-contexts`, and the rebuilt images keep layout 1 (`feature_incompat 0`) for the 4.19 kernel. Check that `dump.erofs` is in `PATH` (`ci/build12.sh` calls it).
+2. vivo services: `bash hw/vivo/neutralize-boot-services.sh --tree <tree> --check`, then `--apply` (22 files become `.rc.off`).
+3. health fix: `python3 hw/health/health_fix.py --tree <tree> --check`, then `--apply --health-jar <path>/android.hardware.health-V2.0-java.jar`; `--check` must then exit 0.
+4. Repack `system.img` and `vendor.img` with the pinned 1.8.1:
+   `sudo mkfs.erofs -zlz4hc,12 -E legacy-compress -T 0 --all-root --mount-point=/system --file-contexts=<tree>/system/etc/selinux/plat_file_contexts out/system.img <tree>/system`,
+   and the same for `/vendor` with `<tree>/vendor/etc/selinux/vendor_file_contexts`.
+   Each image must read magic `e2e1f5e0` at offset 1024, `feature_incompat 0` at offset 1104, and `fsck.erofs` must exit 0.
+5. `bash ci/make-super.sh` (`--dry-run` first) builds `system_ext.img` when absent and `out/super.img` (five partitions in `group_basic`, 9 437 184 000 bytes). It takes `lpmake` from `PATH` first; the printed `lpmake tool:` line must not be `ci/rehearse/bin/lpmake`.
+6. `ROM_VERSION=v11 KERNEL_BOOT=out/boot-v11.img bash ci/build12.sh` packs `out/OriginOS7-S20.zip` and runs the EROFS guard against that boot image. `ROM_VERSION=v11` sets `FLASH-INFO.txt` `VERSION=v11`; without it the field is `local`.
+7. `bash ci/images-fit.sh` checks that `out/super.img` fits the super partition.
+8. Audit and verification: `bash tools/audit/audit-zip.sh --deep out/OriginOS7-S20.zip`, then `sh tools/docs/check-sizes.sh out/OriginOS7-S20.zip`. Generate the v11 vendor baseline and run preflight with it:
+   `printf 'vendor %s %s\nodm %s %s\n' "$(stat -c%s out/vendor.img)" "$(sha256sum out/vendor.img | cut -d' ' -f1)" "$(stat -c%s out/odm.img)" "$(sha256sum out/odm.img | cut -d' ' -f1)" > work/v11-stock.conf`
+   `bash tools/preflight/preflight.sh out/OriginOS7-S20.zip --tree <tree> --stock work/v11-stock.conf`
+   The tracked `tools/preflight/stock-images.conf` names the factory vendor and odm; v10/v11 use the rebuilt ColorOS vendor, so C13 fails with the default conf. Then streaming verification of the uploaded copy: `bash tools/release/verify-zip.sh --streaming <GoFile link> --announced-size <bytes> --announced-sha256 <hex> --announced-md5 <hex>` until `docs/ZIP.txt` holds the v11 numbers (or `bash tools/audit/audit-zip.sh <url> --device S20 --streaming`). A full streaming pass ends with `VERDICT: PARTIAL`, exit code `3`.
 
-Disk space: about 12 GiB free is needed (allocated `super` about 8.4 GiB plus 2 GiB of margin). The project cloud disk does not hold that reliably; run the rebuild on a larger disk (Matt's PC).
+Disk space: about 45 GiB free before starting. The peak is during `ci/build12.sh`, about 42.5 GB (about 39.6 GiB): five images (about 8.7 GiB), `out/super.img` (8.8 GiB), its `out/pkg` copy (8.8 GiB), the zip (5.4 GiB) and the build tree (8.2 GiB). The earlier 12 GiB figure did not count the staging copy and the zip. The project cloud disk does not hold that; run the rebuild on Matt's PC, and `rm -rf out/pkg` after a successful zip. Per-step table in `docs/PC-REBUILD-v11.md` §1.1.
 
 Files to produce and publish: the five images in `out/` (`system.img`, `system_ext.img`, `product.img`, `vendor.img`, `odm.img`), `out/super.img`, `out/boot-v11.img`, `out/OriginOS7-S20.zip`, `reports/VERIFY-v11.md`, and updates to `docs/ZIP.txt`, `docs/DOWNLOAD.md` and `releases/RELEASE_NOTES.md`. Then upload `OriginOS7-S20.zip` to GoFile (one file, not split) and publish release/tag `v11`; keep v10 and `boot-fix-v11` unchanged.
 

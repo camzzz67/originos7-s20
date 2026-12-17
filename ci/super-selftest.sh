@@ -30,9 +30,9 @@ mk "$T/out/product.img"    2097152 p
 mk "$T/out/vendor.img"     1261568 v
 mk "$T/out/odm.img"         540672 o
 
-# The repository lpmake double is the default: ci/make-super.sh searches
-# ci/rehearse/bin before PATH. The real lpmake, when the machine has it, can be
-# named explicitly with LPM.
+# The bench names the repository lpmake double explicitly. ci/make-super.sh
+# takes lpmake from PATH first, then assets/lpmake, then the double; a build
+# machine with the real tool in PATH never uses the double unless LPM names it.
 LPM_BIN="${LPM:-$SRC/ci/rehearse/bin/lpmake}"
 
 T0=$(date -Iseconds)

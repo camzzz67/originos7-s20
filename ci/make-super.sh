@@ -20,10 +20,12 @@
 # copies are removed after the run; the image in out/ is never modified.
 #
 # Tools: an absolute path in LPM or LPD is used as given. Otherwise lpmake is
-# looked for first in the repository (ci/rehearse/bin/lpmake, then
-# assets/lpmake), before PATH. lpdump/lpdumps is looked for in the repository
-# first too, then PATH; when no lpdump tool is present the table is still read
-# with tools/super/lp-read.py. The tool actually used is printed and recorded.
+# looked for in PATH first (the real tool installed on the build machine),
+# then assets/lpmake, then the repository test double ci/rehearse/bin/lpmake.
+# A build machine with lpmake in PATH therefore never packs a bench image by
+# mistake. lpdump/lpdumps is looked for in the repository first, then PATH;
+# when no lpdump tool is present the table is still read with
+# tools/super/lp-read.py. The tool actually used is printed and recorded.
 #
 # Usage: bash ci/make-super.sh [--dry-run]
 #        --dry-run prints the five-partition table and writes nothing.
@@ -73,10 +75,10 @@ choose_tool() { # override tool-name repo-candidates...
         return 1
         ;;
       *)
-        for c in "$HERE/ci/rehearse/bin/$override" "$HERE/assets/$override"; do
+        command -v "$override" 2>/dev/null && return 0
+        for c in "$HERE/assets/$override" "$HERE/ci/rehearse/bin/$override"; do
           [ -x "$c" ] && { printf '%s\n' "$c"; return 0; }
         done
-        command -v "$override" 2>/dev/null && return 0
         return 1
         ;;
     esac
@@ -87,7 +89,17 @@ choose_tool() { # override tool-name repo-candidates...
   command -v "$name" 2>/dev/null
 }
 
-LPM_BIN=$(choose_tool "${LPM:-}" lpmake ci/rehearse/bin/lpmake assets/lpmake || true)
+if [ -n "${LPM:-}" ]; then
+  LPM_BIN=$(choose_tool "$LPM" lpmake || true)
+else
+  LPM_BIN=$(command -v lpmake 2>/dev/null || true)
+  if [ -z "${LPM_BIN:-}" ] && [ -x "$HERE/assets/lpmake" ]; then
+    LPM_BIN="$HERE/assets/lpmake"
+  fi
+  if [ -z "${LPM_BIN:-}" ] && [ -x "$HERE/ci/rehearse/bin/lpmake" ]; then
+    LPM_BIN="$HERE/ci/rehearse/bin/lpmake"
+  fi
+fi
 LPD_BIN=$(choose_tool "${LPD:-}" lpdumps ci/rehearse/bin/lpdumps ci/rehearse/bin/lpdump assets/lpdumps assets/lpdump || true)
 if [ -z "${LPD_BIN:-}" ]; then
   LPD_BIN=$(choose_tool "" lpdump ci/rehearse/bin/lpdump assets/lpdump || true)
@@ -193,15 +205,20 @@ if [ "$DRY_RUN" = 1 ]; then
   say "sum $SUM bytes, limit $LIMIT bytes, free $(( LIMIT - SUM )) bytes"
   [ "$SUM" -le "$LIMIT" ] \
     || die 7 "the five partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
+  [ "$SUM" -le "$GROUP_MAX" ] \
+    || die 7 "the five partitions need $SUM bytes, the group $GROUP_NAME maximum is $GROUP_MAX bytes ($(( SUM - GROUP_MAX )) too many)"
   exit 0
 fi
 
 [ -n "${LPM_BIN:-}" ] \
-  || die 3 "no lpmake tool: checked ci/rehearse/bin/lpmake, assets/lpmake and PATH. Set LPM to a path, or run bash ci/super-selftest.sh for the bench."
+  || die 3 "no lpmake tool: checked PATH, assets/lpmake and ci/rehearse/bin/lpmake. Set LPM to a path, or run bash ci/super-selftest.sh for the bench."
 
 note "- sum of the five partitions: $SUM bytes"
 if [ "$SUM" -gt "$LIMIT" ]; then
   die 7 "the five partitions need $SUM bytes, the image limit is $LIMIT bytes ($(( SUM - LIMIT )) too many)"
+fi
+if [ "$SUM" -gt "$GROUP_MAX" ]; then
+  die 7 "the five partitions need $SUM bytes, the group $GROUP_NAME maximum is $GROUP_MAX bytes ($(( SUM - GROUP_MAX )) too many)"
 fi
 note "- image limit: $LIMIT bytes (device $DEVICE less margin $MARGIN), $(( LIMIT - SUM )) bytes stay free"
 note "- lpmake tool: $LPM_BIN"
