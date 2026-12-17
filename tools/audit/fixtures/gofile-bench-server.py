@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Local GoFile API + CDN test double for selftest-verify-release.sh.
 
-Serves a synthetic release zip through:
-  GET /api/contents/<code>          GoFile content API response
+Serves a synthetic release zip through the current GoFile flow:
   POST /api/accounts                GoFile guest account response
+  GET /js/wt.obf.js                 sample script that defines generateWT
+  GET /api/contents/<code>          content API; requires Bearer token,
+                                    X-Website-Token and X-BL headers
   GET /cdn/download/web/<id>/<name> CDN direct download with HTTP Range
 
 The server binds 127.0.0.1 on an ephemeral port and writes that port to
@@ -30,6 +32,10 @@ def main():
     args = ap.parse_args()
 
     payload = open(args.archive, "rb").read()
+    sample_js = (
+        "// sample wt.obf.js served by the offline GoFile double\n"
+        "function generateWT(token) { return 'bench-wt-' + token; }\n"
+    )
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -37,10 +43,15 @@ def main():
         def log_message(self, fmt, *a):
             pass
 
-        def _record(self):
+        def _record(self, extra=""):
             if args.request_log:
+                rng = self.headers.get("Range", "")
+                note = (" [range=%s]" % rng) if rng else ""
                 with open(args.request_log, "a", encoding="utf-8") as f:
-                    f.write(self.path + "\n")
+                    f.write(self.path + extra + note + "\n")
+
+        def _json(self, code, obj, extra=None):
+            self._send(code, json.dumps(obj).encode(), "application/json", extra)
 
         def _send(self, code, body, ctype="application/octet-stream", extra=None):
             self.send_response(code)
@@ -53,31 +64,53 @@ def main():
                 self.wfile.write(body)
 
         def do_POST(self):
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            if length:
+                self.rfile.read(length)
             self._record()
             parsed = urlparse(self.path)
             if parsed.path == "/api/accounts":
-                body = json.dumps({"status": "ok",
-                                   "data": {"token": args.token}}).encode()
-                self._send(200, body, "application/json")
+                self._json(200, {
+                    "status": "ok",
+                    "data": {
+                        "id": "bench-account",
+                        "rootFolder": "bench-root",
+                        "tier": "guest",
+                        "token": args.token,
+                    },
+                })
                 return
-            self._send(404, b'{"status":"notFound"}', "application/json")
+            self._json(404, {"status": "notFound"})
 
         def do_GET(self):
-            self._record()
             parsed = urlparse(self.path)
             port = self.server.server_address[1]
+            if parsed.path == "/js/wt.obf.js":
+                self._record()
+                self._send(200, sample_js.encode(), "application/javascript")
+                return
             if parsed.path.startswith("/api/contents/"):
+                auth = self.headers.get("Authorization", "")
+                wt = self.headers.get("X-Website-Token", "")
+                bl = self.headers.get("X-BL", "")
+                self._record(" [wt=%s]" % (wt or "missing"))
+                if auth != "Bearer " + args.token or wt != "bench-wt-" + args.token or not bl:
+                    self._json(401, {"status": "error-token",
+                                     "message": "missing or bad website token"})
+                    return
                 cid = parsed.path.rsplit("/", 1)[-1]
                 if cid != args.code:
-                    self._send(404, b'{"status":"notFound"}', "application/json")
+                    self._json(404, {"status": "notFound"})
                     return
                 link = ("http://127.0.0.1:%d/cdn/download/web/%s/%s"
-                        "?accountToken=%s"
-                        % (port, args.fid, quote(args.name), args.token))
+                        % (port, args.fid, quote(args.name)))
                 obj = {
                     "status": "ok",
                     "data": {
+                        "id": args.code,
                         "type": "folder",
+                        "name": args.code,
+                        "code": args.code,
                         "children": {
                             "bench": {
                                 "type": "file",
@@ -86,14 +119,15 @@ def main():
                                 "parentFolderCode": args.code,
                                 "link": link,
                                 "servers": ["store-test"],
-                                "guestToken": args.token,
+                                "serverSelected": "store-test",
                                 "size": len(payload),
                             }
                         },
                     },
                 }
-                self._send(200, json.dumps(obj).encode(), "application/json")
+                self._json(200, obj)
                 return
+            self._record()
             expected = "/cdn/download/web/%s/%s" % (args.fid, quote(args.name))
             if parsed.path == expected:
                 qs = parse_qs(parsed.query)
