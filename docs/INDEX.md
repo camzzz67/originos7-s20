@@ -97,7 +97,7 @@ Start with [STATE.md](STATE.md) for measured state and limits. The installation 
 
 | Page | Subject |
 |---|---|
-| [HANDOFF.md](HANDOFF.md) | Operational handoff: build order, sources, SELinux label procedure, test commands |
+| [HANDOFF.md](HANDOFF.md) | PC handoff: published v10/v11 state, v9/v11 boot fixes, open risks, full v11 rebuild plan, TWRP and rescue procedure |
 | [BRANCHES.md](BRANCHES.md) | Branch inventory, merges and conflicts |
 | [BUILD-LOG.md](BUILD-LOG.md) | Dated build findings and fixes |
 | [RELEASE-V2.md](RELEASE-V2.md) | Release v2: corrected installer |
