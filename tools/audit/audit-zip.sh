@@ -10,7 +10,12 @@
 # package_extract_file) and a shell zip (update-binary is a /sbin/sh script,
 # like hw/magisk/zip). The rules are the same for both.
 #
-# Exit code: 0 PASS, 1 REFUS, 2 bad usage or unreadable zip.
+# Streaming mode: add --streaming to read a local zip or an HTTP/GoFile URL
+# with no local zip and no fsck.erofs. It delegates to
+# tools/audit/stream-verify.py and exits 3 PARTIAL when the streaming checks
+# pass (EROFS trees/check_content/check_libraries/check_properties skipped).
+#
+# Exit code: 0 PASS, 1 REFUS, 2 bad usage or unreadable zip, 3 PARTIAL.
 #
 # Usage:
 #   tools/audit/audit-zip.sh OriginOS7-S20.zip
@@ -26,10 +31,11 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 CONF=$DIR/devices.conf
 DEVICE=S20
 DEEP=0
+STREAM=0
 ZIP=""
 
 usage() {
-  echo "usage: $(basename "$0") <zip> [--device NAME] [--conf FILE] [--deep]"
+  echo "usage: $(basename "$0") <zip-or-url> [--device NAME] [--conf FILE] [--deep] [--streaming]"
 }
 
 while [ $# -gt 0 ]; do
@@ -37,6 +43,7 @@ while [ $# -gt 0 ]; do
     --device) DEVICE=${2:-}; shift 2 ;;
     --conf)   CONF=${2:-};   shift 2 ;;
     --deep)   DEEP=1; shift ;;
+    --streaming) STREAM=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) if [ -z "$ZIP" ]; then ZIP=$1; shift; else
          echo "audit-zip.sh: unexpected argument: $1"; usage; exit 2
@@ -45,8 +52,13 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$ZIP" ] || { usage; exit 2; }
-[ -f "$ZIP" ] || { echo "audit-zip.sh: no such file: $ZIP"; exit 2; }
 [ -f "$CONF" ] || { echo "audit-zip.sh: no device file: $CONF"; exit 2; }
+if [ "$STREAM" = 1 ]; then
+    python3 "$DIR/stream-verify.py" "$ZIP" --device "$DEVICE" --conf "$CONF" \
+        --repo-dir "$(cd "$DIR/../.." && pwd)"
+    exit $?
+fi
+[ -f "$ZIP" ] || { echo "audit-zip.sh: no such file: $ZIP"; exit 2; }
 command -v unzip >/dev/null 2>&1 || { echo "audit-zip.sh: unzip is required"; exit 2; }
 
 TMP=$(mktemp -d) || exit 2
@@ -672,7 +684,7 @@ elif [ "$VENDOR" = 1 ]; then
 elif [ "$LOGICAL" = 1 ] && [ -n "$(zsize install-logical.sh)" ]; then
   ok "the size checks are inside install-logical.sh: every image is compared with its real partition before the first write"
 elif unzip -p "$ZIP" check-super.sh > "$CS" 2>/dev/null && [ -s "$CS" ]; then
-  exp=$(sed -n 's/^EXPECTED=\([0-9][0-9]*\)$/\1/p' "$CS" | head -1)
+  exp=$(sed -n "s/^EXPECTED=\([0-9][0-9]*\)$/\1/p" "$CS" | head -1)
   if [ -z "$exp" ]; then
     bad "check-super.sh has no numeric EXPECTED=: the check cannot run"
   elif [ -n "$SUPER_SZ" ] && [ "$exp" != "$SUPER_SZ" ]; then

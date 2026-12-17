@@ -16,7 +16,7 @@ The numbers come from `hw/partitions/device-layout.tsv`; `docs/PARTITIONS.md` gi
 | `super.img` shipped | 9 437 184 000 bytes | `lpmake` writes the full super device; the table keeps a 64 MiB zero tail (`docs/REBASE-BUILD.md` §4) |
 | `recovery` / `dtbo` | 69 009 408 / 8 388 608 bytes | LineageOS `BoardConfigCommon.mk` |
 
-The phone used for these values: SM-G981B, bootloader `G981BXXSNHYB1` (Android 13), CSC `BOG`, `RP SWREV: B:23`.
+The phone used for these values: SM-G981B, bootloader `G981BXXSNHYB1` (Android 13), CSC `BOG`, `RP SWEVAL: B:23`.
 
 The earlier size failure is settled. The `boot.img` of the ArtisanROM pack is padded to 67 108 864 bytes (64 MiB) and does not fit the partition; the v2 zip carried that image. The build now ships its own kernel: 44 994 560 bytes, SHA256 `3521f615…3652`, pinned in `kernel/boot-pinned.txt`, 16 871 424 bytes below the partition size. `assets/install-logical.sh` compares the image with the real partition and stops with code 35 before writing `boot`.
 
@@ -41,6 +41,8 @@ No GitHub release carries the ROM zip; the zips are on gofile. Repository releas
 
 `docs/DOWNLOAD.md`, `docs/ZIP.txt`, `releases/RELEASE_NOTES.md` and `reports/VERIFY-v10.md` give the v10 fields and checks. `docs/RELEASE-V3.md` gives the entry-by-entry table of v3. No phone was used to produce v10.
 
+On 2026-12-17 a streaming pass checked v10 from the GoFile page with no local zip, no `fsck.erofs` and no temporary files (`tools/release/verify-zip.sh https://gofile.io/d/HnabzqPZ --streaming`, 53 streaming checks passed, exit code `3`, `VERDICT: PARTIAL`). It matched the archive size, SHA-256 and MD5, all 13 zip entries (CRC-32 and decompressed SHA-256), `super.img` (9 437 184 000 bytes, liblp table, extents and last non-zero byte), `boot.img`, `dtbo.img`, `images.sha256`, `FLASH-INFO.txt` and the installer scripts. The EROFS trees, `check_content`, `check_libraries` and `check_properties` remain skipped and unverified without `fsck.erofs` and local extraction. The GoFile resolver (`tools/audit/gofile.py`) implements the current API (`POST /accounts`, `/js/wt.obf.js` with Node.js for `X-Website-Token`, `X-BL`, `Authorization`); `api.gofile.io` timed out from the test VM, so the real link used the CDN metadata fallback (direct link plus `Range: bytes=0-0` size 5 815 333 069 confirmed), while the current API responses are covered offline by `selftest-verify-release.sh` and `selftest-stream.sh`. See `reports/VERIFY-v10.md` section 6.
+
 ## 4. Unknown
 
 - No factory PIT dump for the SM-G981B is public. The sizes above rest on the phone measurement and two public device trees, not on a factory table.
@@ -50,7 +52,7 @@ No GitHub release carries the ROM zip; the zips are on gofile. Repository releas
 
 ## 5. Controls
 
-Run on the tree of this page on 2026-12-15.
+Run on the tree of this page on 2026-12-15; streaming and GoFile resolver controls on 2026-12-17.
 
 | Control | Result |
 |---|---|
@@ -58,6 +60,8 @@ Run on the tree of this page on 2026-12-15.
 | `tools/docs/check-route.sh` | Pass; every document scanned; route order found in each |
 | `tools/docs/check-sizes.sh` | 54 passed, 0 failed |
 | `tools/audit/selftest.sh` | Pass; the audit accepts a safe zip and refuses an unsafe one |
+| `tools/audit/selftest-verify-release.sh` | Pass on 2026-12-17; GoFile current API double, CDN fallback, full synthetic archive |
+| `tools/audit/selftest-stream.sh` | Pass on 2026-12-17; streaming mode, PARTIAL exit 3, GoFile double, four wrappers |
 | `tools/preflight/selftest.sh` | 19 ok, 0 failed |
 | `tools/install-test/run.sh` | 49 passed, 0 failed |
 | `tools/docs/check-third-party.sh` | Pass; 1 vendored file matches the inventory |
@@ -70,7 +74,7 @@ Run on the tree of this page on 2026-12-15.
 
 `tools/install-test/run.sh` failed 6 of 49 cases at the start of the consolidation. Both causes were stale test expectations, fixed in the checker without weakening a check:
 
-- The static rule forbade `/dev/block/by-name/super`, the write the super route relies on. It now forbids `lpmake` and the by-name nodes of the five logical partitions, `vbmeta`, `metadata` and `userdata`, and allows `super`, `boot` and `dtbo`.
+- The static rule forbade `/dev/block/by-name/super`, the write the super route relies on. It omits `lpmake` and the by-name nodes of the five logical partitions, `vbmeta`, `metadata` and `userdata`, and allows `super`, `boot` and `dtbo`.
 - The bench expected refusal code 33 when a partition size could not be read, but `assets/install-logical.sh` fell back to `stat -c%s`, which reports a regular file's size. That fallback was removed: the caller already requires a block device, and `stat` reports 0 for one.
 
 ## 6. Inputs outside the repository
@@ -83,7 +87,7 @@ The build uses scripts and external inputs. The inputs are not stored here, by d
 | ArtisanROM Aether zip | pixeldrain `rdFK8ZWq` | No `dtbo.img`; `ci/build16.sh` stops |
 | Odin pack | pixeldrain | No `vbmeta` and no TWRP image |
 | Base zip `OriginOS7-base-x1s.zip`, 938 658 370 bytes (`vendor.img`, `odm.img`) | Asset of release `base-v1.0.0`, rebuilt from the ArtisanROM zip | `ci/build15.sh` stops and says what to do |
-| Kernel source, branch `bpf111` | `github.com/Android-Artisan/android_kernel_samsung_exynos990`, cloned by `kernel/build-kernel.sh` | No kernel, no `boot.img` |
+| Kernel source, branch `bpf111` | `github.com/Android-Artisan/android_kernel_samsung_exynos990`, cloned by `kernel/build-kernel.sh` | No kernel, no kernel build |
 | `boot.img` of the last kernel run | Artifact of `kernel.yml`, pinned by size and SHA256 in `kernel/boot-pinned.txt` | `ci/kernel-boot.sh` refuses |
 | `lpmake`, `lpunpack`, `lpdumps` | Static binaries from `Rprop/aosp15_partition_tools` | No `super.img` |
 | `payload-dumper-go`, `sdat2img`, `erofs-utils`, `brotli`, `attr` | Package managers and `go install`, listed in `docs/SOURCES.md` | Extraction and images fail |

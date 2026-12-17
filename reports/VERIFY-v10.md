@@ -87,7 +87,91 @@ Comparison with the repository at `2a7e255`:
 | Preflight `check_content`, `check_libraries`, `check_properties` | Not run | They need extracted EROFS trees. `fsck.erofs` is absent and the disk cannot hold the extracted images. |
 | Full EROFS extraction and file-level re-read of `system`, `vendor`, `product`, `system_ext` and `odm` | Not run | Same disk and tool limits. The `super.img` bytes match the frozen v10 hash `c56e22a0...`; the large payloads are the v9 bytes recorded in the v9 reports. |
 
-## 6. Local repository controls
+## 6. Streaming mode verification (second pass, 2026-12-17 UTC)
+
+The streaming mode was added to `tools/audit/stream-verify.py` and exposed as
+`--streaming` on `verify-release.sh`, `tools/release/verify-zip.sh`,
+`audit-zip.sh` and `check-zip.sh`. It was run against the v10 GoFile page with
+no local zip, no `fsck.erofs` and no temporary files. Disk before and after the
+pass: `/workspace` 3.2 GiB free (97 %), `/` 583 MiB free (95 %); nothing was
+written to disk. The stream keeps only a 4 MiB `super.img` prefix and bounded
+boot/text buffers in memory.
+
+### 6.1 GoFile resolution and offline proof
+
+`tools/audit/gofile.py` now implements the current GoFile flow: `POST
+/accounts` for a guest token, `GET /js/wt.obf.js` evaluated with Node.js
+(`generateWT(token)`) for the required `X-Website-Token` header, then `GET
+/contents/<ID>` with `Authorization: Bearer <token>`, `X-Website-Token` and
+`X-BL: en-US`. When the API or the script is unreachable it falls back to the
+direct CDN link from local metadata (`GOFILE_METADATA`), as before.
+
+- Offline: `tools/audit/fixtures/gofile-bench-server.py` now serves sample
+  `/accounts`, `/js/wt.obf.js` and `/api/contents/<id>` responses and rejects
+  a missing or wrong `X-Website-Token`. `sh
+  tools/audit/selftest-verify-release.sh` and `sh
+  tools/audit/selftest-stream.sh` pass against it, including the new resolver
+  CLI and the CDN fallback.
+- Real link: on 2026-12-17 UTC, TCP connections to `api.gofile.io`
+  (94.139.32.3:443) and the regional GoFile API addresses timed out from this
+  VM. `python3 tools/audit/gofile.py https://gofile.io/d/HnabzqPZ
+  --probe-size` therefore reported `via: metadata` with `api_error: cannot
+  reach https://api.gofile.io/accounts`, resolved the existing v10 record to
+  `https://store-na-phx-1.gofile.io/download/web/302ac1c9-86ac-4cd4-a2bb-992fb4cac8b9/OriginOS7-S20.zip`,
+  and confirmed `size: 5815333069` with a single `Range: bytes=0-0` request
+  (`remote_size: 5815333069`, `size_check: OK`). The live API path itself
+  could not be confirmed from this host; it is covered by the offline sample
+  responses. No guest token is recorded in this report or the repository.
+
+### 6.2 Streaming result on v10
+
+Command (with the temporary `GOFILE_METADATA` descriptor pointing to the
+existing v10 record; the descriptor was removed after the run):
+
+```sh
+bash tools/release/verify-zip.sh https://gofile.io/d/HnabzqPZ --streaming
+```
+
+The wrapper read the announcement from `docs/ZIP.txt` (size, SHA-256, MD5) and
+the S20 limits from `tools/audit/devices.conf`.
+
+| Control | Result | Evidence |
+|---|---|---|
+| Archive identity | PASS | 5 815 333 069 bytes read in one sequential pass; SHA-256 `5c5a87a3ca8431f9f1435e6a07fc7cafe361c4a3be690dd72a78047fa712825a`; MD5 `f6ffdc1bc3302923033fde9227460d44`; matches `docs/ZIP.txt` and GoFile metadata |
+| Zip entries (streaming) | PASS | 13 central-directory entries (9 files, 4 directories); all files method 8 (deflate), flags 2; every decompressed entry size, CRC-32 and SHA-256 matches the central directory |
+| `super.img` | PASS | 9 437 184 000 bytes, CRC-32 `0a7d2e80`, SHA-256 `c56e22a08fd8a11167aeffc6d6c286bc874ab97faf85ba924b9dcb5eb76dbd8d`; liblp metadata v10, 5 partitions in `group_basic` (system 7 374 635 008, system_ext 357 564 416, product 399 507 456, vendor 1 235 238 912, odm 1 048 576), sum 9 367 994 368 B, group maximum 9 432 989 696 B (61.98 MiB margin); all extents linear, inside the image, no overlap, ending at 9 370 075 136 B (64.00 MiB tail margin); last non-zero byte at 9 369 031 518 (68 152 481 zero bytes, 65.00 MiB tail) |
+| `boot.img` and `dtbo.img` | PASS | `boot.img` 44 883 968 bytes, CRC-32 `72a9c945`, SHA-256 `89fbedd6959af25f6e2fd2eaeeccac913ccda44eaf50163420fe117bd4ef202a`, header v2, page 2048, fstab `fstab.exynos990`, kernel contains `erofs`, cmdline `androidboot.hardware=exynos990 loop.max_part=7`, fits 61 865 984 B; `dtbo.img` 1 115 448 bytes, CRC-32 `7acf8e68`, SHA-256 `7200573f6001679357dce0c96c23714826f84f354ef5f4cd00704db50eebceea`, fits 8 388 608 B |
+| `images.sha256` | PASS | All three lines (`super.img`, `boot.img`, `dtbo.img`) match the entry sizes and SHA-256 values |
+| `FLASH-INFO.txt` | PASS | `FORMAT=1`, `VERSION=v10`, `SUPER_PARTITION=9437184000`, `SUPER_IMAGE=9437184000`, `GROUP_NAME=group_basic`, `GROUP_MAX=9432989696`, `PARTITION_COUNT=5`; all five partition sizes match the liblp table |
+| Installer scripts | PASS | `update-binary`, `install-logical.sh`, `check-super.sh` (with `EXPECTED=9437184000`) and `updater-script` match the repository assets byte for byte; `update-binary` is 8 735 bytes and calls `install-logical.sh`; `updater-script` has no `package_extract_file` for `super.img`; `sh -n` passes on the three shell scripts |
+| Verdict | **PARTIAL** | 53 streaming checks passed, 0 failed; exit code `3`; `VERDICT: PARTIAL` (never PASS) |
+
+`sh tools/audit/verify-release.sh https://gofile.io/d/HnabzqPZ --size
+9437184000 --sha256 c56e22a08fd8a11167aeffc6d6c286bc874ab97faf85ba924b9dcb5eb76dbd8d
+--streaming` gave the same streaming result (52 streaming checks passed,
+`VERDICT: PARTIAL`, exit code `3`); the explicit `super.img` size and SHA-256
+expectations also passed.
+
+### 6.3 What streaming mode cannot verify (skipped, printed in the verdict)
+
+The streaming verdict explicitly lists these checks as skipped; v10 remains
+unverified on them:
+
+- EROFS tree contents inside `super.img` (system, system_ext, product, vendor,
+  odm);
+- preflight `check_content`;
+- preflight `check_libraries` (the 48 HIDL/AIDL libraries against
+  `assets/hidl-libs.manifest.tsv`);
+- preflight `check_properties` (build.prop values, branding, signed overlays);
+- preflight `check_selinux`, VINTF file checks and `hidl-closure`;
+- any phone boot, flash or bootloader behavior.
+
+These need `fsck.erofs` and local extraction, which this VM cannot provide
+(`fsck.erofs` absent, 3.2 GiB free on `/workspace`). The exit code `3` keeps
+the streaming run distinct from the full PASS returned by the local
+`verify-release.sh` route on a suitably sized host.
+
+## 7. Local repository controls
 
 Run on the extracted tree of `2a7e255`:
 
@@ -98,19 +182,20 @@ Run on the extracted tree of `2a7e255`:
 - `bash tools/audit/selftest.sh`: pass.
 - Local Markdown links: `LINKS: 173 Markdown file(s), 612 local link(s), 0 broken`.
 
-## 7. What is not proven
+## 8. What is not proven
 
 - No phone test, flash or reboot was done for this report.
 - v10 is not proven to boot, to pass the bootloader, or to run Android.
 - The first-stage root switch, display, touch, Wi-Fi, Bluetooth, mobile data, calls, sound, cameras, fingerprint and stability after the `super` write remain unverified.
 - The EROFS trees inside `super.img` were not re-extracted this pass; their file-level contents were not re-read.
 
-## 8. State of release v10
+## 9. State of release v10
 
-Release `v10` and the GoFile file were not modified or rebuilt. The published file matches its release fields: size, SHA-256 and MD5 match `docs/ZIP.txt`, every zip entry matches its CRC and decompressed SHA-256, and the small files, liblp table, `FLASH-INFO.txt`, `boot.img` preflight and installer preflight all pass. The release is verified at archive, entry, metadata and static script level; it is not boot-tested on a phone.
+Release `v10` and the GoFile file were not modified or rebuilt. The published file matches its release fields: size, SHA-256 and MD5 match `docs/ZIP.txt`, every zip entry matches its CRC and decompressed SHA-256, and the small files, liblp table, `FLASH-INFO.txt`, `boot.img` preflight and installer preflight all pass. The second pass confirms the same values with a single streaming pass and exit code `3` (`PARTIAL`): all 53 streaming checks pass, while the EROFS tree, `check_content`, `check_libraries` and `check_properties` checks remain skipped. The release is verified at archive, entry, metadata and static script level; it is not boot-tested on a phone.
 
-## 9. Useful next steps without rebuilding the zip
+## 10. Useful next steps without rebuilding the zip
 
 1. Test v10 on a Galaxy S20 `x1s` as described in `docs/INSTALL.md`, and record only observed results in `TESTING.md`. If it does not boot, use the `tools/boot-diag` kit to capture pstore and dmesg for the next fix.
-2. Update `tools/audit/verify-release.py` to resolve GoFile links with the current API (`X-Website-Token` header), and add a streaming-only mode to `verify-release.sh`, `verify-zip.sh` and `audit-zip.sh --deep` so the exact scripts can run on hosts with too little disk for a local 5.8 GiB zip.
-3. On a host with `fsck.erofs` (erofs-utils) and at least 15 GiB free, run `verify-release.sh` against the GoFile link with the `super.img` size and SHA-256 above, plus preflight `check_content` and `check_libraries`. That re-extracts the EROFS trees and re-checks the 48 HIDL libraries, 60 SELinux domains and VINTF manifests without rebuilding the zip.
+2. On a host with `fsck.erofs` (erofs-utils) and at least 15 GiB free, run `verify-release.sh` without `--streaming` against the GoFile link with the `super.img` size and SHA-256 above, plus preflight `check_content`, `check_libraries` and `check_properties`. That re-extracts the EROFS trees and re-checks the 48 HIDL libraries, 60 SELinux domains and VINTF manifests without rebuilding the zip.
+3. Re-run `python3 tools/audit/gofile.py https://gofile.io/d/HnabzqPZ --probe-size` from a host where `api.gofile.io` answers (or when the host timeout clears) to confirm the live current-API path in addition to the offline fixture tests; no guest token is stored in the repository.
+4. If a new build is made, update `kernel/boot-pinned.txt` for the new `boot.img` (v10 ships a 44 883 968-byte boot image, the pin still names an older kernel boot) and keep the streaming mode in the release checklist.
