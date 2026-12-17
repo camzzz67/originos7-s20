@@ -31,6 +31,20 @@ bash hw/vivo/neutralize-boot-services.sh --tree /mnt/system --revert
 | Backup | `../vivo-off-<tree>/` by default, never inside the tree; use `--backup` to choose |
 | Packages | moved into the backup with their size; `--revert` restores them |
 
+## Display-only cut (two services)
+
+`display-services-off.sh` is the minimal cut for the display pair. It renames
+`vspflinger.rc` and `vspr.rc` to `.rc.off`, tolerates an absent file and
+refuses a non-vivo tree:
+
+```sh
+bash hw/vivo/display-services-off.sh --tree /mnt/system --check
+bash hw/vivo/display-services-off.sh --tree /mnt/system --apply
+bash hw/vivo/display-services-off.sh --tree /mnt/system --revert
+```
+
+The reasoning and the prepared state are in `reports/BOOT-REVIEW-v11.md` §12.2.
+
 ## The two lists
 
 | File | Content |

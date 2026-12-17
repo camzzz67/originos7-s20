@@ -1,0 +1,9 @@
+# Minimal vendor health unit for the x1s Samsung HIDL service.
+# Used only when the ColorOS/Samsung vendor tree lacks the unit; the binary is
+# /vendor/bin/hw/android.hardware.health@2.1-service-samsung.
+# AOSP service name: vendor.health (see docs/FIRST-BOOT-CHECK.md row 12).
+
+service vendor.health /vendor/bin/hw/android.hardware.health@2.1-service-samsung
+    class hal
+    user system
+    group system
