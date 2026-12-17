@@ -16,7 +16,7 @@ The numbers come from `hw/partitions/device-layout.tsv`; `docs/PARTITIONS.md` gi
 | `super.img` shipped | 9 437 184 000 bytes | `lpmake` writes the full super device; the table keeps a 64 MiB zero tail (`docs/REBASE-BUILD.md` §4) |
 | `recovery` / `dtbo` | 69 009 408 / 8 388 608 bytes | LineageOS `BoardConfigCommon.mk` |
 
-The phone used for these values: SM-G981B, bootloader `G981BXXSNHYB1` (Android 13), CSC `BOG`, `RP SWEVAL: B:23`.
+The phone used for these values: SM-G981B, bootloader `G981BXXSNHYB1` (Android 13), CSC `BOG`, `RP SWREV: B:23`.
 
 The earlier size failure is settled. The `boot.img` of the ArtisanROM pack is padded to 67 108 864 bytes (64 MiB) and does not fit the partition; the v2 zip carried that image. The build now ships its own kernel: 44 994 560 bytes, SHA256 `3521f615…3652`, pinned in `kernel/boot-pinned.txt`, 16 871 424 bytes below the partition size. `assets/install-logical.sh` compares the image with the real partition and stops with code 35 before writing `boot`.
 
@@ -74,7 +74,7 @@ Run on the tree of this page on 2026-12-15; streaming and GoFile resolver contro
 
 `tools/install-test/run.sh` failed 6 of 49 cases at the start of the consolidation. Both causes were stale test expectations, fixed in the checker without weakening a check:
 
-- The static rule forbade `/dev/block/by-name/super`, the write the super route relies on. It omits `lpmake` and the by-name nodes of the five logical partitions, `vbmeta`, `metadata` and `userdata`, and allows `super`, `boot` and `dtbo`.
+- The static rule forbade `/dev/block/by-name/super`, the write the super route relies on. It now forbids `lpmake` and the by-name nodes of the five logical partitions, `vbmeta`, `metadata` and `userdata`, and allows `super`, `boot` and `dtbo`.
 - The bench expected refusal code 33 when a partition size could not be read, but `assets/install-logical.sh` fell back to `stat -c%s`, which reports a regular file's size. That fallback was removed: the caller already requires a block device, and `stat` reports 0 for one.
 
 ## 6. Inputs outside the repository
@@ -87,7 +87,7 @@ The build uses scripts and external inputs. The inputs are not stored here, by d
 | ArtisanROM Aether zip | pixeldrain `rdFK8ZWq` | No `dtbo.img`; `ci/build16.sh` stops |
 | Odin pack | pixeldrain | No `vbmeta` and no TWRP image |
 | Base zip `OriginOS7-base-x1s.zip`, 938 658 370 bytes (`vendor.img`, `odm.img`) | Asset of release `base-v1.0.0`, rebuilt from the ArtisanROM zip | `ci/build15.sh` stops and says what to do |
-| Kernel source, branch `bpf111` | `github.com/Android-Artisan/android_kernel_samsung_exynos990`, cloned by `kernel/build-kernel.sh` | No kernel, no kernel build |
+| Kernel source, branch `bpf111` | `github.com/Android-Artisan/android_kernel_samsung_exynos990`, cloned by `kernel/build-kernel.sh` | No kernel, no `boot.img` |
 | `boot.img` of the last kernel run | Artifact of `kernel.yml`, pinned by size and SHA256 in `kernel/boot-pinned.txt` | `ci/kernel-boot.sh` refuses |
 | `lpmake`, `lpunpack`, `lpdumps` | Static binaries from `Rprop/aosp15_partition_tools` | No `super.img` |
 | `payload-dumper-go`, `sdat2img`, `erofs-utils`, `brotli`, `attr` | Package managers and `go install`, listed in `docs/SOURCES.md` | Extraction and images fail |
